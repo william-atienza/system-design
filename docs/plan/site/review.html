@@ -1166,10 +1166,10 @@ full-plan.md</h1>
 <h2 id="2026-12-24-status-of-batches-24-and-25">2026-12-24: Status of
 batches 24 and 25</h2>
 <ul>
-<li>Source: the merged pull requests #387, #395 (carries #391), #398 and
-#401 (carries #390, #392 and #400); the plans of batches 24 and 25.
-Agents did all the reviews. No human expert has reviewed a lesson, so no
-task is Done.</li>
+<li>Source: the merged pull requests #387, #395 (carries #391), #398,
+#401 (carries #390, #392 and #400) and #405; the plans of batches 24 and
+25. Agents did all the reviews. No human expert has reviewed a lesson,
+so no task is Done.</li>
 <li>Under testing: P1-279 and P1-282 to P1-286. P1-289 to P1-293 have
 this status from #398.</li>
 <li>In progress: P1-100, P1-104, P1-107 and P1-110 (lesson D2 is
@@ -1187,8 +1187,10 @@ player code changed. P1-32 stays Pending, and #250 stays open with the
 facts. #387 gives each published lesson a row for its full play. 14 of
 16 lessons are over 8 ms at 1x.</li>
 <li>Compare mode (P1-24): the count of violated invariants was wrong,
-because it left out the quantity invariants. The branch
-<code>task/P1-24-invariant-count</code> corrects it.</li>
+because it left out the quantity invariants. #405 corrects it, with a
+browser test for each published lesson.</li>
+<li>The frame rows run in ten shards (they ran in eight), because lesson
+D2 made the longest shard come near its limit of 25 minutes.</li>
 <li>New issues for follow-ups: #402 (payload inspector), #403 (lesson
 D2) and #404 (small points of batches 21 to 25).</li>
 <li>No estimate changes, and no task is new. The plan still has 542

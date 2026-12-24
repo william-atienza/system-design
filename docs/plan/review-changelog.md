@@ -2,13 +2,14 @@
 
 ## 2026-12-24: Status of batches 24 and 25
 
-- Source: the merged pull requests #387, #395 (carries #391), #398 and #401 (carries #390, #392 and #400); the plans of batches 24 and 25. Agents did all the reviews. No human expert has reviewed a lesson, so no task is Done.
+- Source: the merged pull requests #387, #395 (carries #391), #398, #401 (carries #390, #392 and #400) and #405; the plans of batches 24 and 25. Agents did all the reviews. No human expert has reviewed a lesson, so no task is Done.
 - Under testing: P1-279 and P1-282 to P1-286. P1-289 to P1-293 have this status from #398.
 - In progress: P1-100, P1-104, P1-107 and P1-110 (lesson D2 is published: 6 of 29 lessons), P1-287, P1-288 and P0-41.
 - Payload inspector, slice 2. The planning lead decided the slice and its scope (ADR-016), under the delegation rule of ADR-007. The lead cut the Raw view with Copy, the search, the History and the route strip. #402 has the open parts, with the hostile fixtures of P1-288.
 - Two size rulings of the lead (**INS-36**): the panel script has a ceiling of 6,000 B (it was 4,200 B), and its hook has a ceiling of 600 B (it was 500 B). The limits of ADR-014, 60,000 B and 75,000 B, do not change.
 - Speed. Two attempts to remove the long frame did not help, and no player code changed. P1-32 stays Pending, and #250 stays open with the facts. #387 gives each published lesson a row for its full play. 14 of 16 lessons are over 8 ms at 1x.
-- Compare mode (P1-24): the count of violated invariants was wrong, because it left out the quantity invariants. The branch `task/P1-24-invariant-count` corrects it.
+- Compare mode (P1-24): the count of violated invariants was wrong, because it left out the quantity invariants. #405 corrects it, with a browser test for each published lesson.
+- The frame rows run in ten shards (they ran in eight), because lesson D2 made the longest shard come near its limit of 25 minutes.
 - New issues for follow-ups: #402 (payload inspector), #403 (lesson D2) and #404 (small points of batches 21 to 25).
 - No estimate changes, and no task is new. The plan still has 542 tasks and 4,637 agent-hours.
 

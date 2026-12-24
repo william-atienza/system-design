@@ -791,7 +791,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5.1
 - **Depends on:** P0-27, P1-22, P0-41
-- **Status note (batches 24 and 25):** Under testing. The compare strip counted only the money invariants, so a violated count was too low or absent. The reviews of #395 found this in D2 and in other published lessons. The branch `task/P1-24-invariant-count` corrects it.
+- **Status note (batches 24 and 25):** Under testing. The compare strip counted only the money invariants, so a violated count was too low or absent. The reviews of #395 found this in D2 and in other published lessons. #405 corrected it.
 - **Status note (batch 12):** Under testing, not Done: the compare frame rows are on the 20% ratchet (1x 7.65 ms, 4x 33.73 ms), owned by #234. Side B commits two frames after side A. Non-blocking review follow-ups are collected in the batch 12 follow-ups issue.
 - **Goal:** Two designs run in lock-step on the same inputs, faults and seed. One clock, one transport bar and a compare strip make the difference visible.
 - **Context:** "Compare mode", "The invariant bar", "Motion principles" (`scene` token), "Responsive behaviour", "Reduced motion, keyboard and screen readers", "Performance budget", "Risks" (compare mode on small screens). Player architecture from P0-23.

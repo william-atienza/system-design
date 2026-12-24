@@ -92,7 +92,7 @@ Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pul
 | B1 compare at 1x | 4.93, 6.25, 5.80, 7.52, 5.83, 7.65              | 7.65         | 9.18            | within 8 ms; first record; #226                              |
 | B1 compare at 4x | 20.99, 24.51, 24.96, 31.50, 22.89, 33.73        | 33.73        | 40.48           | over 16 ms; first record; #226                               |
 
-P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)) added the full plays as new rows. No row above changed. 14 of the new rows gate, all at 1x. Their figures are the first record: the highest of six hosted medians at b8d14b2, run 51627735896 attempts 1 to 6. The player code there is that of `main` at 2ceecf2. A pass on the ratchet is not a pass on the limit: `OVER` means that the row is over its limit.
+P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)) added the full plays as new rows. No row above changed. The full-play records of A1, A2 and B1 are from before their messages got content (#401). They stay, because a record may only go down: the plays of #401 pass against them. 14 of the new rows gate, all at 1x. Their figures are the first record: the highest of six hosted medians at b8d14b2, run 51627735896 attempts 1 to 6. The player code there is that of `main` at 2ceecf2. A pass on the ratchet is not a pass on the limit: `OVER` means that the row is over its limit.
 
 | Row           | Hosted medians, ms                       | Baseline, ms | Fails above, ms | Absolute verdict, owner |
 | ------------- | ---------------------------------------- | ------------ | --------------- | ----------------------- |
