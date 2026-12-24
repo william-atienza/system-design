@@ -1141,8 +1141,9 @@ Status of the screen fit, lessons C1 and C2, and the screenshot
 baselines</h2>
 <ul>
 <li>Source: the owner request of 2026-12-23 (each page and compare mode
-must fit the screen); pull requests #351, #365, #366, #369 and #370.
-#365 carries #361 and #364, and the three merge as one squash.</li>
+must fit the screen); pull requests #351, #365, #366, #369, #370 and
+#371. #365 carries #361 and #364, and the three merge as one
+squash.</li>
 <li>New records (3) for tasks that were built with no record: P1-256 to
 P1-258, all Under testing. All IDs were unused. No existing ID
 changes.</li>
@@ -1155,7 +1156,11 @@ No limit and no baseline changes.</li>
 <li>B1 in compare mode failed its frame ratchet on <code>main</code>
 after #365: 9.20 ms at 1x (548282a), then 41.74 ms at 4x (86c9b9e). #370
 corrects the cause. Its two hosted runs gave 6.09 and 5.11 ms at 1x, and
-33.42 and 21.66 ms at 4x.</li>
+33.42 and 21.66 ms at 4x. The first run of #351 on the corrected code
+then failed with 10.58 ms at 1x (98e6c14). Local traces show that such
+frames come from time off the CPU. #371 counts CPU time plus 1 ms at
+most, and still prints the wall-clock figure. No baseline or limit
+changed.</li>
 <li>#369 corrects picture faults of the lesson pages. The other faults
 are in #368. C1, C2 and D3 now have stages, which is a part of #307. D1
 still has none.</li>
