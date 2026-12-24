@@ -37,25 +37,25 @@ difficulty = "advanced"
 prerequisites = ["g3"]
 supported_faults = ["dependency-down"]
 
-# Scene: docs/design/scenes/g4-active-active-regions.md (P1-107 slice G4). The actors, their
-# names and icons, and the columns are those of G3. The places are those of G3 too, but Region B is
-# 16 further right (800, not 784): `COPY` to Region A and `ACK` then have a place on their rails.
+# Scene: docs/design/scenes/g4-active-active-regions.md (P1-289). The app, the forwarder and the two
+# regions are those of G3, at the places of G3. No account moves to a new home region here, so the
+# scene has no failover controller and no lease store. The route table has no epoch.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
-  { id = "router", name = "Payment router", icon = "api-gateway", zone = "services", x = 200, y = 232 },
-  { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
-  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 800, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "forwarder", name = "Forwarder", icon = "api-gateway", zone = "services", x = 200, y = 264 },
+  { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 800, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
 ]
 edges = [
-  { id = "app-to-router", from = "app", to = "router", style = "sync" },
-  { id = "router-to-app", from = "router", to = "app", style = "sync" },
-  { id = "router-to-region-a", from = "router", to = "region-a", style = "sync" },
-  { id = "region-a-to-router", from = "region-a", to = "router", style = "sync" },
+  { id = "app-to-forwarder", from = "app", to = "forwarder", style = "sync" },
+  { id = "forwarder-to-app", from = "forwarder", to = "app", style = "sync" },
+  { id = "forwarder-to-region-a", from = "forwarder", to = "region-a", style = "sync" },
+  { id = "region-a-to-forwarder", from = "region-a", to = "forwarder", style = "sync" },
   { id = "region-a-to-region-b", from = "region-a", to = "region-b", style = "replication" },
   { id = "region-b-to-region-a", from = "region-b", to = "region-a", style = "replication" },
-  { id = "router-to-region-b", from = "router", to = "region-b", style = "sync" },
-  { id = "region-b-to-router", from = "region-b", to = "router", style = "sync" },
+  { id = "forwarder-to-region-b", from = "forwarder", to = "region-b", style = "sync" },
+  { id = "region-b-to-forwarder", from = "region-b", to = "forwarder", style = "sync" },
 ]
 
 # The good day: 1 payment to the nearest region.

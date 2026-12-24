@@ -51,6 +51,9 @@ const BEND_ABOVE: i32 = 16;
 /// NEP-18 rule 3a: how far a pair with one bend goes, along its middle, from the side of the upper
 /// node (a slip comes to rest there) and down to the top of the lower one.
 const BEND_ROOM: (i32, i32) = (96, 48);
+/// NEP-18 rule 3b: a side entry is this far below the top of its store, and starts as far or more
+/// past the side of it.
+const ENTRY: i32 = 24;
 
 /// What one scenario's run says about the scene.
 struct Run {
@@ -541,9 +544,29 @@ fn zone_gaps(actors: &[Actor], boxes: &[Rect], name: &str, f: &mut Findings) {
 /// One straight piece of a route.
 type Segment = ((i32, i32), (i32, i32));
 
-/// The route of `edge` (NEP-18), as its segments. `shift` is the pair offset of this edge. The
-/// player computes the same (`route` in `edge-router.ts`): `tests/routes.json` is the table of both.
-fn route(from: &Rect, to: &Rect, fc: (i32, i32), tc: (i32, i32), shift: i32) -> Vec<Segment> {
+/// Whether a pair from above uses the top port of the node where `e` ends (NEP-18 rule 3b).
+fn is_busy(actors: &[Actor], edges: &[lesson_schema::Edge], e: &lesson_schema::Edge) -> bool {
+    let y = |id: &lesson_schema::Slug| actors.iter().find(|a| a.id == *id).map(|a| centre(a).1);
+    edges.iter().enumerate().any(|(k, o)| {
+        o.to == e.to
+            && shift_of(edges, k, o) != 0
+            && y(&o.to)
+                .zip(y(&o.from))
+                .is_some_and(|(to, from)| to.saturating_sub(from) >= ZONE_GAP)
+    })
+}
+
+/// The route of `edge` (NEP-18), as its segments. `shift` is the pair offset of this edge, and `busy`
+/// is [`is_busy`]. The player computes the same (`route` in `edge-router.ts`): `tests/routes.json`
+/// is the table of both.
+fn route(
+    from: &Rect,
+    to: &Rect,
+    fc: (i32, i32),
+    tc: (i32, i32),
+    shift: i32,
+    busy: bool,
+) -> Vec<Segment> {
     let vertical = tc.1.saturating_sub(fc.1).saturating_abs() >= ZONE_GAP;
     if vertical {
         let down = tc.1 > fc.1;
@@ -554,6 +577,17 @@ fn route(from: &Rect, to: &Rect, fc: (i32, i32), tc: (i32, i32), shift: i32) -> 
         let q = (tc.0.saturating_add(shift), if down { to.t } else { to.b });
         if p.0 == q.0 {
             return vec![(p, q)];
+        }
+        // A single edge to a store whose top port has a pair (rule 3b): down, then into the side.
+        let near = if tc.0 > fc.0 { to.l } else { to.r };
+        if busy
+            && shift == 0
+            && to.r.saturating_sub(to.l) == STORE_WIDTH
+            && to.t.saturating_sub(from.b) >= ZONE_GAP
+            && tc.0.saturating_sub(fc.0).saturating_abs() >= half(STORE_WIDTH).saturating_add(ENTRY)
+        {
+            let corner = (p.0, to.t.saturating_add(ENTRY));
+            return vec![(p, corner), (corner, (near, corner.1))];
         }
         // A pair that is not in line (rule 3a): from the side of the upper node to the top of the
         // lower one. The first edge goes around the second.
@@ -696,7 +730,11 @@ fn routes(
             }
             let (fc, tc) = (centre(actors.get(fi)?), centre(actors.get(ti)?));
             let shift = shift_of(edges, j, e);
-            Some((j, route(boxes.get(fi)?, boxes.get(ti)?, fc, tc, shift)))
+            let busy = is_busy(actors, edges, e);
+            Some((
+                j,
+                route(boxes.get(fi)?, boxes.get(ti)?, fc, tc, shift, busy),
+            ))
         })
         .collect();
     for (j, segs) in &drawn {
@@ -825,7 +863,8 @@ mod tests {
                 (c, rect)
             };
             let ((fc, from), (tc, to)) = (end("from"), end("to"));
-            let segs = route(&from, &to, fc, tc, int(&case["shift"]) * PAIR_SHIFT);
+            let busy = case["busy"].as_bool().unwrap_or(false);
+            let segs = route(&from, &to, fc, tc, int(&case["shift"]) * PAIR_SHIFT, busy);
             let mut points = vec![segs[0].0];
             points.extend(segs.iter().map(|s| s.1));
             let want: Vec<(i32, i32)> = case["points"]

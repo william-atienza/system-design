@@ -26,8 +26,9 @@ mod dr_active_passive {
     };
     use sim_core::{Error, FaultKind, Money, Slug, Text};
     use sim_models::dr_active_passive::{
-        AMOUNT, ANSWER_LIMIT, BACK_WITHIN_RTO, COPY_LAG, DrActivePassive, FAILOVER_AFTER,
-        LOSS_WITHIN_RPO, MARKERS, MAX_SENDS, OPENING, PAID_PAYMENT_KEPT, Region, State, VARIANT,
+        AMOUNT, ANSWER_LIMIT, BACK_WITHIN_RTO, COPY_LAG, DrActivePassive, FAILOVER_AFTER, LEASE_MS,
+        LOSS_WITHIN_RPO, MARKERS, MAX_SENDS, OPENING, PAID_PAYMENT_KEPT, PAYMENTS, Region, State,
+        VARIANT,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -90,7 +91,7 @@ mod dr_active_passive {
     fn late_post() -> FaultEcho {
         fault(
             "delay",
-            "router-to-region-a",
+            "forwarder-to-region-a",
             &[("nth", qty(2, "messages")), ("by", ms(300))],
         )
     }
@@ -230,6 +231,7 @@ mod dr_active_passive {
                     (380, "copied"),
                     (540, "region-crashed"),
                     (720, "router-timeout"),
+                    (720, "lead-sent"),
                     (720, "promoted"),
                     (720, "payment-lost"),
                     (900, "pay-retried"),
@@ -298,7 +300,7 @@ mod dr_active_passive {
         assert_eq!(books(&f, Region::B), (vec![1, 3, 2], 14_000));
         assert_eq!(sends(&f, "late"), [(1_520, "pay-2".to_owned())]);
         assert_eq!(
-            markers(&f)[11..],
+            markers(&f)[12..],
             [
                 (1_520, "fenced"),
                 (1_520, "late-sent"),
@@ -349,6 +351,7 @@ mod dr_active_passive {
             markers(&f)[4..],
             [
                 (470, "router-timeout"),
+                (470, "lead-sent"),
                 (470, "promoted"),
                 (540, "service-back"),
                 (590, "old-primary-wrote"),
@@ -371,6 +374,7 @@ mod dr_active_passive {
             [
                 (470, "router-timeout"),
                 (470, "fenced"),
+                (470, "lead-sent"),
                 (470, "promoted"),
                 (540, "service-back"),
                 (590, "write-refused"),
@@ -381,7 +385,7 @@ mod dr_active_passive {
     }
 
     /// The row of `pay-2` is on region A before the failover, but its `ok` is late. The fenced
-    /// router ignores that `ok`, so the customer does not get `paid` for a payment that region B
+    /// forwarder ignores that `ok`, so the customer does not get `paid` for a payment that region B
     /// does not have.
     #[test]
     fn a_late_answer_of_the_old_primary_does_not_count() {
@@ -398,13 +402,13 @@ mod dr_active_passive {
         assert_eq!(books(&f, Region::B), (vec![1, 3, 2], 14_000));
     }
 
-    /// Region A answers 180 ms late, after the failover. The fenced router sends no `paid` for
+    /// Region A answers 180 ms late, after the failover. The fenced forwarder sends no `paid` for
     /// that `ok`. Without the fence, it does.
     #[test]
-    fn the_fenced_router_drops_a_late_ok() {
+    fn the_fenced_forwarder_drops_a_late_ok() {
         let slow = fault(
             "delay",
-            "region-a-to-router",
+            "region-a-to-forwarder",
             &[("nth", qty(2, "messages")), ("by", ms(180))],
         );
         let unfenced = run("unfenced", std::slice::from_ref(&slow));
@@ -445,7 +449,7 @@ mod dr_active_passive {
         down.id = slug("down");
         let slow = fault(
             "delay",
-            "region-a-to-router",
+            "region-a-to-forwarder",
             &[("nth", qty(2, "messages")), ("by", ms(180))],
         );
         for variant in ["unfenced", "fenced"] {
@@ -465,7 +469,7 @@ mod dr_active_passive {
         down.id = slug("down");
         let mut slow = fault(
             "delay",
-            "region-a-to-router",
+            "region-a-to-forwarder",
             &[("nth", qty(2, "messages")), ("by", ms(300))],
         );
         slow.id = slug("slow");
@@ -486,6 +490,184 @@ mod dr_active_passive {
             assert!(broken(&f).is_empty());
             assert_eq!(f.state.current(), Region::A);
             assert_eq!(books(&f, Region::A), (vec![1, 3, 2], 14_000));
+        }
+    }
+
+    // ---- The parts of the router ----
+
+    /// What the forwarder, the controller, the lease store and the regions do for a failover: the
+    /// events of the control path, from the `timeout` on, as `time actor what`.
+    fn control(f: &Finished<State>) -> Vec<String> {
+        let is_control = |e: &str| e.starts_with("controller") || e.ends_with("controller");
+        f.run
+            .trace
+            .events()
+            .iter()
+            .filter_map(|e| {
+                let edge = e.edge.as_ref().is_some_and(|x| is_control(x.as_str()));
+                let what = match &e.payload {
+                    Payload::Timeout(_) => "timeout".to_owned(),
+                    Payload::Send(p) if edge => {
+                        let text = p.reference.as_ref().unwrap().as_str();
+                        format!("send {} {} {text}", p.msg.as_str(), p.op.as_str())
+                    }
+                    Payload::Receive(p) if edge => format!("receive {}", p.msg.as_str()),
+                    Payload::Drop(p) if edge => format!("drop {}", p.msg.as_str()),
+                    Payload::State(p)
+                        if ["epoch-2", "fenced", "primary"].contains(&p.to.as_str()) =>
+                    {
+                        p.to.as_str().to_owned()
+                    }
+                    Payload::RowUpdate(p) if p.table.as_str() == "routes" => "route".to_owned(),
+                    _ => return None,
+                };
+                let actor = e.actor.as_ref().map_or("-", |a| a.as_str());
+                Some(format!("{} {actor}: {what}", e.t.as_millis()))
+            })
+            .collect()
+    }
+
+    /// The fence is in place before region B is the primary, all at the time of the timeout.
+    #[test]
+    fn a_failover_fences_first() {
+        assert_eq!(
+            control(&run("fenced", &[late_post()])),
+            [
+                "470 forwarder: timeout",
+                "470 forwarder: send c1 fail region-a",
+                "470 controller: receive c1",
+                "470 lease-store: epoch-2",
+                "470 controller: send c2 deny epoch-2",
+                "470 region-a: receive c2",
+                "470 region-a: fenced",
+                "470 controller: send c3 lead epoch-2",
+                "470 region-b: receive c3",
+                "470 region-b: primary",
+                "470 forwarder: route",
+            ]
+        );
+        assert_eq!(
+            control(&run("unfenced", &[late_post()])),
+            [
+                "470 forwarder: timeout",
+                "470 forwarder: send c1 fail region-a",
+                "470 controller: receive c1",
+                "470 lease-store: epoch-2",
+                "470 controller: send c2 lead epoch-2",
+                "470 region-b: receive c2",
+                "470 region-b: primary",
+                "470 forwarder: route",
+            ]
+        );
+    }
+
+    /// Region A is down: `deny` is lost, and region B is the primary. Region A gets `deny` when it
+    /// is up again.
+    #[test]
+    fn a_region_that_is_down_gets_deny_later() {
+        assert_eq!(
+            control(&run("fenced", &[crash_and_back()]))[4..],
+            [
+                "720 controller: send c2 deny epoch-2",
+                "720 -: drop c2",
+                "720 controller: send c3 lead epoch-2",
+                "720 region-b: receive c3",
+                "720 region-b: primary",
+                "720 forwarder: route",
+                "1520 controller: send c4 deny epoch-2",
+                "1520 region-a: receive c4",
+                "1520 region-a: fenced",
+            ]
+        );
+    }
+
+    /// Region A is down and `deny` is lost. A short timeout starts the failover before the lease of
+    /// region A ends, so `lead` waits for that end.
+    #[test]
+    fn with_no_deny_the_lead_waits_for_the_end_of_the_lease() {
+        let params = [design("fenced"), (FAILOVER_AFTER, ms(50))];
+        let f = try_run(&params, &[crash_and_back()]).unwrap();
+        let (down, end) = (at(&f, "region-crashed"), at(&f, "lead-sent"));
+        assert!(at(&f, "router-timeout") < end);
+        assert_eq!(end, down + LEASE_MS);
+        assert_eq!(f.state.second_primary_rows(), [] as [u32; 0]);
+        // The naive design does not wait.
+        let params = [design("unfenced"), (FAILOVER_AFTER, ms(50))];
+        let f = try_run(&params, &[crash_and_back()]).unwrap();
+        assert_eq!(at(&f, "lead-sent"), at(&f, "router-timeout"));
+    }
+
+    /// The `lead` is lost, and region A is up again before the next one. Its lease ended, so it takes
+    /// no write in that time.
+    #[test]
+    fn a_region_with_no_lease_takes_no_write() {
+        let back = fault(
+            "crash-before-commit",
+            "region-a",
+            &[("nth", qty(3, "commits")), ("restart-after", ms(190))],
+        );
+        let mut drop = fault("drop", "controller-to-region-b", &[]);
+        drop.id = slug("drop");
+        // `pay-4` arrives at region A at 790 ms, between the two `lead`s.
+        let params = [design("fenced"), (PAYMENTS, qty(4, "payments"))];
+        let f = try_run(&params, &[back, drop]).unwrap();
+        assert_eq!((at(&f, "lead-sent"), at(&f, "promoted")), (720, 920));
+        assert_eq!(at(&f, "write-refused"), 790);
+        assert_eq!(books(&f, Region::A).0, [1, 2]);
+        assert_eq!(books(&f, Region::B).1, 2_000);
+    }
+
+    /// Region A is up and `deny` is lost: no `lead` goes out before region A has the next `deny`.
+    #[test]
+    fn a_lost_deny_holds_the_lead() {
+        let mut drop = fault("drop", "controller-to-region-a", &[]);
+        drop.id = slug("drop");
+        let f = run("fenced", &[late_post(), drop]);
+        assert_eq!(
+            control(&f)[4..],
+            [
+                "470 controller: send c2 deny epoch-2",
+                "470 -: drop c2",
+                "670 controller: send c3 deny epoch-2",
+                "670 region-a: receive c3",
+                "670 region-a: fenced",
+                "670 controller: send c4 lead epoch-2",
+                "670 region-b: receive c4",
+                "670 region-b: primary",
+                "670 forwarder: route",
+            ]
+        );
+        // Region A posts `pay-2` before the failover is complete. It sends the row after the fence.
+        assert_eq!(f.state.second_primary_rows(), [] as [u32; 0]);
+        assert!(sends(&f, "late").iter().any(|s| s.1 == "pay-2"));
+        assert_eq!(f.state.lost().count(), 0);
+        assert_eq!(books(&f, Region::B).1, 14_000);
+    }
+
+    /// The controller sends a lost `lead` again.
+    #[test]
+    fn a_lost_lead_goes_out_again() {
+        let mut drop = fault("drop", "controller-to-region-b", &[]);
+        drop.id = slug("drop");
+        let f = run("fenced", &[late_post(), drop]);
+        assert_eq!(at(&f, "lead-sent"), 470);
+        assert_eq!(at(&f, "promoted"), 670);
+        assert_eq!(f.state.second_primary_rows(), [] as [u32; 0]);
+        assert_eq!(f.state.app_state(), "done");
+    }
+
+    /// The control path is down. The payments continue on the last route, and no failover starts.
+    #[test]
+    fn with_no_controller_the_payments_continue() {
+        let mut down = fault("dependency-down", "controller", &[]);
+        down.id = slug("down");
+        for variant in ["unfenced", "fenced"] {
+            let f = run(variant, &[late_post(), down.clone()]);
+            assert_eq!(f.state.current(), Region::A);
+            assert_eq!(f.state.app_state(), "done");
+            assert_eq!(books(&f, Region::A).1, 14_000);
+            assert!(broken(&f).is_empty());
+            assert!(!names(&f).contains("promoted"));
         }
     }
 
@@ -511,7 +693,7 @@ mod dr_active_passive {
         assert_eq!(first, usize::from(MAX_SENDS));
     }
 
-    /// Region A is up again before the router knows. The next row starts the copies again.
+    /// Region A is up again before the forwarder knows. The next row starts the copies again.
     #[test]
     fn a_fast_restart_continues_the_copies() {
         let c = fault(
@@ -578,7 +760,9 @@ mod dr_active_passive {
                 }
             }
         }
-        let expected = ["ack", "copy", "late", "no", "ok", "paid", "pay", "post"];
+        let expected = [
+            "ack", "copy", "deny", "fail", "late", "lead", "no", "ok", "paid", "pay", "post",
+        ];
         assert_eq!(ops.iter().map(String::as_str).collect::<Vec<_>>(), expected);
     }
 
@@ -594,7 +778,7 @@ mod dr_active_passive {
                 let start = Instant::now();
                 let f = run(variant, &faults);
                 assert!(start.elapsed().as_millis() < 50);
-                assert!(f.run.trace.events().len() <= 70);
+                assert!(f.run.trace.events().len() <= 80);
             }
         }
     }

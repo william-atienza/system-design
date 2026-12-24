@@ -157,21 +157,21 @@ d222ab161eb4baa7   3465 traces/d7/json-rename.json
 b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
 # P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-2e1de94ff0956334  28192 lessons/g3/lesson.json
-795546809cabea04   4001 traces/g3/good.json
-bcbcddc26460d12d   4181 traces/g3/long-wait-one.json
-f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
-3f2f132c6cf2c5e4  10200 traces/g3/long-wait.json
-3a72787ebe5a425c  10964 traces/g3/region-back.json
-91d782d10fd938f7   9083 traces/g3/slow-fenced.json
-a50e6e73ecbcffb6   8206 traces/g3/slow-unfenced.json
+a4ab83ce9823f3e9  34609 lessons/g3/lesson.json
+2236fc7c4b843bfb   4591 traces/g3/good.json
+a3b752de4177174b   4774 traces/g3/long-wait-one.json
+9ecd29ca46908d77   9516 traces/g3/long-wait-slow.json
+91ec1958c8a92874  11976 traces/g3/long-wait.json
+cf9eb71ed8a90d3e  12963 traces/g3/region-back.json
+4b26e6d2a3dd0d5e  10850 traces/g3/slow-fenced.json
+6c71f05cf22f82b4   9699 traces/g3/slow-unfenced.json
 # P1-105.G4 added the lesson G4: its `lesson.json` and four traces are the lines below, and no
 # other line changed.
-f5dd8e780fa248be  22274 lessons/g4/lesson.json
-2706f24d32522305   3765 traces/g4/good.json
-690398a5b20f913e   7086 traces/g4/home-down.json
-fe6a215ce6007ead   5158 traces/g4/home-region.json
-2322ecadb2742afb   6249 traces/g4/two-debits.json
+ae49df1c6c551a38  22536 lessons/g4/lesson.json
+e947597e514ec6ec   3965 traces/g4/good.json
+3f2c5eaaa7d5e228   7489 traces/g4/home-down.json
+ed564d0d47867913   5525 traces/g4/home-region.json
+206c339612797520   6485 traces/g4/two-debits.json
 # P1-105 changed the `lesson.json` lines of D7, G3 and G4 only: D7 and G3 name designs
 # (`design_names`), and the three have corrected card text. Each trace is the same.
 # P1-104.D2 added the lesson D2: its `lesson.json` and seven traces are the lines below, and no
@@ -184,3 +184,5 @@ ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
 64db20acb54e711f   7076 traces/d2/log-retry-late.json
 fff09364e7e72ff4   6140 traces/d2/queue-good.json
 27ee162f9c811722   6376 traces/d2/queue-late.json
+# P1-291 and P1-292 changed the lines of G3 and G4 only: the payment router is its parts, in the
+# traces and in the scenes.

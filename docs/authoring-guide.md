@@ -178,6 +178,30 @@ Every step must be showable: a learner has to see something change when the step
 - Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "shows it broken" or "charged twice", not "turns red".
 - Reduced motion shows each step as its end state, with nothing travelling. So the card text must name the order of events ("The service charges the customer. Then its reply is lost."), because a reader with reduced motion cannot watch the order.
 
+#### The breakdown test
+
+A scene draws a box as its parts only when each answer is "yes" (P1-289).
+
+1. **Build.** Does the team write this box? If a provider operates it, the cloud code test of ADR-015 applies.
+2. **Hidden decision.** Does the box make a decision that the lesson teaches, and that the scene shows only as a result?
+3. **No owner.** Is the inside the topic of no other lesson, published or planned?
+4. **Fit.** Does the scene with the parts have 9 boxes and 12 edges at most, with a free side for each rail?
+
+Each part is a box in the lesson scene. Do not make a separate view of the inside. One step of the lesson then says in which order to build the parts, with one test for each part. G3 is the example.
+
+Of the 17 published lessons, only one box has four times "yes": the payment router of G3 and G4.
+
+| Box group                                                                  | First "no"                     |
+| -------------------------------------------------------------------------- | ------------------------------ |
+| Payment router (G3, G4)                                                    | None                           |
+| Mobile app; the store boxes, such as Outbox; Circuit breaker and its pools | 2                              |
+| API gateway, Open banking API, Message broker, Schema registry             | 1                              |
+| Core banking ledger, Payment processor, Third-party provider               | 1                              |
+| Payments, Transfers and Fee services; Payments API                         | 2: their stores are boxes      |
+| Primary and Replica database, Region A, Region B                           | 3: C1, H6                      |
+| Reconciler, Relay, Notifications                                           | 3: G1, K2, D4                  |
+| Withdrawal w-1, Withdrawal w-2                                             | A transaction, not a component |
+
 ### The lesson summary rule
 
 The site shows a short summary of each lesson. There is no summary field. The site takes it from the text of the **first block of the first step**, and only if that block is a paragraph. If the first block is a heading, a list, a table or code, the summary is empty (issue #142 tracks a real field).
@@ -205,94 +229,100 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 
 #### Project word list
 
-| Use                | Meaning                                                       | Do not use                         |
-| ------------------ | ------------------------------------------------------------- | ---------------------------------- |
-| reply              | the message that a called system sends back                   | answer, response                   |
-| answer             | what a learner gives to a question                            | none                               |
-| retry              | to send a request again after no reply                        | resend, try again                  |
-| blind retry        | a retry with a new reference and no check of the first result | unsafe retry                       |
-| inquiry            | a question about the state of a payment; it moves no money    | lookup, status check               |
-| ask                | to get information from a system, such as with an inquiry     | ask for a debit                    |
-| request (verb)     | to tell a system to do work, such as a debit                  | ask                                |
-| debit, credit      | the two sides of a journal entry                              | take, put                          |
-| charge             | what the customer pays                                        | bill                               |
-| unknown            | the state of a payment when no reply came                     | uncertain, in doubt                |
-| pending            | recorded, and not yet complete                                | open, waiting                      |
-| captured           | in A1 and A2: the debit is complete                           | done, settled                      |
-| book of record     | the one record that proves the balance                        | source of truth, system of record  |
-| posting            | an entry that the ledger committed                            | booking, ledger write              |
-| event              | the message that tells other services of a posting            | notification, signal               |
-| publish            | to send an event to the broker                                | emit, produce                      |
-| checkpoint         | the mark of the last outbox row that the relay published      | offset, cursor                     |
-| at least once      | each event arrives one time or more                           | guaranteed delivery                |
-| duplicate          | one event that arrives a second time                          | repeat                             |
-| polling relay      | a relay that reads the outbox table on a timer                | poller, table scanner              |
-| idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
-| the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
-| budget (time)      | how long the customer should wait                             | SLA                                |
-| timeout            | how long one caller waits                                     | time limit                         |
-| allow, reject      | what an API does with a request at a rate limit               | admit, pass, refuse, throttle      |
-| send again         | to send a request again after a reply that rejected it        | retry                              |
-| quota              | one client's part of a limit                                  | fair share, allowance              |
-| statement          | the processor's record of the payments of one day             | report, settlement file            |
-| line               | one entry of a statement                                      | row, record, item                  |
-| break              | a difference that the reconciler records                      | exception, mismatch, discrepancy   |
-| tolerance          | the largest difference that still matches                     | threshold, margin                  |
-| clearing account   | the account for money that the processor owes                 | transit account, rail clearing     |
-| suspense account   | the account for money that no posting explains                | holding account                    |
-| burst              | many requests from one client at one time                     | spike, flood                       |
-| isolation level    | the rule for what one transaction sees of another             | isolation mode                     |
-| behaviour          | what a database does at an isolation level                    | semantics                          |
-| abort              | the database stops a transaction and keeps none of its writes | roll back, kill, cancel            |
-| start again        | to do an aborted transaction again from its first read        | retry, rerun, replay               |
-| wait (for a lock)  | a transaction stops until another releases a lock             | stall, hang                        |
-| deadlock           | two transactions that each wait for the other                 | deadly embrace, lock cycle         |
-| lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
-| write skew         | two transactions read the same rows and write different rows  | none                               |
-| combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
-| fee                | what a provider takes from a payment                          | commission, cut                    |
-| minor unit         | the smallest unit of a currency that a ledger holds           | subunit, penny                     |
-| minor digits       | the digits of a currency after the decimal point              | exponent, scale, decimal places    |
-| exact fee          | a fee before its rounding, with more digits                   | raw fee, unrounded fee             |
-| rounding point     | the place in a calculation where the rounding occurs          | rounding step                      |
-| rounding mode      | the rule for an amount that ends in a half                    | rounding rule, rounding method     |
-| rounding policy    | the document of the rounding point, the mode and the tie rule | rounding rules                     |
-| allocate           | to divide an amount so that the parts sum to the whole        | split, distribute, apportion       |
-| remainder          | what is left when each part has no fraction                   | residual, leftover, rest           |
-| saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |
-| compensation       | a new entry that gives back the money of a step               | rollback, undo, reversal           |
-| coordinator        | the service that sends the commands of a saga                 | orchestrator, saga manager         |
-| command            | a request for one step of a saga                              | instruction, call                  |
-| tombstone          | a row that makes a late step impossible                       | marker row, cancel record          |
-| needs-repair       | the state of a saga that a person must decide                 | failed, dead                       |
-| primary            | the database that takes each write                            | leader, master, main               |
-| replica            | a database that gets a copy of each posting                   | follower, standby, secondary       |
-| replication        | the primary sends a copy of each posting to the replica       | mirroring, sync (noun)             |
-| copy               | what the primary sends to the replica for one posting         | duplicate                          |
-| lag                | how late the replica is                                       | delay, drift                       |
-| failover           | the replica becomes the primary                               | switchover, takeover               |
-| confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
-| version            | the number of a write of one balance                          | revision, sequence                 |
-| old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
-| schema             | the list of the fields of a message, with their types         | contract, definition               |
-| schema registry    | the service that keeps each version of a schema               | schema store, catalogue            |
-| field              | one value of a message, with its name or its number           | attribute, property, member        |
-| writer, reader     | the service that makes the bytes of an event, or reads them   | producer, consumer, sender         |
-| hold               | a reader posts nothing, and the event stays in the log        | park, block, quarantine            |
-| fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
-| stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
-| RTO                | the longest stop that you accept                              | recovery window                    |
-| home region        | the one region that posts the debits of an account            | owner region, master region        |
-| queue              | a broker gives each event to one free worker                  | work queue, task queue             |
-| log                | a broker keeps the events in order for each reader            | stream, topic, journal             |
-| partition          | one part of a log, with its own order and one worker          | shard, bucket                      |
-| worker             | a service that takes events from the broker and posts them    | consumer, handler                  |
-| key (of an event)  | the value that selects the partition of an event              | partition key, routing key         |
-| confirm (an event) | a worker tells the broker that it posted the event            | acknowledge, ack                   |
-| deliver again      | the broker sends an event that no worker confirmed            | redeliver, try again               |
-| poison message     | an event that no worker can read                              | bad message, toxic message         |
-| dead-letter store  | the place for an event that got the limit of deliveries       | dead-letter queue, DLQ             |
-| go past (an event) | a worker leaves an event and reads the next one               | skip, drop                         |
+| Use                | Meaning                                                              | Do not use                         |
+| ------------------ | -------------------------------------------------------------------- | ---------------------------------- |
+| reply              | the message that a called system sends back                          | answer, response                   |
+| answer             | what a learner gives to a question                                   | none                               |
+| retry              | to send a request again after no reply                               | resend, try again                  |
+| blind retry        | a retry with a new reference and no check of the first result        | unsafe retry                       |
+| inquiry            | a question about the state of a payment; it moves no money           | lookup, status check               |
+| ask                | to get information from a system, such as with an inquiry            | ask for a debit                    |
+| request (verb)     | to tell a system to do work, such as a debit                         | ask                                |
+| debit, credit      | the two sides of a journal entry                                     | take, put                          |
+| charge             | what the customer pays                                               | bill                               |
+| unknown            | the state of a payment when no reply came                            | uncertain, in doubt                |
+| pending            | recorded, and not yet complete                                       | open, waiting                      |
+| captured           | in A1 and A2: the debit is complete                                  | done, settled                      |
+| book of record     | the one record that proves the balance                               | source of truth, system of record  |
+| posting            | an entry that the ledger committed                                   | booking, ledger write              |
+| event              | the message that tells other services of a posting                   | notification, signal               |
+| publish            | to send an event to the broker                                       | emit, produce                      |
+| checkpoint         | the mark of the last outbox row that the relay published             | offset, cursor                     |
+| at least once      | each event arrives one time or more                                  | guaranteed delivery                |
+| duplicate          | one event that arrives a second time                                 | repeat                             |
+| polling relay      | a relay that reads the outbox table on a timer                       | poller, table scanner              |
+| idempotency key    | the key that makes a retry safe                                      | dedupe key, idempotency token      |
+| the timer runs out | no reply came in the timeout                                         | the timer fires, the timer expires |
+| budget (time)      | how long the customer should wait                                    | SLA                                |
+| timeout            | how long one caller waits                                            | time limit                         |
+| allow, reject      | what an API does with a request at a rate limit                      | admit, pass, refuse, throttle      |
+| send again         | to send a request again after a reply that rejected it               | retry                              |
+| quota              | one client's part of a limit                                         | fair share, allowance              |
+| statement          | the processor's record of the payments of one day                    | report, settlement file            |
+| line               | one entry of a statement                                             | row, record, item                  |
+| break              | a difference that the reconciler records                             | exception, mismatch, discrepancy   |
+| tolerance          | the largest difference that still matches                            | threshold, margin                  |
+| clearing account   | the account for money that the processor owes                        | transit account, rail clearing     |
+| suspense account   | the account for money that no posting explains                       | holding account                    |
+| burst              | many requests from one client at one time                            | spike, flood                       |
+| isolation level    | the rule for what one transaction sees of another                    | isolation mode                     |
+| behaviour          | what a database does at an isolation level                           | semantics                          |
+| abort              | the database stops a transaction and keeps none of its writes        | roll back, kill, cancel            |
+| start again        | to do an aborted transaction again from its first read               | retry, rerun, replay               |
+| wait (for a lock)  | a transaction stops until another releases a lock                    | stall, hang                        |
+| deadlock           | two transactions that each wait for the other                        | deadly embrace, lock cycle         |
+| lost update        | a committed write that a later write replaces with no error          | overwrite, clobber                 |
+| write skew         | two transactions read the same rows and write different rows         | none                               |
+| combined limit     | one limit on the sum of two rows                                     | shared cap, joint limit            |
+| fee                | what a provider takes from a payment                                 | commission, cut                    |
+| minor unit         | the smallest unit of a currency that a ledger holds                  | subunit, penny                     |
+| minor digits       | the digits of a currency after the decimal point                     | exponent, scale, decimal places    |
+| exact fee          | a fee before its rounding, with more digits                          | raw fee, unrounded fee             |
+| rounding point     | the place in a calculation where the rounding occurs                 | rounding step                      |
+| rounding mode      | the rule for an amount that ends in a half                           | rounding rule, rounding method     |
+| rounding policy    | the document of the rounding point, the mode and the tie rule        | rounding rules                     |
+| allocate           | to divide an amount so that the parts sum to the whole               | split, distribute, apportion       |
+| remainder          | what is left when each part has no fraction                          | residual, leftover, rest           |
+| saga               | a sequence of steps, each one commit in one service                  | distributed transaction, workflow  |
+| compensation       | a new entry that gives back the money of a step                      | rollback, undo, reversal           |
+| coordinator        | the service that sends the commands of a saga                        | orchestrator, saga manager         |
+| command            | a request for one step of a saga                                     | instruction, call                  |
+| tombstone          | a row that makes a late step impossible                              | marker row, cancel record          |
+| needs-repair       | the state of a saga that a person must decide                        | failed, dead                       |
+| primary            | the database that takes each write                                   | leader, master, main               |
+| replica            | a database that gets a copy of each posting                          | follower, standby, secondary       |
+| replication        | the primary sends a copy of each posting to the replica              | mirroring, sync (noun)             |
+| copy               | what the primary sends to the replica for one posting                | duplicate                          |
+| lag                | how late the replica is                                              | delay, drift                       |
+| failover           | the replica becomes the primary                                      | switchover, takeover               |
+| confirm            | the replica tells the primary that it wrote the copy                 | acknowledge, ack                   |
+| version            | the number of a write of one balance                                 | revision, sequence                 |
+| old (balance)      | a balance that a later write replaced                                | stale, outdated                    |
+| schema             | the list of the fields of a message, with their types                | contract, definition               |
+| schema registry    | the service that keeps each version of a schema                      | schema store, catalogue            |
+| field              | one value of a message, with its name or its number                  | attribute, property, member        |
+| writer, reader     | the service that makes the bytes of an event, or reads them          | producer, consumer, sender         |
+| hold               | a reader posts nothing, and the event stays in the log               | park, block, quarantine            |
+| fence              | to make the old primary refuse each write                            | isolate, kill, shut out            |
+| epoch              | the number of the current primary; each failover adds 1              | term, generation, fencing token    |
+| forwarder          | the part of a router that sends each payment to one region           | proxy, dispatcher                  |
+| controller         | in a failover: the part of a router that does the failover           | orchestrator, failover manager     |
+| lease              | the right to be the primary; it ends if the region does not renew it | lock                               |
+| lease store        | the service that keeps the lease and the epoch                       | lock service, coordinator          |
+| route table        | the region of each account, in the forwarder                         | routing map, lookup table          |
+| stop (of payments) | a time in which no payment completes                                 | outage, downtime                   |
+| RTO                | the longest stop that you accept                                     | recovery window                    |
+| home region        | the one region that posts the debits of an account                   | owner region, master region        |
+| queue              | a broker gives each event to one free worker                         | work queue, task queue             |
+| log                | a broker keeps the events in order for each reader                   | stream, topic, journal             |
+| partition          | one part of a log, with its own order and one worker                 | shard, bucket                      |
+| worker             | a service that takes events from the broker and posts them           | consumer, handler                  |
+| key (of an event)  | the value that selects the partition of an event                     | partition key, routing key         |
+| confirm (an event) | a worker tells the broker that it posted the event                   | acknowledge, ack                   |
+| deliver again      | the broker sends an event that no worker confirmed                   | redeliver, try again               |
+| poison message     | an event that no worker can read                                     | bad message, toxic message         |
+| dead-letter store  | the place for an event that got the limit of deliveries              | dead-letter queue, DLQ             |
+| go past (an event) | a worker leaves an event and reads the next one                      | skip, drop                         |
 
 Add a word in the same pull request as the first text that uses it.
 

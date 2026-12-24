@@ -5,6 +5,7 @@ import { EASING, type EasingToken } from '../../scheduler/motion.ts';
 import {
   EDGE_BEND_OFFSET,
   EDGE_BEND_ROOM,
+  EDGE_ENTRY,
   EDGE_PORT_SHIFT,
   EDGE_RADIUS,
   EDGE_VERTICAL_MIN,
@@ -36,11 +37,14 @@ export function nodeBox(node: NodeSpec): Box {
   return { x: node.x - width / 2, y: node.y - height / 2, width, height };
 }
 
-/** Which sides a route uses. A route with one bend is `vertical`: it ends at the top of a node. */
+/**
+ * Which sides a route uses. The one bend of a pair (rule 3a) is `vertical`: it ends at the top of a
+ * node. The one bend of a side entry (rule 3b) is `horizontal`: it ends at the side of a store.
+ */
 export type RouteAxis = 'vertical' | 'horizontal';
 
 export interface Route {
-  /** Polyline: the from port, the bends (none, two, or one in a bent pair), the to port. */
+  /** Polyline: the from port, the bends (none, two, or one for rules 3a and 3b), the to port. */
   readonly points: readonly Point[];
   readonly axis: RouteAxis;
   /** The corner radius (NEP-18 rule 4). */
@@ -146,8 +150,16 @@ export function routePath(r: Pick<Route, 'points' | 'radius'>, length: number): 
  * A pair whose centres do not line up has one bend (rule 3a): from the side of the upper node to the
  * top of the lower one. The first edge goes around the second, so the two are 16 px apart all along.
  * Without EDGE_BEND_ROOM beside the upper node it keeps two bends, and `sdc check` refuses the scene.
+ *
+ * `busy` is true when a pair uses the top port of `to`. A single edge from above then goes down and
+ * enters the facing side of the store, under its top (rule 3b).
  */
-export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): Route {
+export function route(
+  from: NodeSpec,
+  to: NodeSpec,
+  shift: EdgeSpec['shift'],
+  busy?: boolean,
+): Route {
   const a = nodeBox(from);
   const b = nodeBox(to);
   const dx = to.x - from.x;
@@ -162,7 +174,17 @@ export function route(from: NodeSpec, to: NodeSpec, shift: EdgeSpec['shift']): R
     const p0 = { x: from.x + off, y: dy > 0 ? a.y + a.height : a.y };
     const p3 = { x: to.x + off, y: dy > 0 ? b.y : b.y + b.height };
     if (p0.x === p3.x) points = [p0, p3];
-    else if (shift && Math.abs(dx) >= (dy > 0 ? a : b).width / 2 + EDGE_BEND_ROOM) {
+    else if (
+      busy &&
+      !shift &&
+      to.kind !== 'node' &&
+      b.y - p0.y >= EDGE_VERTICAL_MIN &&
+      Math.abs(dx) >= b.width / 2 + EDGE_ENTRY
+    ) {
+      axis = 'horizontal';
+      const y = b.y + EDGE_ENTRY;
+      points = [p0, { x: p0.x, y }, { x: dx > 0 ? b.x : b.x + b.width, y }];
+    } else if (shift && Math.abs(dx) >= (dy > 0 ? a : b).width / 2 + EDGE_BEND_ROOM) {
       const [upper, lower, top] = dy > 0 ? [from, p3, a] : [to, p0, b];
       // Where the lower node is: 1 to the right of the upper one, -1 to the left.
       const way = Math.sign(dy * dx);

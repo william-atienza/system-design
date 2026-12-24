@@ -1,5 +1,14 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Cloud view of the lessons (owner request)
+
+- Source: three owner requests of 2026-12-24 and the owner's choice "Add it, and build the pilot", verbatim in ADR-017; `docs/plan/research/cloud-provider-view.md` (the design record). The Fable lead decided the details under delegation.
+- Each lesson gets four views: General, AWS, Azure and Google Cloud. Each view is a static page. The boxes show the service name and its job. Each run has a claim with a provider source.
+- New tasks (19, all Pending): P1-302 to P1-311 (M3a: base and pilot) and P1-312 to P1-320 (M3b: rollout, only after the owner's word). All IDs were unused. No existing ID changes.
+- ADR-017 is new. ADR-016 belongs to pull request #390. ADR-006, ADR-014 and ADR-015 do not change. Google Cloud is in lessons only, not in the cloud labs.
+- The pilot starts after batch 25. The running batches do not change. No planned day of an existing task moves.
+- Counts are now 542 tasks (Phase 1: 298; M3a: 57, M3b: 40) and 4,637 agent-hours (4,500.6875 + 136.5). M3a is 590 h (524 + 66) and M3b is 438 h (367 + 71). Effort split: 305 high, 181 medium. Models: 131 Fable 5.2, 150 Opus 5.5, 254 Sonnet 5.5.
+
 ## 2026-12-24: Lesson G7, review notes of #396
 
 - Source: the non-blocking notes of the four reviews of #396. No lesson, task, ID, dependency, estimate or status changes.
