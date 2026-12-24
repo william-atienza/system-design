@@ -1,6 +1,7 @@
 // Browser test of compare mode (P1-24) on the built B1 page: key C turns it on only while the
 // player has focus; naive and fixed play in lock-step from one transport bar, side B committing
-// three frames after side A on every step; the strip matches both traces; the layout follows CMP-2 at
+// three frames after side A on every step; the strip matches both traces, and in each published lesson its count of violated invariants is that
+// of the bars; the layout follows CMP-2 at
 // 1280, 900 and 375 px with the document order of each (side by side from 768 px, P1-257); each bar has its own name and a side's
 // violation is announced with its design's name; both themes and reduced motion, no axe violation.
 // Captures for the PR are written when CMP_CAPTURES names a folder.
@@ -8,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, fast, test } from '../support/fixtures.ts';
 import { pressCompare } from '../support/more.ts';
+import { visualLessons } from '../support/visual.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -120,6 +122,80 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     }
   });
 }
+
+/** What one side shows: the rows of its bar, and its cell in the invariant row of the strip. */
+interface Side {
+  readonly bar: string[];
+  readonly cell: string;
+}
+
+for (const { id } of visualLessons())
+  test(`the strip counts the violated rows of the bars: ${id}`, async ({ page }) => {
+    await page.setViewportSize({ width: WIDTHS.wide, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/en/lessons/${id}/`);
+    const mount = page.locator('[data-player-mount]');
+    await expect(mount).toHaveAttribute('data-state', 'ready');
+    // The toy lesson has one design, so its page has no compare mode.
+    if ((await mount.getAttribute('data-compare')) === null) {
+      expect(id).toBe('toy-request-response');
+      return;
+    }
+    // Each design, at each step. The bar and the strip draw in the frames after a seek.
+    const seen = await page.evaluate(async () => {
+      const el = document.querySelector('sd-player') as unknown as HTMLElement & {
+        player: { stepCount: number };
+        seek(p: number): void;
+        compare: { toggle(on: boolean): boolean; choose(k: 0 | 1, scenario: string): void };
+      };
+      const settle = async (): Promise<void> => {
+        for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
+      };
+      el.compare.toggle(true);
+      const options = [...(el.querySelector('select')?.options ?? [])].map((o) => o.value);
+      const all: { at: string; sides: { bar: string[]; cell: string }[]; diff: string }[] = [];
+      for (const design of options) {
+        el.compare.choose(0, design);
+        for (let p = 0; p <= el.player.stepCount; p++) {
+          el.seek(p);
+          await settle();
+          const cells = [...el.querySelectorAll('.ls-cmp-strip tbody tr:last-child td')].map(
+            (c) => c.textContent,
+          );
+          const sides = [...el.querySelectorAll('.ls-cmp-side')].map((s, k) => ({
+            bar: [...s.querySelectorAll<HTMLElement>('.ls-inv[data-status]')].map(
+              (r) => r.dataset['status'] ?? '',
+            ),
+            cell: cells[k] ?? '',
+          }));
+          all.push({ at: `${design}, position ${String(p)}`, sides, diff: cells[2] ?? '' });
+        }
+      }
+      return { options: options.length, all };
+    });
+    expect(seen.options).toBeGreaterThanOrEqual(2);
+    const count = ({ bar }: Side): number => bar.filter((s) => s === 'violated').length;
+    const words = (s: Side): string =>
+      s.bar.every((r) => r === 'unknown')
+        ? 'Not checked yet'
+        : count(s)
+          ? `${String(count(s))} violated`
+          : 'Holds';
+    let violated = 0;
+    for (const { at, sides, diff } of seen.all) {
+      const [a, b] = sides;
+      if (!a || !b) throw new Error(`${at}: compare mode has no two sides`);
+      expect(a.bar.length, at).toBeGreaterThan(0);
+      expect([a.cell, b.cell], at).toEqual([words(a), words(b)]);
+      const d = count(b) - count(a);
+      expect(diff, at).toBe(
+        d === 0 ? 'Same' : `${d > 0 ? '+' : '\u2212'}${String(Math.abs(d))} violated`,
+      );
+      violated += count(a) + count(b);
+    }
+    // A1 is the only lesson with no broken rule. In each other lesson the test must see one.
+    expect(violated > 0, 'a run of the lesson violates a rule').toBe(!id.startsWith('a1-'));
+  });
 
 test('the strip matches both traces at the end of the run', async ({ page }) => {
   await open(page, 'sheet', WIDTHS.wide);
