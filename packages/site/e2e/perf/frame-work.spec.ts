@@ -19,6 +19,10 @@
 // rows of its own. Side B's commits are marked too, and a run in which any step has both sides'
 // commits in one frame fails (`compareCommit`, the per-step hold of #234).
 //
+// The full plays have rows of their own (P0-41 slice 6). At 4x they are report only: the figures are
+// not stable on a hosted runner. At 1x they are gated when they have a baseline. A full play that
+// stops before its end is always an error. At 1x they also count the frames over 8 ms and 16 ms.
+//
 // PERF_SHARD=i/n measures one part of the lessons (P0-41 slice 6). CI runs the shards side by side,
 // each on its own machine, so the measurement of one lesson does not change.
 //
@@ -37,6 +41,7 @@ import {
   afterStepChange,
   frameProfile,
   frameWork,
+  framesOver,
   gcFrames,
   markedFrames,
   profileNodeIds,
@@ -44,6 +49,7 @@ import {
   regionOfDetached,
   shardOf,
   sharedCommits,
+  type FrameRuns,
   type TraceEvent,
 } from '../../../../tools/budget/perf-lib.mjs';
 import {
@@ -165,7 +171,7 @@ async function regionsOf(cdp: CDPSession, events: TraceEvent[]): Promise<Map<num
 }
 
 test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
-  type Rows = Record<string, { worst: number[]; p95: number[]; wall: number[] }>;
+  type Rows = Record<string, FrameRuns>;
   const results: {
     frameWork1x: Rows;
     frameWork4x: Rows;
@@ -187,11 +193,12 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     const compare = kind === 'compare';
     for (const rate of RATES) {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
-      const row = (results[key][lesson] = {
-        worst: [] as number[],
-        p95: [] as number[],
-        wall: [] as number[],
-      });
+      const wall: number[] = [];
+      const row: FrameRuns = (results[key][lesson] = { worst: [], p95: [], wall });
+      // One long frame or many: the count of the frames over each limit, for a full play at 1x.
+      const over8: number[] = [];
+      const over16: number[] = [];
+      if (kind === 'full' && rate === 1) Object.assign(row, { over8, over16 });
       const shared: number[] = [];
       for (let run = 0; run < RUNS; run++) {
         const events = await traced(
@@ -203,13 +210,15 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
           compare,
           kind === 'full',
         );
-        const { worst, p95, wallWorst } = frameWork(events);
+        const { frames, worst, p95, wallWorst } = frameWork(events);
+        over8.push(framesOver(frames, LIMIT[1]));
+        over16.push(framesOver(frames, LIMIT[4]));
         console.log(
           worstFrameLine(`${lesson} at ${String(rate)}x, run ${String(run + 1)}`, events),
         );
         row.worst.push(worst);
         row.p95.push(p95);
-        row.wall.push(wallWorst);
+        wall.push(wallWorst);
         if (compare) {
           // The per-step hold (#234): side B never commits in side A's frame.
           const both = sharedCommits(events, STEP_MARK, `${STEP_MARK}b`);

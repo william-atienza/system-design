@@ -201,9 +201,10 @@ jobs:
 
   # The two frame rows (P0-41, docs/budgets.md): worst frame and p95 of main-thread work at 1x and
   # 4x CPU throttle, for the toy lesson, A1, A2, B1 and compare mode, and for the full play of each
-  # published lesson. In ci-ok as a ratchet (batch 10 ruling 1, #198, as amended): the rows are
-  # judged on the baseline in tools/budget/frame-baseline.json, failing
-  # when a median is more than 20% worse. Every row still prints its absolute verdict against
+  # published lesson. In ci-ok as a ratchet (batch 10 ruling 1, #198, as amended): each
+  # row with a baseline in tools/budget/frame-baseline.json fails when its median is more than 20%
+  # worse. A full play with no baseline is report only: all of them at 4x, and a lesson with no
+  # record at 1x (ruling on #387). Every row still prints its absolute verdict against
   # budgets.json, whose limits do not move. The absolute 8 ms at 1x and 16 ms at 4x are manual
   # release checks on the reference machine (docs/budgets.md).
   # P0-41 slice 6: eight shards run side by side, because the lessons play in real time. Each row

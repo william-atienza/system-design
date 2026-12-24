@@ -6,8 +6,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import {
+  FULL_PLAY,
   formatRow,
   judge,
+  publishedLessons,
   type Budgets,
   type FrameBaseline,
   type Results,
@@ -30,29 +32,16 @@ export const FRAME_LESSONS = {
   'a2-timeouts-retries-unknown-outcome': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
 } as const;
 /**
- * The full play of each published lesson (P0-41 slice 6), as rows of its own. A row of
- * FRAME_LESSONS plays as a reader does: the first predict question stops it, so it measures only the
- * steps before the question. The toy lesson and compare mode have no question: their rows are full
- * plays already.
+ * The full play of each published lesson (P0-41 slice 6), as rows of its own: each folder of
+ * `lessons/` that is not a draft, so a new lesson gets its rows at once. A row of FRAME_LESSONS plays
+ * as a reader does: the first predict question stops it, so it measures only the steps before the
+ * question. The toy lesson and compare mode have no question: their rows are full plays already.
  */
-export const FULL_PLAY_LESSONS = {
-  'a1-anatomy-of-a-payment-request-full': '/en/lessons/a1-anatomy-of-a-payment-request/',
-  'a2-timeouts-retries-unknown-outcome-full': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
-  'b1-idempotency-keys-full': '/en/lessons/b1-idempotency-keys/',
-  'b2-money-types-double-entry-ledger-full': '/en/lessons/b2-money-types-double-entry-ledger/',
-  'b3-isolation-levels-and-balances-full': '/en/lessons/b3-isolation-levels-and-balances/',
-  'b7-decimals-and-rounding-in-ledgers-full': '/en/lessons/b7-decimals-and-rounding-in-ledgers/',
-  'c1-replication-and-rpo-full': '/en/lessons/c1-replication-and-rpo/',
-  'c2-consistency-for-balances-full': '/en/lessons/c2-consistency-for-balances/',
-  'd1-dual-writes-outbox-cdc-full': '/en/lessons/d1-dual-writes-outbox-cdc/',
-  'd3-saga-for-transfers-full': '/en/lessons/d3-saga-for-transfers/',
-  'd7-data-formats-full': '/en/lessons/d7-data-formats/',
-  'e1-circuit-breaker-bulkhead-full': '/en/lessons/e1-circuit-breaker-bulkhead/',
-  'e2-rate-limiting-open-banking-full': '/en/lessons/e2-rate-limiting-open-banking/',
-  'g1-reconciliation-full': '/en/lessons/g1-reconciliation/',
-  'g3-active-passive-disaster-recovery-full': '/en/lessons/g3-active-passive-disaster-recovery/',
-  'g4-active-active-regions-full': '/en/lessons/g4-active-active-regions/',
-} as const;
+export const FULL_PLAY_LESSONS: Record<string, string> = Object.fromEntries(
+  publishedLessons(join(ROOT, 'lessons'))
+    .filter((id) => id !== 'toy-request-response')
+    .map((id) => [`${id}${FULL_PLAY}`, `/en/lessons/${id}/`]),
+);
 /**
  * Compare mode (P1-24): B1 naive against fixed, both scenes on the page, judged as frame rows of
  * their own (batch 12 ruling 2: on the ratchet, baseline no higher than B1's at 1x).
@@ -140,7 +129,8 @@ export async function playThrough(page: Page, speed: 1 | 2, full = false): Promi
 
 /**
  * Record `results` for the report and fail the spec when a row fails its gate: over its limit or
- * unstable, or, on a ratchet row, more than 20% worse than its baseline. `perf.mjs` applies the
+ * unstable, or, on a ratchet row, more than 20% worse than its baseline. A report-only row does not
+ * fail it. `perf.mjs` applies the
  * same rule to the records, so a spec run alone gives the same verdict.
  */
 export function check(metric: string, results: Results): void {
