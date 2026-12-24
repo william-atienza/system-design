@@ -123,12 +123,13 @@ pub use step::{
 /// (P0-83) adds the optional step companions `stage`, `predict`, `app` and `lens`, and the
 /// predict and lens texts in `steps.<lang>.md`. Money run values and pending statement lines
 /// (#267) complete the 1.2 `app` field and stay in 1.2 (`docs/lesson-format.md`, Versioning).
-pub const SCHEMA_VERSION: &str = "1.2";
+/// 1.3 (P1-279) adds the optional step field `inspect`, the switch of the payload inspector.
+pub const SCHEMA_VERSION: &str = "1.3";
 
-/// Every lesson schema version this reader accepts, oldest first. A 1.0 or 1.1 lesson stays
-/// valid and compiles as before: a 1.0 lesson has no outcomes and no step titles, and neither
-/// has a step companion.
-pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", "1.1", SCHEMA_VERSION];
+/// Every lesson schema version this reader accepts, oldest first. An older lesson stays valid
+/// and compiles as before: a 1.0 lesson has no outcomes and no step titles, a 1.0 or 1.1 lesson
+/// has no step companion, and only a 1.3 lesson has a step with `inspect`.
+pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", "1.1", "1.2", SCHEMA_VERSION];
 
 /// Limits from the plan. The types enforce the structural ones; `sdc` enforces the rest.
 pub mod limits {

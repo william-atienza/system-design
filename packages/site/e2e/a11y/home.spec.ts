@@ -418,12 +418,14 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
   );
 });
 
-test('no lesson is planned: the ten R1 lessons, B7, C1 and C2 are built', async ({ page }) => {
+test('no lesson is planned: the ten R1 lessons, B7, C1, C2, D7 and G3 are built', async ({
+  page,
+}) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
   await expect(planned).toHaveCount(0);
   // prettier-ignore
-  const ids = ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1'];
+  const ids = ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'd7', 'e1', 'e2', 'g1', 'g3'];
   for (const id of ids) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
@@ -446,9 +448,12 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['c2', 'Consistency for balances', 'c2-consistency-for-balances', '240.00 EUR'],
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
   ['d3', 'Saga for transfers', 'd3-saga-for-transfers'],
+  // No message of the event format model has an amount.
+  ['d7', 'Data formats: JSON, Protobuf and Avro', 'd7-data-formats', ''],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
   ['g1', 'Reconciliation', 'g1-reconciliation'],
+  ['g3', 'Active-passive disaster recovery', 'g3-active-passive-disaster-recovery'],
 ];
 for (const [id, name, slug, amount = '120.00 EUR'] of CARDS) {
   test(`the card of ${id} links to its lesson, with a preview and its badge`, async ({ page }) => {

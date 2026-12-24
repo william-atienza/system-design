@@ -206,6 +206,7 @@ fn check_lesson(
     check_controls(&lesson, controls, (&toml_rel, &src, &table), out);
     check_folder_matches(name, &lesson, &toml_rel, &src, &table, out);
     super::scene::check(&toml_rel, &src, &table, &lesson, out);
+    super::inspect::check(&toml_rel, &src, &table, &lesson, out);
     for (file, text) in &prose_files {
         check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
         check_card_text(file, text, &lesson, &toml_rel, &src, &table, out);

@@ -274,6 +274,11 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
 | version            | the number of a write of one balance                          | revision, sequence                 |
 | old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
+| schema             | the list of the fields of a message, with their types         | contract, definition               |
+| schema registry    | the service that keeps each version of a schema               | schema store, catalogue            |
+| field              | one value of a message, with its name or its number           | attribute, property, member        |
+| writer, reader     | the service that makes the bytes of an event, or reads them   | producer, consumer, sender         |
+| hold               | a reader posts nothing, and the event stays in the log        | park, block, quarantine            |
 | fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
 | stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
 | RTO                | the longest stop that you accept                              | recovery window                    |
@@ -426,6 +431,29 @@ Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `sc
 - **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). A step has at most one note of each kind, in the order attacker, scope, audit (SDC109). Scope and audit notes name a note that exists in `kb/controls/` in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
 
 The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.
+
+### Payload inspector
+
+Lesson schema 1.3 (P1-279) adds one switch to a step: `inspect = true`. The reader can then open a panel with the fields of each message of the step. It needs `schema_version = "1.3"`. The default is off, and most steps stay off. P1-280 builds the panel; until then the switch shows nothing.
+
+A step gets the switch only when the message teaches something. Ask three questions. One "yes" is sufficient.
+
+1. Does a system add, change or remove a field that the design depends on? Example: an idempotency key.
+2. Does the failure or the fix of the lesson show in the message? Example: a retry that must send the same key.
+3. Does the reader need the wire form of a value to make a decision? Example: money as an integer string.
+
+If each answer is "no", do not add the switch.
+
+```toml
+[[steps]]
+id = "key-sent"
+part = "fix"
+card = "mechanism"
+marker = "start"
+inspect = true
+```
+
+The step must send a message in the scenario that it plays (SDC111). Name each marked step and its question in the pull request.
 
 ### Which scenario a step plays
 

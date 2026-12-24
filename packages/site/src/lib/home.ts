@@ -24,7 +24,8 @@ export type GridRow =
 /**
  * The rows. Each planned lesson turns into the built lesson with the same id as soon as one
  * builds. A built curriculum lesson that is not in the planned list goes to its place in the
- * curriculum, before the first lesson with a later id: B7 comes after B3 and before D1.
+ * curriculum, before the first lesson with a later id: B7 comes after B3 and before D1, and D7
+ * comes after D3 and before E1.
  * The sample lesson is not one of them.
  */
 export function gridRows(

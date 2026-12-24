@@ -80,9 +80,17 @@ export default defineConfig({
       // One shared chunk for everything two or more scripts of a page import: the core and the
       // modules the feature scripts share with it. Without this the bundler cuts the shared code
       // into several chunks, and the size budget (which gzips each file on its own) pays about
-      // 650 B for the extra boundaries on every page (P0-84).
+      // 650 B for the extra boundaries on every page (P0-84). The core mount is in it too: each page
+      // with a player loads the two, and in one file they are about 300 B smaller.
       rolldownOptions: {
-        output: { advancedChunks: { groups: [{ name: 'player', minShareCount: 2 }] } },
+        output: {
+          advancedChunks: {
+            groups: [
+              { name: 'player', test: /src\/player\/mount\.ts$/ },
+              { name: 'player', minShareCount: 2 },
+            ],
+          },
+        },
       },
       // 0 keeps every script and stylesheet an external file, however small.
       assetsInlineLimit: 0,

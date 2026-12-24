@@ -6,6 +6,8 @@
 //! question, an [`AppView`] (the customer's screen) and [`LensNote`]s (the threat and compliance
 //! lens). Each is structure only: the predict question, its option texts and the lens note texts
 //! are plain text in `steps.<lang>.md`, and stage and screen labels come from the site's i18n.
+//!
+//! Schema 1.3 (P1-279) adds the switch [`Step::inspect`]: the payload inspector shows on the step.
 
 use core::fmt;
 
@@ -46,6 +48,11 @@ pub struct Step {
     /// Schema 1.2: the threat and compliance notes that apply at this step.
     #[serde(default, skip_serializing_if = "List::is_empty")]
     pub lens: List<LensNote, 0, MAX_LENS_NOTES>,
+    /// Schema 1.3: whether the reader can open the payload inspector on this step. Off by
+    /// default, and written to `lesson.json` only when it is on. `sdc check` needs a message
+    /// that the step sends in the run it plays.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub inspect: bool,
 }
 
 impl Step {

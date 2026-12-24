@@ -138,10 +138,26 @@ fff557105f80d5d9  24708 lessons/c2/lesson.json
 3256690717f381e3   6058 traces/c2/primary-late.json
 babbeb15baa59ba1   5648 traces/c2/replica-good.json
 1642a84bfca41bdb   9741 traces/c2/replica-late.json
-# P1-105.G3 added the draft lesson G3: its `lesson.json` and six traces are the lines below, and no
+# P1-271 added the draft lesson D7: its `lesson.json` and nine traces are the lines below, and no
 # other line changed.
-8a98e9490ad6a244  26281 lessons/g3/lesson.json
+# P1-273 published D7: its `lesson.json` line has the status, the corrected text, the step
+# `sent-again`, the label of the second invariant and the design id `json-with-a-schema`. In
+# `avro-registry-down` the registry is down for 220 ms, not 150 ms. No other trace changed.
+525e126442a98918  33711 lessons/d7/lesson.json
+e818f9c48384e733   5167 traces/d7/avro-old-events.json
+1468ac3a1c656b75   6033 traces/d7/avro-registry-down.json
+a27d3fb603ab30d4   4985 traces/d7/avro-rename-checked.json
+5b2fa75334ffb629   3279 traces/d7/json-good.json
+7b198e483005cbbb   4934 traces/d7/json-long-id.json
+cf4978e69f7bf2db   4304 traces/d7/json-rename-checked.json
+d222ab161eb4baa7   3465 traces/d7/json-rename.json
+520ab38295ade776   3284 traces/d7/protobuf-rename.json
+b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
+# P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
+# other line changed.
+dc3a4425b17bdc63  27976 lessons/g3/lesson.json
 795546809cabea04   4001 traces/g3/good.json
+bcbcddc26460d12d   4181 traces/g3/long-wait-one.json
 f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
 3f2f132c6cf2c5e4  10200 traces/g3/long-wait.json
 3a72787ebe5a425c  10964 traces/g3/region-back.json

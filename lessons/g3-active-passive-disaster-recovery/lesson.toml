@@ -5,7 +5,9 @@
 # docs/models/dr-active-passive.md) and its goldens. Each time in a card is in a golden: 300 ms
 # (the copy, and `delayed_by`), 200 and 600 ms (`after` of the timeout), 250 and 400 ms
 # (`loss-within-rpo`), 400, 500 and 1,200 ms (`back-within-rto`). 50 ms is 590 less 540, and 700 ms
-# is 1,200 less 500. The balances are the `balance` of the rows.
+# is 1,200 less 500. In `costs`, 480 ms is 730 less 250 (`slow-fenced`) and 380 ms is 630 less 250
+# (`long-wait-slow`): the first `pay` of pay-2 and its `paid`. The balances are the `balance` of
+# the rows.
 #
 # Sources of the sentences that the model does not show:
 # - `fence-first`: the fence is a control outside region A. An assumption of the model, with the
@@ -25,13 +27,14 @@
 #
 # Each first step of a run starts at `start`, so that no step plays a whole run. The stills of
 # `when-not` and `decide` show the end of the fix: the fix and the break have `service-back`, so
-# Compare mode has the two scenes at each of these steps.
+# Compare mode has the two scenes at each of these steps. `retried` is before `back` and has the
+# same marker, `pay-retried`: so Compare mode plays the retry of the fix in the fix part.
 schema_version = "1.2"
 id = "g3"
 slug = "active-passive-disaster-recovery"
 title = "Active-passive disaster recovery"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["c1"]
@@ -39,8 +42,7 @@ supported_faults = ["delay", "crash-before-commit"]
 
 # Scene: docs/design/scenes/g3-active-passive-disaster-recovery.md (P1-107 slice G3). The places
 # are those of C1: three boxes with three pairs, and one bent pair (router and region B, NEP-18
-# rule 3a). The table shows `balance` before `status`: the last column is at the edge of the
-# box, and a resting `ACK` covers its last letter. The balance is the value that the cards use.
+# rule 3a). The table shows `balance` before `status`: the balance is the value that the cards use.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
@@ -91,6 +93,16 @@ seed = "42"
 params = { variant = "fenced", failover-after = { qty = "600", unit = "milliseconds" } }
 faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
 
+# The run that the alternatives part plays: one payment, and its message to region A is 300 ms
+# late. The router waits 600 ms, so no failover starts. Compare mode keeps `long-wait-slow`, which
+# has the three payments of the fix.
+[[scenarios]]
+id = "long-wait-one"
+model = "dr-active-passive"
+seed = "42"
+params = { variant = "fenced", payments = { qty = "1", unit = "payments" }, failover-after = { qty = "600", unit = "milliseconds" } }
+faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "1", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
+
 # The price of the long wait: region A crashes, and payments stop for 1,200 ms.
 [[scenarios]]
 id = "long-wait"
@@ -107,13 +119,12 @@ seed = "42"
 params = { variant = "fenced" }
 faults = [{ id = "crash", kind = "crash-before-commit", target = "region-a", params = { nth = { qty = "3", unit = "commits" }, restart-after = { qty = "800", unit = "milliseconds" } } }]
 
+# Two of the three invariants of the model. "Lost data is within the RPO" holds in each step of
+# each run: the card `lost` gives its numbers. With a third row, the deck is under the window at
+# 1280 by 800 px (INV-2).
 [[invariants]]
 id = "paid-payment-kept"
 label = "Each paid payment is in the primary"
-
-[[invariants]]
-id = "loss-within-rpo"
-label = "Lost data is within the RPO"
 
 [[invariants]]
 id = "back-within-rto"
@@ -132,9 +143,10 @@ scenario = "slow-unfenced"
 [parts.fix]
 scenario = "slow-fenced"
 
-# `person-starts` has no run in the model: its card is a still of the longer wait.
+# `person-starts` has no run in the model: its card is a still of the longer wait. The part plays
+# `long-wait-one`, so that each packet of step 10 rests on its rail.
 [parts.alternatives]
-scenario = "long-wait-slow"
+scenario = "long-wait-one"
 designs = [
   { id = "longer-wait", scenario = "long-wait-slow" },
   { id = "person-starts", scenario = "long-wait-slow" },
@@ -204,13 +216,20 @@ part = "fix"
 card = "mechanism"
 marker = "router-timeout"
 stage = "timeout"
-predict = { options = ["posted-twice", "lost", "retried"], answer = "retried", reveal = "refused" }
+predict = { options = ["posted-twice", "lost", "retried"], answer = "retried", reveal = "retried" }
 
 [[steps]]
 id = "refused"
 part = "fix"
 card = "mechanism"
 marker = "service-back"
+stage = "reply"
+
+[[steps]]
+id = "retried"
+part = "fix"
+card = "mechanism"
+marker = "pay-retried"
 stage = "retry"
 
 [[steps]]
@@ -224,14 +243,14 @@ stage = "request"
 id = "alt-no-failover"
 part = "alternatives"
 card = "decision"
-marker = "copied"
+marker = "posted"
 stage = "reply"
 
 [[steps]]
 id = "alt-person"
 part = "alternatives"
 card = "decision"
-marker = "copied"
+marker = "posted"
 
 [[steps]]
 id = "before-crash"

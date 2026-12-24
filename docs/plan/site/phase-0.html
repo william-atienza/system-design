@@ -4525,6 +4525,70 @@ recorded.</label></li>
 <li><strong>Escalate if:</strong> a cut changes what a reader sees:
 leave it out. Less than 500 B come back: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p0-96--script-budget-with-two-rows">P0-96 · Script budget with
+two rows</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 5.6</li>
+<li><strong>Depends on:</strong> P0-41, P0-84</li>
+<li><strong>Goal:</strong> A feature that the reader opens has a size
+limit of its own, and the first load of a page stays at 60,000 B or
+less.</li>
+<li><strong>Context:</strong>
+<code>docs/adr/ADR-014-two-row-script-budget.md</code>;
+<code>docs/budgets.md</code>; "Performance budget". The largest lesson
+pages had 59,991 B on 2026-12-24. The payload inspector (P1-278 to
+P1-288) needs about 4,000 B (an estimate).</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: ADR-014; the new limit in
+<code>tools/budget/budgets.json</code>; the two rows in the size check
+and its tests; a browser test of row 1; the size part of
+<code>docs/budgets.md</code>.</li>
+<li>Out: a feature script; a change of the limit of row 1 or of the page
+limit; the allowance for the inspector (P1-278); the open limit for
+pages that run the simulation again (P1-175).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/adr/ADR-014-two-row-script-budget.md</code> and its line
+in the index.</li>
+<li><code>tools/budget/</code> size files, with negative tests.</li>
+<li><code>packages/site/e2e/a11y/script-rows.spec.ts</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Row 1 follows script tags, preload tags and static imports. Row 2
+also follows each <code>import()</code> with a literal path.</li>
+<li>The page limit of 300,000 B counts the scripts of row 2.</li>
+<li>The size check cannot see when an <code>import()</code> runs. The
+browser test compares the scripts of the first load with row 1.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>node --test tools/budget/size.test.mjs</code>: a page over row
+1 fails, a page over row 2 fails, and a feature script in the first load
+counts in row 1.</li>
+<li><code>pnpm budget:size</code>: prints the two rows for each page,
+and all pass.</li>
+<li><code>pnpm e2e</code>: each page loads the files of row 1 at the
+start, no more and no fewer.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged with ADR-014.</label></li>
+<li><label><input type="checkbox" />Architecture and QA gates recorded;
+the lead reviewed the ADR.</label></li>
+<li><label><input type="checkbox" />Two-key approval for
+<code>docs/adr/</code> and <code>docs/plan/</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a page is over row 1 or row 2:
+<code>needs:arch</code>. A limit must change:
+<code>needs:lead</code>.</li>
+</ul>
 <h3 id="e06-app-shell">E0.6 App shell</h3>
 <p>Goal: a static Astro site with themes, routes, local progress, search
 and offline support, with no backend and no third-party origin.

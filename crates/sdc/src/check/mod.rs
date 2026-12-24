@@ -9,6 +9,7 @@
 
 pub(crate) mod card;
 mod guide;
+mod inspect;
 mod lesson;
 mod notes;
 mod prose;

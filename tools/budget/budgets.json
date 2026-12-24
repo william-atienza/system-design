@@ -1,15 +1,19 @@
 {
   "schema": 1,
-  "source": "docs/plan/full-plan.md, Performance budget; docs/budgets.md. Change a limit only by a reviewed edit that cites the plan.",
+  "source": "docs/plan/full-plan.md, Performance budget; docs/adr/ADR-014-two-row-script-budget.md; docs/budgets.md. Change a limit only by a reviewed edit that cites the plan.",
   "unit": "1 KB = 1000 bytes; every size is gzip level 9; 1 MB = 1000000 bytes; times in ms",
   "size": {
     "playerJs": {
       "limit": 60000,
-      "what": "JavaScript a lesson page loads for the player"
+      "what": "row 1: JavaScript a lesson page loads at the start"
+    },
+    "playerJsAll": {
+      "limit": 75000,
+      "what": "row 2: row 1, plus the JavaScript the page loads when the reader opens a feature (ADR-014)"
     },
     "pageTransfer": {
       "limit": 300000,
-      "what": "lesson page, its scripts, styles and images; fonts excluded"
+      "what": "lesson page, its scripts of row 2, styles and images; fonts excluded"
     },
     "wasm": {
       "limit": 150000,
