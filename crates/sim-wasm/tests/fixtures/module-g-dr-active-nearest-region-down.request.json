@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"dr-active-active","scenario":"region-down","seed":"42","params":{"variant":"nearest","payments":{"qty":"3","unit":"payments"},"amount":{"minor":"20000","currency":"EUR"}},"faults":[{"id":"down","kind":"dependency-down","target":"region-a"}]}
