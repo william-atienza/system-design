@@ -76,7 +76,7 @@ The panel has four parts: a header, a route strip, a field table and a value det
 | Part | What it shows |
 |---|---|
 | Header | Sender and receiver, request or response, operation, simulated time, attempt number. Tags show what a fault did: Dropped, Delayed, Duplicate, Injected. |
-| Request and Response tabs | The two messages of one exchange. If no response arrived, the tab says "No response. The reply was lost at 33 ms." |
+| Request and Reply tabs | The two messages of one exchange. If no reply arrived, the tab says "No reply. The reply was lost at 33 ms." |
 | Route strip | One chip for each hop of the request. Each chip shows how many fields the hop added, changed and removed. |
 | Field table | One row for each field, in groups: Request line or Status line, Headers, Body. Columns: mark, field, value. |
 | Value detail | The selected field in full. |
@@ -124,7 +124,7 @@ A search box above the table filters the fields by name. Enter or Space opens a 
 
 The payload comes from the trace, because the trace is the only source that the scene, the step card and the transcript read (ADR-002 rule 1).
 
-**What the trace carries today.** A `send` event carries at most six business fields: `op`, `ref`, `key`, `amount`, `attempt`, and the flags `injected` and `duplicate_of`. It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
+**What the trace carries today.** A `send` event carries at most five business fields (`op`, `ref`, `key`, `amount` and `attempt`) and two flags (`injected` and `duplicate_of`). It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
 
 **Three sources were compared.**
 
@@ -139,7 +139,7 @@ The payload comes from the trace, because the trace is the only source that the 
 | Field | Type | Meaning |
 |---|---|---|
 | `content` | Object | The message on the wire: `format`, `line`, `headers`, `body`. |
-| `reply_to` | Message id | This message is the response to that request. It makes the Request and Response tabs. |
+| `reply_to` | Message id | This message is the response to that request. It makes the Request and Reply tabs. |
 | `made_from` | Message id | This message forwards or continues that message. It makes the route strip and the default base of the comparison. |
 
 ```json

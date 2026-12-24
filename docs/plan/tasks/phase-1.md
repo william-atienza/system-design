@@ -1470,6 +1470,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 #### P1-278 · Design of the payload inspector
 
 - **Status:** Pending
+- **Figures:** the figures of this task are the captures of the mock-up, not SVG files. The lead decided this on 2026-12-24. `docs/design/payload-inspector.md` lists the captures.
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 7.3
 - **Depends on:** P0-26, P0-28, P1-150, P1-152
 - **Goal:** A design that a developer can build with no more questions: where the panel sits, what each part shows, and how each mark looks.
@@ -1513,7 +1514,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - A 1.0, 1.1 or 1.2 lesson that uses `inspect` or `## Fields` is an error.
   - `sdc check` reports a step with `inspect = true` that sends or receives no message in the scenario that it plays.
   - A note has at most 30 words. A note is not mandatory.
-  - A note for a field that no trace of the lesson carries is an error. Until P1-283 lands, the fields are the six fields of today.
+  - A note for a field that no trace of the lesson carries is an error. Until P1-283 lands, the fields are the five fields of today: `op`, `ref`, `key`, `amount` and `attempt`.
   - Field notes are text, never markup, as for predict and lens texts.
   - Add the test with three questions to the authoring guide: when a step gets the inspector.
 - **Acceptance checks:**
@@ -1532,10 +1533,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 - **Status:** Pending
 - **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.7
-- **Depends on:** P1-278, P1-279, P0-26
+- **Depends on:** P1-278, P1-279, P0-26, P0-96
 - **Goal:** On a marked step, a reader opens the panel and reads the message of the step: sender, receiver, operation, reference, key, amount, attempt and fault tags.
 - **Context:** `docs/plan/research/payload-inspector.md` ("Interface", "Fit with the player"); the design section of P1-278; `docs/player-architecture.md` ("Step card, state diff and checklist", "Accessibility layer", "Run values"); `docs/trace-contract.md`.
-- **Scope:** In: a pure `messageView(trace, message, base)` function with unit tests; the panel (header, field table, value detail with type and full value, Follow steps and pin, the `I` key); `inspect = true` on the steps of A1, A2 and B1 that the content lead names. Out: change marks, the route strip, the Request and Response tabs and the Raw view (P1-284); the page layout (P1-281); any trace change.
+- **Scope:** In: a pure `messageView(trace, message, base)` function with unit tests; the panel (header, field table, value detail with type and full value, Follow steps and pin, the `I` key); `inspect = true` on the steps of A1, A2 and B1 that the content lead names. Out: change marks, the route strip, the Request and Reply tabs and the Raw view (P1-284); the page layout (P1-281); any trace change.
 - **Deliverables:**
   - `messageView` and its tests.
   - The panel script and styles, loaded at the first open.
@@ -1548,6 +1549,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - A step with no `inspect` shows no button.
   - After a run again, the panel reads the new trace.
   - Keep inside the size allowance that the lead ruled on for P1-278.
+  - Do not use a plain `import()` for the panel script. Vite adds its preload helper, which puts 829 B in the first load, and `pnpm csp:check` fails. Use a small build plugin that replaces the helper. The import then costs about 50 B.
+  - `split.test.ts` does not permit `import()` today. Change it in the same pull request.
+  - Row 2 of the script budget (P0-96, ADR-014) counts the panel script. The hook counts in row 1.
+  - Add a test that a value such as `<img src=x>` shows as text.
 - **Acceptance checks:**
   - `pnpm -r typecheck && pnpm -r lint && pnpm -r test` pass.
   - `pnpm e2e`: the panel opens and closes by button and by `I`; focus returns to the button; axe clean in both themes.
@@ -1663,8 +1668,8 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - The transcript rows with their fields.
 - **Implementation notes:**
   - The player calculates each mark from the trace. No list of changes is authored.
-  - A message with no `content` shows the six fields of today, as in slice 1.
-  - A lost response shows as text with its time.
+  - A message with no `content` shows the five fields and the two flags of today, as in slice 1.
+  - A lost reply shows as text with its time.
   - The Raw view is text in a `pre` element. Copy runs only from a user action.
   - One polite message announces a new message when Follow steps is on. It is silent while the scrubber moves.
   - Field notes come from `field_texts` of the lesson JSON.
