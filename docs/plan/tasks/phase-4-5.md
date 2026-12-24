@@ -1015,6 +1015,59 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - [ ] Sign-off recorded for the M5 exit gate.
 - **Escalate if:** a lab contradicts a lesson's stated fix; label `needs:arch` and `needs:sme`, and pause that lab's publication.
 
+#### P4-85 · Payment router lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.4
+- **Depends on:** P4-02, P4-03, P4-04, P4-11, P4-17, P1-291
+- **Goal:** A reader can read, run and test the 5 parts of the payment router in each lab language.
+- **Context:** `docs/plan/research/payment-router-parts.md` ("How to build it", with the Java sketch); the lab template (P4-02); the golden traces of G3 and G4.
+- **Scope:** In: `labs/router/<language>/` for Java, Kotlin, Rust, Go and TypeScript, each with its `lab.toml`. Out: a real lease store; a real network; money movement.
+- **Deliverables:**
+  - Java first: the failing test for the late write without a fence (each region shows 260.00 EUR; the correct balance is 140.00 EUR), then the fence.
+  - The other parts in the build order, each with its test: route table, forwarder, lease store client, failover controller.
+  - The event log export, and the parity run against G3 `good`, G3 `slow-fenced` and G4 `home-region`.
+  - `lab.toml`: the markers `router-timeout`, `lead-sent` and `write-refused`, and the rows of the build table, to lines.
+  - The same lab in the four other languages.
+- **Implementation notes:**
+  - The regions and the lease store are in-memory fakes behind ports. The lease store fake has an atomic compare-and-set.
+  - The region saves its epoch in the same transaction as the ledger row.
+  - The controller does the steps in this order: compare-and-set, fence, promote, route. If the fence fails, it does not promote.
+  - Name the patterns in the code comments: Fencing token and Lease.
+  - Use no sleep in a test. Use the fake clock of the lab template.
+- **Acceptance checks:**
+  - The lab CI matrix: each language passes its tests.
+  - The first commit of each language has the failing test, and CI shows it red.
+  - The parity checker: no difference for the three runs, in each language.
+  - `cargo run -p sdc -- check`: each marker of `lab.toml` has lines that exist.
+- **Definition of done:**
+  - [ ] Merged, one pull request for each language, Java first.
+  - [ ] Secure coding checklist of P4-17 completed.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the parity checker cannot compare a run with hops of 0 ms: `needs:lead`.
+
+#### P4-86 · Expert review of the payment router lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 14.8
+- **Depends on:** P4-85
+- **Goal:** The lab is correct under concurrency, and each language reads as its own idiom.
+- **Context:** the lab of P4-85; the review checklist of the first labs (P4-08); Kleppmann, "How to do distributed locking" (source S1 of the design record).
+- **Scope:** In: review of the five labs; fixes; new tests for each defect. Out: new parts; a real lease store.
+- **Deliverables:**
+  - A review note for each language, in the pull request.
+  - Tests for: 2 controllers at the same time; a controller that stops between the compare-and-set and the fence; a forwarder with an old route; a second `deny` and a second `lead`.
+- **Implementation notes:**
+  - Find each interleaving in which 2 regions accept a write for one epoch. None must exist.
+  - Check that no test depends on real time.
+- **Acceptance checks:**
+  - The lab CI matrix: pass, with the new tests.
+  - The parity checker: no difference.
+- **Definition of done:**
+  - [ ] Review notes and fixes merged.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a defect is in a model of P1-291 and not in the lab: `needs:lead`.
+
 #### P4-15 · Labs for the remaining R1 designs
 
 - **Status:** Pending
