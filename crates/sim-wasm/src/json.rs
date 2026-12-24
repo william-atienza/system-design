@@ -9,6 +9,7 @@
 use alloc::string::String;
 use core::fmt::{Display, Write};
 
+use sim_core::content::{Content, Part};
 use sim_core::trace::{
     Actor, Amount, Change, DropPayload, Edge, Event, FaultEcho, Fields, InvariantPayload,
     InvariantStatus, Payload, PostEntryPayload, Quantity, ReceivePayload, RowInsertPayload,
@@ -225,6 +226,32 @@ impl Writer {
         if let Some(d) = &p.duplicate_of {
             o.key("duplicate_of").string(d.as_str());
         }
+        // Contract 1.3: written only when set, so older traces keep their bytes.
+        if let Some(m) = &p.reply_to {
+            o.key("reply_to").string(m.as_str());
+        }
+        if let Some(m) = &p.made_from {
+            o.key("made_from").string(m.as_str());
+        }
+        if let Some(c) = &p.content {
+            o.key("content").content(c);
+        }
+        o.close();
+    }
+
+    fn content(&mut self, c: &Content) {
+        let mut o = self.obj();
+        o.key("format").string(c.format().as_str());
+        for part in Part::ALL {
+            let fields = c.fields(part);
+            if !fields.is_empty() {
+                let mut p = o.key(part.as_str()).obj();
+                for (name, v) in fields {
+                    p.key(name).value(v);
+                }
+                p.close();
+            }
+        }
         o.close();
     }
 
@@ -403,11 +430,14 @@ impl Writer {
 mod tests {
     extern crate std;
 
+    use alloc::boxed::Box;
+
+    use sim_core::content::{Content, Format, Part};
     use sim_core::trace::{
         Actor, Amount, Annotations, Bound, CurrencyCode, Header, InvariantPayload, Payload,
-        Quantity, Recorder, WireMoney,
+        Quantity, Recorder, SendPayload, Value, WireMoney,
     };
-    use sim_core::{ActorId, Slug, Time};
+    use sim_core::{ActorId, MsgId, Slug, Text, Time};
 
     /// A one-actor trace with one `invariant` event of `measured` against `expected`.
     fn one_check(measured: Amount, expected: Amount) -> sim_core::Trace {
@@ -483,6 +513,34 @@ mod tests {
             r#""status":"violated","bound":"at-most","measured":{"qty":"530","unit":"milliseconds"},"expected":{"qty":"500","unit":"milliseconds"},"discrepancy":{"qty":"30","unit":"milliseconds"}"#
         ), "{out}");
         assert!(!written(&one_check(ms(110), ms(500))).contains("bound"));
+    }
+
+    /// Contract 1.3 (ADR-016): the links and the content are written last, only when set, with
+    /// the names of each part in ascending order.
+    #[test]
+    fn message_content_and_links() {
+        let msg = |s: &str| MsgId::new(s).unwrap();
+        let text = |s: &str| Value::Text(Text::new(s).unwrap());
+        let mut p = SendPayload::new(msg("m2"), Slug::new("pay").unwrap());
+        let send = |p: &SendPayload| {
+            let mut w = super::Writer::new();
+            w.send(p);
+            std::string::String::from_utf8(w.into_bytes()).unwrap()
+        };
+        assert_eq!(send(&p), r#"{"msg":"m2","op":"pay"}"#);
+        let content = Content::new(Format::QueueMessage)
+            .with(Part::Body, "creditor.account", text("a-\"1\""))
+            .and_then(|c| c.with(Part::Body, "active", Value::Bool(true)))
+            .and_then(|c| c.with(Part::Line, "topic", text("payments")))
+            .unwrap();
+        p.duplicate_of = Some(msg("m0"));
+        p.reply_to = Some(msg("m1"));
+        p.made_from = Some(msg("m1"));
+        p.content = Some(Box::new(content));
+        assert_eq!(
+            send(&p),
+            r#"{"msg":"m2","op":"pay","duplicate_of":"m0","reply_to":"m1","made_from":"m1","content":{"format":"queue-message","line":{"topic":"payments"},"body":{"active":true,"creditor.account":"a-\"1\""}}}"#
+        );
     }
 
     #[test]

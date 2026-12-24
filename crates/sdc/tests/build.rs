@@ -1049,6 +1049,26 @@ fn a_marked_step_needs_a_message() {
     assert!(text.contains(&at), "{at}: {text}");
 }
 
+/// The toy model writes no content. A 1.3 lesson can still mark its steps; a 1.4 lesson cannot.
+#[test]
+fn a_marked_step_of_a_1_4_lesson_needs_content() {
+    let text = fails("inspect-no-content", |t, s| {
+        let t = inspected(t, "key-found", "true");
+        (
+            t.replace("schema_version = \"1.3\"", "schema_version = \"1.4\""),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC116]"), "{text}");
+    assert!(
+        text.contains(
+            "steps[3].inspect: step `key-found` has `inspect = true`, but it sends no message with content in scenario `fixed-reply-lost`"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("SDC111"), "{text}");
+}
+
 #[test]
 fn a_missing_marker_is_reported_as_such_on_a_marked_step() {
     let text = fails("inspect-no-marker", |t, s| {
@@ -1064,8 +1084,8 @@ fn a_missing_marker_is_reported_as_such_on_a_marked_step() {
     assert!(!text.contains("SDC111"), "{text}");
 }
 
-/// Field notes are a part of slice 2 of the payload inspector (P1-286). Until then a `## Fields`
-/// section is one that matches no step.
+/// Field notes are schema 1.4 (P1-279, slice 2). A `## Fields` section in an older lesson is an
+/// error, so no reader sees half a feature.
 #[test]
 fn a_fields_section_is_not_in_schema_1_3() {
     let text = fails("v1-3-fields", |t, s| {
@@ -1074,7 +1094,12 @@ fn a_fields_section_is_not_in_schema_1_3() {
             format!("{s}\n## Fields\n\n- key: The app makes this key one time.\n"),
         )
     });
-    assert!(text.contains("error[SDC031]"), "{text}");
+    assert!(text.contains("error[SDC077]"), "{text}");
+    assert!(
+        text.contains("a `## Fields` section needs schema_version = \"1.4\""),
+        "{text}"
+    );
+    assert!(!text.contains("error[SDC031]"), "{text}");
 }
 
 #[test]
@@ -1643,4 +1668,123 @@ fn design_names_are_checked() {
     });
     assert!(text.contains("SDC112"), "{text}");
     assert!(text.contains("the section has no title"), "{text}");
+}
+
+/// The toy lesson as schema `version`, with a `## Fields` section that holds `items`.
+fn with_fields(version: &str, items: &str) -> impl Fn(&str, &str) -> (String, String) {
+    let new = format!("schema_version = \"{version}\"");
+    let section = format!("\n## Fields\n\n{items}");
+    move |t, s| {
+        (
+            t.replace("schema_version = \"1.1\"", &new),
+            format!("{s}{section}"),
+        )
+    }
+}
+
+/// Schema 1.4 (P1-279): the version alone changes nothing but the version.
+#[test]
+fn schema_1_4_adds_only_the_field_notes() {
+    let version = |v: &'static str| {
+        move |t: &str| {
+            t.replace(
+                "schema_version = \"1.1\"",
+                &format!("schema_version = \"{v}\""),
+            )
+        }
+    };
+    let (_, mut v13) = built("v1-3-no-notes", version("1.3"));
+    let (_, v14) = built("v1-4-no-notes", version("1.4"));
+    assert!(v14.get("field_notes").is_none());
+    v13["schema_version"] = serde_json::json!("1.4");
+    assert_eq!(v13, v14);
+}
+
+#[test]
+fn field_notes_are_checked() {
+    let case = |name: &str, items: &str, code: &str, message: &str| {
+        let text = fails(name, with_fields("1.4", items));
+        assert!(text.contains(code), "{name}: {text}");
+        assert!(text.contains(message), "{name}: {text}");
+    };
+    // The messages of the toy lesson carry no content, so no name is a field of the lesson.
+    case(
+        "field-unknown",
+        "- amount: The amount to pay.\n",
+        "SDC115",
+        "no message of the lesson has the field `amount`",
+    );
+    case(
+        "field-too-long",
+        &format!("- amount: {}\n", "word ".repeat(31)),
+        "SDC114",
+        "the note of field `amount` has 31 words; the limit is 30",
+    );
+    case(
+        "field-too-many-characters",
+        &format!("- amount: {}\n", "w".repeat(241)),
+        "SDC114",
+        "has 241 characters; the limit is 240",
+    );
+    case(
+        "field-not-plain",
+        "- amount: The `amount` to pay.\n",
+        "SDC114",
+        "plain text only",
+    );
+    case("field-empty", "- amount:\n", "SDC114", "is empty");
+    case(
+        "field-no-colon",
+        "- amount\n",
+        "SDC114",
+        "has no `<field name>:`",
+    );
+    case(
+        "field-bad-name",
+        "- the amount: One\n",
+        "SDC114",
+        "`the amount` is not the name of a field",
+    );
+    case(
+        "field-twice",
+        "- amount: One\n- amount: Two\n",
+        "SDC114",
+        "field `amount` is listed twice",
+    );
+    case(
+        "field-too-many",
+        &(0..33).fold(String::new(), |all, n| all + &format!("- f{n}: One\n")),
+        "SDC114",
+        "the lesson has 33 field notes; the limit is 32",
+    );
+    case(
+        "field-nested",
+        "- amount: One\n  - more\n",
+        "SDC114",
+        "one line of plain text",
+    );
+    case(
+        "field-not-a-list",
+        "Some words.\n",
+        "SDC114",
+        "one bulleted list",
+    );
+    case(
+        "field-second-section",
+        "- amount: One\n\n## Fields\n\n- key: Two\n",
+        "SDC114",
+        "a second `## Fields` section",
+    );
+    let text = fails("field-heading-title", |t, s| {
+        let (t, s) = with_fields("1.4", "- amount: One\n")(t, s);
+        (t, s.replace("## Fields\n", "## Fields: notes\n"))
+    });
+    assert!(text.contains("SDC114"), "{text}");
+    assert!(text.contains("the section has no title"), "{text}");
+    // A note of 30 words is in the limit: only the unknown field is reported.
+    let text = fails(
+        "field-30-words",
+        with_fields("1.4", &format!("- amount: {}\n", "word ".repeat(30))),
+    );
+    assert!(!text.contains("SDC114"), "{text}");
 }

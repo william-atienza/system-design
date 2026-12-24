@@ -18,6 +18,7 @@
 extern crate alloc;
 
 pub mod clock;
+pub mod content;
 pub mod engine;
 pub mod error;
 pub mod fault;
@@ -30,6 +31,7 @@ pub mod rng;
 pub mod trace;
 
 pub use clock::{Duration, Time};
+pub use content::Content;
 pub use engine::{Config, Delivery, Engine, Forged, Next, Outgoing, TimerId, Wake};
 pub use error::Error;
 pub use fault::{

@@ -15,13 +15,14 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
+use sim_core::content::{Content, Part};
 use sim_core::invariant::Payments;
 use sim_core::model::{self, Finished, Request};
 use sim_core::trace::{
     Amount, Bound, CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload,
-    Quantity, Value, WireMoney,
+    Quantity, SendPayload, Value, WireMoney,
 };
-use sim_core::{Error, Slug, Text, Trace};
+use sim_core::{Error, MsgId, Slug, Text, Trace};
 use sim_models::payment_path::{
     APP_RETRIES, APP_TIMEOUT, BUDGET, JITTER, MARKERS, PaymentPath, Phase, RETRIES, RETRY_POLICY,
     RetryPolicy, State,
@@ -645,12 +646,12 @@ fn service_states(t: &Trace) -> Vec<(String, String)> {
 }
 
 /// #156 slice 2: `reply-in-budget` is an at-most bound in milliseconds, the app's wait
-/// against the budget, and the trace says 1.2.
+/// against the budget. The trace says 1.3, because its messages carry content (P1-285).
 #[test]
 fn reply_in_budget_measures_the_wait_against_the_budget() {
     for policy in [BLIND, AWARE] {
         let f = run(policy, &[]);
-        assert_eq!(f.run.trace.schema_version(), (1, 2));
+        assert_eq!(f.run.trace.schema_version(), (1, 3));
         let all = checks(&f.run.trace, "reply-in-budget");
         assert!(all.iter().all(|p| p.bound == Bound::AtMost));
         assert_eq!(
@@ -800,4 +801,179 @@ fn a_late_answer_leaves_a_timed_out_app_timed_out() {
     let p = last_check(&f.run.trace, "reply-in-budget");
     assert_eq!(p.status, InvariantStatus::Holds);
     assert_eq!(p.measured, qty(210));
+}
+
+// ---- Message content (P1-285) -----------------------------------------------------------------
+
+fn sends(t: &Trace) -> Vec<&SendPayload> {
+    t.events()
+        .iter()
+        .filter_map(|e| match &e.payload {
+            Payload::Send(p) => Some(p),
+            _ => None,
+        })
+        .collect()
+}
+
+fn content(p: &SendPayload) -> &Content {
+    p.content.as_ref().unwrap()
+}
+
+fn field<'a>(p: &'a SendPayload, part: Part, name: &str) -> Option<&'a Value> {
+    let fields = content(p).fields(part);
+    fields.iter().find(|(n, _)| *n == name).map(|(_, v)| v)
+}
+
+fn names(p: &SendPayload, part: Part) -> Vec<&'static str> {
+    content(p).fields(part).iter().map(|(n, _)| *n).collect()
+}
+
+fn text(s: &str) -> Value {
+    Value::Text(Text::new(s).unwrap())
+}
+
+/// Op, `reply_to` and `made_from` of each message, in order.
+fn links(t: &Trace) -> Vec<(&str, Option<&str>, Option<&str>)> {
+    sends(t)
+        .iter()
+        .map(|p| {
+            (
+                p.op.as_str(),
+                p.reply_to.as_ref().map(MsgId::as_str),
+                p.made_from.as_ref().map(MsgId::as_str),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn the_gateway_changes_the_token_into_the_customer() {
+    let f = run(AWARE, &[]);
+    let sends = sends(&f.run.trace);
+    let (app, gateway) = (sends[0], sends[1]);
+    assert_eq!(names(app, Part::Headers), ["Authorization"]);
+    assert_eq!(
+        field(app, Part::Headers, "Authorization"),
+        Some(&text("Bearer (token)"))
+    );
+    assert_eq!(names(gateway, Part::Headers), ["X-Customer-Id"]);
+    assert_eq!(
+        field(gateway, Part::Headers, "X-Customer-Id"),
+        Some(&text("c-1"))
+    );
+    // It passes the rest on as it is.
+    for part in [Part::Line, Part::Body] {
+        assert_eq!(content(app).fields(part), content(gateway).fields(part));
+    }
+}
+
+#[test]
+fn each_message_names_its_request_and_its_source() {
+    assert_eq!(
+        links(&run(AWARE, &[]).run.trace),
+        [
+            ("pay", None, None),
+            ("pay", None, Some("m1")),
+            ("debit", None, Some("m2")),
+            ("ok", Some("m3"), None),
+            ("paid", Some("m2"), Some("m4")),
+            ("paid", Some("m1"), Some("m5")),
+        ]
+    );
+    // After a timeout an inquiry has no source: the service asks about its own debit.
+    let lost = [fault("lost", "drop", "core-to-payments", &[])];
+    assert_eq!(
+        links(&run(AWARE, &lost).run.trace)[4..],
+        [
+            ("inquire", None, None),
+            ("found", Some("m5"), None),
+            ("paid", Some("m2"), Some("m6")),
+            ("paid", Some("m1"), Some("m7")),
+        ]
+    );
+    // A retry of the debit comes from the same request as the first debit.
+    assert_eq!(
+        links(&run(BLIND, &lost).run.trace)[4..],
+        [
+            ("debit", None, Some("m2")),
+            ("ok", Some("m5"), None),
+            ("paid", Some("m2"), Some("m6")),
+            ("paid", Some("m1"), Some("m7")),
+        ]
+    );
+}
+
+#[test]
+fn the_blind_retry_sends_a_new_reference() {
+    let lost = [fault("lost", "drop", "core-to-payments", &[])];
+    let f = run(BLIND, &lost);
+    let debits: Vec<&SendPayload> = sends(&f.run.trace)
+        .into_iter()
+        .filter(|p| p.op.as_str() == "debit")
+        .collect();
+    let reference = |p| field(p, Part::Body, "reference").cloned();
+    assert_eq!(debits.len(), 2);
+    assert_eq!(reference(debits[0]), Some(text("p-1")));
+    assert_eq!(reference(debits[1]), Some(text("p-1-r2")));
+}
+
+/// In each run, with each fault and policy, every message has content that agrees with the
+/// message, and every answer names its request.
+#[test]
+fn content_agrees_with_the_message_in_each_run() {
+    let slow = ms(700);
+    let faults = [
+        vec![],
+        vec![fault("f", "drop", "core-to-payments", &[])],
+        vec![fault("f", "drop", "payments-to-core", &[])],
+        vec![fault(
+            "f",
+            "delay",
+            "payments-to-core",
+            &[("by", slow.clone())],
+        )],
+        vec![fault(
+            "f",
+            "dependency-slow",
+            "core-banking",
+            &[("by", slow)],
+        )],
+        vec![fault("f", "dependency-down", "core-banking", &[])],
+    ];
+    let mut ops = BTreeSet::new();
+    for policy in [BLIND, AWARE] {
+        for plan in &faults {
+            let f = run(policy, plan);
+            for p in sends(&f.run.trace) {
+                let op = p.op.as_str();
+                ops.insert(op.to_owned());
+                let reference = p.reference.clone().map(Value::Text);
+                if op == "inquire" {
+                    let path = format!("/debits/{}", p.reference.as_ref().unwrap().as_str());
+                    assert_eq!(field(p, Part::Line, "path"), Some(&text(&path)));
+                } else {
+                    assert_eq!(field(p, Part::Body, "reference").cloned(), reference);
+                }
+                let amount = p.amount.map(Value::Money);
+                assert_eq!(field(p, Part::Body, "amount").cloned(), amount, "{op}");
+                assert!(p.key.is_none());
+                assert_eq!(field(p, Part::Headers, "Idempotency-Key"), None);
+                let is_answer = !["pay", "debit", "inquire"].contains(&op);
+                assert_eq!(p.reply_to.is_some(), is_answer, "{op}");
+                assert_eq!(field(p, Part::Line, "status").is_some(), is_answer, "{op}");
+            }
+        }
+    }
+    let all = [
+        "debit",
+        "failed",
+        "found",
+        "inquire",
+        "not-found",
+        "ok",
+        "paid",
+        "pay",
+        "pending",
+    ];
+    assert_eq!(ops.iter().map(String::as_str).collect::<Vec<_>>(), all);
 }

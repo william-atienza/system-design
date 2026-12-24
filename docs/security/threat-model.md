@@ -104,6 +104,17 @@ Each row names the vector, the control, the task that owns the control, and how 
 | R38 | E17             | T      | A poisoned search index shows altered titles or links.                                                    | Built in CI from site output only; hashed files on the same origin; results rendered as text.                                                                           | P0-32, P0-51                      | Planned                                                                                 | Manifest check; XSS fixture page                                       | 2   |
 | R39 | E14, F7         | S      | A learner shares a crafted link whose fragment sets up a misleading scenario under the course's name.     | The page shows the scenario's faults and seed from the fragment as data; a reset to defaults is one click; nothing from the fragment is rendered as HTML.               | P1-23                             | Planned                                                                                 | Codec tests; UI review                                                 | 3   |
 
+### Payload inspector (P1-288)
+
+The panel shows the content of a message. Each value comes from a trace of the build, or from a run of the engine in the page. The address of the page can change the scenario, the seed and the faults. It cannot carry a value. These notes add to R22, R23, R27, R28 and R51.
+
+- **Values are text (R22, R23).** Each name and each value goes in with `textContent`. The panel has no HTML sink. A field name in an `id` can have only letters, digits, `-`, `_` and `.`.
+- **The script loads late, with no SRI (R21).** The page loads the panel with `import()` when the reader opens it. The browser does not check its digest. `script-src 'self'` limits it to this site, and `csp-manifest.json` lists its digest ([known gaps](csp.md#known-gaps)).
+- **The CSP and Trusted Types do not change.** The panel needs no new source, no inline style and no policy. A change that needs one goes to the Application Security Engineer.
+- **There is no Copy action.** A later one must run only when the reader presses it. It must write plain text only (`writeText`), never HTML, and it must not read the clipboard.
+- **Size and depth have limits (R27, R28).** The engine permits 32 fields in each part, 64 characters in a name and 256 in a value. Content is flat. A run has at most 100,000 events. The page refuses a result of the engine that is larger than 16 MiB or deeper than 10 levels. The page does not check the limits of content again, because it accepts traces from the build and the verified engine only. A new source of traces, such as an import, must check them first.
+- **Values are made up (R51).** `sdc check` reports a value that looks like a card number or a token ([SDC113](../sdc-errors.md#message-content)). It finds accidents only. A person reviews each model.
+
 ### Embed and lab runner (TB5)
 
 | ID  | Element or flow | STRIDE | Threat and vector                                                              | Control                                                                                                                                  | Owner task   | Status  | Verification                                       | S7  |

@@ -158,6 +158,48 @@
       },
       "maxProperties": 32
     },
+    "field-name": {
+      "description": "The name of a field in message content (since 1.3): a header name, or a body path with a dot between two levels. ASCII, starting with a letter.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*$",
+      "maxLength": 64
+    },
+    "content-fields": {
+      "description": "One part of a message (since 1.3): field name to value, in ascending order of name.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/field-name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      },
+      "minProperties": 1,
+      "maxProperties": 32
+    },
+    "content": {
+      "type": "object",
+      "description": "A message as it is on the wire (since 1.3). A part with no field is left out.",
+      "properties": {
+        "format": {
+          "description": "The kind of message: http-request, http-response, queue-message or file-record. A new kind is a new value, not a new version.",
+          "$ref": "#/$defs/slug"
+        },
+        "line": {
+          "description": "The request line or status line, or what names the message on its queue or in its file.",
+          "$ref": "#/$defs/content-fields"
+        },
+        "headers": {
+          "description": "Header names compare without case.",
+          "$ref": "#/$defs/content-fields"
+        },
+        "body": {
+          "description": "A dot in a name separates two levels.",
+          "$ref": "#/$defs/content-fields"
+        }
+      },
+      "required": ["format"],
+      "additionalProperties": false
+    },
     "actor": {
       "type": "object",
       "description": "A participant. kind is a role slug (client, service, store, queue, ledger, rail, external); the player maps it to an icon.",
@@ -287,6 +329,18 @@
             "duplicate_of": {
               "description": "msg of the original when a fault sent a copy of it (an inject-message replay). A same-id redelivery (the duplicate fault) has no send of its own.",
               "$ref": "#/$defs/slug"
+            },
+            "reply_to": {
+              "description": "Since 1.3: this message is the response to that request.",
+              "$ref": "#/$defs/slug"
+            },
+            "made_from": {
+              "description": "Since 1.3: the sender received that message and made this one from it.",
+              "$ref": "#/$defs/slug"
+            },
+            "content": {
+              "description": "Since 1.3: the message as it is on the wire.",
+              "$ref": "#/$defs/content"
             }
           },
           "required": ["msg", "op"],

@@ -26,7 +26,7 @@ fn bad(e: Error) -> Failure {
     Failure::Run(e.to_string())
 }
 
-fn value(v: &Json) -> Result<Value, Failure> {
+pub(super) fn value(v: &Json) -> Result<Value, Failure> {
     let text = |j: &Json| j.as_str().map(str::to_owned);
     Ok(match v {
         Json::String(s) => Value::Text(Text::new(s).map_err(bad)?),

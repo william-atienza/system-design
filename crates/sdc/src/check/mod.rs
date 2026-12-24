@@ -8,6 +8,8 @@
 //! the output is the same bytes for the same tree.
 
 pub(crate) mod card;
+mod content;
+mod fields;
 mod guide;
 mod inspect;
 mod lesson;
@@ -15,6 +17,7 @@ mod notes;
 mod prose;
 mod run_values;
 mod scene;
+mod secrets;
 
 pub use guide::Loaded as LoadedGuide;
 pub use lesson::Loaded as LoadedLesson;

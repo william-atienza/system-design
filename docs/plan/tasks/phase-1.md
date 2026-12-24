@@ -1693,6 +1693,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - [ ] Accessibility, QA and design gates passed; Technical Writer key recorded for the strings.
   - [ ] Status label and this file updated.
 - **Escalate if:** a lesson page would pass its size line: stop with a draft pull request, `needs:lead`.
+- **Ruling (Product and Team Lead, 2026-12-24):** slice 2 has no Raw view with Copy, no field search, no History and no route strip. They stay cut, and a new task must bring each one back. The ceiling of the panel script is 6,000 B (**INS-36**), and row 2 binds at 75,000 B.
 
 #### P1-285 · Message content in the models of A1, A2 and B1
 

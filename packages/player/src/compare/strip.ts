@@ -4,6 +4,7 @@
 // never says which side is better. Pure: it reads the two timelines and nothing else.
 import type { Timeline } from '../scheduler/timeline.ts';
 import { formatMs } from '../format-ms.ts';
+import { barState } from '../invariant-bar/state.ts';
 
 export interface StripRow {
   readonly label: string;
@@ -19,7 +20,7 @@ export interface Tally {
   readonly messages: number;
   /** Rows inserted or updated, and ledger entries posted. */
   readonly writes: number;
-  /** Lesson invariants violated after step p, or null before the first check. */
+  /** The rows of the invariant bar violated after step p, or null before the first check. */
   readonly violated: number | null;
 }
 
@@ -37,12 +38,15 @@ export function tally(t: Timeline, p: number): Tally {
         writes += 1;
     }
   }
-  const cells = t.spec.invariants.map((i) => t.frames[p]?.invariants.get(i.id));
+  // The bar's own rows, so the count and the bar cannot differ. The scene state has money only.
+  const rows = barState(t, p).items.map((i) => i.status);
   return {
     ms,
     messages,
     writes,
-    violated: cells.some(Boolean) ? cells.filter((c) => c?.status === 'violated').length : null,
+    violated: rows.some((s) => s !== 'unknown')
+      ? rows.filter((s) => s === 'violated').length
+      : null,
   };
 }
 

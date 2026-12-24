@@ -56,6 +56,7 @@ void test('each field has its name in the string table, and the table says "Repl
 
 void test('the panel has no HTML sink, and the page passes its texts as data', () => {
   for (const file of [
+    'packages/player/src/inspect/content.ts',
     'packages/player/src/inspect/panel.ts',
     'packages/player/src/inspect/view.ts',
     'packages/site/src/player/inspect.ts',

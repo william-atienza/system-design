@@ -35,27 +35,27 @@
 # BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
 # P1-281 updated the `lesson.json` lines of A1, A2 and B1: schema 1.3, with `inspect` on ten steps, so
 # that the reader can open the message inspector there. No text and no trace changed.
-a4f51a8d45a03b98  21396 lessons/a1/lesson.json
-6909f96c43eed027  24939 lessons/a2/lesson.json
-c8cc51c9af39d9be  26228 lessons/b1/lesson.json
+64cec53c45c3128a  22320 lessons/a1/lesson.json
+0bec3f61417a274a  25463 lessons/a2/lesson.json
+999a248e0ce05a39  26948 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
-61c39738b48f5a25   4242 traces/a1/happy-path.json
-422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
-75c7ee1320ecaaf6   4505 traces/a1/slow-core-nested-timeouts.json
-ce403ec302f74a44   6182 traces/a2/blind-answer-lost.json
-1cf615fb3b364575   4536 traces/a2/give-up-answer-lost.json
-08a45dd2b0c81610   6553 traces/a2/long-timeout-answer-lost.json
-5c27dde480489be9   4243 traces/a2/naive-happy.json
-81c6fa596743a013   5243 traces/a2/unknown-aware-answer-lost.json
-ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
-83b11ec7cc2fb445   5893 traces/b1/keyed-reply-lost.json
-39b0c370bf79996a   3995 traces/b1/naive-happy.json
-180a75a52902a35f   6841 traces/b1/naive-reply-lost.json
-6b3128b0ea476d52   5450 traces/b1/unique-reference-reply-lost.json
+ffdc66878f495624   5442 traces/a1/happy-path.json
+550572a49411a018   5823 traces/a1/slow-core-flat-timeouts.json
+7b9831ce04126ddb   5705 traces/a1/slow-core-nested-timeouts.json
+ce9d06586b7bb1c9   7734 traces/a2/blind-answer-lost.json
+4c54dc10cc776d39   5723 traces/a2/give-up-answer-lost.json
+eb6c16181a064b99   8105 traces/a2/long-timeout-answer-lost.json
+a355eb9dcc912a3a   5443 traces/a2/naive-happy.json
+3154272e121e136c   6646 traces/a2/unknown-aware-answer-lost.json
+75d9ea472c90e3d4   7452 traces/b1/dedupe-window-reply-lost.json
+fd7b1b25941eadfb   8194 traces/b1/keyed-reply-lost.json
+d913c6a82d3c7203   5195 traces/b1/naive-happy.json
+4bdc978487be8946   9243 traces/b1/naive-reply-lost.json
+7b506df127ec4bde   7465 traces/b1/unique-reference-reply-lost.json
 29039f48171013a5   2536 traces/b2/double-entry-crash.json
 fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
 81d441d6093a8cf1   2446 traces/b2/one-transaction-crash.json
@@ -174,9 +174,13 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 206c339612797520   6485 traces/g4/two-debits.json
 # P1-105 changed the `lesson.json` lines of D7, G3 and G4 only: D7 and G3 name designs
 # (`design_names`), and the three have corrected card text. Each trace is the same.
+# P1-285 changed the thirteen trace lines of A1, A2 and B1 only: each `send` has the content of its
+# message and its links (trace contract 1.3), so the traces say 1.3. No other byte of them changed.
+# P1-286 changed the `lesson.json` lines of A1, A2 and B1 only: they are schema 1.4 and have field
+# notes (`field_notes`). No trace changed.
 # P1-104.D2 added the lesson D2: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-1a7768cbc4e35558  26781 lessons/d2/lesson.json
+3734d9fc4d0b6ca8  26964 lessons/d2/lesson.json
 ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
 47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
 4018db94ea306552   6139 traces/d2/log-late.json

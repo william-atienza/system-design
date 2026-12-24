@@ -218,7 +218,7 @@ The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-
 
 ## M. Payload inspector
 
-Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 waits for P1-284.
+Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 is in force with P1-284. P1-287 checks it on the published pages of A1, A2 and B1.
 
 | #   | Check                                                                                                                                                                     | Rules                          | Method |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------ |
@@ -226,7 +226,7 @@ Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code
 | M2  | The button shows only on a marked step. The `I` key opens and closes the panel, and the focus comes back                                                                  | INS-2, INS-26, INS-28          | Test   |
 | M3  | At 1000 px and wider the panel is in the rail, between the question and the customer-app pane, and covers nothing                                                         | INS-6, INS-9                   | Test   |
 | M4  | Below 1000 px the panel is a sheet, at most half of the window high, and the scene viewport ends at its top edge                                                          | INS-7                          | Test   |
-| M5  | At 320, 375, 768, 1280 and 2560 px, and in compare mode, nothing scrolls sideways and each value is whole                                                                 | INS-8, INS-10, INS-18          | Test   |
+| M5  | At 320, 375, 768, 1280, 2560 and 3840 px, and in compare mode, nothing scrolls sideways and each value is whole                                                           | INS-8, INS-10, INS-18          | Test   |
 | M6  | The table has five rows. A field that the message does not carry says "Not in this message"                                                                               | INS-17                         | Test   |
 | M7  | Each mark has its sign and its word, and the three marks have the same colours                                                                                            | INS-21 to INS-24               | Test   |
 | M8  | The panel is a named region, each control is 44 px or more, and the arrow keys step while the focus is in it                                                              | INS-11, INS-27, INS-29         | Test   |

@@ -1,0 +1,291 @@
+{
+  "schema_version": "1.2",
+  "model": "message-content",
+  "scenario": "answer-lost",
+  "seed": "42",
+  "faults": [
+    {
+      "id": "lost-answer",
+      "kind": "drop",
+      "target": "gateway-to-app"
+    }
+  ],
+  "actors": [
+    {
+      "id": "app",
+      "kind": "client"
+    },
+    {
+      "id": "gateway",
+      "kind": "service"
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger"
+    }
+  ],
+  "edges": [
+    {
+      "id": "app-to-gateway",
+      "from": "app",
+      "to": "gateway"
+    },
+    {
+      "id": "gateway-to-ledger",
+      "from": "gateway",
+      "to": "ledger"
+    },
+    {
+      "id": "ledger-to-gateway",
+      "from": "ledger",
+      "to": "gateway"
+    },
+    {
+      "id": "gateway-to-app",
+      "from": "gateway",
+      "to": "app"
+    }
+  ],
+  "events": [
+    {
+      "seq": 0,
+      "t": 0,
+      "kind": "send",
+      "actor": "app",
+      "edge": "app-to-gateway",
+      "marker": "first-attempt",
+      "payload": {
+        "msg": "m1",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 1,
+      "t": 30,
+      "kind": "receive",
+      "actor": "gateway",
+      "edge": "app-to-gateway",
+      "payload": {
+        "msg": "m1"
+      }
+    },
+    {
+      "seq": 2,
+      "t": 35,
+      "kind": "send",
+      "actor": "gateway",
+      "edge": "gateway-to-ledger",
+      "marker": "forwarded",
+      "payload": {
+        "msg": "m2",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 1,
+        "made_from": "m1"
+      }
+    },
+    {
+      "seq": 3,
+      "t": 45,
+      "kind": "receive",
+      "actor": "ledger",
+      "edge": "gateway-to-ledger",
+      "payload": {
+        "msg": "m2"
+      }
+    },
+    {
+      "seq": 4,
+      "t": 60,
+      "kind": "send",
+      "actor": "ledger",
+      "edge": "ledger-to-gateway",
+      "marker": "answered",
+      "payload": {
+        "msg": "m3",
+        "op": "paid",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "t": 70,
+      "kind": "receive",
+      "actor": "gateway",
+      "edge": "ledger-to-gateway",
+      "payload": {
+        "msg": "m3"
+      }
+    },
+    {
+      "seq": 6,
+      "t": 72,
+      "kind": "send",
+      "actor": "gateway",
+      "edge": "gateway-to-app",
+      "payload": {
+        "msg": "m4",
+        "op": "paid",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "made_from": "m3"
+      }
+    },
+    {
+      "seq": 7,
+      "t": 72,
+      "kind": "drop",
+      "edge": "gateway-to-app",
+      "marker": "reply-lost",
+      "payload": {
+        "msg": "m4",
+        "reason": "fault"
+      }
+    },
+    {
+      "seq": 8,
+      "t": 1000,
+      "kind": "timeout",
+      "actor": "app",
+      "payload": {
+        "msg": "m1",
+        "after": 1000
+      }
+    },
+    {
+      "seq": 9,
+      "t": 1000,
+      "kind": "send",
+      "actor": "app",
+      "edge": "app-to-gateway",
+      "marker": "retry",
+      "payload": {
+        "msg": "m5",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 2
+      }
+    },
+    {
+      "seq": 10,
+      "t": 1030,
+      "kind": "receive",
+      "actor": "gateway",
+      "edge": "app-to-gateway",
+      "payload": {
+        "msg": "m5"
+      }
+    },
+    {
+      "seq": 11,
+      "t": 1035,
+      "kind": "send",
+      "actor": "gateway",
+      "edge": "gateway-to-ledger",
+      "payload": {
+        "msg": "m6",
+        "op": "pay",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "attempt": 2,
+        "made_from": "m5"
+      }
+    },
+    {
+      "seq": 12,
+      "t": 1045,
+      "kind": "receive",
+      "actor": "ledger",
+      "edge": "gateway-to-ledger",
+      "payload": {
+        "msg": "m6"
+      }
+    },
+    {
+      "seq": 13,
+      "t": 1050,
+      "kind": "send",
+      "actor": "ledger",
+      "edge": "ledger-to-gateway",
+      "payload": {
+        "msg": "m7",
+        "op": "paid",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "t": 1060,
+      "kind": "receive",
+      "actor": "gateway",
+      "edge": "ledger-to-gateway",
+      "payload": {
+        "msg": "m7"
+      }
+    },
+    {
+      "seq": 15,
+      "t": 1062,
+      "kind": "send",
+      "actor": "gateway",
+      "edge": "gateway-to-app",
+      "payload": {
+        "msg": "m8",
+        "op": "paid",
+        "ref": "tr-1",
+        "key": "k-7f3a",
+        "amount": {
+          "minor": "12000",
+          "currency": "EUR"
+        },
+        "made_from": "m7"
+      }
+    },
+    {
+      "seq": 16,
+      "t": 1092,
+      "kind": "receive",
+      "actor": "app",
+      "edge": "gateway-to-app",
+      "marker": "done",
+      "payload": {
+        "msg": "m8"
+      }
+    }
+  ]
+}

@@ -73,6 +73,17 @@ pub enum Error {
     Shape(Kind),
     /// Send, receive and drop go through the engine's message primitives, not `record`.
     UsePrimitive(Kind),
+    /// The name of a content field is not 1 to 64 ASCII letters, digits, `_`, `-` and dots
+    /// between levels, or does not start with a letter.
+    InvalidFieldName,
+    /// A part of a message's content has a field twice, or a body field is both a value and a
+    /// level.
+    DuplicateField,
+    /// `key` or `amount` of a message differs from the same field in its content.
+    ContentMismatch,
+    /// `reply_to` or `made_from` names a message that the sender did not receive, or a reply
+    /// does not go back to the actor that sent the request.
+    WrongLink,
     /// Invariant amounts are in different currencies.
     CurrencyMismatch,
     /// Invariant amounts mix money and quantities, or quantities in different units.
@@ -162,6 +173,10 @@ impl Error {
             Self::LoneConcurrent => "concurrent group has fewer than two events",
             Self::Shape(_) => "event fields do not fit its kind",
             Self::UsePrimitive(_) => "use the engine's message primitives for this kind",
+            Self::InvalidFieldName => "invalid content field name",
+            Self::DuplicateField => "content field used twice",
+            Self::ContentMismatch => "key or amount differs from the content",
+            Self::WrongLink => "a reply or a forwarded message names the wrong message",
             Self::CurrencyMismatch => "currencies differ",
             Self::UnitMismatch => "invariant amounts differ in kind or unit",
             Self::InvariantArithmetic => "invariant arithmetic does not add up",

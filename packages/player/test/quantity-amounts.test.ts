@@ -38,14 +38,14 @@ function goldens(): [string, Trace][] {
 
 /**
  * The trace version that each lesson's goldens say, by lesson folder. A trace says the lowest
- * version that has what it uses: 1.1 for a quantity amount, 1.2 for an at-most bound. A new
- * lesson adds one line. A folder that is not here must say 1.0.
+ * version that has what it uses: 1.1 for a quantity amount, 1.2 for an at-most bound, 1.3 for
+ * message content. A new lesson adds one line. A folder that is not here must say 1.0.
  */
 const goldenVersions = new Map<string, string>([
   ['toy-request-response', '1.0'],
-  ['a1-anatomy-of-a-payment-request', '1.2'],
-  ['a2-timeouts-retries-unknown-outcome', '1.2'],
-  ['b1-idempotency-keys', '1.0'],
+  ['a1-anatomy-of-a-payment-request', '1.3'],
+  ['a2-timeouts-retries-unknown-outcome', '1.3'],
+  ['b1-idempotency-keys', '1.3'],
   ['b2-money-types-double-entry-ledger', '1.0'],
   ['c1-replication-and-rpo', '1.1'],
   ['c2-consistency-for-balances', '1.1'],

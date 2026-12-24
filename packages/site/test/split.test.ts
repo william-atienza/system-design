@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { plainImport } from '../src/lib/plain-import.ts';
 
 const read = (path: string): string =>
@@ -318,10 +319,13 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
   const panel = shared.find((c) => c.name === 'inspect-panel');
   assert.ok(panel !== undefined);
   assert.deepEqual(ids(panel), [
+    'packages/player/src/inspect/content.ts',
     'packages/player/src/inspect/panel.ts',
     'packages/player/src/inspect/view.ts',
     'packages/site/src/player/inspect-panel.ts',
   ]);
+  // INS-36: the ceiling of the panel script, in gzip at level 9 as the size check counts it.
+  assert.ok(gzipSync(panel.code, { level: 9 }).length <= 6_000, 'the panel script is over 6,000 B');
   // lib/plain-import.ts: a plain `import()`, with nothing of Vite's preload helper on the page.
   const hook = chunks.find((c) => c.moduleIds.some((id) => id.endsWith('src/player/inspect.ts')));
   assert.match(hook?.code ?? '', /\bimport\(["'`]\.\/[\w./-]+["'`]\)/);
