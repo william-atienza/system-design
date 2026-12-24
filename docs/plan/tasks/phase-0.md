@@ -2487,7 +2487,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 #### P0-97 · Lighthouse in CI
 
 - **Status:** Under testing
-- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.6  ·  **Effort:** high  ·  **Estimate:** 4.5 agent-hours (elapsed about the same); planned finish day 5.4
+- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.6  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.5
 - **Depends on:** P0-39, P0-43
 - **Goal:** One check guards the speed, the accessibility and the best practices of a whole page on a phone.
 - **Context:** `.github/workflows/ci.yml`; `docs/ci.md`; dependency issue #384 (`lighthouse`).

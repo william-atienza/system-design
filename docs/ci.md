@@ -59,6 +59,8 @@ Each score is the median of three runs, each in a new browser. A line changes on
 
 **No data out.** The browser can reach only the loopback address, and the script fails on a request to another origin. The script uses the Node API of Lighthouse, so error reporting does not start. The job has a read-only token and no secret.
 
+**Browser sandbox off.** The script keeps the Playwright default, so the Chromium sandbox is off in this job. This is acceptable for four reasons. The browser loads only the build of the same pull request. It reaches only the loopback address. The runner is discarded after the job. The token is read-only, and the job has no secret.
+
 **Not required yet.** The job is not in `ci-ok`. It enters `ci-ok` after six green hosted runs. A red run does not block a merge, but do not run it again to get a pass.
 
 To run it locally: `tools/preview/build-site.sh preview`, then `make lighthouse`. Set `E2E_CHROMIUM` to use an installed browser.

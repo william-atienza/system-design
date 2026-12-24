@@ -1361,11 +1361,11 @@
   "subphase": "Sub-phase 0f Quality and security harness",
   "epic": "E0.8 CI/CD and quality harness.** Accountable: QA and QE Lead. Label: `epic:E0.8`.",
   "Title": "Lighthouse in CI",
-  "Estimate (agent-hours)": 4.5,
-  "Elapsed (hours)": 4.5,
+  "Estimate (agent-hours)": 7.5,
+  "Elapsed (hours)": 7.5,
   "Planned start (day, 8 agents)": 5.2,
-  "Planned finish (day, 8 agents)": 5.4,
-  "Estimate": "4.5 agent-hours (elapsed about the same)"
+  "Planned finish (day, 8 agents)": 5.5,
+  "Estimate": "7.5 agent-hours (elapsed about the same)"
  },
  {
   "ID": "P0-44",

@@ -37,7 +37,7 @@ What the plan adds to that core:
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
 | Tasks | 506 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,389 agent-hours, including 25% contingency |
+| Estimated effort | 4,392 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
@@ -50,17 +50,17 @@ What the plan adds to that core:
 | Phase 5: Design Lab | 19 |
 | **Total** | **506** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,388.5625 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,391.5625 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
-| Phase 0: foundation | 614 |
+| Phase 0: foundation | 617 |
 | Phase 1: general system design | 2,506 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
 | Phase 4: best-practice sample code | 591 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,389** |
+| **Total** | **4,392** |
 
 Effort split: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Every task starts in status Pending.
 
@@ -1533,7 +1533,7 @@ Effort: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Models: 117 Fable 5.2, 142
 | P0-42 | Golden-trace snapshot harness, change policy and review workflow for intended changes. | QA and QE Lead | Sonnet 5.5 | medium | P0-17, P0-20 | M0 | 3.8 h | Pending |
 | P0-43 | Visual regression and automated accessibility checks, both themes, reduced motion, colour-vision simulation. | QA and QE Lead | Sonnet 5.5 | high | P0-40, P0-28 | M0 | 7.5 h | Pending |
 | P0-94 | Split the end-to-end CI job into five Playwright shards that use one site build, so the job stays far under its time limit. | Platform Engineer | Sonnet 5.5 | medium | P0-39, P0-43 | M2 | 3.8 h | Pending |
-| P0-97 | Run Lighthouse in CI on the built home page and lesson B1 with the phone preset; the job enters `ci-ok` after six green hosted runs. | Platform Engineer | Sonnet 5.6 | high | P0-39, P0-43 | M2 | 4.5 h | Pending |
+| P0-97 | Run Lighthouse in CI on the built home page and lesson B1 with the phone preset; the job enters `ci-ok` after six green hosted runs. | Platform Engineer | Sonnet 5.6 | high | P0-39, P0-43 | M2 | 7.5 h | Pending |
 | P0-44 | Publish prebuilt WASM as a workspace artefact so front-end contributors need no Rust toolchain. | Platform Engineer | Haiku 5.5 | low | P0-39, P0-16 | M0 | 0.9 h | Pending |
 | P0-81 | Local container install: a multi-stage `Containerfile` that serves the built site from a non-root, read-only web server with headers generated from the site's `_headers`; `compose.yaml` with an optional labs profile; Kubernetes manifest; Docker and Podman instructions. | Platform Engineer | Sonnet 5.5 | high | P0-30, P0-33, P0-40, P0-43, P0-51 | M0 | 7.5 h | Pending |
 | P0-78 | Rollback runbook: revert a Pages deploy, ship a service-worker kill switch, and rehearse both once. | Platform Engineer | Sonnet 5.5 | medium | P0-40, P0-33 | M2 | 3.8 h | Pending |
@@ -4184,9 +4184,11 @@ Every task carries an estimate in agent-hours: the time from an agent taking the
 |---|---|---|---|---|
 | low | 1 | | Haiku 5.5 | 0.7 |
 | medium | 3 | | Sonnet 5.5 | 1.0 |
-| high | 6 | | Opus 5.5 | 1.15 |
-| xhigh | 12 | | Fable 5.2 | 1.25 |
-| max | 24 | | | |
+| high | 6 | | Sonnet 5.6 | 1.0 |
+| xhigh | 12 | | Opus 5.5 | 1.15 |
+| max | 24 | | Fable 5.2 | 1.25 |
+
+Sonnet 5.6 has no factor of its own. It uses the Sonnet 5.5 factor.
 
 Tasks split into sub-issues multiply by the number of sub-issues (for example P1-110 wires 29 lessons), and three agents work their sub-issues in parallel. P0-79 counts six reviews, one per milestone exit.
 
@@ -4194,7 +4196,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,389 agent-hours |
+| Total effort | 4,392 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4214,7 +4216,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 |---|---|---|---|---|
 | M0 Walking skeleton | 62 | Phase 0 tasks tagged M0, and the home page on the toy lesson (P1-140). One toy lesson live on the custom domain: engine, compiler, player, shell, home page, CI, vault, Graphify spike, product security baseline, bot accounts and merge queue. | All budgets pass on the toy lesson. Every gate exercised once. ADRs accepted. Design language approved by the Fable lead; shown to the owner in the digest, not gated on a reply. Owner bootstrap (P0-00) done. Decisions 1, 2, 5, 8 and 10 closed or defaulted by the Program Supervisor. | 429 h; days 0 to 5.3 |
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 103 h; days 3.1 to 5.7 |
-| M2 Release 1 (public) | 69 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 520 h; days 0.5 to 7.8 |
+| M2 Release 1 (public) | 69 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 527 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 42 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 490 h; days 2.4 to 11.7 |
 | M3b Security, flows and systems | 31 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 367 h; days 2.1 to 12.2 |
 | M3c Extension modules | 44 | Napkin math with the calculator. Lesson D7 on data formats. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 79 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 3 entries MF-132 to MF-134 live. Worked examples recomputed by `napkin`. | 388 h; days 1.6 to 12.1 |
@@ -4227,7 +4229,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 If M3f is released before M3e, the M3f gate has 100 lessons and 121 entries. The M3e gate then has "All 104 lessons and 132 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 506 tasks and 4,389 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 506 tasks and 4,392 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
