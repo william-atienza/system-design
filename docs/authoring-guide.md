@@ -279,6 +279,9 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | field              | one value of a message, with its name or its number           | attribute, property, member        |
 | writer, reader     | the service that makes the bytes of an event, or reads them   | producer, consumer, sender         |
 | hold               | a reader posts nothing, and the event stays in the log        | park, block, quarantine            |
+| fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
+| stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
+| RTO                | the longest stop that you accept                              | recovery window                    |
 
 Add a word in the same pull request as the first text that uses it.
 
