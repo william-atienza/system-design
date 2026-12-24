@@ -6,11 +6,13 @@
 // in target/perf, takes the median of the runs and compares it with budgets.json.
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
-//   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows, for
-//   the toy lesson and B1, and the frame profile (reported, not gated). All four frame rows
-//   are judged on the ratchet of frame-baseline.json, and they still print their absolute
-//   verdict, which is a manual release check. With neither, everything runs.
-// Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
+//   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows of
+//   each lesson of support.ts, and the frame profile (reported, not gated). The frame rows
+//   with a baseline are judged on the ratchet of frame-baseline.json. A full play with no
+//   baseline is report only. All of them print their absolute verdict, which is a manual
+//   release check. With neither, everything runs.
+// Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_SHARD=i/n (one part
+// of the frame lessons: CI runs the shards side by side), PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
@@ -87,7 +89,11 @@ console.log(
 );
 for (const r of rows) console.log(formatRow(r));
 for (const r of rows.filter((x) => x.frame)) {
-  const rule = r.ratchet ? `ratchet: fails above ${r.ratchet.ceiling.toFixed(2)} ms` : 'absolute';
+  const rule = r.ratchet
+    ? `ratchet: fails above ${r.ratchet.ceiling.toFixed(2)} ms`
+    : r.reportOnly
+      ? 'report only, no gate'
+      : 'absolute';
   console.log(
     `     ${r.name}: worst ${r.value.toFixed(2)} ms, ${r.detail} (limit ${String(r.limit)} ms, ` +
       `${r.ok ? 'within' : 'over'} limit; ${rule})`,
@@ -122,8 +128,8 @@ for (const [name, ms] of Object.entries(compile)) {
 const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary) {
   const lines = [
-    '| metric | median | limit | spread | absolute | ratchet (baseline, fails above) | gate |',
-    '|---|---:|---:|---:|---|---|---|',
+    '| metric | median | limit | spread | absolute | ratchet (baseline, fails above) | gate | frames over 8 ms; over 16 ms, each play |',
+    '|---|---:|---:|---:|---|---|---|---|',
   ];
   for (const r of rows) {
     const v = r.unit === 'ms' ? r.value.toFixed(2) : String(Math.round(r.value));
@@ -132,21 +138,21 @@ if (summary) {
       ? `${k.ok ? 'pass' : 'FAIL'} (${k.baseline.toFixed(2)}, ${k.ceiling.toFixed(2)} ${r.unit})`
       : '';
     const absolute = r.ok
-      ? r.stable || k
+      ? r.stable || k || r.reportOnly
         ? 'ok'
         : 'UNSTABLE'
       : k
         ? `over limit (${k.owner})`
         : 'OVER';
     lines.push(
-      `| ${r.name} | ${v} ${r.unit} | ${r.limit} ${r.unit} | ${(r.spread * 100).toFixed(0)}% | ${absolute} | ${ratchetCell} | ${r.pass ? 'pass' : 'FAIL'} |`,
+      `| ${r.name} | ${v} ${r.unit} | ${r.limit} ${r.unit} | ${(r.spread * 100).toFixed(0)}% | ${absolute} | ${ratchetCell} | ${r.reportOnly ? 'none (report only)' : r.pass ? 'pass' : 'FAIL'} | ${(r.counts ?? '').replace(/frames over 8 ms: |over 16 ms: /g, '')} |`,
     );
   }
   if (profileText.length > 0) lines.push('', '```text', ...profileText, '```');
   appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 
-if (rows.some((r) => !r.ok && !r.ratchet)) {
+if (rows.some((r) => !r.ok && !r.ratchet && !r.reportOnly)) {
   console.error('budget:perf: over budget; fix the code, never the limit');
   failed = true;
 }
@@ -157,7 +163,7 @@ if (rows.some((r) => r.ratchet && !r.ratchet.ok)) {
   );
   failed = true;
 }
-if (rows.some((r) => !r.stable && !r.ratchet)) {
+if (rows.some((r) => !r.stable && !r.ratchet && !r.reportOnly)) {
   console.error(
     `budget:perf: the runs differ by more than ${String(budgets.method.spread * 100)}%: an unstable ` +
       'budget counts as a failing one. Escalate with needs:arch (docs/budgets.md, "Variance").',

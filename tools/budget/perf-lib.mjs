@@ -1,9 +1,27 @@
 // Pure parts of the performance budgets (P0-41 slice 2, docs/budgets.md): statistics, frame work
 // from a Chromium trace, the idle verdict and the report. Nothing here starts a browser, so
 // `perf.test.mjs` tests it on small made-up inputs.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Milliseconds of one frame at 60 fps, in the trace's microseconds. */
 export const FRAME_US = 1_000_000 / 60;
+
+/**
+ * The part of `items` that one shard of a CI matrix measures (P0-41 slice 6): `spec` is `i/n`, with
+ * `i` from 1 to `n`, and the shard takes each n-th item from item `i`. So each item is in one shard
+ * only. With no `spec` it returns every item. A wrong `spec`, or a shard with no item, is an error.
+ */
+export function shardOf(items, spec) {
+  if (spec === undefined || spec === '') return [...items];
+  const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(spec);
+  const i = Number(m?.[1]);
+  const n = Number(m?.[2]);
+  if (!m || i > n) throw new Error(`a shard is i/n with i from 1 to n, not ${spec}`);
+  const mine = items.filter((_, k) => k % n === i - 1);
+  if (mine.length === 0) throw new Error(`shard ${spec} measures nothing: use fewer shards`);
+  return mine;
+}
 
 /** Median of a non-empty list of numbers. */
 export function median(values) {
@@ -77,6 +95,11 @@ export function frameWork(events) {
     offCpu: wall[at] - cpu[at],
     lost: wall.filter((w, k) => w - cpu[k] > OFF_CPU_MAX_MS).length,
   };
+}
+
+/** How many of frameWork's `frames` are over `limit` ms: one long frame, or many. Never gated. */
+export function framesOver(frames, limit) {
+  return frames.filter((f) => f > limit).length;
 }
 
 /** The renderer main thread's tasks, and the start of the first: frame 0 of frameWork. */
@@ -190,16 +213,47 @@ export function idleProblems(seen) {
   return problems;
 }
 
+/** The end of the name of a frame row that plays a lesson to its end (P0-41 slice 6). */
+export const FULL_PLAY = '-full';
+
+/**
+ * The published lessons in `dir`, by folder name, in order: each folder with a `lesson.toml` whose
+ * status is not `draft`, as the site publishes them. A file with no status is an error.
+ */
+export function publishedLessons(dir) {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()
+    .filter((id) => {
+      const status = /^status = "([a-z-]+)"$/m.exec(
+        readFileSync(join(dir, id, 'lesson.toml'), 'utf8'),
+      );
+      if (!status) throw new Error(`${id}: lesson.toml has no status`);
+      return status[1] !== 'draft';
+    });
+}
+
+/**
+ * Whether a frame row is report only (ruling on #387): a full play with no baseline. It prints its
+ * absolute verdict and does not gate. Any other frame row with no baseline is judged on its limit.
+ */
+export function reportOnly(lesson, base) {
+  return base === undefined && lesson.endsWith(FULL_PLAY);
+}
+
 /**
  * Rows of the report from the recorded results. `results` maps a metric to its runs: the frame
  * rows map each lesson to `{ worst: number[], p95: number[], wall?: number[] }` (`wall` is the
- * wall-clock worst frame of each run: printed, never gated), heap is `{ runs: number[] }`,
+ * wall-clock worst frame of each run: printed, never gated; `over8` and `over16`, on a full play at
+ * 1x, are the frames of each run over 8 ms and over 16 ms: printed, never gated), heap is `{ runs: number[] }`,
  * the simulation run maps each scenario to its runs, and idle maps each state to one list of
  * problems per run.
  * `budgets` is budgets.json and `baseline` frame-baseline.json (optional). Each row: `name`,
  * `value` (the median), `limit`, `unit`, `ok` (the absolute verdict: the median is within the
  * limit), `spread`, `stable`, `detail`, `pass` (the verdict that gates) and, on a ratchet row,
- * `ratchet` (see ratchet()).
+ * `ratchet` (see ratchet()). A report-only row (see reportOnly()) has `reportOnly` true and passes;
+ * `ok` still says whether it is within the limit. `counts` is the text of `over8` and `over16`.
  */
 export function judge(results, budgets, baseline = undefined) {
   const { perf, method } = budgets;
@@ -227,7 +281,7 @@ export function judge(results, budgets, baseline = undefined) {
   };
   // Frame rows, one per lesson measured (issue #188: the toy lesson and B1). A row listed in the
   // baseline is a ratchet (ruling 1, batch 10): it passes on the baseline and still reports its
-  // absolute verdict. Any other frame row is absolute.
+  // absolute verdict. A full play with no baseline is report only. Any other frame row is absolute.
   const frame = (key, limit, label) => {
     for (const [lesson, r] of Object.entries(results[key] ?? {})) {
       add(
@@ -243,7 +297,12 @@ export function judge(results, budgets, baseline = undefined) {
       if (base !== undefined) {
         row.ratchet = ratchet(row.value, base.baseline, baseline.tolerance, base.owner);
         row.pass = row.ratchet.ok;
+      } else if (reportOnly(lesson, base)) {
+        row.reportOnly = true;
+        row.pass = true;
       }
+      if (r.over8 && r.over16)
+        row.counts = `frames over 8 ms: ${r.over8.join(', ')}; over 16 ms: ${r.over16.join(', ')}`;
     }
   };
   frame('frameWork1x', perf.frameWork1x.limit, 'frame work at 1x CPU');
@@ -347,15 +406,19 @@ export function formatRow(r) {
   const state = r.ok ? 'ok  ' : 'OVER';
   const flaky = r.ratchet
     ? `  (spread ${(r.spread * 100).toFixed(0)}%${r.stable ? '' : ', over 20%: reported, the ratchet gates'})`
-    : r.stable
-      ? r.spread > 0
-        ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
-        : ''
-      : r.rule === 'limit'
-        ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
-        : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
+    : r.reportOnly
+      ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
+      : r.stable
+        ? r.spread > 0
+          ? `  (spread ${(r.spread * 100).toFixed(0)}%)`
+          : ''
+        : r.rule === 'limit'
+          ? `  UNSTABLE (runs apart by more than 20% of the limit; spread ${(r.spread * 100).toFixed(0)}%)`
+          : `  UNSTABLE (spread ${(r.spread * 100).toFixed(0)}%)`;
   const extra = r.detail ? `  [${r.detail}]` : '';
   const line = `${state} ${r.name}: ${num(r.value)} ${r.unit}  limit ${num(r.limit)} ${r.unit}${flaky}${extra}`;
+  const counts = r.counts ? `\n     ${r.counts} (one figure for each play)` : '';
+  if (r.reportOnly) return `${line}\n     report only: no baseline and no gate${counts}`;
   if (r.ratchet === undefined) return line;
   // A ratchet row: the absolute verdict above, then the verdict that gates.
   const k = r.ratchet;
@@ -363,7 +426,7 @@ export function formatRow(r) {
   const absolute = r.ok ? 'within limit' : `over limit, owned by ${k.owner}`;
   return (
     `${line}\n     ratchet ${k.ok ? 'pass' : 'FAIL'}: ${num(r.value)} ${r.unit} is ${pct} on the ` +
-    `baseline ${num(k.baseline)} ${r.unit} (fails above ${num(k.ceiling)} ${r.unit}); ${absolute}`
+    `baseline ${num(k.baseline)} ${r.unit} (fails above ${num(k.ceiling)} ${r.unit}); ${absolute}${counts}`
   );
 }
 

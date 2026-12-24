@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  FULL_PLAY,
   OFF_CPU_MAX_MS,
   FRAME_US,
   afterStepChange,
@@ -16,6 +17,7 @@ import {
   formatProfileFrame,
   frameProfile,
   frameWork,
+  framesOver,
   gcFrames,
   idleProblems,
   judge,
@@ -24,9 +26,12 @@ import {
   median,
   formatRow,
   profileNodeIds,
+  publishedLessons,
   ratchet,
   regionOfClient,
   regionOfDetached,
+  reportOnly,
+  shardOf,
   sharedCommits,
   spread,
 } from './perf-lib.mjs';
@@ -43,6 +48,20 @@ test('median and spread', () => {
   assert.equal(spread([10, 10, 10]), 0);
   assert.equal(spread([8, 10, 12]), 0.4);
   assert.equal(spread([0, 0, 0]), 0);
+});
+
+test('shards: each item is in one shard only, and a shard that measures nothing is an error', () => {
+  const items = Array.from({ length: 18 }, (_, k) => k);
+  assert.deepEqual(shardOf(items, undefined), items);
+  for (const n of [1, 5, 8, 18]) {
+    const all = Array.from({ length: n }, (_, k) => shardOf(items, `${k + 1}/${n}`)).flat();
+    assert.deepEqual(
+      all.sort((a, b) => a - b),
+      items,
+    );
+  }
+  for (const bad of ['0/8', '9/8', '1', 'a/b', '1/0', '19/19'])
+    assert.throws(() => shardOf(items, bad));
 });
 
 const thread = { ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } };
@@ -401,12 +420,86 @@ test('judge: without a baseline every frame row is absolute', () => {
   assert.ok(!rows[0].pass);
 });
 
+/** The full plays with a first record at 1x (ruling on #387). Any other full play is report only. */
+const GATED_FULL_PLAYS = [
+  'a1-anatomy-of-a-payment-request-full',
+  'a2-timeouts-retries-unknown-outcome-full',
+  'b1-idempotency-keys-full',
+  'b2-money-types-double-entry-ledger-full',
+  'b3-isolation-levels-and-balances-full',
+  'b7-decimals-and-rounding-in-ledgers-full',
+  'c1-replication-and-rpo-full',
+  'c2-consistency-for-balances-full',
+  'd1-dual-writes-outbox-cdc-full',
+  'd3-saga-for-transfers-full',
+  'd7-data-formats-full',
+  'e1-circuit-breaker-bulkhead-full',
+  'e2-rate-limiting-open-banking-full',
+  'g1-reconciliation-full',
+];
+
+test('full plays: each published lesson has one, and only those with no baseline are report only', () => {
+  const full = publishedLessons(join(root, 'lessons'))
+    .filter((id) => id !== 'toy-request-response')
+    .map((id) => `${id}${FULL_PLAY}`);
+  assert.ok(full.length >= 16);
+  for (const l of GATED_FULL_PLAYS) assert.ok(full.includes(l), `${l} is measured`);
+  // #398 changed the data of G3 and G4 after the six runs, so they have no record yet.
+  for (const l of ['g3-active-passive-disaster-recovery-full', 'g4-active-active-regions-full'])
+    assert.ok(full.includes(l) && !GATED_FULL_PLAYS.includes(l));
+  const { frameWork1x, frameWork4x } = frameBaseline.rows;
+  for (const l of full) {
+    assert.equal(reportOnly(l, frameWork1x[l]), !GATED_FULL_PLAYS.includes(l), `${l} at 1x`);
+    assert.equal(reportOnly(l, frameWork4x[l]), true, `${l} at 4x`);
+  }
+  // A row that main gates is never report only.
+  for (const [key, lessons] of Object.entries(mainBaseline().rows))
+    for (const l of Object.keys(lessons))
+      assert.equal(reportOnly(l, frameBaseline.rows[key]?.[l]), false, `${key} ${l}`);
+});
+
+test('judge: a report-only row prints its verdict and does not gate; other rows gate as before', () => {
+  const runs = (...worst) => ({ worst, p95: [1, 1, 1] });
+  const base = {
+    tolerance: 0.2,
+    rows: { frameWork1x: { 'b1-full': { baseline: 18, owner: '#1' } } },
+  };
+  const [b1, d2, plain, fast, slow] = judge(
+    {
+      frameWork1x: {
+        'b1-full': { ...runs(22, 22, 22), over8: [1, 2, 1], over16: [1, 0, 1] },
+        'd2-full': { ...runs(9, 20, 40), over8: [3, 4, 5], over16: [0, 1, 1] },
+        d2: runs(9, 9, 9),
+      },
+      frameWork4x: { 'a1-full': runs(10, 15, 30), 'b1-full': runs(60, 60, 60) },
+    },
+    budgets,
+    base,
+  );
+  assert.ok(!b1.pass && !b1.reportOnly, 'a full play with a baseline gates');
+  assert.match(
+    formatRow(b1),
+    /ratchet FAIL.*\n {5}frames over 8 ms: 1, 2, 1; over 16 ms: 1, 0, 1 /,
+  );
+  assert.ok(d2.reportOnly && d2.pass && !d2.ok);
+  assert.match(formatRow(d2), /^OVER .* 20\.00 ms.*\n {5}report only: no baseline and no gate/);
+  assert.match(formatRow(d2), /frames over 8 ms: 3, 4, 5; over 16 ms: 0, 1, 1 /);
+  assert.doesNotMatch(formatRow(d2), /UNSTABLE/);
+  assert.ok(!plain.reportOnly && !plain.pass, 'any other row with no baseline is absolute');
+  assert.ok(fast.reportOnly && fast.ok);
+  assert.match(formatRow(fast), /^ok .*\n {5}report only/);
+  assert.ok(slow.reportOnly && slow.pass && !slow.ok, 'the baseline at 1x does not gate 4x');
+  assert.equal(framesOver([7.9, 8, 8.1, 16, 16.1], 8), 3);
+  assert.equal(framesOver([7.9, 8, 8.1, 16, 16.1], 16), 1);
+});
+
 test('the stored baseline: the ruling rows, from the named runs, limits untouched', () => {
   assert.equal(frameBaseline.tolerance, 0.2);
   const rows = Object.entries(frameBaseline.rows).flatMap(([k, ls]) =>
     Object.keys(ls).map((l) => `${k} ${l}`),
   );
   // Batch 12 ruling 8 adds A1 and A2; #234 kept every row on the ratchet (docs/budgets.md).
+  // P0-41 slice 6: the full plays are rows of their own, at 1x only (ruling on #387).
   const lessons = [
     'a1-anatomy-of-a-payment-request',
     'a2-timeouts-retries-unknown-outcome',
@@ -416,7 +509,10 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   ];
   assert.deepEqual(
     rows.sort(),
-    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
+    [
+      ...['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
+      ...GATED_FULL_PLAYS.map((l) => `frameWork1x ${l}`),
+    ].sort(),
   );
   const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
   const b11 = frameBaseline.rows.frameWork1x['b1-idempotency-keys'];
@@ -434,6 +530,12 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
       assert.ok(row.owner.length > 0);
     }
   }
+  // The full plays at 1x are a first record: attempts 1 to 6 of one run, at one head.
+  for (const l of GATED_FULL_PLAYS)
+    assert.deepEqual(
+      frameBaseline.rows.frameWork1x[l].runs.map((r) => [r.sha, r.run, r.attempt]),
+      [1, 2, 3, 4, 5, 6].map((n) => ['b8d14b2', 51627735896, n]),
+    );
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
   // Lead ruling on #248 at 69f1080: B1 at 1x is the highest of eight hosted runs, below main's 9.13.
