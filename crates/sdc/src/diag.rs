@@ -411,7 +411,7 @@ impl Code {
                 "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 50 words at most"
             }
             Self::InspectNoMessage => {
-                "remove inspect from the step, or mark the step that sends the message"
+                "remove inspect from the step, or put it on the step that sends the message"
             }
             _ => return None,
         })

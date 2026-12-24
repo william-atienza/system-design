@@ -71,6 +71,8 @@ void test('each key maps to its action', () => {
     ['?', { type: 'keys' }],
     ['f', { type: 'reserved', name: 'faults' }],
     ['C', { type: 'reserved', name: 'compare' }],
+    ['i', { type: 'reserved', name: 'inspect' }],
+    ['I', { type: 'reserved', name: 'inspect' }],
     ['0', { type: 'reserved', name: 'fit' }],
     ['+', { type: 'reserved', name: 'in' }],
     ['=', { type: 'reserved', name: 'in' }],

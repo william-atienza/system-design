@@ -19,6 +19,7 @@ Companion documents:
 - [`design-language/conformance-checklist.md`](design-language/conformance-checklist.md): the design-gate checklist.
 - [`design-language/figures/`](design-language/figures/README.md): reference figures in both themes.
 - [`design/lesson-companions.md`](design/lesson-companions.md): the step label with its stage tag, the predict card, the customer-app pane and the lens (P1-141).
+- [`design/payload-inspector.md`](design/payload-inspector.md): the payload inspector at each width, its marked steps and its interface texts (P1-278).
 
 ## How to read this specification
 
@@ -30,7 +31,7 @@ Companion documents:
 - A rule marked **pending** with a task ID is normative for that task and binds no component until the task merges. Until then the rule it replaces stays in force, and the tests keep checking the earlier form.
 - A rule marked **Live Rails** with a task ID is the same kind of rule. Its text here is the form to build. The form it replaces is in the "Before" column of [Amendments of 2026-12-21: Live Rails](#amendments-of-2026-12-21-live-rails), and that earlier form binds the component until the named task merges. So at any commit a component follows exactly one form: the earlier one before its task merges, this one after.
 
-The first 15 sections below carry the same names, in the same order, as the subsections of the plan's design section. Two more, [Home page](#home-page) and [Lesson page](#lesson-page), were added by Live Rails. [Deviations and refinements](#deviations-and-refinements) lists every place where this document changes or adds to a plan value.
+The first 15 sections below carry the same names, in the same order, as the subsections of the plan's design section. Two more, [Home page](#home-page) and [Lesson page](#lesson-page), were added by Live Rails. One more, [Payload inspector](#payload-inspector), was added by P1-278. [Deviations and refinements](#deviations-and-refinements) lists every place where this document changes or adds to a plan value.
 
 ## Identity and themes
 
@@ -171,7 +172,7 @@ The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rail
 
 - **PAL-17** `--ls-color-accent` is the one marker. It must be used only for what the reader should act on or look at next in page chrome: a primary button, the play button, the current stop of the route (**LSN-5**) and of the lesson route (**LSN-14**), the phrase in the hero title (**HOME-2**) and the bar of the current step in the script (**LSN-10**). It has no state meaning and must never be used inside a scene, in a chip or for a card type. An accent fill that touches paper, the stage, a card or a band must carry a `--ls-stroke-line` outline in `--ls-color-accent-ink`, because the accent is 1.11:1 on paper; on the hero band, where it is 14:1, the outline may be left out. Text and glyphs on an accent fill must use `--ls-color-accent-ink` (Live Rails, P1-149).
 - **PAL-18** `--ls-color-dim` must not colour text that sits on `--ls-color-band` or on `--ls-color-mark`. On the band it is 4.31:1 in Sheet. On the mark it is 4.23:1 in Sheet and 3.59:1 in Vault. A dimmed node keeps its card fill, so its text sits on the card. The mark is never drawn on a dimmed node, and text on a mark is `--ls-color-ink`. One exception (**K-31**): the word and the cross of a failed row are `--ls-color-failed`, which is 4.74:1 in Sheet and 5.26:1 in Vault. A dimmed line may cross a band (Live Rails, P1-151).
-- **PAL-19** `--ls-color-mark` must be used only as the fill behind a touched row (**NEP-15a**) and behind a marked fact in prose (**TYP-16**). It must never be the only sign of anything: the row has its gutter glyph and the fact is already in the words. It is the only marker colour allowed inside a scene (Live Rails, P1-151 and P1-152).
+- **PAL-19** `--ls-color-mark` must be used only as the fill behind a touched row (**NEP-15a**), behind a marked fact in prose (**TYP-16**) and, from P1-284, behind a mark of the payload inspector (**INS-23**). It must never be the only sign of anything: the row has its gutter glyph and the fact is already in the words. It is the only marker colour allowed inside a scene (Live Rails, P1-151 and P1-152).
 
 ### Lit and dimmed
 
@@ -680,6 +681,7 @@ The [motion table](#motion-table) gives the same forms row by row.
 | F                  | Open or close the fault deck                         | Player focused              |
 | C                  | Turn compare mode on or off                          | Player focused              |
 | T                  | Open or close the transcript                         | Player focused              |
+| I                  | Open or close the message inspector                  | Player focused              |
 | 0                  | Fit view                                             | Player focused              |
 | + or =             | Zoom in one level                                    | Player focused              |
 | -                  | Zoom out one level                                   | Player focused              |
@@ -693,7 +695,9 @@ The [motion table](#motion-table) gives the same forms row by row.
 | Page Up, Page Down | Move by one step                                     | Position slider focused     |
 | Up, Down arrow     | Move between options                                 | A selector, tabs or a group |
 
-Shift with an arrow key pans the camera by a quarter of the scene viewport (**CAM-15**). No key is pending. A key that a rule specifies before its task is built gets a row in a table here, and moves into the key map and the player's key list in the pull request of its task.
+Shift with an arrow key pans the camera by a quarter of the scene viewport (**CAM-15**). No key is pending.
+
+A pending key is not in the key map above. A key that a rule specifies before its task is built gets a row in a table here, and moves into the key map and the player's key list in the pull request of its task.
 
 - **A11Y-20** The player must implement exactly this key map, and each pending key from the merge of its task on. Every action in it must also be reachable from a visible control: a button of the deck or an entry of the "More" menu (**LSN-6**). The pan keys have four buttons in the deck, which "Move the view" in "More" shows (**CAM-15**).
 - **A11Y-21** A single-key shortcut must act only while focus is inside the player, and never while focus is in a text field. A setting must turn all single-key shortcuts off. A shortcut must never act while Control, Alt or the Command key is held: Control or Command with `R`, `P`, `0`, `+` or `-` reloads, prints or zooms the page, and those must keep working (WCAG 1.4.4). From P1-142 on, `R` and `P` must not repeat while the key is held down.
@@ -803,6 +807,71 @@ Live Rails, built by P1-152 unless a rule names another task. Figure: the protot
 - **LSN-14** **Lesson route** (P1-252). A lesson page must end with the lesson route: two cards, then a rail of the Release 1 lessons in the order of the plan. It is HTML and CSS with no script. A card is a link to the nearest published lesson on its side, with its label, title, code and duration. A side with no lesson has no card. The rail has one stop for each lesson, with its code, its title and one word or time under it. A published stop is a ring of 20 px in ink, and its whole box is the link. A planned stop is a ring of 12 px in `--ls-color-muted` with the word "Planned". The stop of this lesson is 1.5 times larger, has the accent fill (**PAL-17**) and the words "This lesson", and is not a link. The line from the first stop to this lesson is ink, `--ls-stroke-lit`. It shows a place on the route, and never what the reader has read. The rail has rows of seven from 1200 px, rows of six from 800 px, rows of four from 640 px, so that no name breaks inside a word, and a list of rows below 640 px. Nothing moves until the reader acts. While the next card has the pointer or the focus, the line runs from this stop to the next published stop over `--ls-motion-quick`, and then that stop grows by a fifth. The previous card grows its stop in the same way. A card lifts as a lesson card does (**HOME-10**). In reduced motion the line lights at once, and nothing lifts or grows. Print leaves the route out.
 - **LSN-15** **Decide card** (P1-27). In the script, a decide step must be a panel (**LSN-13**) with the ink outline. It shows the situation, then the question in the strong weight. The dotted rule of its card type (**CARD-3**) is under the question. The answer and its reason are in a native disclosure closed when the page opens. Its label is "Show the answer", and "Hide the answer" while it is open. The text divides at its one question mark, and no word changes. A step that has not exactly one question mark, or that has no answer after it, stays plain prose. The card has no script, and it scores and stores nothing. The answer rises 8 px and fades in over `--ls-motion-quick`; in reduced motion it only fades, over `--ls-motion-instant`. In print the answer shows under the label "Answer", and the control does not. The build cuts the text that the player gets at the question. So the step card, the live text and the transcript of the player show the situation and the question, and never the answer. The answer is only in the script, and the player says so after the question: "The answer is in the lesson text."
 - **LSN-16** **Decision card for print** (P1-254). A printed lesson page must be one page, on A4 and on US Letter paper. It has the title and the meta line, the part "What is at stake", the design, the trade-off table, the "do not use" list and the decide questions with their answers. The design is the part "The fix"; a lesson with no fix prints its naive design. The model sentence (**SMP-2**), the disclaimer, the trademark line and the licence end the page. Nothing else is printed: no player, no menu, no other step, no predict question and no text form of the app. The build marks the steps from their parts, and the external stylesheet does the rest, with no script. The card has two columns, text of 12 px or more and margins of 9 mm. It is black on white in both themes. No meaning depends on a fill, and a tile has an outline and no fill, so its glyph shows with and without printed backgrounds. A step is never cut between two columns.
+
+## Payload inspector
+
+Added by P1-278 for slice 1 of the payload inspector. Each rule here is **pending**: it binds no component until its task merges. P1-280 builds the panel, P1-281 puts it on the page, and P1-284 builds the marks. The worked design is in [`design/payload-inspector.md`](design/payload-inspector.md): the layouts at each width, the marked steps, the interface texts and the size allowance.
+
+The panel shows one message of the current step. In slice 1 a message has five fields (`op`, `ref`, `key`, `amount`, `attempt`) and two flags (`injected`, `duplicate_of`).
+
+### Where it shows
+
+- **INS-1** The inspector must show only in a lesson that has a step with `inspect = true`. A lesson with no such step must have no button, no panel, no sheet and no inspector script.
+- **INS-2** The step card must show the "Inspect message" button only on a marked step. In compare mode it must not show on a step where neither design has a message. An open panel stays there and says so (**INS-16**). The button is under "What changed". It is an outline button, 44 px high, with its glyph and its words. It has `aria-expanded` and names the panel with `aria-controls`.
+- **INS-3** The panel must not be a modal dialog. It has no scrim and no focus trap. The reader can play, pause and step while it is open.
+- **INS-4** The page must build the panel at the first open. A closed panel must add no node, no listener and no timer.
+
+### Layout
+
+- **INS-5** The panel must be one box: `--ls-color-card` fill, `--ls-stroke-line` outline in `--ls-color-ink`, `--ls-radius-card`. It has no plate. Its parts, from the top: the head (the name "Message inspector", Pin, Close), the route line, the meta line, the tools row, the field table.
+- **INS-6** **Side pane.** At 1000 px and wider the panel must be in the rail, after the step card and its question and before the customer-app pane. The customer-app pane goes one place down. The panel is as wide as the rail, 320 to 480 px. It must not cover the scene, the deck or the step card. When it opens, the page scrolls only as far as the panel needs to be whole in the window.
+- **INS-7** **Bottom sheet.** Below 1000 px the panel must be a sheet at the bottom of the window, at the full width of the window. It is at most half of the window high and at most 420 px. Its contents scroll inside it, and its head stays in view. Its top corners have `--ls-radius-card`, and only its top edge has the outline. Its contents are at most 640 px wide and stand in the middle. When it opens, the page scrolls so that the scene viewport ends at the top edge of the sheet. While it is open, the page has free space at its end as high as the sheet, so the reader can scroll each part of the page above the sheet (**A11Y-26**).
+- **INS-8** **Compare mode.** At 1000 px and wider the panel must be in the second column of the row under the stage card, beside the step card. The customer-app pane goes under the panel. Below 1000 px the panel is the sheet. The panel shows one design at a time. From 768 px the tools row has a control with two buttons, one for each design, and the pressed button names the design that shows. Below 768 px the panel shows the design of the open tab, and the meta line starts with its name.
+- **INS-9** The document order must be: step card, question, panel, customer-app pane. It is the same as the visual order at each width (**CMP-11**).
+- **INS-10** Nothing may scroll sideways at any width from 320 px: not the page, and not the panel (**A11Y-30**). The panel is not an exception of **A11Y-30**.
+- **INS-11** Each text of the panel must be 12 px or larger, and each control must be 44 by 44 px or larger (**TYP-4**, **A11Y-27**). The panel must stay readable at 200% text size: no box has a fixed height.
+
+### The parts
+
+- **INS-12** **Head.** The name is in the zone-label type role and `--ls-color-muted`. Pin is a toggle button with `aria-pressed`. Close is a button with the cross glyph and the name "Close the message inspector".
+- **INS-13** **Route line.** The names of the sender and the receiver, with the arrow glyph between them, in the node-name type role. The text for a screen reader is "From (sender) to (receiver)". A long name goes to a second line.
+- **INS-14** **Meta line.** "Request" or "Reply", then the simulated send time, in the data type role and `--ls-color-muted`. A flag or a lost message adds a fault tag in the form of **FLT-5**: `INJECTED`, `DUPLICATE` or `LOST`, in ink, never in a state colour. One sentence under the line says what the tag means.
+- **INS-15** **Tools row.** Two buttons, "Previous message" and "Next message", with the count "Message 1 of 2" between them. They move through the messages of the step in trace order. After the last message of a step, "Next message" goes to the next step. Before the first one, "Previous message" goes to the step before. At the first message of the first step, "Previous message" is disabled. At the last message of the last step, "Next message" is disabled. A disabled button has `aria-disabled`, stays in its place and keeps the focus. So a reader of the sheet can step with the deck out of view.
+- **INS-16** **Follow and pin.** The panel must show the first message of the current step, and it must change when the step changes. While Pin is pressed, the panel keeps its message, the two buttons of **INS-15** are disabled, and a status line says "Pinned at step 6. The panel keeps this message." On a step with no button, an open panel says "This step has no message to inspect." in place of the route line, the meta line and the field table. The tools row stays, with no count. "Previous message" goes to the step before and "Next message" goes to the next step, with the limits of **INS-15**. Pin is disabled there, because the panel has no message to keep.
+- **INS-17** **Field table.** A real table with a caption and two column headers. The caption and the headers are for a screen reader only. Slice 1 has five rows in this order: Operation, Reference, Idempotency key, Amount, Attempt. A field that the message does not carry keeps its row and says "Not in this message" in `--ls-color-muted`. So the panel has the same height for each message. The name of a field is in the control type role. A value is in the amount type role.
+- **INS-18** **Long values.** A value must show whole at each width. It goes to a new line at any character. The panel must never cut a value, never end it with an ellipsis and never scroll it sideways.
+- **INS-19** **Value detail.** The name of a field that the message carries is a button with `aria-expanded`. Its pointer target is the whole row. The detail opens under the row and shows the type (Text, Whole number or Money) and the name of the field in the trace. For money it also shows the display form and the wire form. More than one detail can be open. The amount comes from `formatAmount`.
+- **INS-20** Each name and each value must reach the page as text. The panel has no HTML sink (**PERF-5**).
+
+### Marks
+
+P1-284 builds the marks. Slice 1 shows none.
+
+- **INS-21** A changed field must show a mark: a sign on an ink tile, and a word in the chip type role. Added is the plus sign and "Added". Changed is the tilde and "Changed". Removed is the minus sign (U+2212) and "Removed".
+- **INS-22** A mark must never use colour only. The three marks have the same colours. The sign and the word carry the mark (**A11Y-31**).
+- **INS-23** The mark is on a `--ls-color-mark` fill with `--ls-radius-chip`, as a marked fact is (**TYP-16**), and its text is `--ls-color-ink` (**PAL-18**). A marked row has a bar 3 px wide in `--ls-color-ink` at its start. In forced-colours mode the bar is a border.
+- **INS-24** A changed field shows the new value, and under it the old value after the word "Before:" in `--ls-color-muted`. A removed field shows its old value with a line through it. A screen reader hears the mark as the first word of the row: "Removed, Idempotency key, k-1578".
+- **INS-25** A summary line above the table gives the base and the totals: "Compared with the message before it. Added: 1. Changed: 2. Removed: 1."
+
+### Keys, focus and speech
+
+- **INS-26** The `I` key must open and close the panel on a marked step, under **A11Y-21**. Escape closes the open panel. The key list gets the row "Open or close the message inspector".
+- **INS-27** While the focus is in the panel, the key map of the player must act as it does while the focus is in the player. So the arrow keys step and the panel follows. This is an addition to **A11Y-21**. The panel binds no other key.
+- **INS-28** When the panel opens, the focus must move to its name. When it closes, the focus must go back to the "Inspect message" button. If that button is not on the page, the focus goes to the Play or Pause button of the deck (**A11Y-24**).
+- **INS-29** The panel must be a region named "Message inspector". The tab order in it is: Pin, Close, the design buttons, the two message buttons, then the field buttons from the top.
+- **INS-30** The panel must have one polite status line of its own. It speaks only after the reader uses a control of the panel: "Message 2 of 2. Pay, from API gateway to Payments service." It says nothing when a step starts, because the step announcement speaks then (**A11Y-16**). It is silent while the scrubber moves (**A11Y-19**).
+- **INS-31** The transcript carries the same facts. Each message row of a marked step gets an "Inspect" button, which closes the transcript and opens the panel on that message.
+- **INS-32** A packet and an edge must stay out of the keyboard focus order.
+
+### Motion and themes
+
+- **INS-33** The side pane must open as a card changes: it fades in and rises 8 px over `--ls-motion-quick` (**CARD-5**). The sheet slides up from the bottom edge over `--ls-motion-quick`. A close has no motion. Only `transform` and `opacity` move (**MOT-8**).
+- **INS-34** In reduced motion the panel must only fade in, over `--ls-motion-instant`. Nothing slides or rises, the page scrolls with no animation, and a new mark has no flash.
+- **INS-35** The panel must use only tokens, and it adds none. It must pass **A11Y-32** in Sheet and in Vault. In print it does not show.
+
+### Size
+
+- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 4,200 B, and the ceiling of its hook in the script of the first frame is 500 B. The limit of the first frame still binds. The style sheet of the panel is linked only on a lesson with a marked step.
 
 ## Performance budget
 

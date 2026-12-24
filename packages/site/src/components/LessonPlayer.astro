@@ -36,6 +36,8 @@ import { moduleRef } from '../player/wasm.ts';
 import { NOTICE_OF } from '@sda/player/core';
 import AccentCameraScript from './AccentCameraScript.astro';
 import CompareScript from './CompareScript.astro';
+import Inspect from './Inspect.astro';
+import InspectScript from './InspectScript.astro';
 import MountScript from './MountScript.astro';
 import NoRerunScript from './NoRerunScript.astro';
 import RerunScript from './RerunScript.astro';
@@ -111,6 +113,8 @@ const wasm = rerun === true ? moduleRef(lesson.id, import.meta.env.BASE_URL) : u
 const accents = !wasm;
 // The scene camera (P1-147) goes where the accents go: it joins their hook.
 const camera = accents;
+// The payload inspector (P1-280) goes only on a lesson page with a marked step (INS-1).
+const inspect = parts === true && lesson.steps.some((step) => step.inspect === true);
 /** The entries of "More" (CAM-8): what each does, and its name. */
 const views = [
   { view: 'pan', name: s('lesson.camera.pan') },
@@ -329,6 +333,7 @@ const deckId = `deck-${lesson.id}`;
       </button>
     )
   }
+  {inspect && <Inspect lang={lang} />}
   {
     (wasm || seed === true) && (
       <p
@@ -347,3 +352,4 @@ const deckId = `deck-${lesson.id}`;
 {seed === true && !wasm && <NoRerunScript />}
 {data.compare && <CompareScript />}
 {accents && <AccentCameraScript />}
+{inspect && <InspectScript />}

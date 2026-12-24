@@ -94,6 +94,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Inspect" goes under "Show", so the last column stays narrow (INS-31). */
+.ls-transcript td > button + button {
+  display: block;
+  margin-block-start: var(--ls-space-4);
+}
+
 .ls-transcript button:focus-visible {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: 2px;
