@@ -1780,6 +1780,27 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
   - [ ] Figures per page recorded in the pull request.
 - **Escalate if:** S3 or S4 cannot be done without a behaviour change: drop it and report the figures. B1 ends above 54,500 B, so the allowances of P1-142 to P1-144 shrink: `needs:arch`. A figure cannot be met without editing a budget: `needs:lead`.
 
+#### P0-95 · Lesson page script at 58,200 B or less
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 7.6
+- **Depends on:** P0-84, P1-147
+- **Goal:** Lesson pages have free bytes again, so that a correction or a small function fits under the limit of 60,000 B.
+- **Context:** PERF-8 to PERF-10 of `docs/design-language.md`; `docs/budgets.md`. Lesson pages had 59,722 B. The record was added on 2026-12-24, after the merge of #345.
+- **Scope:**
+  - In: shared helpers, shorter data and one dialog in `packages/player/src/` and `packages/site/src/player/`.
+  - Out: new functions; changes of `tools/budget/`; new lazy chunks.
+- **Deliverables:**
+  - The smaller player, with its tests.
+  - The size of each page before and after, in the pull request.
+- **Acceptance checks:**
+  - `pnpm budget:size`: each lesson page at or under 58,200 B at the merge.
+  - `pnpm -r test` and `pnpm e2e`: pass, with no change of a render golden.
+- **Definition of done:**
+  - [x] Merged (#345). The largest lesson page had 58,006 B.
+  - [ ] Architecture and QA gates recorded.
+- **Escalate if:** a cut changes what a reader sees: leave it out. Less than 500 B come back: `needs:lead`.
+
 ### E0.6 App shell
 
 Goal: a static Astro site with themes, routes, local progress, search and offline support, with no backend and no third-party origin. Accountable: Senior Front-End Developer. Label: `epic:E0.6`.
@@ -2306,9 +2327,10 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-41 · Budget checks in CI
 
-- **Status:** Under testing
+- **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
+- **Status note (batches 14 to 20):** In progress. The collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare mode failed its ratchet on `main` after #365: 9.20 ms at 1x, then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in two hosted runs. #371 leaves time off the CPU out of a frame's work. Open: at 4x most rows are above the absolute 16 ms (#234), and only the toy lesson, A1, A2 and B1 have frame rows.
 - **Status note (batch 12):** Under testing. No 1x frame row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are 1x 7.65 ms and 4x 33.73 ms. The remainder is #234.
 - **Status note (batch 11):** Under testing. Slice 4 (#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an absolute check: its commit frame measured 6.68 ms and 8.13 ms in two jobs on the same code, against the 6.5 ms target, and all four frame rows (toy 1x, B1 1x, toy 4x, B1 4x) stay on the 20% ratchet at the baselines on `main`. The remainder (commit frame to 6.5 ms, B1 1x variance, the B1 4x non-step worst frame, toy 1x to absolute, six-run downward re-record) is #234. Previous-step prefetch is #231.
 - **Goal:** Fail the build when a budget is exceeded: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame measured from a scripted trace.
@@ -2382,6 +2404,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-40, P0-28
+- **Status note (batches 14 to 20):** In progress. Slice 2 is merged (#351): 143 baselines at three widths, in reduced motion. Two of them show compare mode in B1. Images in full motion, the two colour-vision runs and an upload of the difference images from CI are open.
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
 - **Context:** "Quality strategy" (Visual and Accessibility rows); "Palette roles" (deuteranopia and protanopia runs); "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Standard acceptance-check commands" (`pnpm e2e`).
 - **Scope:**
@@ -2410,6 +2433,28 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
   - [ ] Accessibility Reviewer confirms the axe configuration and rule set.
   - [ ] Two-key approval recorded for the workflow change.
 - **Escalate if:** screenshots are not stable between runs in the same container -> `needs:arch`. axe reports a violation that the design language itself causes -> `needs:lead`.
+
+#### P0-94 · End-to-end job in shards
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 5.2
+- **Depends on:** P0-39, P0-43
+- **Goal:** The end-to-end tests give a result in about 5 minutes, and each test still runs one time.
+- **Context:** `.github/workflows/ci.yml`; `docs/ci.md`. Before the split, the job took 13 min 38 s of its 20-minute limit. The record was added on 2026-12-24, after the merge of #339.
+- **Scope:**
+  - In: a matrix of shards in the `e2e` job; the rule in `ci-ok` for a skipped job; `docs/ci.md`.
+  - Out: changes of a test, a time limit or a permission; retries.
+- **Deliverables:**
+  - The matrix in `.github/workflows/ci.yml`, with the shard total from `strategy.job-total`.
+  - The section on shards in `docs/ci.md`.
+- **Acceptance checks:**
+  - `playwright --list` for each shard: the union is the full list, and no test is in two shards.
+  - `actionlint`: clean.
+  - `ci-ok` fails on a pull request when `preview` or `e2e` fails, is cancelled or is skipped.
+- **Definition of done:**
+  - [x] Merged (#339).
+  - [ ] Two-key approval recorded: the change touches `.github/`.
+- **Escalate if:** a shard takes more than 15 minutes: `needs:arch`.
 
 #### P0-44 · Prebuilt WASM artefact for front-end contributors
 

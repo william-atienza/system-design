@@ -419,12 +419,16 @@ Doubt about account normal sides goes to <code>needs:sme</code>.</li>
 <h4 id="p1-04--isolation-behaviours-model-b3">P1-04 · Isolation
 behaviours model (B3)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> max · <strong>Estimate:</strong> 34.5
 agent-hours (elapsed about the same); planned finish day 5.3</li>
 <li><strong>Depends on:</strong> P1-03</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. Slices
+1 and 2 are merged (#314, #341): lost update and row write skew. Slice
+3, the predicate reads, is open. The model has its own bundle,
+<code>module-b3</code> (ADR-001, amendment of 2026-12-23).</li>
 <li><strong>Goal:</strong> A model that runs concurrent balance
 transactions under five isolation behaviours. It shows exactly which
 behaviours allow lost update and write skew.</li>
@@ -525,7 +529,7 @@ since the outcome differs under lock-based repeatable read.</li>
 <h4 id="p1-05--dual-write-versus-outbox-model-d1">P1-05 · Dual write
 versus outbox model (D1)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
@@ -591,7 +595,7 @@ between publish and checkpoint; label <code>needs:arch</code>.</li>
 <h4 id="p1-06--transfer-saga-model-d3">P1-06 · Transfer saga model
 (D3)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
@@ -625,12 +629,19 @@ Choreographed: services react to events through the P1-05 outbox.</li>
 mode can share node positions.</li>
 <li>Steps are idempotent and order-tolerant. A tombstone stops a late
 forward step after compensation.</li>
-<li>Compensation retries until done. A deadline per state raises a
-stuck-saga <code>state</code> event.</li>
+<li>Compensation retries until done, but for two days at most in one
+state. Then the saga stops in the state <code>needs-repair</code>, and a
+person must act. A deadline per state raises a stuck-saga
+<code>state</code> event long before that. (Solution Architect ruling on
+#340.)</li>
 <li>Money in flight sits in a clearing account. Postings go through the
 P1-03 ledger.</li>
 <li>Invariants: "Every transfer ends completed or fully compensated";
-"Debits equal credits"; "Clearing account returns to zero".</li>
+"Debits equal credits"; "Clearing account returns to zero". A saga in
+<code>needs-repair</code> counts as open, so the invariants hold for it.
+The lesson and the scenarios of P1-60 show the state <code>stuck</code>
+or <code>needs-repair</code> beside the invariants. (Solution Architect
+ruling on #340.)</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -661,7 +672,7 @@ the 6 million ceiling needs a progress comment.</li>
 <h4 id="p1-07--circuit-breaker-and-bulkhead-model-e1">P1-07 · Circuit
 breaker and bulkhead model (E1)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -729,7 +740,7 @@ from P0-13 has no hook this model can use; label
 <h4 id="p1-08--rate-limiter-model-e2">P1-08 · Rate limiter model
 (E2)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -795,7 +806,7 @@ duties for third parties is needed in the model docs; label
 <h4 id="p1-09--reconciliation-model-g1">P1-09 · Reconciliation model
 (G1)</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -864,7 +875,7 @@ and mark the docs unreviewed.</li>
 <h4 id="p1-10--property-tests-for-the-nine-r1-models">P1-10 · Property
 tests for the nine R1 models</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -942,7 +953,7 @@ the template. Accountable: Fintech Domain SME and Content Author. Label:
 <h4 id="p1-11--b1-template-lesson-script">P1-11 · B1 template lesson
 script</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M1 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
@@ -1025,7 +1036,7 @@ Default: follow P0-22; if the check cannot pass before wiring, raise
 <h4 id="p1-12--b1-template-scene-and-motion-specification">P1-12 · B1
 template scene and motion specification</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M1 · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
@@ -1104,7 +1115,7 @@ scene specifications. Default: <code>docs/design/scenes/</code>, since
 </ul>
 <h4 id="p1-13--scripts-for-a1-and-a2">P1-13 · Scripts for A1 and A2</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M1 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -1165,7 +1176,7 @@ practice goes to <code>needs:sme</code>.</li>
 </ul>
 <h4 id="p1-14--scripts-for-b2-and-b3">P1-14 · Scripts for B2 and B3</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
@@ -1232,7 +1243,7 @@ a progress comment.</li>
 </ul>
 <h4 id="p1-15--scripts-for-d1-and-d3">P1-15 · Scripts for D1 and D3</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
@@ -1293,7 +1304,7 @@ Curriculum overlap with D4 or D5 goes to <code>needs:lead</code>.</li>
 <h4 id="p1-16--scripts-for-e1-e2-and-g1">P1-16 · Scripts for E1, E2 and
 G1</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -1360,7 +1371,7 @@ naming questions wait on owner decision 3; label
 <h4 id="p1-17--scenes-for-the-nine-remaining-r1-lessons">P1-17 · Scenes
 for the nine remaining R1 lessons</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -1430,6 +1441,9 @@ sub-issues of 3.8 h; about 15 h elapsed with three agents in parallel);
 planned finish day 6.9</li>
 <li><strong>Depends on:</strong> P1-17, P1-01 to P1-09, P1-22, P1-23,
 P1-25, P0-41, P0-42</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. All
+ten lessons are published as <code>unreviewed</code>. The live compare
+pair of D3 is open (#350).</li>
 <li><strong>Goal:</strong> Ten playable R1 lessons. Each has a complete
 <code>lesson.toml</code>, bound steps, scenarios, faults and committed
 golden traces.</li>
@@ -1578,6 +1592,9 @@ Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 6.2</li>
 <li><strong>Depends on:</strong> P1-13 to P1-16</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+text of the ten lessons is in Simplified Technical English. The glossary
+entries are open.</li>
 <li><strong>Goal:</strong> All R1 prose reads as one voice: short
 sentences, consistent terms, and a glossary entry for every term of
 art.</li>
@@ -1636,12 +1653,15 @@ authors' terms goes to <code>needs:lead</code>.</li>
 <h4 id="p1-21--decide-section-questions-for-r1">P1-21 · Decide-section
 questions for R1</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
 agent-hours (elapsed about the same); planned finish day 6.2</li>
 <li><strong>Depends on:</strong> P1-13 to P1-16</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. Each
+of the ten lessons has three or four questions. They do not show in the
+quiz component, because the quiz of P1-27 is not built.</li>
 <li><strong>Goal:</strong> Three to five "what would you pick" questions
 per R1 lesson, each with a justified answer.</li>
 <li><strong>Context:</strong> "Lesson anatomy" (part 9), "Step card
@@ -2079,7 +2099,7 @@ issue.</li>
 id="p1-26--trade-off-table-when-not-to-use-and-compliance-note-components">P1-26
 · Trade-off table, "when not to use" and compliance note components</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M1 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -2144,12 +2164,16 @@ schema.</li>
 </ul>
 <h4 id="p1-27--quiz-component">P1-27 · Quiz component</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M1 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 4.7</li>
 <li><strong>Depends on:</strong> P0-31</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. Slices
+1 and 2 are merged (#349, #354): the decide card shows the question
+first, and the answer opens on request. The selection of an answer, the
+score and the saved progress are open.</li>
 <li><strong>Goal:</strong> A quiz component for the decide part, with
 local scoring and explanations. No data leaves the browser.</li>
 <li><strong>Context:</strong> "Lesson anatomy" (part 9), "Owner
@@ -2701,12 +2725,16 @@ Security and Compliance Reviewer, <code>needs:lead</code>.</li>
 id="p1-147--scene-camera-follow-fit-zoom-and-in-step-tracking">P1-147 ·
 Scene camera: follow, fit, zoom and in-step tracking</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.4</li>
 <li><strong>Depends on:</strong> P0-84, P1-150, P1-148</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+camera is merged (#332), and so are the drag, the pan keys and the pan
+buttons (#353). The "Whole scene" overview, the source label at the
+edge, pinch and wheel are open (#335).</li>
 <li><strong>Goal:</strong> The player has a camera: it follows the lit
 actors of each step, tracks the packet on a phone, fits and zooms by key
 and by menu entry, so store tables are readable on a laptop and the
@@ -2766,13 +2794,14 @@ zoomed states.</li>
 <li><strong>Implementation notes:</strong>
 <ul>
 <li>Size plan (ruling 1 of the first batch 14 plan, as the redesign
-updated it): the camera is its own script of at most 3,000 B with a hook
-of at most 200 B in the core, emitted on the home page and on lesson
-pages that carry no re-run script. Lesson pages stay at or under 59,800
-B and the home page at or under 56,000 B. The page limit of 60,000 B is
-unchanged and no budget file is edited. Drag and pinch, with the pan
-keys and buttons that are their keyboard equivalent, may be added only
-if the lesson page stays at or under 59,800 B.</li>
+updated it): the camera is its own script of at most 3,900 B (PERF-8;
+the first line was 3,000 B) with a hook of at most 200 B in the core,
+emitted on the home page and on lesson pages that carry no re-run
+script. Lesson pages stay at or under 59,800 B and the home page at or
+under 56,000 B. The page limit of 60,000 B is unchanged and no budget
+file is edited. Drag and pinch, with the pan keys and buttons that are
+their keyboard equivalent, may be added only if the lesson page stays at
+or under 59,800 B.</li>
 <li>PERF-5: no <code>style</code> attribute and no style set through
 script. The camera is a WAAPI animation; do not call
 <code>commitStyles</code>. The resting camera is held by the animation
@@ -2813,10 +2842,10 @@ write and no <code>commitStyles</code> (lint and a test); the cap of 12
 animating holds.</li>
 <li><code>pnpm budget:perf</code> and the frame rows: A2, A1 and B1 at
 1x no worse than baseline.</li>
-<li><code>pnpm budget:size</code>: camera script 3,000 B or less, hook
-200 B or less, lesson pages at or under 59,800 B, home at or under
-56,000 B; <code>budgets.json</code> and <code>tools/budget/</code>
-untouched.</li>
+<li><code>pnpm budget:size</code>: camera script 3,900 B or less
+(PERF-8), hook 200 B or less, lesson pages at or under 59,800 B, home at
+or under 56,000 B; <code>budgets.json</code> and
+<code>tools/budget/</code> untouched.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
@@ -2835,15 +2864,15 @@ baseline before or after the change (A2 #250 first): stop,
 <code>needs:arch</code>. Chromium does not composite the transform and
 the wrapper also fails: <code>needs:arch</code>. A page would pass its
 line: <code>needs:lead</code>. The "Whole scene" overview does not fit
-in the 3,000 B of the camera script: <code>needs:lead</code>. Any need
-to store camera state: <code>needs:lead</code>.</li>
+in the 3,900 B of the camera script (PERF-8): <code>needs:lead</code>.
+Any need to store camera state: <code>needs:lead</code>.</li>
 </ul>
 <h4
 id="p1-148--rail-motion-fill-flow-dashes-arrival-ring-drop-mark-latency-badge">P1-148
 · Rail motion: fill, flow dashes, arrival ring, drop mark, latency
 badge</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
@@ -2944,7 +2973,7 @@ a trace event: <code>needs:arch</code>. A page would pass its line:
 id="p1-149--live-rails-tokens-page-chrome-and-css-view-transitions">P1-149
 · Live Rails tokens, page chrome and CSS view transitions</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -3141,7 +3170,7 @@ value cannot meet a contrast rule: <code>needs:lead</code>.</li>
 <h4 id="p1-151--scene-skin-rails-plates-slips-and-zone-bands">P1-151 ·
 Scene skin: rails, plates, slips and zone bands</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
@@ -3241,7 +3270,7 @@ B: <code>needs:arch</code>.</li>
 <h4 id="p1-152--lesson-bench-stage-card-deck-rail-and-script">P1-152 ·
 Lesson bench: stage card, deck, rail and script</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
@@ -3367,7 +3396,7 @@ limit or wrap the amount.</li>
 <h4 id="p1-153--hop-list-and-run-meters">P1-153 · Hop list and run
 meters</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
@@ -3434,6 +3463,291 @@ passed.</label></li>
 </ul></li>
 <li><strong>Escalate if:</strong> a lesson page would pass 59,800 B:
 stop with a draft pull request, <code>needs:lead</code> (PERF-9).</li>
+</ul>
+<h4 id="p1-252--lesson-route-at-the-end-of-each-lesson-page">P1-252 ·
+Lesson route at the end of each lesson page</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.1</li>
+<li><strong>Depends on:</strong> P1-149, P1-152</li>
+<li><strong>Goal:</strong> A reader goes from one lesson to the next,
+and sees the place of the lesson in the route.</li>
+<li><strong>Context:</strong> LSN-14 and PAL-17 of
+<code>docs/design-language.md</code>;
+<code>docs/plan/tasks/phase-1.md</code> P1-253 has the path on the home
+page. The record was added on 2026-12-24, after the merge of #348.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: new <code>LessonRoute.astro</code>,
+<code>styles/route.css</code>, <code>lib/route.ts</code>, tests, one
+line in <code>[id].astro</code> and the interface text.</li>
+<li>Out: marks of what the reader has read; any script.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The component, its style and its data, read from the published
+lessons at build time.</li>
+<li><code>e2e/a11y/route.spec.ts</code> and a unit test.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: the route on each lesson page, by keyboard,
+at 320 to 1280 px, in both themes and in reduced motion; axe is
+clean.</li>
+<li><code>pnpm budget:size</code>: the script rows do not change.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#348).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+and the Technical Writer key recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the route needs a script:
+<code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-254--printed-lesson-as-a-one-page-decision-card">P1-254 ·
+Printed lesson as a one-page decision card</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.1</li>
+<li><strong>Depends on:</strong> P1-26, P1-27, P1-152</li>
+<li><strong>Goal:</strong> A team can print a lesson and use the page in
+a design meeting.</li>
+<li><strong>Context:</strong> LSN-16, LAY-10, PRD-24 and PANE-14; the
+print rule for fix cards in <code>docs/authoring-guide.md</code>. The
+record was added on 2026-12-24, after the merge of #355.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>styles/print.css</code>, <code>lib/print-card.ts</code>,
+one line in <code>[id].astro</code>, the interface text and tests.</li>
+<li>Out: the alternatives, the compliance notes, the predict text and
+the app text on paper; a PDF export.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The print style and the step marks that the build adds.</li>
+<li><code>e2e/a11y/print.spec.ts</code>; a PDF capture of each
+lesson.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: each published lesson prints on one page; the
+disclaimer is on the page.</li>
+<li><code>pnpm budget:size</code>: the player script does not grow.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#355).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+and the Technical Writer key recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a lesson does not fit on one page:
+<code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-255--table-columns-named-by-the-scene">P1-255 · Table columns
+named by the scene</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.1</li>
+<li><strong>Depends on:</strong> P0-18, P0-19, P1-151</li>
+<li><strong>Goal:</strong> B3 shows what each transaction read and
+wrote, and G1 shows its breaks, also at 375 px.</li>
+<li><strong>Context:</strong> <code>docs/lesson-format.md</code> ("Table
+columns"); K-7 and NEP-11; ADR-003 (amendment of 2026-12-24). The
+Solution Architect ruled that the field needs no new schema version. The
+record was added on 2026-12-24, after the merge of #356.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the optional <code>columns</code> of an actor in
+<code>crates/lesson-schema/</code>, the check SDC096, the store table of
+the player, and the scenes of B3 and G1.</li>
+<li>Out: a change of a golden trace; more than two columns after the
+key.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The field, its check, its types and its tests.</li>
+<li><code>lesson.toml</code> of B3 and G1 with their digest lines.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm lesson:check</code> and
+<code>cargo test --workspace</code>: pass; a lesson with no
+<code>columns</code> builds to the same bytes.</li>
+<li><code>pnpm e2e</code>: at 375 px each named column of B3 and G1 is
+whole.</li>
+<li><code>pnpm budget:size</code>: each lesson page is at or under
+59,800 B.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#356).</label></li>
+<li><label><input type="checkbox" />Architecture, QA, accessibility and
+design gates and the Technical Writer key recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a golden trace changes:
+<code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-256--edge-pairs-with-one-bend">P1-256 · Edge pairs with one
+bend</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.8</li>
+<li><strong>Depends on:</strong> P1-147, P1-151</li>
+<li><strong>Goal:</strong> C1 and C2 draw three systems that all speak
+to each other, with no rail through a box.</li>
+<li><strong>Context:</strong> NEP-18 rule 3a, ST-15, NEP-34 and CAM-14
+of <code>docs/design-language.md</code>. The lead chose a bend and not a
+change of the models. The record was added on 2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the route of an edge in the player and in <code>sdc check</code>
+(SDC092), the packet, the tags, the badges, the rail fill and the phone
+camera on a bend.</li>
+<li>Out: the scenes of C1 and C2 (P1-106); a new layout for D3 (issue
+#350).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The router and its tests, with one table of routes for the player
+and <code>sdc</code>.</li>
+<li>The amendment of the design language.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test --workspace</code> and <code>pnpm -r test</code>:
+pass; the player and <code>sdc</code> agree on
+<code>crates/sdc/tests/routes.json</code>.</li>
+<li>No drawing of a lesson that was published before changes.</li>
+<li><code>pnpm budget:size</code>: the camera script is at or under its
+ceiling of PERF-8.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#365, which
+carries #361).</label></li>
+<li><label><input type="checkbox" />Architecture and design gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a scene needs two bends:
+<code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-257--compare-mode-fits-the-screen">P1-257 · Compare mode fits
+the screen</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 7.8</li>
+<li><strong>Depends on:</strong> P1-24, P1-147</li>
+<li><strong>Status note (batches 14 to 20):</strong> Under testing.
+After #365, B1 in compare mode failed its frame ratchet on
+<code>main</code>: 9.20 ms at 1x, then 41.74 ms at 4x. #370 (P0-41)
+corrects the cause. Side B now commits three frames after side A. At 4x
+the row is still above the absolute 16 ms (#234). In B1 at 1280 px, two
+step numbers overlap (#368).</li>
+<li><strong>Goal:</strong> A reader on a laptop compares two designs and
+does not scroll.</li>
+<li><strong>Owner request (2026-12-23):</strong> Compare mode must fit
+the screen of a 16-inch laptop, with no scroll to the left or
+right.</li>
+<li><strong>Context:</strong> CMP-2, CMP-11, CMP-12 and CAM-12 of
+<code>docs/design-language.md</code>. The record was added on
+2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the layout, the type size and the camera start of compare mode
+from 320 px to a large monitor.</li>
+<li>Out: the toy lesson (PERF-10); a crop to the box of the nodes;
+print.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The layout and its style, with the changed rules.</li>
+<li><code>compare-fit.spec.ts</code> for each lesson at five
+windows.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: from 1240 px no part of a scene is cut at a
+step, no name is under 10 px, and nothing scrolls sideways.</li>
+<li><code>pnpm budget:size</code>: each page is at or under 60,000
+B.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#365). #370
+corrects the frame work.</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the layout needs more script than the
+page has free: <code>needs:lead</code>.</li>
+</ul>
+<h4
+id="p1-258--pages-fit-phones-tablets-laptops-and-large-monitors">P1-258
+· Pages fit phones, tablets, laptops and large monitors</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 7.7</li>
+<li><strong>Depends on:</strong> P1-139, P1-152</li>
+<li><strong>Status note (batches 14 to 20):</strong> Under testing. #369
+corrects picture faults of the lesson pages. The faults that stay are in
+#368. #369 also adds stages to C1, C2 and D3, a part of #307. D1 has no
+stages.</li>
+<li><strong>Goal:</strong> A reader sees the scene and its controls
+together on each screen size.</li>
+<li><strong>Owner request (2026-12-23):</strong> The pages must fit each
+screen: a large monitor, a laptop, a tablet and a phone.</li>
+<li><strong>Context:</strong> RSP-1 to RSP-3, RSP-10, RSP-11, LSN-1,
+LSN-2, HOME-3 and HOME-8 of <code>docs/design-language.md</code>. The
+record was added on 2026-12-24.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: the layout and style of the home page and the lesson page.</li>
+<li>Out: compare mode (P1-257); print; larger text on a large monitor
+(TYP-9).</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The layout, the changed rules and the checks K1 and K11.</li>
+<li><code>responsive.spec.ts</code> for the home page and each lesson at
+ten windows.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: no page scrolls sideways at the ten windows,
+and the scene and the deck fit in one view.</li>
+<li><code>pnpm budget:size</code>: the script rows do not change.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#365, which
+carries #364; #369 for the picture faults).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a page needs a script for its layout:
+<code>needs:lead</code>.</li>
 </ul>
 <h4 id="p1-278--design-of-the-payload-inspector">P1-278 · Design of the
 payload inspector</h4>
@@ -5454,7 +5768,7 @@ id="p1-139--home-page-in-live-rails-b1-hero-loop-four-moves-lesson-previews">P1-
 · Home page in Live Rails: B1 hero loop, four moves, lesson
 previews</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Senior
 Front-End Developer, with design sign-off by the Motion and Visual
 Designer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
@@ -5564,6 +5878,49 @@ queue.</label></li>
 <li><strong>Escalate if:</strong> a budget cannot be met with the hero
 running: <code>needs:lead</code>. A change to page claims or audience:
 <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-253--lesson-path-on-the-home-page">P1-253 · Lesson path on
+the home page</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 7.6</li>
+<li><strong>Depends on:</strong> P1-139</li>
+<li><strong>Goal:</strong> A new reader sees where to start and which
+lesson is next.</li>
+<li><strong>Context:</strong> HOME-8, HOME-14 and the motion table row
+M23 of <code>docs/design-language.md</code>. The record was added on
+2026-12-24, after the merge of #347.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: <code>index.astro</code>, <code>styles/home.css</code>,
+<code>lib/home.ts</code>, the home text and the home tests.</li>
+<li>Out: a catalogue page; search; any script.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The path with its groups, from data only: a new lesson needs no
+code.</li>
+<li><code>home-path</code> tests for eight, nine and ten lessons.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code>: the path tests pass in full and in reduced
+motion; axe is clean.</li>
+<li><code>pnpm budget:size</code>: the home page is at or under 56,000 B
+(PERF-9), with no new script.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#347).</label></li>
+<li><label><input type="checkbox" />Design, accessibility and QA gates
+and the Technical Writer key recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the path needs a script, or a group
+has no short name: <code>needs:lead</code>.</li>
 </ul>
 <h4 id="p1-35--release-1-go-or-no-go-review">P1-35 · Release 1 go or
 no-go review</h4>
@@ -5691,12 +6048,15 @@ id="p1-36--models-for-c1-c2-g3-and-g4-replication-consistency-and-disaster-recov
 · Models for C1, C2, G3 and G4: replication, consistency and disaster
 recovery</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
 agent-hours (elapsed about the same); planned finish day 8.9</li>
 <li><strong>Depends on:</strong> P1-35</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+models of C1 and C2 are merged (#358, #359). The models of G3 and G4 are
+open.</li>
 <li><strong>Goal:</strong> Deterministic models show how replication
 mode, consistency level and failover design lose, duplicate or hide
 money, and how the fix prevents it.</li>
@@ -6321,7 +6681,7 @@ id="p1-73--model-and-scenarios-for-b7-float-drift-rounding-and-accrual-drift">P1
 · Model and scenarios for B7: float drift, rounding and accrual
 drift</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -6483,12 +6843,14 @@ marker does not exist in the model: comment on the model task;
 </ul>
 <h4 id="p1-103--scripts-for-c1-to-c6">P1-103 · Scripts for C1 to C6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+scripts of C1 and C2 are merged (#366). C3 to C6 are open.</li>
 <li><strong>Goal:</strong> Six data-and-consistency scripts, written to
 the B1 template, each anchored to a money failure and bindable to model
 markers.</li>
@@ -6788,7 +7150,7 @@ created.</li>
 <h4 id="p1-74--script-for-b7-all-nine-anatomy-parts">P1-74 · Script for
 B7, all nine anatomy parts</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -6870,12 +7232,15 @@ id="p1-106--scenes-and-motion-specifications-for-a3-to-a5-b5-b6-and-c1-to-c6">P1
 · Scenes and motion specifications for A3 to A5, B5, B6 and C1 to
 C6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.7</li>
 <li><strong>Depends on:</strong> P1-102, P1-103, P1-12</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+scenes of C1 and C2 are merged (#366), in
+<code>docs/design/scenes/</code>. The other nine are open.</li>
 <li><strong>Goal:</strong> Eleven scene layouts and motion
 specifications, derived from the B1 template, ready for wiring without
 design questions.</li>
@@ -7096,7 +7461,7 @@ id="p1-115--scene-and-motion-specification-for-b7-rounding-compare-layout-and-re
 · Scene and motion specification for B7: rounding compare layout and
 remainder allocation</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
@@ -7164,7 +7529,7 @@ propose a default.</li>
 id="p1-110--wire-all-m3a-lessons-bindings-scenarios-faults-golden-traces">P1-110
 · Wire all M3a lessons: bindings, scenarios, faults, golden traces</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 108.8 agent-hours in total (29
@@ -7172,6 +7537,8 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. B7
+(#360), C1 and C2 (#366) are published: 3 of 29 lessons.</li>
 <li><strong>Goal:</strong> All 29 M3a lessons play end to end in the
 site, with every step bound to a trace marker and golden traces
 committed.</li>

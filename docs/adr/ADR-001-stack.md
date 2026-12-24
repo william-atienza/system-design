@@ -6,6 +6,8 @@
 - **Task:** P0-04
 - **Review date:** 2027-05-31
 - **Supersedes / Superseded by:** none
+- **Amendments:**
+  - 2026-12-23 (P1-04, #341): point 2, one bundle per curriculum module, has one named exception. Lesson B3 has its own bundle, `module-b3`, for the isolation model, because `module-b` with this model was 136,610 B of the 150,000 B limit, and a page loads only the models it needs. The Solution Architect accepted it in the review of #341. It is not a precedent: another bundle for one lesson needs its own size figures and its own ruling. The rule stays for each other module. `module-c` (P1-36, #358) follows the rule and is not an exception. The list of bundles is in [`docs/wasm-abi.md`](../wasm-abi.md).
 
 ## Context
 

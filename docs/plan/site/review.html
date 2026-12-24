@@ -59,6 +59,14 @@ Suggestions</a></li>
 id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
+<li><a
+href="#2026-12-24-status-of-the-screen-fit-lessons-c1-and-c2-and-the-screenshot-baselines"
+id="toc-2026-12-24-status-of-the-screen-fit-lessons-c1-and-c2-and-the-screenshot-baselines">2026-12-24:
+Status of the screen fit, lessons C1 and C2, and the screenshot
+baselines</a></li>
+<li><a href="#2026-12-24-status-of-batches-14-to-20"
+id="toc-2026-12-24-status-of-batches-14-to-20">2026-12-24: Status of
+batches 14 to 20</a></li>
 <li><a href="#2026-12-24-payload-inspector-owner-request"
 id="toc-2026-12-24-payload-inspector-owner-request">2026-12-24: Payload
 inspector (owner request)</a></li>
@@ -1127,6 +1135,66 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2
+id="2026-12-24-status-of-the-screen-fit-lessons-c1-and-c2-and-the-screenshot-baselines">2026-12-24:
+Status of the screen fit, lessons C1 and C2, and the screenshot
+baselines</h2>
+<ul>
+<li>Source: the owner request of 2026-12-23 (each page and compare mode
+must fit the screen); pull requests #351, #365, #366, #369, #370 and
+#371. #365 carries #361 and #364, and the three merge as one
+squash.</li>
+<li>New records (3) for tasks that were built with no record: P1-256 to
+P1-258, all Under testing. All IDs were unused. No existing ID
+changes.</li>
+<li>In progress: P1-103 and P1-106 (C1 and C2 are done), P1-110 (3 of 29
+lessons), P0-43 (slice 2 is done) and P0-41 (most rows are above the
+absolute 16 ms at 4x, #234, and the frame rows of the later lessons are
+open).</li>
+<li><code>docs/budgets.md</code>: A2 at 1x is not a known failure now.
+No limit and no baseline changes.</li>
+<li>B1 in compare mode failed its frame ratchet on <code>main</code>
+after #365: 9.20 ms at 1x (548282a), then 41.74 ms at 4x (86c9b9e). #370
+corrects the cause. Its two hosted runs gave 6.09 and 5.11 ms at 1x, and
+33.42 and 21.66 ms at 4x. The first run of #351 on the corrected code
+then failed with 10.58 ms at 1x (98e6c14). Local traces show that such
+frames come from time off the CPU. #371 counts CPU time plus 1 ms at
+most, and still prints the wall-clock figure. No baseline or limit
+changed.</li>
+<li>#369 corrects picture faults of the lesson pages. The other faults
+are in #368. C1, C2 and D3 now have stages, which is a part of #307. D1
+still has none.</li>
+<li>Counts are now 504 tasks (Phase 1: 266; M2: 67, M3a: 42) and 4,380
+agent-hours (4,355 + 24.75, all in Phase 1). M2 is 516 h (500 + 16) and
+M3a is 490 h (481 + 9). Effort split: 282 high. Models: 141 Opus 5.5,
+240 Sonnet 5.5.</li>
+</ul>
+<h2 id="2026-12-24-status-of-batches-14-to-20">2026-12-24: Status of
+batches 14 to 20</h2>
+<ul>
+<li>Source: the merged pull requests #280 to #360; the plans of batches
+14 to 20. Merged work is Under testing, because no human expert has
+reviewed a lesson. A task with open slices stays In progress.</li>
+<li>New records (6) for tasks that were built with no record: P0-94,
+P0-95 and P1-252 to P1-255. All IDs were unused. The record of each task
+names its pull request. No existing ID changes.</li>
+<li>Under testing: P0-94, P0-95, P1-05 to P1-17, P1-26, P1-73, P1-74,
+P1-115, P1-139, P1-148, P1-149, P1-151 to P1-153 and P1-252 to
+P1-255.</li>
+<li>In progress: P1-04, P1-18, P1-20, P1-21, P1-27, P1-36, P1-110 and
+P1-147. A status note in each spec names the open part.</li>
+<li>P1-06: the spec has the two rulings on #340. Retries stop after two
+days in one state, and <code>needs-repair</code> counts as open.</li>
+<li>P1-147: the ceiling of the camera script is 3,900 B, as in PERF-8.
+It was 3,000 B.</li>
+<li>ADR-001 names one exception, the bundle <code>module-b3</code>.
+ADR-003 has two lines, for money run values and for table columns.
+<code>AGENTS.md</code> has the prefix <code>BK-</code>.</li>
+<li>Counts are now 501 tasks (Phase 0: 87, Phase 1: 263; M2: 65) and
+4,355 agent-hours (4,327.0625 + 27.9375: Phase 0 8.0625, Phase 1
+19.875). M2 is 500 h (472 + 28). Effort split: 279 high, 166 medium.
+Models: 139 Opus 5.5, 239 Sonnet 5.5.</li>
+</ul>
 <h2 id="2026-12-24-payload-inspector-owner-request">2026-12-24: Payload
 inspector (owner request)</h2>
 <ul>

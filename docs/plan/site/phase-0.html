@@ -4480,6 +4480,51 @@ B, so the allowances of P1-142 to P1-144 shrink:
 <code>needs:arch</code>. A figure cannot be met without editing a
 budget: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p0-95--lesson-page-script-at-58200-b-or-less">P0-95 · Lesson
+page script at 58,200 B or less</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 7.6</li>
+<li><strong>Depends on:</strong> P0-84, P1-147</li>
+<li><strong>Goal:</strong> Lesson pages have free bytes again, so that a
+correction or a small function fits under the limit of 60,000 B.</li>
+<li><strong>Context:</strong> PERF-8 to PERF-10 of
+<code>docs/design-language.md</code>; <code>docs/budgets.md</code>.
+Lesson pages had 59,722 B. The record was added on 2026-12-24, after the
+merge of #345.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: shared helpers, shorter data and one dialog in
+<code>packages/player/src/</code> and
+<code>packages/site/src/player/</code>.</li>
+<li>Out: new functions; changes of <code>tools/budget/</code>; new lazy
+chunks.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The smaller player, with its tests.</li>
+<li>The size of each page before and after, in the pull request.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm budget:size</code>: each lesson page at or under 58,200 B
+at the merge.</li>
+<li><code>pnpm -r test</code> and <code>pnpm e2e</code>: pass, with no
+change of a render golden.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged (#345). The
+largest lesson page had 58,006 B.</label></li>
+<li><label><input type="checkbox" />Architecture and QA gates
+recorded.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a cut changes what a reader sees:
+leave it out. Less than 500 B come back: <code>needs:lead</code>.</li>
+</ul>
 <h3 id="e06-app-shell">E0.6 App shell</h3>
 <p>Goal: a static Astro site with themes, routes, local progress, search
 and offline support, with no backend and no third-party origin.
@@ -5807,12 +5852,20 @@ artefact.</li>
 </ul>
 <h4 id="p0-41--budget-checks-in-ci">P0-41 · Budget checks in CI</h4>
 <ul>
-<li><strong>Status:</strong> Under testing</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M0 · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. The
+collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54
+to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare
+mode failed its ratchet on <code>main</code> after #365: 9.20 ms at 1x,
+then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in
+two hosted runs. #371 leaves time off the CPU out of a frame's work.
+Open: at 4x most rows are above the absolute 16 ms (#234), and only the
+toy lesson, A1, A2 and B1 have frame rows.</li>
 <li><strong>Status note (batch 12):</strong> Under testing. No 1x frame
 row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the
 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are
@@ -6016,6 +6069,11 @@ Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5</li>
 <li><strong>Depends on:</strong> P0-40, P0-28</li>
+<li><strong>Status note (batches 14 to 20):</strong> In progress. Slice
+2 is merged (#351): 143 baselines at three widths, in reduced motion.
+Two of them show compare mode in B1. Images in full motion, the two
+colour-vision runs and an upload of the difference images from CI are
+open.</li>
 <li><strong>Goal:</strong> Add screenshot comparison and axe checks to
 CI across both themes, reduced motion and simulated colour-vision
 deficiency, so unintended visual or accessibility changes fail the
@@ -6092,6 +6150,51 @@ workflow change.</label></li>
 runs in the same container -&gt; <code>needs:arch</code>. axe reports a
 violation that the design language itself causes -&gt;
 <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p0-94--end-to-end-job-in-shards">P0-94 · End-to-end job in
+shards</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Platform
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 5.2</li>
+<li><strong>Depends on:</strong> P0-39, P0-43</li>
+<li><strong>Goal:</strong> The end-to-end tests give a result in about 5
+minutes, and each test still runs one time.</li>
+<li><strong>Context:</strong> <code>.github/workflows/ci.yml</code>;
+<code>docs/ci.md</code>. Before the split, the job took 13 min 38 s of
+its 20-minute limit. The record was added on 2026-12-24, after the merge
+of #339.</li>
+<li><strong>Scope:</strong>
+<ul>
+<li>In: a matrix of shards in the <code>e2e</code> job; the rule in
+<code>ci-ok</code> for a skipped job; <code>docs/ci.md</code>.</li>
+<li>Out: changes of a test, a time limit or a permission; retries.</li>
+</ul></li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The matrix in <code>.github/workflows/ci.yml</code>, with the shard
+total from <code>strategy.job-total</code>.</li>
+<li>The section on shards in <code>docs/ci.md</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>playwright --list</code> for each shard: the union is the full
+list, and no test is in two shards.</li>
+<li><code>actionlint</code>: clean.</li>
+<li><code>ci-ok</code> fails on a pull request when <code>preview</code>
+or <code>e2e</code> fails, is cancelled or is skipped.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />Merged
+(#339).</label></li>
+<li><label><input type="checkbox" />Two-key approval recorded: the
+change touches <code>.github/</code>.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a shard takes more than 15 minutes:
+<code>needs:arch</code>.</li>
 </ul>
 <h4 id="p0-44--prebuilt-wasm-artefact-for-front-end-contributors">P0-44
 · Prebuilt WASM artefact for front-end contributors</h4>
