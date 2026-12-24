@@ -4,7 +4,8 @@
 //! # The model
 //!
 //! Two regions take payments at the same time. Each region has a balance of each account. The app
-//! sends `payments` payments, one every `gap`, and the payment router sends each one to a region.
+//! sends `payments` payments, one every `gap`, and the forwarder sends each one to a region. The forwarder is the part of
+//! the payment router that sends payments. Its table `routes` gives the region of each account.
 //! The region posts the payment if its own balance is high enough, and refuses it if not. Then it
 //! answers. It sends a copy of each posted row to the other region `copy-lag` later.
 //!
@@ -27,15 +28,15 @@
 //! | `pay-4` | `acc-2` | B | A |
 //!
 //! Two persons in two places use each account, for example a joint account. A message between the
-//! router and a region that is not the nearest one takes `region-latency` more, each way.
+//! forwarder and a region that is not the nearest one takes `region-latency` more, each way.
 //!
 //! # A region with no answer
 //!
 //! The app sends the payment again after `retry-after`:
 //!
-//! - `nearest`: the router sends each second try to the other region. Each payment has one
+//! - `nearest`: the forwarder sends each second try to the other region. Each payment has one
 //!   reference, so a payment that is in the two regions counts one time.
-//! - `home`: the router sends it to the home region again. While that region is down, its accounts
+//! - `home`: the forwarder sends it to the home region again. While that region is down, its accounts
 //!   cannot pay. The model does not move an account to a new home: that is a failover, and it needs
 //!   a fence (lesson G3).
 //!
@@ -48,16 +49,17 @@
 //!
 //! # Actors and edges
 //!
-//! They are those of [`crate::dr_active_passive`]: `app`, `router`, `region-a` and `region-b`.
+//! They are those of the request path of [`crate::dr_active_passive`]: `app`, `forwarder`, `region-a`
+//! and `region-b`. No account gets a new home, so there is no failover controller and no lease store.
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
-//! | `app-to-router` | `app` | `router` | `pay` |
-//! | `router-to-app` | `router` | `app` | `paid`, `no` |
-//! | `router-to-region-a` | `router` | `region-a` | `post` |
-//! | `region-a-to-router` | `region-a` | `router` | `ok`, `no` |
-//! | `router-to-region-b` | `router` | `region-b` | `post` |
-//! | `region-b-to-router` | `region-b` | `router` | `ok`, `no` |
+//! | `app-to-forwarder` | `app` | `forwarder` | `pay` |
+//! | `forwarder-to-app` | `forwarder` | `app` | `paid`, `no` |
+//! | `forwarder-to-region-a` | `forwarder` | `region-a` | `post` |
+//! | `region-a-to-forwarder` | `region-a` | `forwarder` | `ok`, `no` |
+//! | `forwarder-to-region-b` | `forwarder` | `region-b` | `post` |
+//! | `region-b-to-forwarder` | `region-b` | `forwarder` | `ok`, `no` |
 //! | `region-a-to-region-b` | `region-a` | `region-b` | `copy`, `ack` |
 //! | `region-b-to-region-a` | `region-b` | `region-a` | `copy`, `ack` |
 //!
@@ -70,6 +72,8 @@
 //! - `app`: `idle`, `waiting`, then `done` when each payment has an answer (`paid` or `no`). It
 //!   changes to `unknown` when a payment has no answer at `answer-limit` (lesson A2). It can change
 //!   to `done` later.
+//! - `routes` rows, on the forwarder, from 0 ms: in `nearest` one row, key `all`, `region` `nearest`.
+//!   In `home` one row for each account, with its home region. They do not change.
 //! - `payments` rows: key the reference; `status` (`posted` or `rejected`), `account`, `amount` and
 //!   `balance`. `balance` is the balance of the account in that region after the row.
 //!
@@ -82,7 +86,7 @@
 //! | `gap` | quantity, `milliseconds` | 100 | 1 to 60,000 |
 //! | `opening` | money | 500.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD; each account |
 //! | `amount` | money | 300.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
-//! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; each edge of the router |
+//! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; each edge of the forwarder |
 //! | `region-latency` | quantity, `milliseconds` | 40 | 1 to 60,000; between the regions |
 //! | `copy-lag` | quantity, `milliseconds` | 150 | 1 to 60,000 |
 //! | `retry-after` | quantity, `milliseconds` | 400 | 1 to 60,000; `pay` and `copy` |
@@ -117,11 +121,11 @@
 //! | --- | --- |
 //! | `start` | the app's first `pay` |
 //! | `posted` | the first `posted` row |
-//! | `paid` | the first `paid` that the router sends |
+//! | `paid` | the first `paid` that the forwarder sends |
 //! | `sent-home` | the first `post` that does not go to the nearest region, in `home` |
 //! | `second-debit` | the first row that a region posts without the other region's payment |
 //! | `rejected` | the first `rejected` row |
-//! | `refused` | the first `no` that the router sends |
+//! | `refused` | the first `no` that the forwarder sends |
 //! | `copied` | the first row that comes from a `copy` |
 //! | `overdrawn` | a scene `marker` when a copy makes the balance of a region negative |
 //! | `pay-retried` | the first `pay` with an `attempt` above 1 |
@@ -134,19 +138,20 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use sim_core::model::{Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table};
+use sim_core::model::{Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor};
 use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
     ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Money, Next, Outcome, Slug, Text,
 };
 
+use crate::dr_active_passive::{
+    ALL, APP, APP_TO_FORWARDER, FORWARDER, FORWARDER_TO_APP, REGION_A, REGION_A_TO_REGION_B,
+    REGION_B, REGION_B_TO_REGION_A, ROUTES, first_send, longer, milliseconds, money, payments,
+    reference, request_edges, word,
+};
 pub use crate::dr_active_passive::{
     AMOUNT, ANSWER_LIMIT, COPY_LAG, GAP, LATENCY, MAX_SENDS, OPENING, PAYMENTS, REGION_LATENCY,
     RETRY_AFTER, Region, VARIANT,
-};
-use crate::dr_active_passive::{
-    APP, APP_TO_ROUTER, REGION_A_TO_REGION_B, REGION_B_TO_REGION_A, ROUTER_TO_APP, dr_actors,
-    dr_edges, first_send, longer, milliseconds, money, payments, reference, word,
 };
 
 /// The model's id.
@@ -295,21 +300,21 @@ pub enum Msg {
         /// Which send this is, from 1.
         attempt: u16,
     },
-    /// The router sends a payment to a region.
+    /// The forwarder sends a payment to a region.
     Post {
         /// Which payment.
         payment: u32,
         /// The region.
         region: Region,
     },
-    /// The region answers the router.
+    /// The region answers the forwarder.
     Decided {
         /// Which payment.
         payment: u32,
         /// `true` if the region posted it.
         is_posted: bool,
     },
-    /// The router answers the app.
+    /// The forwarder answers the app.
     Answer {
         /// Which payment.
         payment: u32,
@@ -491,7 +496,7 @@ impl State {
         }
     }
 
-    /// The latency between the router and `region` for a payment.
+    /// The latency between the forwarder and `region` for a payment.
     fn way(&self, payment: u32, region: Region) -> Result<Duration, Error> {
         if region == nearest(payment) {
             Ok(self.latency)
@@ -608,7 +613,13 @@ impl DrActiveActive {
             ctx.marker("pay-retried")?
         };
         let data = Msg::Pay { payment, attempt };
-        let pay = Self::message(state, ("pay", APP_TO_ROUTER), payment, state.latency, data)?;
+        let pay = Self::message(
+            state,
+            ("pay", APP_TO_FORWARDER),
+            payment,
+            state.latency,
+            data,
+        )?;
         ctx.send(pay.attempt(attempt).on_send(marker))?;
         if attempt < MAX_SENDS {
             let data = Msg::PayDue {
@@ -646,9 +657,9 @@ impl DrActiveActive {
         Ok(())
     }
 
-    // ---- The router ----
+    // ---- The forwarder ----
 
-    fn router_pay(
+    fn forwarder_pay(
         state: &State,
         ctx: &mut Ctx<Msg>,
         payment: u32,
@@ -671,7 +682,7 @@ impl DrActiveActive {
         ctx.send(post.on_send(marker)).map(|_| ())
     }
 
-    fn router_answer(
+    fn forwarder_answer(
         state: &State,
         ctx: &mut Ctx<Msg>,
         payment: u32,
@@ -683,7 +694,7 @@ impl DrActiveActive {
             ("no", ctx.marker("refused")?)
         };
         let data = Msg::Answer { payment, is_posted };
-        let answer = Self::message(state, (op, ROUTER_TO_APP), payment, state.latency, data)?;
+        let answer = Self::message(state, (op, FORWARDER_TO_APP), payment, state.latency, data)?;
         ctx.send(answer.on_send(marker)).map(|_| ())
     }
 
@@ -822,11 +833,16 @@ impl Model for DrActiveActive {
     }
 
     fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
-        dr_actors()
+        Ok(vec![
+            actor(APP, "client")?,
+            actor(FORWARDER, "service")?,
+            actor(REGION_A, "store")?,
+            actor(REGION_B, "store")?,
+        ])
     }
 
     fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
-        dr_edges()
+        request_edges()
     }
 
     fn invariants(&self, _: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
@@ -843,6 +859,19 @@ impl Model for DrActiveActive {
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let state = Self::state(params)?;
+        let mut routes = Table::new(ActorId::new(FORWARDER)?, ROUTES)?;
+        let rows: &[(&str, &str)] = match state.variant {
+            Variant::Nearest => &[(ALL, "nearest")],
+            Variant::Home => &[
+                (Account::One.name(), Account::One.home().actor()),
+                (Account::Two.name(), Account::Two.home().actor()),
+            ],
+        };
+        for (key, region) in rows {
+            let mut row = Fields::new();
+            row.insert(Slug::new("region")?, word(region)?)?;
+            routes.insert(ctx, key, row, Annotations::NONE)?;
+        }
         let gap = params.duration(GAP)?;
         for payment in 1..=state.payments {
             ctx.set_timer(
@@ -872,10 +901,10 @@ impl Model for DrActiveActive {
                 wait,
             } => Self::app_pay(state, ctx, payment, attempt, wait),
             Msg::LimitDue { payment } => Self::app_limit(state, ctx, payment),
-            Msg::Pay { payment, attempt } => Self::router_pay(state, ctx, payment, attempt),
+            Msg::Pay { payment, attempt } => Self::forwarder_pay(state, ctx, payment, attempt),
             Msg::Post { payment, region } => Self::post(state, ctx, payment, region),
             Msg::Decided { payment, is_posted } => {
-                Self::router_answer(state, ctx, payment, is_posted)
+                Self::forwarder_answer(state, ctx, payment, is_posted)
             }
             Msg::Answer { payment, is_posted } => Self::app_answer(state, ctx, payment, is_posted),
             Msg::CopyDue {

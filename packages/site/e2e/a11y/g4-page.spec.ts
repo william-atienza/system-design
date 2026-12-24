@@ -63,6 +63,8 @@ lessonPageTests({
     { step: 'second-debit', node: 'region-a', shows: ['pay-1'], not: ['pay-2'] },
     { step: 'overdrawn', node: 'region-a', shows: ['pay-2', '−100.00 EUR'] },
     { step: 'overdrawn', node: 'region-b', shows: ['pay-1', '−100.00 EUR'] },
+    { step: 'overdrawn', node: 'forwarder', shows: ['all', 'nearest'] },
+    { step: 'sent-home', node: 'forwarder', shows: ['acc-1', 'region-a', 'acc-2', 'region-b'] },
     { step: 'sent-home', node: 'region-a', shows: ['pay-2', 'rejected', '200.00 EUR'] },
     { step: 'agree', node: 'region-b', shows: ['pay-1', '200.00 EUR'], not: ['pay-2'] },
     { step: 'home-down', node: 'region-a', shows: ['DOWN'] },
@@ -82,19 +84,19 @@ lessonPageTests({
     {
       step: 'second-debit',
       count: 9,
-      newest: 'Payment router → Mobile app PAID 300.00 EUR 20 ms',
+      newest: 'Forwarder → Mobile app PAID 300.00 EUR 20 ms',
       meters: ['230 ms', '0'],
     },
     {
       step: 'sent-home',
       count: 10,
-      newest: 'Payment router → Mobile app NO 300.00 EUR 20 ms',
+      newest: 'Forwarder → Mobile app NO 300.00 EUR 20 ms',
       meters: ['300 ms', '0'],
     },
     {
       step: 'no-reply',
       count: 13,
-      newest: 'Payment router → Region A POST 200.00 EUR lost',
+      newest: 'Forwarder → Region A POST 200.00 EUR lost',
       meters: ['1 380 ms', '0'],
     },
     {

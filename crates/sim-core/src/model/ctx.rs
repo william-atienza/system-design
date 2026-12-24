@@ -33,6 +33,7 @@ pub struct Message<P> {
     content: Option<Box<Content>>,
     on_send: Annotations,
     on_receive: Annotations,
+    is_control: bool,
 }
 
 impl<P> Message<P> {
@@ -53,7 +54,16 @@ impl<P> Message<P> {
             content: None,
             on_send: Annotations::NONE,
             on_receive: Annotations::NONE,
+            is_control: false,
         }
+    }
+
+    /// Gives the message an id of the control series (`c1`, `c2`, and so on). So a model can add
+    /// control messages to a run, and each other message keeps its id.
+    #[must_use]
+    pub const fn control(mut self) -> Self {
+        self.is_control = true;
+        self
     }
 
     /// How long it travels before the fault plan changes it.
@@ -138,6 +148,7 @@ pub struct Ctx<P> {
     declared: Vec<Slug>,
     used: BTreeSet<Slug>,
     next_msg: u32,
+    next_control: u32,
 }
 
 impl<P: Clone> Ctx<P> {
@@ -151,6 +162,7 @@ impl<P: Clone> Ctx<P> {
             declared,
             used: BTreeSet::new(),
             next_msg: 0,
+            next_control: 0,
         })
     }
 
@@ -214,7 +226,7 @@ impl<P: Clone> Ctx<P> {
     }
 
     /// Sends `message` from its edge's `from` actor, with the next message id (`m1`, `m2`,
-    /// and so on). The fault plan may drop, delay, duplicate or reorder it.
+    /// and so on; `c1`, `c2` for a [`Message::control`] message). The fault plan may drop, delay, duplicate or reorder it.
     ///
     /// # Errors
     /// [`Error::UnknownEdge`], [`Error::UndeclaredMarker`], [`Error::ActorCrashed`], or any
@@ -228,8 +240,13 @@ impl<P: Clone> Ctx<P> {
             .ok_or(Error::UnknownEdge)?
             .from
             .clone();
-        let n = self.next_msg.checked_add(1).ok_or(Error::CounterOverflow)?;
-        let msg = MsgId::new(&format!("m{n}"))?;
+        let (series, last) = if message.is_control {
+            ('c', self.next_control)
+        } else {
+            ('m', self.next_msg)
+        };
+        let n = last.checked_add(1).ok_or(Error::CounterOverflow)?;
+        let msg = MsgId::new(&format!("{series}{n}"))?;
         let payload = SendPayload {
             reference: message.reference,
             key: message.key,
@@ -249,7 +266,11 @@ impl<P: Clone> Ctx<P> {
             on_receive: message.on_receive,
             data: message.data,
         })?;
-        self.next_msg = n;
+        if message.is_control {
+            self.next_control = n;
+        } else {
+            self.next_msg = n;
+        }
         Ok(sent)
     }
 

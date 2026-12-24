@@ -36,3 +36,4 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-014](ADR-014-two-row-script-budget.md)               | Script budget with two rows                                 | Accepted | P0-96  |
 | [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) | Cloud code for infrastructure parts                         | Accepted | none   |
 | [ADR-016](ADR-016-message-content-in-the-trace.md)        | Message content in the trace                                | Accepted | P1-282 |
+| [ADR-017](ADR-017-cloud-services-in-lessons.md)           | Cloud services in lessons                                   | Accepted | none   |

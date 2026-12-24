@@ -129,7 +129,7 @@ How well a design fits a technology or a language is not a simple relation. That
 | ----------------------------------------------------------- | --------------------------------------------------- |
 | What else could we use?                                     | `alternatives`                                      |
 | What does it give us, and what does it cost?                | `pros` and `cons`                                   |
-| Which money failures does it remove?                        | `mitigates`, to MF-01 to MF-134                     |
+| Which money failures does it remove?                        | `mitigates`, to MF-01 to MF-138                     |
 | Which money failures does it bring that we must then solve? | `exposes_to`                                        |
 | What else must we build or run for it to work?              | `requires`                                          |
 | What is it usually paired with?                             | `composes_with`                                     |

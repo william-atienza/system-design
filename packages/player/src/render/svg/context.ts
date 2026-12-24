@@ -3,7 +3,7 @@ import type { MotionMode } from '../../scheduler/motion.ts';
 import type { TimelineStep } from '../../scheduler/timeline.ts';
 import type { NodeSpec, RowState, SceneSpec, SceneState } from '../../scene/types.ts';
 import { route, type Route } from './edge-router.ts';
-import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
+import { EDGE_VERTICAL_MIN, SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
 import { reuse } from './reuse.ts';
 import { num } from './vtree.ts';
 
@@ -46,7 +46,13 @@ export function makeContext(
     for (const e of spec.edges) {
       const from = nodes.get(e.from);
       const to = nodes.get(e.to);
-      if (from && to) routes.set(e.id, route(from, to, e.shift));
+      if (!from || !to) continue;
+      // NEP-18 rule 3b: a pair from above ends at the top port of the same box.
+      const busy = spec.edges.some(
+        (o) =>
+          o.shift && o.to === e.to && to.y - (nodes.get(o.from)?.y ?? to.y) >= EDGE_VERTICAL_MIN,
+      );
+      routes.set(e.id, route(from, to, e.shift, busy));
     }
     return { nodes, routes, keys: new Map(spec.keys.map((k, i) => [k, i])) };
   });
