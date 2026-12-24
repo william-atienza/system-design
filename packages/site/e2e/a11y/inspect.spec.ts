@@ -472,6 +472,10 @@ for (const theme of ['sheet', 'vault'] as const) {
       await page.getByRole('button', { name: 'Next message' }).click();
       await page.getByRole('button', { name: 'Amount' }).click();
       await expect(page.locator('#ls-inspect-amount')).toBeVisible();
+      // A new row of the list of messages fades in.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== 'running'),
+      );
       const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       expect(result.violations).toEqual([]);
     });
@@ -525,9 +529,9 @@ for (const [slug, marked] of Object.entries(PUBLISHED)) {
           if ((await page.locator('.inspect').count()) === 0) {
             if ((await opener(page).count()) === 0) continue;
             await opener(page).click();
-            for (const button of await page.locator('.inspect-row:visible').all())
-              await button.click();
           }
+          const closed = page.locator('.inspect-row[aria-expanded="false"]:visible');
+          for (let left = await closed.count(); left > 0; left--) await closed.first().click();
           const cut = await page.evaluate(() => {
             const root = document.documentElement;
             const box = document.querySelector('.inspect')?.getBoundingClientRect();

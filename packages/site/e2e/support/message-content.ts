@@ -1,5 +1,5 @@
-// Puts the message content of a contract example into the traces of a lesson page (P1-284). No model
-// writes content before P1-285, so the tests of the marks take the messages of
+// Puts the message content of a contract example into the traces of a lesson page (P1-284). The
+// tests of the marks use it, so a change of a lesson does not change them. The messages are those of
 // docs/contracts/examples/message-content.json: a request, the request that the gateway makes from
 // it, the two replies, and the same four of the second attempt. The messages with core banking get
 // no content, so a page has the two kinds of message.

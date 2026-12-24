@@ -117,7 +117,9 @@ P1-284 builds this part. It applies to a message with content (trace contract 1.
 
 The new controls are between the tools row and the table. Their tab order is the visual order. They are buttons with `aria-pressed`, not ARIA tabs, because the arrow keys step the lesson (**INS-27**).
 
-Not built: the Raw view, the search box, the history, the route strip, the field notes, and the choice to compare with nothing.
+- **Field notes** (P1-286). The value detail starts with the note of the field, when the lesson has one (lesson schema 1.4). A note says why the field is there and which system sets it.
+
+Not built: the Raw view, the search box, the history and the route strip. The lead cut them from this slice on 2026-12-24. The choice to compare with nothing and the fields in the transcript are not built also.
 
 ## Keyboard, focus and screen reader
 
@@ -223,7 +225,7 @@ P1-284 adds these keys. The totals have no plural form, so a translation needs n
 | `inspect.base.attempt`  | Attempt before                                                               |
 | `inspect.sum.hop`       | Compared with the message before it. Added: {a}. Changed: {c}. Removed: {r}. |
 | `inspect.sum.attempt`   | Compared with the attempt before it. Added: {a}. Changed: {c}. Removed: {r}. |
-| `inspect.sum.none`      | {from} made this message. No message comes before it.                        |
+| `inspect.sum.none`      | {from} made this message. There is no message to compare it with.            |
 | `inspect.mark.added`    | Added                                                                        |
 | `inspect.mark.changed`  | Changed                                                                      |
 | `inspect.mark.removed`  | Removed                                                                      |
@@ -240,11 +242,12 @@ Sizes are gzip at level 9, as the size check counts them.
 
 | Part                                   | Estimate | Proposed ceiling | Counts in                        |
 | -------------------------------------- | -------- | ---------------- | -------------------------------- |
-| Panel script, loaded at the first open | 3,600 B  | 4,200 B          | All script (row 2 of ADR-014)    |
+| Panel script, loaded at the first open | 3,600 B  | 6,000 B          | All script (row 2 of ADR-014)    |
 | Hook: button, `I` key and the import   | 200 B    | 500 B            | First frame (row 1)              |
 | Style sheet of the panel               | 2,000 B  | 2,200 B          | The page limit of 300,000 B only |
 
 - The estimate comes from the mock-up: its panel script is 3,536 B with spaces removed and names not shortened. It has no `messageView`, and a minifier shortens names. The two about cancel.
+- The ceiling of the panel script was 4,200 B in slice 1. The lead set it to 6,000 B on 2026-12-24, for the content, the marks and the notes of slice 2. The limit of row 2, 75,000 B, still binds.
 - The hook counts in the first frame, where the largest lesson page is near its limit of 60,000 B. P0-84 slice 3 frees the room, as the batch plan says.
 - The lead set the hook ceiling to 500 B on 2026-12-24. The load, the marked steps, the focus and the failure text are all in it. The limit of row 1 still binds.
 

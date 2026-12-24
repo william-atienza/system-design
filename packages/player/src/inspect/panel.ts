@@ -9,8 +9,10 @@
 //   away.
 // - A message with `content` (trace contract 1.3) shows its line, headers and body with their
 //   marks. A message without it shows the five fields of its `send` event.
+// - The note of a field is in the lesson, in the language of the page (P1-286).
 import { iconNode, make, makeButton } from '../icon.ts';
 import type { SdPlayerElement } from '../element.ts';
+import type { LessonJson } from '../generated/lesson-v1.ts';
 import { sideName, stepScenarios } from '../scheduler/scenarios.ts';
 import { words as inWords } from '../scene/vocabulary.ts';
 import {
@@ -116,6 +118,7 @@ interface Row {
     field: FieldView | undefined,
     more: Partial<FieldRow>,
     lines: readonly (readonly [string, string | undefined])[],
+    note?: string,
   ): void;
 }
 
@@ -239,13 +242,14 @@ export function mountInspector(
     const plain = make(doc, 'span', 'inspect-absent');
     const value = make(doc, 'span');
     const before = make(doc, 'span', 'inspect-old');
+    const why = make(doc, 'p');
     const list = make(doc, 'dl');
     const row = make(doc, 'tr', {}, [
       make(doc, 'th', { scope: 'row' }, [button, plain]),
       make(doc, 'td', {}, [value, before]),
     ]);
     const detail = make(doc, 'tr', { class: 'inspect-detail', id: detailId }, [
-      make(doc, 'td', { colspan: '2' }, [list]),
+      make(doc, 'td', { colspan: '2' }, [why, list]),
     ]);
     const unfold = (): void => {
       button.setAttribute('aria-expanded', String(open));
@@ -259,7 +263,7 @@ export function mountInspector(
     });
     const next: Row = {
       nodes: [row, detail],
-      show(label, field, { mark, before: old }, lines) {
+      show(label, field, { mark, before: old }, lines, note = '') {
         there = !!field;
         button.hidden = !there;
         plain.hidden = there;
@@ -280,6 +284,8 @@ export function mountInspector(
         value.textContent = field?.text ?? words.absent;
         before.hidden = old === undefined;
         before.textContent = fill(words.before, { value: old ?? '' });
+        why.textContent = note;
+        why.hidden = !note;
         list.replaceChildren(
           ...lines.flatMap(([term, text]) =>
             text ? [make(doc, 'dt', {}, term), make(doc, 'dd', {}, text)] : [],
@@ -467,6 +473,10 @@ export function mountInspector(
     const changed = content?.rows.filter((f) => f.mark) ?? [];
     const shown = only && from !== undefined ? changed : content?.rows;
     const lineName = LINE[content?.format ?? ''] ?? 'place';
+    const texts =
+      (lesson as Pick<LessonJson, 'field_notes'> | undefined)?.field_notes?.[
+        doc.documentElement.lang
+      ] ?? {};
     for (const { part, head, top, body } of parts) {
       const nodes: Element[] = [];
       if (!part && !content)
@@ -479,10 +489,17 @@ export function mountInspector(
       for (const f of shown ?? []) {
         if (f.part !== part) continue;
         const row = rowOf(f.key);
-        row.show(f.name, f.field, f, [
-          ...typeLines(f.field),
-          [words.setBy, fill(words.setAt, { actor: f.actor, step: f.step + 1 })],
-        ]);
+        row.show(
+          f.name,
+          f.field,
+          f,
+          [
+            ...typeLines(f.field),
+            [words.setBy, fill(words.setAt, { actor: f.actor, step: f.step + 1 })],
+          ],
+          // `constructor` is a legal name, so only the lesson's own keys count.
+          Object.hasOwn(texts, f.name) ? texts[f.name] : undefined,
+        );
         nodes.push(...row.nodes);
       }
       if (part) head.textContent = words[`part.${part === 'line' ? lineName : part}`];

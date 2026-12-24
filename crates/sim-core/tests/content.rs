@@ -234,6 +234,12 @@ fn key_and_amount_agree_with_the_content() {
     let mut one_side = with(Part::Headers, "Idempotency-Key", text("k-2"));
     one_side.key = None;
     assert_eq!(record(one_side), None);
+    // The partition key of a queue message is not the idempotency key, so the two can differ.
+    let mut queued = pay("m1");
+    queued.key = Some(plain("k-1"));
+    let place = Content::new(Format::QueueMessage).with(Part::Line, "key", text("tr-1"));
+    queued.content = Some(Box::new(place.unwrap()));
+    assert_eq!(record(queued), None);
 }
 
 #[test]

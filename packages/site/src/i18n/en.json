@@ -288,7 +288,7 @@
   "inspect.base.attempt": "Attempt before",
   "inspect.sum.hop": "Compared with the message before it. Added: {a}. Changed: {c}. Removed: {r}.",
   "inspect.sum.attempt": "Compared with the attempt before it. Added: {a}. Changed: {c}. Removed: {r}.",
-  "inspect.sum.none": "{from} made this message. No message comes before it.",
+  "inspect.sum.none": "{from} made this message. There is no message to compare it with.",
   "inspect.mark.added": "Added",
   "inspect.mark.changed": "Changed",
   "inspect.mark.removed": "Removed",

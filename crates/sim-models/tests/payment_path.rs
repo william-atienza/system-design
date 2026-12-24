@@ -880,7 +880,7 @@ fn each_message_names_its_request_and_its_source() {
             ("paid", Some("m1"), Some("m5")),
         ]
     );
-    // After a timeout the service makes its call itself: a retry or an inquiry has no source.
+    // After a timeout an inquiry has no source: the service asks about its own debit.
     let lost = [fault("lost", "drop", "core-to-payments", &[])];
     assert_eq!(
         links(&run(AWARE, &lost).run.trace)[4..],
@@ -891,10 +891,11 @@ fn each_message_names_its_request_and_its_source() {
             ("paid", Some("m1"), Some("m7")),
         ]
     );
+    // A retry of the debit comes from the same request as the first debit.
     assert_eq!(
         links(&run(BLIND, &lost).run.trace)[4..],
         [
-            ("debit", None, None),
+            ("debit", None, Some("m2")),
             ("ok", Some("m5"), None),
             ("paid", Some("m2"), Some("m6")),
             ("paid", Some("m1"), Some("m7")),

@@ -1049,6 +1049,26 @@ fn a_marked_step_needs_a_message() {
     assert!(text.contains(&at), "{at}: {text}");
 }
 
+/// The toy model writes no content. A 1.3 lesson can still mark its steps; a 1.4 lesson cannot.
+#[test]
+fn a_marked_step_of_a_1_4_lesson_needs_content() {
+    let text = fails("inspect-no-content", |t, s| {
+        let t = inspected(t, "key-found", "true");
+        (
+            t.replace("schema_version = \"1.3\"", "schema_version = \"1.4\""),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC116]"), "{text}");
+    assert!(
+        text.contains(
+            "steps[3].inspect: step `key-found` has `inspect = true`, but it sends no message with content in scenario `fixed-reply-lost`"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("SDC111"), "{text}");
+}
+
 #[test]
 fn a_missing_marker_is_reported_as_such_on_a_marked_step() {
     let text = fails("inspect-no-marker", |t, s| {

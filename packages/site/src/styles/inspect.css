@@ -374,6 +374,11 @@
   padding: 0 0 var(--ls-space-8) 20px;
 }
 
+/* The note says why the field is there (P1-286). It is prose, so it takes the full width. */
+.inspect-detail p {
+  margin-block-end: var(--ls-space-8);
+}
+
 .inspect-detail dl {
   display: grid;
   grid-template-columns: minmax(96px, 40%) minmax(0, 1fr);

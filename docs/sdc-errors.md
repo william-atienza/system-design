@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105; SDC113 added by P1-283; schema 1.4 codes SDC114 and SDC115 added by P1-279. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105; SDC113 added by P1-283; schema 1.4 codes SDC114 and SDC115 added by P1-279; SDC116 added by P1-287. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -111,11 +111,12 @@ A **playing step** is the first step of the lesson to bind its marker in the sce
 
 ## Lesson schema 1.3 inspector switch
 
-Schema 1.3 (P1-279) adds the optional step field `inspect` ([`docs/lesson-format.md`](lesson-format.md#schema-13-the-inspector-switch)). `inspect = true` in an older lesson is SDC077. `sdc check` runs the scenario of each marked step.
+Schema 1.3 (P1-279) adds the optional step field `inspect` ([`docs/lesson-format.md`](lesson-format.md#schema-13-the-inspector-switch)). `inspect = true` in an older lesson is SDC077. `sdc check` runs the scenario of each marked step. SDC116 applies from schema 1.4.
 
-| Code   | Meaning                                                                                                                                                                                                                                                                                                     | Fix                                                             |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| SDC111 | A step has `inspect = true`, but it sends no message in the scenario that it plays. Or it plays no events of its own, because an earlier step shows its marker or a later one. Reported at `inspect`. Not reported when the scenario cannot run or the marker is not in the run: `sdc build` reports those. | Remove `inspect`, or put it on the step that sends the message. |
+| Code   | Meaning                                                                                                                                                                                                                                                                                                     | Fix                                                                 |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| SDC111 | A step has `inspect = true`, but it sends no message in the scenario that it plays. Or it plays no events of its own, because an earlier step shows its marker or a later one. Reported at `inspect`. Not reported when the scenario cannot run or the marker is not in the run: `sdc build` reports those. | Remove `inspect`, or put it on the step that sends the message.     |
+| SDC116 | A step of a 1.4 lesson has `inspect = true`, but no message that it sends has content (trace contract 1.3). The panel then has no headers, no body and no marks to show. Reported at `inspect`.                                                                                                             | Write the content of the message in the model, or remove `inspect`. |
 
 ## Lesson schema 1.4 field notes
 

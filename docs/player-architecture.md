@@ -345,7 +345,7 @@ In the transcript, each message row of a marked step has an "Inspect" button. It
 - `contentView(timeline, seq, base)` gives the rows of the line, the headers and the body, each with its mark, and the system and step that set the value. Header names compare without case.
 - `exchangeOf(timeline, seq)` gives the request and the reply for the two tabs.
 
-A message with no content shows the five fields of its `send` event, with no marks. The fields in the transcript, the route strip, the history, the search and the raw view are not built.
+A message with no content shows the five fields of its `send` event, with no marks. The value detail shows the note of the field from `field_notes` of the lesson, in the language of the page. The panel looks up own keys only. The fields in the transcript, the route strip, the history, the search and the raw view are not built.
 
 ## Predict hold
 

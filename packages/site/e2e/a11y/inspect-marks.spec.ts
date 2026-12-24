@@ -141,7 +141,7 @@ test('the tabs show the request and its reply, also when it is in another step',
   await expect(spoken(page)).toContainText('Reply. From Payments service to API gateway.');
   // The service made this reply, so it has no message before it, and there is no change to filter.
   await expect(sum(page)).toHaveText(
-    'Payments service made this message. No message comes before it.',
+    'Payments service made this message. There is no message to compare it with.',
   );
   await expect(panel(page).getByRole('button', { name: 'Changes only' })).toHaveAttribute(
     'aria-disabled',
@@ -176,7 +176,9 @@ test('Attempt before: the retry keeps the same key', async ({ page }) => {
   await withContent(page, B1);
   await open(page, B1, 9);
   await expect(page.locator('.inspect-meta')).toContainText('Request · attempt 2 · sent at');
-  await expect(sum(page)).toHaveText('Mobile app made this message. No message comes before it.');
+  await expect(sum(page)).toHaveText(
+    'Mobile app made this message. There is no message to compare it with.',
+  );
   await press(page, 'Attempt before');
   await expect(sum(page)).toHaveText(
     'Compared with the attempt before it. Added: 0. Changed: 1. Removed: 0.',

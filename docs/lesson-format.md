@@ -246,6 +246,7 @@ inspect = true
 ```
 
 - The step must send a message in the scenario that it plays. If it does not, `sdc check` reports SDC111. A step that only receives a message has no message to inspect, because the panel reads the `send` event.
+- From schema 1.4 the step must send a message with content ([trace contract 1.3](trace-contract.md#message-content)). If it does not, `sdc check` reports SDC116. A 1.3 lesson has no such rule: its panel shows the fields of the `send` event.
 - The events of a step start at its marker and end at the marker of the next step. The first step of a scenario starts at the first event of the run. A step that shows the same moment as an earlier step has no events.
 - `inspect = true` in a `1.0`, `1.1` or `1.2` lesson is an error (`schema-version`, SDC077).
 - `sdc build` writes `inspect: true` on the step in `lesson.json`. It writes nothing when the switch is off. So a lesson with no marked step has no new key.

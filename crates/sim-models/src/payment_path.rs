@@ -171,9 +171,9 @@
 //!   `X-Customer-Id`, the customer that the token names.
 //! - `Idempotency-Key` is there only when the app sends a key. This model has none; the
 //!   idempotency model has one.
-//! - `made_from`: the gateway's messages, the first `debit` of a payment (from `pay`), and an
-//!   answer that a message of core banking brought. A later `debit` or an `inquire` has none: the
-//!   service makes it itself. `reply_to` is on every answer.
+//! - `made_from`: the gateway's messages, each `debit` of a payment (from `pay`), and an answer
+//!   that a message of core banking brought. An `inquire` has none: the service asks about its own
+//!   `debit`. `reply_to` is on every answer.
 //! - A late `paid` after `pending` answers the same request a second time. That is a limit of the
 //!   model: over HTTP, the app would ask again or get a notification.
 //!
@@ -1157,8 +1157,8 @@ impl PaymentPath {
             .amount(run.amount)
             .content(wire(Format::HttpRequest, fields)?)
         };
-        // The first call continues the request. A later one is the service's own (ADR-016).
-        if call == 1
+        // Each debit comes from the request, a retry too. An inquiry is the service's own (ADR-016).
+        if phase != Phase::Inquiring
             && let Some(request) = &run.route.request
         {
             message = message.made_from(request.clone());

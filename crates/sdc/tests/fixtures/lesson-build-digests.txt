@@ -46,9 +46,9 @@ c3c98ac08522ed4c   8343 lessons/toy/lesson.json
 ffdc66878f495624   5442 traces/a1/happy-path.json
 550572a49411a018   5823 traces/a1/slow-core-flat-timeouts.json
 7b9831ce04126ddb   5705 traces/a1/slow-core-nested-timeouts.json
-2b3c19d0dc010bf8   7717 traces/a2/blind-answer-lost.json
+ce9d06586b7bb1c9   7734 traces/a2/blind-answer-lost.json
 4c54dc10cc776d39   5723 traces/a2/give-up-answer-lost.json
-448cf69ea0b2e60a   8088 traces/a2/long-timeout-answer-lost.json
+eb6c16181a064b99   8105 traces/a2/long-timeout-answer-lost.json
 a355eb9dcc912a3a   5443 traces/a2/naive-happy.json
 3154272e121e136c   6646 traces/a2/unknown-aware-answer-lost.json
 75d9ea472c90e3d4   7452 traces/b1/dedupe-window-reply-lost.json

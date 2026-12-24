@@ -841,7 +841,7 @@ The panel shows one message of the current step. In slice 1 a message has five f
 - **INS-16** **Follow and pin.** The panel must show the first message of the current step, and it must change when the step changes. While Pin is pressed, the panel keeps its message, the two buttons of **INS-15** are disabled, and a status line says "Pinned at step 6. The panel keeps this message." On a step with no button, an open panel says "This step has no message to inspect." in place of the route line, the meta line and the field table. The tools row stays, with no count. "Previous message" goes to the step before and "Next message" goes to the next step, with the limits of **INS-15**. Pin is disabled there, because the panel has no message to keep.
 - **INS-17** **Field table.** A real table with a caption and two column headers. The caption and the headers are for a screen reader only. Slice 1 has five rows in this order: Operation, Reference, Idempotency key, Amount, Attempt. A field that the message does not carry keeps its row and says "Not in this message" in `--ls-color-muted`. So the panel has the same height for each message. The name of a field is in the control type role. A value is in the amount type role.
 - **INS-18** **Long values.** A value must show whole at each width. It goes to a new line at any character. The panel must never cut a value, never end it with an ellipsis and never scroll it sideways.
-- **INS-19** **Value detail.** The name of a field that the message carries is a button with `aria-expanded`. Its pointer target is the whole row. The detail opens under the row and shows the type (Text, Whole number or Money) and the name of the field in the trace. For money it also shows the display form and the wire form. More than one detail can be open. The amount comes from `formatAmount`.
+- **INS-19** **Value detail.** The name of a field that the message carries is a button with `aria-expanded`. Its pointer target is the whole row. The detail opens under the row and shows the type (Text, Whole number or Money) and the name of the field in the trace. For money it also shows the display form and the wire form. More than one detail can be open. The amount comes from `formatAmount`. For a message with content the detail starts with the field note of the lesson, when there is one, in the text type role at the full width. It ends with "Set by", in place of the name in the trace.
 - **INS-20** Each name and each value must reach the page as text. The panel has no HTML sink (**PERF-5**).
 
 ### Marks
@@ -872,7 +872,7 @@ P1-284 builds the marks. They need a message with content (trace contract 1.3). 
 
 ### Size
 
-- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 4,200 B, and the ceiling of its hook in the script of the first frame is 500 B. The limit of the first frame still binds. The style sheet of the panel is linked only on a lesson with a marked step.
+- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 6,000 B, and the ceiling of its hook in the script of the first frame is 500 B. The limits of the first frame and of all script (75,000 B) still bind. The style sheet of the panel is linked only on a lesson with a marked step.
 
 ## Performance budget
 
