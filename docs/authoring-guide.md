@@ -277,6 +277,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
 | stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
 | RTO                | the longest stop that you accept                              | recovery window                    |
+| home region        | the one region that posts the debits of an account            | owner region, master region        |
 
 Add a word in the same pull request as the first text that uses it.
 

@@ -147,3 +147,10 @@ f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
 3a72787ebe5a425c  10964 traces/g3/region-back.json
 91d782d10fd938f7   9083 traces/g3/slow-fenced.json
 a50e6e73ecbcffb6   8206 traces/g3/slow-unfenced.json
+# P1-105.G4 added the draft lesson G4: its `lesson.json` and four traces are the lines below, and no
+# other line changed.
+84d2450202277dcf  20685 lessons/g4/lesson.json
+2706f24d32522305   3765 traces/g4/good.json
+0202a9e20f44dab3   8064 traces/g4/home-down.json
+7a51910fb12f78ee   5158 traces/g4/home-region.json
+c2afcbd0ff0460ed   6249 traces/g4/two-debits.json

@@ -55,6 +55,7 @@ const goldenVersions = new Map<string, string>([
   ['e1-circuit-breaker-bulkhead', '1.1'],
   ['g1-reconciliation', '1.1'],
   ['g3-active-passive-disaster-recovery', '1.2'],
+  ['g4-active-active-regions', '1.1'],
 ]);
 
 const budget = example('latency-budget.json');
