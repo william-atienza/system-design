@@ -1426,6 +1426,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.8
 - **Depends on:** P1-24, P1-147
+- **Status note (batches 14 to 20):** Under testing. After #365, B1 in compare mode failed its frame ratchet on `main`: 9.20 ms at 1x, then 41.74 ms at 4x. #370 (P0-41) corrects the cause. Side B now commits three frames after side A. At 4x the row is still above the absolute 16 ms (#234). In B1 at 1280 px, two step numbers overlap (#368).
 - **Goal:** A reader on a laptop compares two designs and does not scroll.
 - **Owner request (2026-12-23):** Compare mode must fit the screen of a 16-inch laptop, with no scroll to the left or right.
 - **Context:** CMP-2, CMP-11, CMP-12 and CAM-12 of `docs/design-language.md`. The record was added on 2026-12-24.
@@ -1439,7 +1440,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - `pnpm e2e`: from 1240 px no part of a scene is cut at a step, no name is under 10 px, and nothing scrolls sideways.
   - `pnpm budget:size`: each page is at or under 60,000 B.
 - **Definition of done:**
-  - [x] Merged (#365).
+  - [x] Merged (#365). #370 corrects the frame work.
   - [ ] Design, accessibility and QA gates recorded.
 - **Escalate if:** the layout needs more script than the page has free: `needs:lead`.
 
@@ -1448,6 +1449,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.7
 - **Depends on:** P1-139, P1-152
+- **Status note (batches 14 to 20):** Under testing. #369 corrects picture faults of the lesson pages. The faults that stay are in #368. #369 also adds stages to C1, C2 and D3, a part of #307. D1 has no stages.
 - **Goal:** A reader sees the scene and its controls together on each screen size.
 - **Owner request (2026-12-23):** The pages must fit each screen: a large monitor, a laptop, a tablet and a phone.
 - **Context:** RSP-1 to RSP-3, RSP-10, RSP-11, LSN-1, LSN-2, HOME-3 and HOME-8 of `docs/design-language.md`. The record was added on 2026-12-24.
@@ -1461,7 +1463,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - `pnpm e2e`: no page scrolls sideways at the ten windows, and the scene and the deck fit in one view.
   - `pnpm budget:size`: the script rows do not change.
 - **Definition of done:**
-  - [x] Merged (#365, which carries #364).
+  - [x] Merged (#365, which carries #364; #369 for the picture faults).
   - [ ] Design, accessibility and QA gates recorded.
 - **Escalate if:** a page needs a script for its layout: `needs:lead`.
 

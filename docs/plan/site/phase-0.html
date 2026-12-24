@@ -5860,8 +5860,11 @@ same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
 collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54
-to 5.21 ms (#325). The stored baselines are the old ones. The 4x frame
-(#234) and the frame rows of the lessons after A2 are open.</li>
+to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare
+mode failed its ratchet on <code>main</code> after #365: 9.20 ms at 1x,
+then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in
+two hosted runs. Open: at 4x most rows are above the absolute 16 ms
+(#234), and only the toy lesson, A1, A2 and B1 have frame rows.</li>
 <li><strong>Status note (batch 12):</strong> Under testing. No 1x frame
 row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the
 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are

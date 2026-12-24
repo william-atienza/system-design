@@ -2,10 +2,12 @@
 
 ## 2026-12-24: Status of the screen fit, lessons C1 and C2, and the screenshot baselines
 
-- Source: the owner request of 2026-12-23 (each page and compare mode must fit the screen); pull requests #351, #365 and #366. #365 carries #361 and #364, and the three merge as one squash.
+- Source: the owner request of 2026-12-23 (each page and compare mode must fit the screen); pull requests #351, #365, #366, #369 and #370. #365 carries #361 and #364, and the three merge as one squash.
 - New records (3) for tasks that were built with no record: P1-256 to P1-258, all Under testing. All IDs were unused. No existing ID changes.
-- In progress: P1-103 and P1-106 (C1 and C2 are done), P1-110 (3 of 29 lessons), P0-43 (slice 2 is done) and P0-41 (the 4x frame and the frame rows of the later lessons are open).
-- `docs/budgets.md`: A2 at 1x is not a known failure now. B1 in compare mode at 1x is near the limit. No limit and no baseline changes.
+- In progress: P1-103 and P1-106 (C1 and C2 are done), P1-110 (3 of 29 lessons), P0-43 (slice 2 is done) and P0-41 (most rows are above the absolute 16 ms at 4x, #234, and the frame rows of the later lessons are open).
+- `docs/budgets.md`: A2 at 1x is not a known failure now. No limit and no baseline changes.
+- B1 in compare mode failed its frame ratchet on `main` after #365: 9.20 ms at 1x (548282a), then 41.74 ms at 4x (86c9b9e). #370 corrects the cause. Its two hosted runs gave 6.09 and 5.11 ms at 1x, and 33.42 and 21.66 ms at 4x.
+- #369 corrects picture faults of the lesson pages. The other faults are in #368. C1, C2 and D3 now have stages, which is a part of #307. D1 still has none.
 - Counts are now 504 tasks (Phase 1: 266; M2: 67, M3a: 42) and 4,380 agent-hours (4,355 + 24.75, all in Phase 1). M2 is 516 h (500 + 16) and M3a is 490 h (481 + 9). Effort split: 282 high. Models: 141 Opus 5.5, 240 Sonnet 5.5.
 
 ## 2026-12-24: Status of batches 14 to 20
