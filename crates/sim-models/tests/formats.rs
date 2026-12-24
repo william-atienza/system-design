@@ -462,15 +462,28 @@ mod formats {
         let got = read(Format::Protobuf, &bytes).unwrap();
         assert_eq!(got[3], ("fee", Some(Scalar::Int(2))));
         assert_eq!(got[0], ("id", None));
-        // Field number 0, a group, wire type 7, and a text where the reader wants an integer.
+        // Field number 0, a group and wire type 7.
         for (bytes, error) in [
             ("00 01", FormatError::Malformed),
             ("33", FormatError::Malformed),
             ("37", FormatError::Malformed),
-            ("22 01 41", FormatError::WrongType),
         ] {
             assert_eq!(read(Format::Protobuf, &unhex(bytes)), Err(error), "{bytes}");
         }
+    }
+
+    /// A known number with another wire type is an unknown field: the reader skips it.
+    /// `protobuf` 7.36.1 (`FromString`) reads each of these bytes the same way.
+    #[test]
+    fn protobuf_skips_a_known_field_with_another_wire_type() {
+        // `fee` as a text, `id` as a varint, then `fee` as fixed64.
+        for bytes in ["22 01 41", "08 01", "21 0102030405060708"] {
+            let got = read(Format::Protobuf, &unhex(bytes)).unwrap();
+            assert!(got.iter().all(|(_, v)| v.is_none()), "{bytes}");
+        }
+        // It does not replace a value that came before it.
+        let got = read(Format::Protobuf, &unhex("20 05 22 01 41")).unwrap();
+        assert_eq!(got[3], ("fee", Some(Scalar::Int(5))));
     }
 
     #[test]

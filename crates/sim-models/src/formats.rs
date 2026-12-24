@@ -107,6 +107,10 @@
 //! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; every edge |
 //! | `retry-after` | quantity, `milliseconds` | 200 | 1 to 60,000 |
 //!
+//! A non-zero `fee` in another currency than `amount` ends the run with
+//! [`Error::CurrencyMismatch`]. So does the `discount`, if the change adds that field. The
+//! defaults are in EUR, so a run in another currency gives each of these values.
+//!
 //! proto3 has no required field. In Protobuf, `none` and `null` both make the field `optional`,
 //! and `zero` gives it implicit presence.
 //!
@@ -719,12 +723,16 @@ fn registry_use(params: &Params) -> Result<(bool, bool), Error> {
 impl EventFormats {
     fn state(params: &Params) -> Result<State, Error> {
         let amount = params.money(AMOUNT)?;
-        // The fee and the discount are in the currency of the amount.
-        let same = |name| {
-            let m: Money = params.money(name)?;
-            Ok::<_, Error>(Money::from_minor(m.minor(), amount.currency()))
-        };
         let change = params.choice(CHANGE)?;
+        // The fee and the discount are in the currency of the amount. A zero has no currency to
+        // lose, and a discount that the run does not send has none either.
+        let same = |name, used: bool| {
+            let m: Money = params.money(name)?;
+            if used && m.minor() != 0 && m.currency() != amount.currency() {
+                return Err(Error::CurrencyMismatch);
+            }
+            Ok(Money::from_minor(m.minor(), amount.currency()))
+        };
         let id_text = params.choice(ID_TYPE)? == "text";
         let fee_default = match params.choice(FEE_DEFAULT)? {
             "zero" => Default::Zero,
@@ -745,8 +753,8 @@ impl EventFormats {
                 .map_err(|_| Error::AmountOverflow)?,
             gap: params.duration(GAP)?,
             amount,
-            fee: same(FEE)?,
-            discount: same(DISCOUNT)?,
+            fee: same(FEE, true)?,
+            discount: same(DISCOUNT, matches!(change, "reuse-number" | "add-field"))?,
             latency: params.duration(LATENCY)?,
             retry_after: params.duration(RETRY_AFTER)?,
             schemas: versions(change, fee_default, id_text),

@@ -438,7 +438,8 @@ impl<'a> Input<'a> {
     // ---- Protobuf ----
 
     /// Reads each field. An unknown field is skipped, and the last value of a repeated field
-    /// wins, as the Protobuf documentation says.
+    /// wins, as the Protobuf documentation says. A known number with another wire type is also
+    /// an unknown field, as in the official library.
     fn protobuf_message(
         &mut self,
         reader: &Schema,
@@ -463,7 +464,7 @@ impl<'a> Input<'a> {
                     let len = self.varint()?;
                     Scalar::Text(self.text(len)?)
                 }
-                (wire, None) => {
+                (wire, _) => {
                     match wire {
                         0 => self.varint().map(|_| ())?,
                         1 => self.take(8).map(|_| ())?,
@@ -477,7 +478,6 @@ impl<'a> Input<'a> {
                     }
                     continue;
                 }
-                _ => return Err(FormatError::WrongType),
             };
             if let Some(slot) = place.and_then(|n| found.get_mut(n)) {
                 *slot = Some(scalar);
