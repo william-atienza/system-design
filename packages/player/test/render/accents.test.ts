@@ -12,7 +12,7 @@ import { TAG_HEIGHT } from '../../src/render/svg/constants.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
-import type { AnimationBatch, BatchPart, MotionKeyframe } from '../../src/anim/driver.ts';
+import type { AnimationBatch, BatchPart } from '../../src/anim/driver.ts';
 import type { StepTransition } from '../../src/render/renderer.ts';
 import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import { createSvgRenderer, type SvgRenderer } from '../../src/render/svg/renderer.ts';
@@ -24,18 +24,6 @@ import { cases, faulted, frameAt, transitionAt } from './cases.ts';
 import { FakeDocument, FakeElement } from './fake-dom.ts';
 
 let comparing = false;
-
-interface Span {
-  readonly el: FakeElement;
-  readonly keyframes: readonly Keyframe[];
-  readonly start: number;
-  readonly end: number;
-}
-/** Each animation since the last reset, with the rail it is in: a fill leaves the scene at its end. */
-interface Accent extends Span {
-  readonly edge: string;
-}
-let begun: Accent[] = [];
 
 /** The DOM calls the accents make beyond the patcher's (fake-dom.ts). */
 class AccentElement extends FakeElement {
@@ -52,38 +40,6 @@ class AccentElement extends FakeElement {
   }
   append(child: FakeElement): void {
     this.appendChild(child);
-  }
-  after(next: FakeElement): void {
-    const all = this.parent?.kids ?? [];
-    this.parent?.insertBefore(next, all[all.indexOf(this) + 1] ?? null);
-  }
-  /** A list of values for each property becomes one keyframe for each place, as in a browser. */
-  override animate(
-    frames: MotionKeyframe[] | PropertyIndexedKeyframes,
-    options: KeyframeAnimationOptions,
-  ): ReturnType<FakeElement['animate']> {
-    const begin = (keyframes: MotionKeyframe[]): ReturnType<FakeElement['animate']> => {
-      const start = options.delay ?? 0;
-      begun.push({
-        el: this,
-        keyframes: keyframes as unknown as Keyframe[],
-        start,
-        end: start + Number(options.duration ?? 0) * (options.iterations ?? 1),
-        edge: this.closest('.ls-edge')?.getAttribute('class') ?? '',
-      });
-      return super.animate(keyframes, options);
-    };
-    if (Array.isArray(frames)) return begin(frames);
-    const { easing, ...rest } = frames;
-    const lists = Object.entries(rest as Record<string, (string | number)[]>);
-    const keyframes = (lists[0]?.[1] ?? []).map((_, i) => {
-      const k: Record<string, unknown> = easing === undefined ? {} : { easing };
-      for (const [name, values] of lists) k[name] = values[i];
-      return k;
-    });
-    for (const [name, { length }] of lists)
-      assert.equal(length, keyframes.length, `${name}: a value for each keyframe`);
-    return begin(keyframes);
   }
   /** Compare mode's mark is on the player element, above the scene. */
   closest(selector: string): FakeElement | null {
@@ -131,12 +87,18 @@ after(() => {
   delete g.Animation;
 });
 
+interface Span {
+  readonly el: FakeElement;
+  readonly keyframes: readonly Keyframe[];
+  readonly start: number;
+  readonly end: number;
+}
 interface Played {
   readonly tr: StepTransition;
   readonly renderer: SvgRenderer;
   readonly host: FakeElement;
   readonly core: readonly Span[];
-  readonly accents: readonly Accent[];
+  readonly accents: readonly Span[];
   /** The scene as the renderer staged it, and during the step. */
   readonly staged: string;
   readonly during: string;
@@ -177,17 +139,30 @@ async function playStep(timeline: Timeline, index: number): Promise<Played> {
     });
   }
   const parts: BatchPart[] = [];
-  begun = [];
   play(tr, { add: (h: BatchPart) => parts.push(h) } as unknown as AnimationBatch, renderer);
   const committed = host.html;
-  assert.equal(begun.length, 0, 'no accent starts in the commit frame (MOT-18)');
+  walk(host, (el) => {
+    assert.equal(el.played.length, 0, 'no accent starts in the commit frame (MOT-18)');
+  });
   await flush();
+  const own: Span[] = [];
+  walk(host, (el) => {
+    for (const { keyframes, options } of el.played) {
+      const { delay = 0, duration = 0, iterations = 1 } = options;
+      own.push({
+        el,
+        keyframes: keyframes as unknown as Keyframe[],
+        start: delay,
+        end: delay + Number(duration) * iterations,
+      });
+    }
+  });
   return {
     tr,
     renderer,
     host,
     core,
-    accents: begun,
+    accents: own,
     staged,
     during: host.html,
     committed,
@@ -208,20 +183,9 @@ function most(spans: readonly Span[]): number {
   );
 }
 
-const named = <S extends Span>(spans: readonly S[], name: string): S[] =>
+const named = (spans: readonly Span[], name: string): Span[] =>
   spans.filter((s) => (s.el.getAttribute('class') ?? '').split(' ').includes(name));
-/** The parts that slide in a window on a straight segment of a rail. */
-const strips = (spans: readonly Accent[]): Accent[] =>
-  spans.filter((s) => s.edge !== '' && s.el.localName === 'g' && s.el.parent?.localName === 'svg');
-/** How far a part has slid, in px. Nothing scales it and it stays on its line. */
-const slid = (k: Keyframe | undefined): number => {
-  const [, x] = /^matrix\(1,0,0,1,([\d.e-]+),0\)$/.exec(String(k?.transform)) ?? [];
-  assert.ok(x !== undefined, String(k?.transform));
-  return Number(x);
-};
-/** The share of its segment that a strip fills. */
-const share = (s: Accent | undefined, i: number): number =>
-  1 + slid(s?.keyframes.at(i)) / Number(s?.el.parent?.getAttribute('width'));
+const strips = (spans: readonly Span[]): Span[] => spans.filter((s) => s.el.localName === 'rect');
 
 /** Two messages at once, each on a route with two bends. */
 function bends(motion: MotionMode = 'full'): Timeline {
@@ -296,10 +260,7 @@ void test('every accent starts from an event of its step, ends inside it, and mo
         assert.ok(s.end <= p.tr.step.duration + 0.001, `${where}: ends inside the step`);
         for (const k of s.keyframes)
           for (const prop of Object.keys(k))
-            assert.ok(
-              ['transform', 'opacity', 'offset', 'composite', 'easing'].includes(prop),
-              prop,
-            );
+            assert.ok(['transform', 'opacity', 'offset', 'composite'].includes(prop), prop);
       }
       assert.ok(most([...p.core, ...p.accents]) <= 12, `${c.name} step ${String(i)}: MOT-13`);
       assert.ok(!p.during.includes(' style='), 'no style attribute (PERF-5)');
@@ -320,28 +281,16 @@ void test('when the step ends or is left, the scene is again what the renderer d
 
 void test('the commit frame only hides the lines and the latency badges that come later (PERF-1)', async () => {
   let hidden = 0;
-  let trails = 0;
   for (const c of all()) {
     for (let i = 0; i < c.timeline.steps.length; i++) {
       const p = await playStep(c.timeline, i);
       const where = `${c.name} step ${String(i)}`;
       assert.equal(p.committed.replaceAll(' display="none"', ''), p.staged, where);
       hidden += p.committed.split(' display="none"').length - 1;
-      // Each has its turn. A line that fills stays hidden to the end of the step, and the trail
-      // behind the packet stands for it: once the packet has come, it is the same line.
-      walk(p.host, (el) => {
-        if (el.getAttribute('display') !== 'none') return;
-        const next = el.parent?.kids[el.parent.kids.indexOf(el) + 1];
-        assert.equal(next?.getAttribute('class'), 'ls-fill', `${where}: each has its turn`);
-        assert.equal(next.kids.length, 1, `${where}: only the trail stays`);
-        const [trail] = next.kids;
-        assert.equal(trail?.getAttribute('d'), el.getAttribute('d'), `${where}: the whole line`);
-        trails++;
-      });
+      assert.ok(!p.during.includes(' display="none"'), `${where}: each has its turn`);
     }
   }
   assert.ok(hidden > 0);
-  assert.ok(trails > 0);
 });
 
 void test('a latency badge fades in at the arrival of its hop, once', async () => {
@@ -365,7 +314,7 @@ void test('a latency badge fades in at the arrival of its hop, once', async () =
           })
           .at(-1);
         assert.equal(s.start, last?.start);
-        assert.deepEqual(s.keyframes, [{ opacity: 0 }, { opacity: 1 }]);
+        assert.deepEqual(s.keyframes, [{ offset: 0, opacity: 0 }]);
       }
     }
   }
@@ -391,16 +340,6 @@ void test('the style sheet has the sizes of the player constants', () => {
   assert.ok(css.includes(`y: ${String(-TAG_HEIGHT / 2)}px;\n  height: ${String(TAG_HEIGHT)}px;`));
 });
 
-void test('no line that an accent moves has a stroke that takes it off the compositor (#250)', () => {
-  const css = readFileSync(new URL('../../src/styles/accents.css', import.meta.url), 'utf8');
-  const rule = (selector: string) => css.split(`\n${selector} {`)[1]?.split('}')[0];
-  assert.match(rule('.ls-edge > .ls-fill svg .ls-edge__lit') ?? '', /vector-effect: none;/);
-  for (const moved of ['.ls-ring', '.ls-ring > circle', '.ls-ring > [opacity]', '.ls-flow']) {
-    assert.ok(rule(moved), moved);
-    assert.doesNotMatch(rule(moved) ?? '', /vector-effect/, moved);
-  }
-});
-
 void test('no accent holds a paint layer while it waits: a clock with no element does', async () => {
   const waits: number[] = [];
   const was = g.KeyframeEffect;
@@ -417,15 +356,8 @@ void test('no accent holds a paint layer while it waits: a clock with no element
     const p = await playStep(bends(), 1);
     // The first wait is past the frames of the card, the timeline and the bar.
     assert.ok((waits.shift() ?? 0) > (1000 / 60) * Math.max(...Object.values(STEP_FRAMES)));
-    for (const { start } of p.accents) assert.ok(waits.includes(start), `${String(start)} ms`);
-    // Any other wait is for a corner that a packet passes, or for the end of its travel.
-    const travels = p.tr.step.intents.filter((n) => n.kind === 'travel');
-    for (const at of waits)
-      assert.ok(
-        p.accents.some((s) => s.start === at) ||
-          travels.some((t) => t.start < at && at <= t.start + t.duration),
-        `${String(at)} ms`,
-      );
+    const sorted = (all: number[]) => [...new Set(all)].sort((a, b) => a - b);
+    assert.deepEqual(sorted(waits), sorted(p.accents.map((s) => s.start)));
     p.cancel();
     assert.equal(p.host.html, p.staged);
   } finally {
@@ -449,19 +381,20 @@ void test('while two scenes play side by side, a step keeps the motion of the co
 void test('two messages at once on routes with two bends: each segment fills in turn, 12 elements at most', async () => {
   const p = await playStep(bends(), 1);
   const fill = strips(p.accents);
-  // The third segment is a corner and an arrowhead. The trail draws it at the end of the travel.
-  assert.equal(fill.length, 4, 'two segments with a straight part each');
+  assert.equal(fill.length, 6, 'three straight segments each');
+  const share = (k: Keyframe | undefined) =>
+    Number(/scale\(([\d.e-]+),1\)/.exec(String(k?.transform))?.[1]);
   for (const s of fill) {
-    assert.ok(Math.abs(share(s, 0)) < 1e-9);
-    assert.equal(share(s, -1), 1);
+    assert.ok(share(s.keyframes[0]) < 1e-9);
+    assert.equal(share(s.keyframes.at(-1)), 1);
   }
   // A segment starts to fill only once the one before it is full.
-  for (const at of [0, 2]) {
-    const [a, b] = fill.slice(at);
-    a?.keyframes.forEach((_, i) => {
-      if (share(b, i) > 1e-9) assert.equal(share(a, i), 1);
-    });
-  }
+  const [a, b, c] = fill.slice(0, 3);
+  assert.ok(a && b && c);
+  a.keyframes.forEach((k, i) => {
+    if (share(b.keyframes[i]) > 1e-9) assert.equal(share(k), 1);
+    if (share(c.keyframes[i]) > 1e-9) assert.equal(share(b.keyframes[i]), 1);
+  });
   const flows = named(p.accents, 'ls-flow').length;
   assert.ok(flows >= 2 && flows <= 4, `${String(flows)} flow lines`);
   assert.equal(most([...p.core, ...p.accents]) <= 12, true);
@@ -482,15 +415,17 @@ void test('on a rail with one bend the two segments fill in turn, up to the pack
   const [along, down, ...more] = strips((await playStep(timeline, index)).accents);
   assert.ok(along && down);
   assert.equal(more.length, 0);
-  assert.equal(share(along, -1), 1);
-  assert.equal(share(down, -1), 1);
-  along.keyframes.forEach((_, i) => {
-    if (share(down, i) > 1e-9) assert.equal(share(along, i), 1);
+  const share = (k: Keyframe | undefined) =>
+    Number(/scale\(([\d.e-]+),1\)/.exec(String(k?.transform))?.[1]);
+  assert.equal(share(along.keyframes.at(-1)), 1);
+  assert.equal(share(down.keyframes.at(-1)), 1);
+  along.keyframes.forEach((k, i) => {
+    if (share(down.keyframes[i]) > 1e-9) assert.equal(share(k), 1);
   });
   // The first strip starts at the port and lies along the first segment.
   const [from] = r.points;
   assert.match(
-    String(along.el.parent?.parent?.getAttribute('transform')),
+    String(along.keyframes[0]?.transform),
     new RegExp(`,${String(from?.x)},${String(from?.y)}\\)`),
   );
 });
@@ -531,12 +466,11 @@ void test('dashes flow only on a sync rail, and only while its packet travels', 
           travels.some((t) => t.start === s.start && s.end <= t.start + t.duration + 0.001),
           `${c.name} step ${String(i)}`,
         );
-        // One period for each `settle`, whatever its window does, so also late in a step.
-        const slip = p.accents.find((w) => w.el === s.el.parent?.parent);
-        const place = (i: number) => slid(s.keyframes.at(i)) + slid(slip?.keyframes.at(i));
-        const pace = (place(-1) - place(0)) / (s.end - s.start);
-        assert.ok(Math.abs(pace - FLOW_DASH_PERIOD / MOTION.settle) < 1e-3, String(pace));
-        assert.match(s.edge, /ls-edge--sync/);
+        // One period for each `settle`, also late in a step: more repeats, not a faster period.
+        assert.equal(s.el.played[0]?.options.duration, MOTION.settle);
+        let edge: FakeElement | null = s.el;
+        while (edge && !(edge.getAttribute('class') ?? '').includes('ls-edge')) edge = edge.parent;
+        assert.match(edge?.getAttribute('class') ?? '', /ls-edge--sync/);
       }
     }
   }

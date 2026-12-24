@@ -1,5 +1,7 @@
 // Main-thread work per frame (P0-41, plan "Performance budget": 8 ms at 1x CPU, 16 ms at 4x CPU
-// throttle). Each lesson of FRAME_LESSONS (the toy lesson and each published lesson) plays through at 1x speed under a Chromium trace of the `toplevel` category; the
+// throttle). Each lesson of FRAME_LESSONS (the toy lesson, B1, A1 and A2) plays at 1x speed until its
+// first predict question, and each lesson of FULL_PLAY_LESSONS (each published lesson) plays to its
+// end, under a Chromium trace of the `toplevel` category; the
 // renderer main thread's task durations give each frame's work (tools/budget/perf-lib.mjs,
 // frameWork): the wall-clock time, but at most the thread CPU time plus OFF_CPU_MAX_MS, so time
 // that the kernel gave to another thread is not the page's work (docs/budgets.md, Time off the
@@ -47,6 +49,7 @@ import {
 import {
   COMPARE_LESSONS,
   FRAME_LESSONS,
+  FULL_PLAY_LESSONS,
   PROFILE_LESSONS,
   RUNS,
   check,
@@ -102,6 +105,7 @@ async function traced(
   categories: string[],
   after?: (cdp: CDPSession, events: TraceEvent[]) => Promise<void>,
   compare = false,
+  full = false,
 ): Promise<TraceEvent[]> {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -127,7 +131,7 @@ async function traced(
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await browser.startTracing(page, { categories });
-  await playThrough(page, 1);
+  await playThrough(page, 1, full);
   const trace = JSON.parse((await browser.stopTracing()).toString()) as {
     traceEvents: TraceEvent[];
   };
@@ -170,15 +174,17 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
   const measured = shardOf(
     [
-      ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, false] as const),
-      ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, true] as const),
+      ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, 'question'] as const),
+      ...Object.entries(FULL_PLAY_LESSONS).map(([l, p]) => [l, p, 'full'] as const),
+      ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, 'compare'] as const),
     ],
     process.env['PERF_SHARD'],
   );
   // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
   // for about 87 s.
   test.setTimeout(measured.length * 10 * 60_000);
-  for (const [lesson, path, compare] of measured) {
+  for (const [lesson, path, kind] of measured) {
+    const compare = kind === 'compare';
     for (const rate of RATES) {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
       const row = (results[key][lesson] = {
@@ -195,6 +201,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
           ['toplevel', 'blink.user_timing'],
           undefined,
           compare,
+          kind === 'full',
         );
         const { worst, p95, wallWorst } = frameWork(events);
         console.log(

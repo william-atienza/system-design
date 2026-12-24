@@ -7,7 +7,7 @@
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
 //   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows of
-//   each published lesson, and the frame profile (reported, not gated). The frame rows
+//   each lesson of support.ts, and the frame profile (reported, not gated). The frame rows
 //   are judged on the ratchet of frame-baseline.json, and they still print their absolute
 //   verdict, which is a manual release check. With neither, everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_SHARD=i/n (one part

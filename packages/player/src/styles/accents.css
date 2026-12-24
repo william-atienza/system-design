@@ -9,60 +9,35 @@
 }
 
 /* Until its line is full, its arrowhead waits for the packet. */
-.ls-edge__lit[display] ~ .ls-edge__arrow {
+.ls-edge__lit:is([clip-path], [display]) ~ .ls-edge__arrow {
   fill: var(--ls-color-muted);
 }
 
-/*
- * The windows of the fill, in px: one lies on a segment and one slides along it with the packet, past
- * the line on each side. The line in them has no `non-scaling-stroke`, which takes what slides off the
- * compositor (#250). The fill of a dashed line is a solid line that slides under the gaps, which stay
- * where they are: the bed shows in them.
- */
-.ls-edge > .ls-fill svg .ls-edge__lit {
-  stroke-dasharray: none;
-  vector-effect: none;
-}
-.ls-fill__gaps {
-  display: none;
-  fill: none;
-  stroke: var(--ls-color-rule);
-  stroke-dasharray: 0 var(--ls-dash-async) 0;
-  /* Wider than the lit line, and inside the bed. */
-  stroke-width: calc(var(--ls-stroke-lit) + 2px);
-  vector-effect: non-scaling-stroke;
-}
-.ls-edge--async .ls-fill__gaps {
-  display: inline;
+/* One strip of the fill: past the lit line on each side at every scale. */
+.ls-scene clipPath > rect {
+  y: -6px;
+  height: 12px;
 }
 
-/* Flow dashes: gaps in the lit line, in the stage colour. They go with the fill. */
+/* Flow dashes: gaps in the lit line, in the stage colour. Seen only while their animation runs. */
 .ls-flow {
   fill: none;
+  opacity: 0;
   stroke: var(--ls-color-canvas);
   /* FLOW_DASH_GAP, then the rest of FLOW_DASH_PERIOD. */
   stroke-dasharray: 5 11;
   stroke-width: var(--ls-stroke-line);
 }
 
-/*
- * MOT-16, MOT-17: one ring at an arrival or a drop, in the colour of the rail. It grows by a scale, and
- * its outline with it: `non-scaling-stroke` would take it off the compositor, and each frame would then
- * leave garbage (#250). So one outline is --ls-stroke-line at the end, and a wider one, which fades in
- * --ls-motion-instant, keeps it there while the ring is small.
- */
+/* MOT-16, MOT-17: one ring at an arrival or a drop, in the colour of the rail. */
 .ls-ring {
+  /* Half of RING_SIZE_TO. */
+  r: 21px;
   fill: none;
   opacity: 0;
   stroke: var(--ls-role);
-  stroke-width: calc(1.1 * var(--ls-stroke-line));
-}
-.ls-ring > circle {
-  /* Half of RING_SIZE_TO. */
-  r: 21px;
-}
-.ls-ring > [opacity] {
-  stroke-width: calc(2.4 * var(--ls-stroke-line));
+  stroke-width: var(--ls-stroke-line);
+  vector-effect: non-scaling-stroke;
 }
 
 /* NEP-34: the latency badge, and "lost" with a cross and a broken outline. */

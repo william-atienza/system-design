@@ -87,14 +87,13 @@ if (box && el) {
     });
   };
 
-  // An empty animation is the clock. Its time is in the delay: an active animation asks for a frame
-  // at every refresh, and each frame leaves garbage (#250). The card, the timeline and the bar draw
-  // in the first two frames after a step change, and the prefetch starts in the third. There is one
-  // clock: a seek to another run gives three events.
+  // An empty animation is the clock. The card, the timeline and the bar draw in the first two
+  // frames after a step change, and the prefetch starts in the third. There is one clock: a seek to
+  // another run gives three events.
   let clock: Animation | undefined;
   const later = (): void => {
     clock?.cancel();
-    clock = el.animate([], { delay: 100, duration: 0 });
+    clock = el.animate([], 100);
     clock.onfinish = render;
   };
   for (const type of ['load', 'seek', 'design', 'step-complete'])
