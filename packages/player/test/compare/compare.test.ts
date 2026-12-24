@@ -133,6 +133,11 @@ void test('part 5 that plays its second alternative pairs the first two (B7)', (
     ['up', 'even'],
     ['naive', 'fixed'],
   ]);
+  // Only the runs on offer are chosen: without one of the two, the fix pairs with the other.
+  const l = lesson('even');
+  const some = (id: string) => compareDesigns(l).filter((d) => d.scenario !== id);
+  assert.deepEqual(defaultPair(l, some('up'), 2), ['fixed', 'even']);
+  assert.deepEqual(defaultPair(l, some('even'), 1), ['fixed', 'up']);
   assert.deepEqual(pairs('up').slice(1, 3), [
     ['fixed', 'up'],
     ['fixed', 'even'],

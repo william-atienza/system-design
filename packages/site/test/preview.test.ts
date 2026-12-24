@@ -120,6 +120,8 @@ for (const [lesson, scenario, moves, amount] of [
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
   ['b3-isolation-levels-and-balances', 'snapshot-pair', 2, '120.00 EUR'],
   ['b7-decimals-and-rounding-in-ledgers', 'fee-lines-fixed', 4, '12.70 EUR'],
+  ['c1-replication-and-rpo', 'sync-crash', 5, '120.00 EUR'],
+  ['c2-consistency-for-balances', 'own-write-late', 4, '120.00 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
   ['d3-saga-for-transfers', 'saga-crash', 2, '120.00 EUR'],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
@@ -163,7 +165,7 @@ void test('a label keeps an id on one line', () => {
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'd1', 'd3', 'e1', 'e2', 'g1'])
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1'])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,

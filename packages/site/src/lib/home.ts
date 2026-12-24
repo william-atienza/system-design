@@ -63,6 +63,7 @@ export function plannedLessons(built: readonly SiteLesson[]): PlannedLesson[] {
 export const PATH_LABELS = {
   a: 'path.group.a',
   b: 'path.group.b',
+  c: 'path.group.c',
   d: 'path.group.d',
   e: 'path.group.e',
   g: 'path.group.g',

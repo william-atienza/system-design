@@ -35,6 +35,8 @@ With no fault, `sync` answers 40 ms later than `async`: one round trip to the re
 
 In the lost payment scenario, the app sends `pay-2` again. The new primary gives it number 1, which is the number of the lost `pay-1`. Do not use a database counter as an external payment reference.
 
+Just before the failover, the payments service records a `timeout`: it stops waiting for the last `post` that has no `ok`. It is `up` again at the next `pay`.
+
 A failover starts only after a crash (`crash-before-commit` or `crash-after-commit`). A `dependency-down` or `partition` fault on the primary starts no failover.
 
 After a failover, the old primary is fenced and the new primary has no replica. Lesson G3 has the full failover.
@@ -58,6 +60,7 @@ A run records each marker at most once.
 | `copied`          | the first copied row on the replica                                   |
 | `copy-retried`    | the first `copy` that the primary sends again                         |
 | `primary-crashed` | a scene marker after the primary crashes                              |
+| `primary-timeout` | the payments service when it stops waiting for the crashed primary    |
 | `promoted`        | the replica when it becomes the primary                               |
 | `payment-lost`    | a scene marker when an answered payment is not in the current primary |
 | `pay-retried`     | the first `pay` that the app sends again                              |
