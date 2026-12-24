@@ -15,6 +15,9 @@
 //! bulleted list of `<note-id>: <note text>` items, one per lens note id. Neither heading takes
 //! text after a colon. A diagnostic about one item points at the item's line.
 //!
+//! Schema 1.4 adds `## Fields` (P1-279), of the same form: one bulleted list of
+//! `<field name>: <note>` items, one per field of message content that needs a note.
+//!
 //! Character references decode, as everywhere in the Markdown: `&lt;b&gt;` becomes the text
 //! `<b>`. These strings are text, never markup, so every consumer must set them with
 //! `textContent` (or an equivalent text node), never `innerHTML`.
@@ -23,17 +26,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lesson_schema::Lesson;
 use lesson_schema::limits::{
-    MAX_DESIGN_NAME_LEN, MAX_LENS_NOTE_LEN, MAX_LENS_NOTE_WORDS, MAX_OUTCOME_LEN,
-    MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN,
-    MAX_PREDICT_REASON_WORDS, MAX_STEP_TITLE_LEN,
+    MAX_DESIGN_NAME_LEN, MAX_FIELD_NOTE_LEN, MAX_FIELD_NOTE_WORDS, MAX_FIELD_NOTES,
+    MAX_LENS_NOTE_LEN, MAX_LENS_NOTE_WORDS, MAX_OUTCOME_LEN, MAX_PREDICT_OPTION_LEN,
+    MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICT_REASON_WORDS, MAX_STEP_TITLE_LEN,
 };
+
+use sim_core::content::FIELD_NAME_MAX;
 
 use super::prose::word_count;
 
 use crate::diag::{Code, Diag};
 use crate::tree::{
-    self, Block, DESIGNS_HEADING, Doc, Inline, LENS_HEADING, OUTCOMES_HEADING, PREDICT_HEADING,
-    Section,
+    self, Block, DESIGNS_HEADING, Doc, FIELDS_HEADING, Inline, LENS_HEADING, OUTCOMES_HEADING,
+    PREDICT_HEADING, Section,
 };
 
 /// The texts of one predict question (schema 1.2).
@@ -76,6 +81,10 @@ pub struct CardText {
     pub designs: BTreeMap<String, String>,
     /// The line of the `## Designs` heading, when the file has one.
     pub designs_line: Option<usize>,
+    /// Schema 1.4: the name of a message field to its note and the line of the item.
+    pub fields: BTreeMap<String, (String, usize)>,
+    /// The line of the `## Fields` heading, when the file has one.
+    pub fields_line: Option<usize>,
 }
 
 fn is_slug(s: &str) -> bool {
@@ -125,6 +134,10 @@ pub fn read(file: &str, doc: &Doc, lesson: &Lesson, out: &mut Vec<Diag>) -> Card
         }
         if id == DESIGNS_HEADING {
             design_section(file, section, title, lesson, &mut card, out);
+            continue;
+        }
+        if id == FIELDS_HEADING {
+            field_section(file, section, title, lesson, &mut card, out);
             continue;
         }
         let Some(title) = title else { continue };
@@ -671,6 +684,125 @@ fn design_section(
     }
 }
 
+/// `true` for a name that a field of message content can have (trace contract 1.3).
+fn is_field_name(s: &str) -> bool {
+    s.len() <= FIELD_NAME_MAX
+        && s.starts_with(|c: char| c.is_ascii_alphabetic())
+        && s.split('.').all(|level| {
+            !level.is_empty()
+                && level
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        })
+}
+
+/// The `## Fields` section (schema 1.4): one bulleted list of `<field name>: <note>` items. Each
+/// diagnostic about one item points at the item's line. [`super::fields`] checks that a message
+/// of the lesson has the field.
+fn field_section(
+    file: &str,
+    section: &Section,
+    title: Option<&str>,
+    lesson: &Lesson,
+    card: &mut CardText,
+    out: &mut Vec<Diag>,
+) {
+    let line_of = |n: usize| section.item_lines.get(n).copied().unwrap_or(section.line);
+    let bad = |out: &mut Vec<Diag>, line: usize, what: String| {
+        out.push(Diag::at(file, (line, 1), Code::FieldNote, what));
+    };
+    if !lesson.schema_version.has_field_notes() {
+        out.push(Diag::at(
+            file,
+            (section.line, 1),
+            Code::SchemaVersion,
+            format!(
+                "a `## {FIELDS_HEADING}` section needs schema_version = \"1.4\" in lesson.toml"
+            ),
+        ));
+        return;
+    }
+    if card.fields_line.is_some() {
+        bad(
+            out,
+            section.line,
+            format!("a second `## {FIELDS_HEADING}` section: keep one"),
+        );
+        return;
+    }
+    card.fields_line = Some(section.line);
+    if title.is_some() {
+        bad(
+            out,
+            section.line,
+            format!(
+                "write the heading as `## {FIELDS_HEADING}`, with nothing after it: the section has no title"
+            ),
+        );
+    }
+    let [
+        Block::List {
+            ordered: false,
+            items,
+            ..
+        },
+    ] = section.blocks.as_slice()
+    else {
+        bad(
+            out,
+            section.line,
+            format!(
+                "the `## {FIELDS_HEADING}` section holds one bulleted list of `<field name>: <note>` items and nothing else"
+            ),
+        );
+        return;
+    };
+    if items.len() > MAX_FIELD_NOTES {
+        bad(
+            out,
+            section.line,
+            format!(
+                "the lesson has {} field notes; the limit is {MAX_FIELD_NOTES}",
+                items.len()
+            ),
+        );
+    }
+    let mut next = 0usize;
+    for item in items {
+        let line = line_of(next);
+        next = next.saturating_add(1).saturating_add(items_in(item));
+        let [Block::Paragraph(inlines)] = item.as_slice() else {
+            bad(
+                out,
+                line,
+                "a field note is one line of plain text".to_owned(),
+            );
+            continue;
+        };
+        let text = tree::plain_text(inlines);
+        let Some((name, note)) = text.split_once(':').map(|(n, t)| (n.trim(), t.trim())) else {
+            bad(
+                out,
+                line,
+                format!("field note `{text}` has no `<field name>:`"),
+            );
+            continue;
+        };
+        let limit = Limit::Words(MAX_FIELD_NOTE_WORDS, MAX_FIELD_NOTE_LEN);
+        if !is_field_name(name) {
+            bad(out, line, format!("`{name}` is not the name of a field"));
+        } else if let Some(p) =
+            text_problem(inlines, note, limit, &format!("the note of field `{name}`"))
+        {
+            bad(out, line, p);
+        } else if card.fields.contains_key(name) {
+            bad(out, line, format!("field `{name}` is listed twice"));
+        } else {
+            card.fields.insert(name.to_owned(), (note.to_owned(), line));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -682,6 +814,33 @@ mod tests {
         }
         for bad in ["", "A", "1a", "a--b", "a-", "a b", "a_b"] {
             assert!(!is_slug(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn field_names() {
+        for ok in [
+            "amount",
+            "X-Customer-Id",
+            "creditor.account",
+            "legs.0.account",
+            "ce_id",
+        ] {
+            assert!(is_field_name(ok), "{ok}");
+        }
+        let long = "a".repeat(65);
+        for bad in [
+            "",
+            "1a",
+            "a.",
+            ".a",
+            "a..b",
+            "a b",
+            "-a",
+            "\u{430}mount",
+            &long,
+        ] {
+            assert!(!is_field_name(bad), "{bad}");
         }
     }
 

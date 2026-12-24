@@ -177,8 +177,11 @@ pub const LENS_HEADING: &str = "Lens";
 /// any schema version may have it.
 pub const DESIGNS_HEADING: &str = "Designs";
 
+/// The heading of the section that holds a lesson's field notes (schema 1.4, P1-279).
+pub const FIELDS_HEADING: &str = "Fields";
+
 /// Whether a section's id (the heading before any colon) is one of the sections that belong to
-/// no step: the outcome, predict and lens texts, and the names of the designs.
+/// no step: the outcome, predict and lens texts, the names of the designs and the field notes.
 #[must_use]
 pub fn is_text_section(id: &str) -> bool {
     [
@@ -186,6 +189,7 @@ pub fn is_text_section(id: &str) -> bool {
         PREDICT_HEADING,
         LENS_HEADING,
         DESIGNS_HEADING,
+        FIELDS_HEADING,
     ]
     .contains(&id)
 }

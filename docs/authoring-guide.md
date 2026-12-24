@@ -455,6 +455,13 @@ inspect = true
 
 The step must send a message in the scenario that it plays (SDC111). Name each marked step and its question in the pull request.
 
+**Field notes.** Lesson schema 1.4 adds the section `## Fields` to a steps file. A note explains one field of a message, in 30 words at most ([format](lesson-format.md#schema-14-field-notes)).
+
+- Write a note only when it teaches something. A field that explains itself has no note.
+- Say why the field exists and which system sets it. Do not repeat the value.
+- The note must be true for the model, in each run of the lesson.
+- Do not start a second topic. Another lesson can own it.
+
 ### Which scenario a step plays
 
 Every step plays one scenario: the run its card is bound to, and the one its marker is checked against. By default a part plays the run that suits it. `naive`, `break` and `fix` name theirs, and every other part plays the fix scenario. Any part can name a scenario of its own with an optional `scenario` key. Use it when a part should show a different run, such as the stakes step showing the naive design on the happy path before anything goes wrong:

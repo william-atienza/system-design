@@ -9,6 +9,7 @@
 
 pub(crate) mod card;
 mod content;
+mod fields;
 mod guide;
 mod inspect;
 mod lesson;

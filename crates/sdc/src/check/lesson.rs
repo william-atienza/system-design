@@ -287,6 +287,7 @@ fn check_card_text(
     out: &mut Vec<Diag>,
 ) {
     let card = super::card::read(file, &crate::tree::parse(text), lesson, out);
+    super::fields::check(file, &card.fields, lesson, out);
     let lang = file.rsplit('/').next().unwrap_or(file);
     for (n, o) in lesson.outcomes.iter().enumerate() {
         if !card.outcomes.contains_key(o.id.as_str()) && !card.refused.contains(o.id.as_str()) {

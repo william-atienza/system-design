@@ -396,7 +396,8 @@ pub fn trace_json(t: &Trace) -> String {
 /// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); for a 1.2 lesson,
 /// `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and
 /// `lens_texts.<lang>.<note-id>` as plain strings (P0-83); `design_names.<lang>.<scenario-id>`
-/// when a steps file names a design (P1-105); and `traces`, which
+/// when a steps file names a design (P1-105); `field_notes.<lang>.<field-name>` when a steps file
+/// of a 1.4 lesson has a field note (P1-279); and `traces`, which
 /// maps each scenario id to its default trace file, relative to the output folder, so the
 /// player needs no naming rule of its own. It also resolves, once, which scenario each step
 /// plays (`steps[].scenario`) and which one the page loads by default (`default_scenario`), so
@@ -419,6 +420,7 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     let mut predict_texts = Map::new();
     let mut lens_texts = Map::new();
     let mut design_names = Map::new();
+    let mut field_notes = Map::new();
     for (lang, file, text) in &loaded.prose {
         let tree = tree::parse(text);
         let steps: Map<String, Json> = tree
@@ -453,6 +455,10 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
         if !card.designs.is_empty() {
             design_names.insert(lang.clone(), strings(card.designs));
         }
+        if !card.fields.is_empty() {
+            let notes = card.fields.into_iter().map(|(k, (note, _))| (k, note));
+            field_notes.insert(lang.clone(), strings(notes.collect()));
+        }
     }
     doc.insert("prose".into(), Json::Object(prose));
     // The build is the one place that knows which scenario each step plays (P0-82, #161, #166).
@@ -481,6 +487,10 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     // The names of the designs (P1-105). A lesson that names none keeps its bytes.
     if !design_names.is_empty() {
         doc.insert("design_names".into(), Json::Object(design_names));
+    }
+    // Schema 1.4 (P1-279): the field notes. A lesson with none has no key.
+    if !field_notes.is_empty() {
+        doc.insert("field_notes".into(), Json::Object(field_notes));
     }
     let traces: Map<String, Json> = trace_files
         .iter()

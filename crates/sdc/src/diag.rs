@@ -171,6 +171,10 @@ pub enum Code {
     DesignName,
     /// A value in message content looks like a real card number, token or secret (trace 1.3).
     ContentSecret,
+    /// A field note is malformed, too long, not plain or listed twice (schema 1.4).
+    FieldNote,
+    /// A field note names a field that no message of the lesson carries (schema 1.4).
+    FieldNoteUnknown,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -281,6 +285,8 @@ impl Code {
             Self::InspectNoMessage => "SDC111",
             Self::DesignName => "SDC112",
             Self::ContentSecret => "SDC113",
+            Self::FieldNote => "SDC114",
+            Self::FieldNoteUnknown => "SDC115",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -388,7 +394,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 and 1.3 codes and the design names (SDC102 to SDC113).
+    /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC115).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -419,6 +425,10 @@ impl Code {
             Self::ContentSecret => {
                 "in the model, write a made-up value, or a placeholder in round brackets such as `Bearer (token)`"
             }
+            Self::FieldNote => {
+                "write one \"- <field name>: <text>\" item per note in \"## Fields\", plain text of 30 words at most"
+            }
+            Self::FieldNoteUnknown => "write the name as the trace spells it, or remove the note",
             Self::InspectNoMessage => {
                 "remove inspect from the step, or put it on the step that sends the message"
             }
