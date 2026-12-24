@@ -416,13 +416,26 @@ test('judge: without a baseline every frame row is absolute', () => {
   assert.ok(!rows[0].pass);
 });
 
+/** The rows of the full plays that a support.ts measures: the keys of its FULL_PLAY_LESSONS. */
+function fullPlays(source) {
+  const block = /export const FULL_PLAY_LESSONS = \{([^}]*)\}/.exec(source);
+  assert.ok(block, 'support.ts has no FULL_PLAY_LESSONS');
+  const names = [...block[1].matchAll(/^\s*'([a-z0-9-]+)':/gm)].map((m) => m[1]);
+  assert.equal(names.length, 16);
+  assert.ok(names.every((n) => n.endsWith('-full')));
+  return names;
+}
+
 test('the stored baseline: the ruling rows, from the named runs, limits untouched', () => {
   assert.equal(frameBaseline.tolerance, 0.2);
   const rows = Object.entries(frameBaseline.rows).flatMap(([k, ls]) =>
     Object.keys(ls).map((l) => `${k} ${l}`),
   );
   // Batch 12 ruling 8 adds A1 and A2; #234 kept every row on the ratchet (docs/budgets.md).
+  // P0-41 slice 6: the full play of each published lesson is a row of its own.
+  const full = fullPlays(readFileSync(join(root, 'packages/site/e2e/perf/support.ts'), 'utf8'));
   const lessons = [
+    ...full,
     'a1-anatomy-of-a-payment-request',
     'a2-timeouts-retries-unknown-outcome',
     'b1-idempotency-keys',
@@ -431,7 +444,7 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
   ];
   assert.deepEqual(
     rows.sort(),
-    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)),
+    ['frameWork1x', 'frameWork4x'].flatMap((k) => lessons.map((l) => `${k} ${l}`)).sort(),
   );
   const a14 = frameBaseline.rows.frameWork4x['a1-anatomy-of-a-payment-request'];
   const b11 = frameBaseline.rows.frameWork1x['b1-idempotency-keys'];
@@ -449,6 +462,13 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
       assert.ok(row.owner.length > 0);
     }
   }
+  // The full plays are a first record: attempts 1 to 6 of one run, at one head.
+  for (const ls of Object.values(frameBaseline.rows))
+    for (const l of full)
+      assert.deepEqual(
+        ls[l].runs.map((r) => [r.sha, r.run, r.attempt]),
+        [1, 2, 3, 4, 5, 6].map((n) => ['b8d14b2', 51627735896, n]),
+      );
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));
   // Lead ruling on #248 at 69f1080: B1 at 1x is the highest of eight hosted runs, below main's 9.13.
