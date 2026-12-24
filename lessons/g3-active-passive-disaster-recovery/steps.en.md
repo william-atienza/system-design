@@ -32,15 +32,19 @@ No reply comes for pay-2 in 200 ms. The router fences region A, then makes regio
 
 ## refused: Region A refuses the late payment
 
-Region B posts pay-3. Then the late pay-2 arrives at region A, which replies "no" and writes nothing. The app retries pay-2, and region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
+Region B posts pay-3. Then the late pay-2 arrives at region A, which replies "no" and writes nothing.
+
+## retried: Region B posts the payment
+
+The app gets no reply for pay-2, so it retries. Region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
 
 ## alt-long-wait: Alternative: a longer wait
 
-The router waits 600 ms for a reply, not 200 ms. A slow link makes pay-2 300 ms late.
+The router waits 600 ms for a reply, not 200 ms. A slow link makes a payment 300 ms late.
 
 ## alt-no-failover: The longer wait starts no failover
 
-The reply for pay-2 comes in the 600 ms, so no failover starts. A short wait can start a failover when load makes a region slow. That failover adds load (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
+The reply comes in less than 600 ms, so no failover starts. A short wait can start a failover when load makes a region slow. That failover adds load (Kleppmann, "Designing Data-Intensive Applications", chapter 5).
 
 ## alt-person: Alternative: a person starts the failover
 
@@ -56,11 +60,11 @@ After 200 ms with no reply, the router makes region B the primary. Region B does
 
 ## back: Payments start again: the RTO
 
-The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here.
+The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here. Region A is up again. The fence still refuses its writes.
 
 ## recovered: Region A is up again
 
-Region A is up again, and it is fenced: it does not become the primary. It sends pay-2 to region B as a late payment. Region B posts it, so no paid payment is lost. The balance is 140.00 EUR.
+Region A is fenced, so it does not become the primary. It sends pay-2 to region B as a late payment. Region B posts it, so no paid payment is lost. The balance is 140.00 EUR. Each late payment keeps its idempotency key, so region B posts it one time only.
 
 ## costs: A short wait or a long wait
 
@@ -75,7 +79,7 @@ With no fence, the failover for a slow link gives 2 primaries.
 
 ## when-not: When not to use this design
 
-- Your RPO is zero: a failover loses the payments of the lag (lesson C1).
+- Your RPO is zero: this late copy loses payments. Use a synchronous copy (lesson C1).
 - The 2 regions must take payments at one time (lesson G4).
 - You cannot fence the old primary. Then a person must start each failover.
 
@@ -89,7 +93,7 @@ A retry of pay-3 gets no reply while the router waits. Payments stop for 1 200
 
 ## audit: What an auditor can check
 
-Give each payment service an RPO and an RTO, and test the failover at a set interval. Keep each result: the lost data, the stop, and the proof that the fence worked. This evidence is commonly mapped to DORA, Articles 11 and 12 (verify with SME).
+Give each payment service an RPO and an RTO. Test the failover at least one time each year. Keep each result: the lost data, the stop, and the proof that the fence worked. This evidence is commonly mapped to DORA, Articles 11 and 12 (verify with SME).
 
 ## decide-fence: Decide: a failover with no fence
 
@@ -101,7 +105,7 @@ Your RTO is 500 ms, and you fence the old primary. Does the router wait 200 ms o
 
 ## decide-return: Decide: the old primary is up again
 
-After the failover, region A is up again. It has a paid payment that region B does not have. Make region A the primary again, or keep it fenced? Keep it fenced. First send its late payments to region B. Then reconcile the 2 regions (lesson G1).
+After the failover, region A is up again. It has a paid payment that region B does not have. Make region A the primary again, or keep it fenced? Keep it fenced. First send its late payments to region B, with their idempotency keys. Then reconcile the 2 regions (lesson G1).
 
 ## Outcomes
 

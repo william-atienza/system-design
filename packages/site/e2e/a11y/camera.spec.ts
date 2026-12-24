@@ -21,6 +21,7 @@ const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const G1 = '/en/lessons/g1-reconciliation/';
+const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
 const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
@@ -91,6 +92,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [G1]: [
     'ledger', 'ledger', 'ledger', 'ledger', 'ledger', 'reconciler', 'ledger', 'breaks', 'ledger',
     'breaks',
+  ],
+  // prettier-ignore
+  [G3]: [
+    'region-a', 'region-a', 'region-a', 'region-b', 'app', 'region-a', 'region-b', 'router', 'app',
+    'region-a', 'region-a', null, 'region-a', 'region-b', 'region-a', 'region-a', null, null,
+    'region-a', 'app',
   ],
 };
 
