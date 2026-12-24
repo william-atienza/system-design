@@ -8,7 +8,17 @@ The old primary was slow, not down.
 
 ## two-regions: The naive design: a failover with no fence
 
-Region A is the primary. It posts a payment and replies. The copy goes to region B 300 ms later: the app does not wait for it. The router has 3 parts. The forwarder sends payments to the region in its table. The failover controller changes the primary. The lease store keeps the epoch: a number that each failover raises.
+Region A is the primary: the region that takes payments. It posts a payment and replies. The copy goes to region B 300 ms later: the app does not wait for it.
+
+## router-parts: The router has 3 parts
+
+The router sends payments to the primary. Each part has one job.
+
+| Part                | Job                                                      |
+| ------------------- | -------------------------------------------------------- |
+| Forwarder           | Sends each payment to the region in its table            |
+| Failover controller | Makes the other region the primary if one does not reply |
+| Lease store         | Keeps the epoch: a number that goes up at each failover  |
 
 ## slow-link: A slow link to region A
 

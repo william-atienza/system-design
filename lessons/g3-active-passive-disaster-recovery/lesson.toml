@@ -157,7 +157,7 @@ scenario = "slow-unfenced"
 scenario = "slow-fenced"
 
 # `person-starts` has no run in the model: its card is a still of the longer wait. The part plays
-# `long-wait-one`, so that each packet of step 11 rests on its rail.
+# `long-wait-one`, so that each packet of `alt-no-failover` rests on its rail.
 [parts.alternatives]
 scenario = "long-wait-one"
 designs = [
@@ -193,6 +193,12 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "reply"
+
+[[steps]]
+id = "router-parts"
+part = "naive"
+card = "mechanism"
+marker = "posted"
 
 [[steps]]
 id = "slow-link"

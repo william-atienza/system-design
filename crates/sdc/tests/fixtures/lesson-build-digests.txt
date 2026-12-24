@@ -157,7 +157,7 @@ d222ab161eb4baa7   3465 traces/d7/json-rename.json
 b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
 # P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-c4d9eaa36b1a691c  32746 lessons/g3/lesson.json
+72187105a1fac022  34469 lessons/g3/lesson.json
 2236fc7c4b843bfb   4591 traces/g3/good.json
 a3b752de4177174b   4774 traces/g3/long-wait-one.json
 9ecd29ca46908d77   9516 traces/g3/long-wait-slow.json

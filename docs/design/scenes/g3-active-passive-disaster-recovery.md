@@ -6,7 +6,7 @@ It follows the [scene template](../scene-template.md) and the [design language](
 
 Sources:
 
-- The script: [`lessons/g3-active-passive-disaster-recovery/`](../../../lessons/g3-active-passive-disaster-recovery/), with 26 steps and seven runs.
+- The script: [`lessons/g3-active-passive-disaster-recovery/`](../../../lessons/g3-active-passive-disaster-recovery/), with 27 steps and seven runs.
 - The model: [`dr-active-passive`](../../models/dr-active-passive.md).
 
 ## Layout
@@ -71,9 +71,9 @@ edges = [
 | `region-back`    | trade-offs            | `fenced`; `crash-before-commit` on `region-a`, `nth` 3, restart at 800 ms | 250 ms of lost data, a stop of 400 ms, then `LATE` |
 | `long-wait`      | compliance            | `fenced`, `failover-after` 600 ms; the same crash with no restart         | A stop of 1,200 ms: 700 ms over the RTO            |
 
-Compare mode puts `slow-unfenced` beside `slow-fenced`. Their steps use the markers `start`, `router-timeout` and `service-back`, which the two runs have. Only the fix has `pay-retried`. At step 10 the fix plays its retry. The card says that the naive run does not have this step. In the alternatives part, Compare mode puts the fix beside `long-wait-slow`.
+Compare mode puts `slow-unfenced` beside `slow-fenced`. Their steps use the markers `start`, `router-timeout` and `service-back`, which the two runs have. Only the fix has `pay-retried`. At step 11 the fix plays its retry. The card says that the naive run does not have this step. In the alternatives part, Compare mode puts the fix beside `long-wait-slow`.
 
-The alternatives part plays `long-wait-one`, not `long-wait-slow`. With three payments, four packets rest in a stack at the end of step 13. Three of them are off the rail.
+The alternatives part plays `long-wait-one`, not `long-wait-slow`. With three payments, four packets rest in a stack at the end of step 14. Three of them are off the rail.
 
 ## Per-step table
 
@@ -83,34 +83,35 @@ A step that binds a marker that is already used is a still (ST-29).
 | ------ | ---------------------- | --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | 1      | `stakes`               | `good`          | `start`          | The route and `EPOCH 1`; `PAY`, `POST`                                                                      |
 | 2      | `two-regions`          | `good`          | `posted`         | The row, `OK`, `PAID`; then `COPY`, the row on region B, `ACK`                                              |
-| 3      | `slow-link`            | `slow-unfenced` | `start`          | `pay-1` complete; the `POST` of `pay-2` waits on its rail                                                   |
-| 4      | `failover`             | `slow-unfenced` | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`, `LEAD`, `PRIMARY`, the new route; `POST` of `pay-3` to region B               |
-| 5      | `two-primaries`        | `slow-unfenced` | `service-back`   | Row `pay-3` on region B; row `pay-2` on region A; 3 times `PAID`                                            |
-| 6      | `fence`                | `slow-fenced`   | `start`          | As step 3                                                                                                   |
-| 7      | `fence-first`          | `slow-fenced`   | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`, `DENY`, `FENCED`                                                              |
-| 8      | `promote`              | `slow-fenced`   | `lead-sent`      | `LEAD`, `PRIMARY`, the new route; `PAY` and `POST` of `pay-3`                                               |
-| 9      | `refused`              | `slow-fenced`   | `service-back`   | Row `pay-3` on region B; `OK`, `PAID`; the late `POST`; `NO`                                                |
-| 10     | `retried`              | `slow-fenced`   | `pay-retried`    | `PAY` again; row `pay-2` on region B; `OK`, `PAID`                                                          |
-| 11     | `build`                | `slow-fenced`   | `service-back`   | Still: the end of the fix. The card has the build table                                                     |
-| 12     | `alt-long-wait`        | `long-wait-one` | `start`          | `PAY`; the `POST` is 300 ms late                                                                            |
-| 13, 14 | The alternatives       | `long-wait-one` | `posted`         | The row, `OK`, `PAID`; `COPY`, `ACK`; step 14 is still                                                      |
-| 15     | `before-crash`         | `region-back`   | `start`          | Two rows on region A, one on region B; `CRASHED`                                                            |
-| 16     | `lost`                 | `region-back`   | `region-crashed` | `TIMEOUT`, `FAIL`, `EPOCH 2`; `DENY` is lost; `LEAD`; `PRIMARY` on region B, which has one row              |
-| 17     | `back`                 | `region-back`   | `pay-retried`    | `PAY` again, row `pay-3` on region B, `PAID`; region A `UP`; `DENY` again                                   |
-| 18, 19 | `recovered`, `costs`   | `region-back`   | `fenced`         | `FENCED`; `LATE`; row `pay-2` on region B; `ACK`; step 19 is still                                          |
-| 20     | `when-not`             | `slow-fenced`   | `service-back`   | Still: the end of the fix                                                                                   |
-| 21     | `failover-test`        | `long-wait`     | `start`          | As step 15; then `PAY` again, and a lost `POST`                                                             |
-| 22, 23 | `test-result`, `audit` | `long-wait`     | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`; a lost `DENY`; `LEAD`; `PRIMARY`; row `pay-3`, `OK`, `PAID`; step 23 is still |
-| 24-26  | The decide steps       | `slow-fenced`   | `service-back`   | Stills: the end of the fix                                                                                  |
+| 3      | `router-parts`         | `good`          | `posted`         | Still: the card has the table of the three parts                                                            |
+| 4      | `slow-link`            | `slow-unfenced` | `start`          | `pay-1` complete; the `POST` of `pay-2` waits on its rail                                                   |
+| 5      | `failover`             | `slow-unfenced` | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`, `LEAD`, `PRIMARY`, the new route; `POST` of `pay-3` to region B               |
+| 6      | `two-primaries`        | `slow-unfenced` | `service-back`   | Row `pay-3` on region B; row `pay-2` on region A; 3 times `PAID`                                            |
+| 7      | `fence`                | `slow-fenced`   | `start`          | As step 4                                                                                                   |
+| 8      | `fence-first`          | `slow-fenced`   | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`, `DENY`, `FENCED`                                                              |
+| 9      | `promote`              | `slow-fenced`   | `lead-sent`      | `LEAD`, `PRIMARY`, the new route; `PAY` and `POST` of `pay-3`                                               |
+| 10     | `refused`              | `slow-fenced`   | `service-back`   | Row `pay-3` on region B; `OK`, `PAID`; the late `POST`; `NO`                                                |
+| 11     | `retried`              | `slow-fenced`   | `pay-retried`    | `PAY` again; row `pay-2` on region B; `OK`, `PAID`                                                          |
+| 12     | `build`                | `slow-fenced`   | `service-back`   | Still: the end of the fix. The card has the build table                                                     |
+| 13     | `alt-long-wait`        | `long-wait-one` | `start`          | `PAY`; the `POST` is 300 ms late                                                                            |
+| 14, 15 | The alternatives       | `long-wait-one` | `posted`         | The row, `OK`, `PAID`; `COPY`, `ACK`; step 15 is still                                                      |
+| 16     | `before-crash`         | `region-back`   | `start`          | Two rows on region A, one on region B; `CRASHED`                                                            |
+| 17     | `lost`                 | `region-back`   | `region-crashed` | `TIMEOUT`, `FAIL`, `EPOCH 2`; `DENY` is lost; `LEAD`; `PRIMARY` on region B, which has one row              |
+| 18     | `back`                 | `region-back`   | `pay-retried`    | `PAY` again, row `pay-3` on region B, `PAID`; region A `UP`; `DENY` again                                   |
+| 19, 20 | `recovered`, `costs`   | `region-back`   | `fenced`         | `FENCED`; `LATE`; row `pay-2` on region B; `ACK`; step 20 is still                                          |
+| 21     | `when-not`             | `slow-fenced`   | `service-back`   | Still: the end of the fix                                                                                   |
+| 22     | `failover-test`        | `long-wait`     | `start`          | As step 16; then `PAY` again, and a lost `POST`                                                             |
+| 23, 24 | `test-result`, `audit` | `long-wait`     | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`; a lost `DENY`; `LEAD`; `PRIMARY`; row `pay-3`, `OK`, `PAID`; step 24 is still |
+| 25-27  | The decide steps       | `slow-fenced`   | `service-back`   | Stills: the end of the fix                                                                                  |
 
-The design record had 25 steps, with `refused` and `retried` in one step at `write-refused`. The build keeps the two steps. Step 22 starts at `router-timeout`, not at `region-crashed`: with the lost `POST` in the same step, the window at 375 px cuts it (RSP-10). The stills of the fix need `service-back`, which the two runs of Compare mode have. A step must use this marker before a still can (SDC104). Each step then has four messages or fewer, except step 5.
+The design record had 25 steps. The build adds `router-parts`: the owner asked if the audience understands the names of the parts. The record also had `refused` and `retried` in one step at `write-refused`. The build keeps the two steps. Step 23 starts at `router-timeout`, not at `region-crashed`: with the lost `POST` in the same step, the window at 375 px cuts it (RSP-10). The stills of the fix need `service-back`, which the two runs of Compare mode have. A step must use this marker before a still can (SDC104). Each step then has four messages or fewer, except step 6.
 
 ## Known gaps
 
-- At 375 px, step 8 ends on Region B. The new route in Forwarder is not in the window. Step 9 shows it.
-- In step 17, region A shows `UP` for 180 ms before it gets `DENY`. It takes no write in that time. The card says so.
-- In Compare mode, steps 5 to 9 show the fix before its retry. Step 10 has the full run: 730 ms, 20 messages.
-- In Compare mode, steps 21 to 23 show the break and the fix, not the run with the wait of 600 ms. The text of the card is about that run.
+- At 375 px, step 9 ends on Region B. The new route in Forwarder is not in the window. Step 10 shows it.
+- In step 18, region A shows `UP` for 180 ms before it gets `DENY`. It takes no write in that time. The card says so.
+- In Compare mode, steps 6 to 10 show the fix before its retry. Step 11 has the full run: 730 ms, 20 messages.
+- In Compare mode, steps 22 to 24 show the break and the fix, not the run with the wait of 600 ms. The text of the card is about that run.
 - The two regions can have a different height in one run. `DENY` and `LEAD` then end at different heights.
 
 ## Captures

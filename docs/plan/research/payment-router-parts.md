@@ -23,7 +23,7 @@ The build of P1-289 to P1-293 changed these points of the record. The scene page
 | Point | In this record | In the build | Reason |
 |---|---|---|---|
 | y of the controller and the lease store | 388 | 384 | 388 is not on the grid (SDC013) |
-| G3 length | 25 steps, `retried` removed | 26 steps, `retried` kept | The stills and Compare mode need the marker `service-back` in the fix. Each step also has fewer messages |
+| G3 length | 25 steps, `retried` removed | 27 steps: `retried` kept, `router-parts` added | The audience needs the job of each part in plain words. The stills and Compare mode need the marker `service-back` in the fix. Each step also has fewer messages |
 | x of Region B in G4 | 944, as in G3 | 800, as before | At 944, the phone window cuts the chip of Region A |
 | Step `test-result` of G3 | Starts at `region-crashed` | Starts at `router-timeout` | The phone window cut the lost `POST` |
 | Columns of the forwarder in G4 | `region` | None named | The schema needs two fields. The table has only one |
