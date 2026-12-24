@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Lesson G7, review notes of #396
+
+- Source: the non-blocking notes of the four reviews of #396. No lesson, task, ID, dependency, estimate or status changes.
+- The design record and the specs P1-294, P1-295 and P4-88 now say: the calendar is that of the bank and of the currency; the age of a break starts at the booking date; a statement number can start again each year; a corrected payment file has a new id; a match by hand needs 2 persons; the hash and the signature check come first.
+- The overlap rule and P1-186 say "control totals of a statement file". I5 is responsible for those of a payment file.
+- Correction to the entry below: #396 also changed two counts, in P1-246 (136 live entries) and P4-78 (105 lessons).
+
 ## 2026-12-24: Lesson G7, how to design reconciliation (owner request)
 
 - Source: the owner request of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/reconciliation-lesson.md` (the design record). The Fable lead decided the details under delegation.

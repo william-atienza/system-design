@@ -13,9 +13,11 @@ The owner asked on 2026-12-24: "should Reconciliation has it's own "how-to-desig
 | Scene | 7 boxes and 6 edges (limit: 9 and 12). No renderer change |
 | Failures | New: MF-135 to MF-138. Applied: MF-06, MF-40, MF-41, MF-64 |
 | Milestone | M3c, batch 11, after N3. One lesson, not two: the scene and each card fit the limits |
-| Tasks | P1-294 to P1-301 (43.1 h), lab P4-88 and P4-89 (16.1 h): 59.2 agent-hours. P1-294 is first. It needs the calendar of the N3 model (P1-129) and the file replay fault (P0-60) |
+| Tasks | P1-294 to P1-301 (43.1 h), lab P4-88 and P4-89 (16.1 h): 59.1 agent-hours. P1-294 is first. It needs the calendar of the N3 model (P1-129) and the file replay fault (P0-60) |
 
 **The main point.** G1 teaches how to match lines. G7 teaches the design around the matcher. Each part records what must come. The scheduler records a run for each bank business day. The intake records the next statement number. The break queue records an owner. File out records the id of each file. Then a thing that does not come is visible. A timer knows when it ran. It does not know what it missed.
+
+**The counts.** The step `four-parts` names 4 parts. The scene has 5 boxes that are not banks, because the calendar is data and has its own box. The build table has 6 rows, because it also has the route table and the break queue.
 
 ## The story
 
@@ -62,11 +64,11 @@ The cost of the fix is visible: the merchants of Tuesday get 48 600.00 EUR on Fr
 
 | Part | In the scene | What it does | It must never |
 |---|---|---|---|
-| Calendar | A box with the table `days` (`country-a`, `country-b`) | Says for each date and country: open, closed or half day. It has a version and an owner | Change the row of a day that has a run |
+| Calendar | A box with the table `days` (`country-a`, `country-b`) | Says for each date and country: open, closed or half day. It has a version and an owner. The key is the calendar of the bank and the calendar of the currency, such as TARGET for EUR [S6]. A country is not sufficient (verify with SME) | Change the row of a day that has a run |
 | Scheduler | A box with the table `runs` (`status`) | Makes one run for each account and bank business day. Gives each run a deadline | Make a run from the time "now", or skip a day with no reason |
 | File intake | A box with the table `files` (`status`, `closing`) | Registers each file. Checks: duplicate, complete, next number, opening balance | Give a line to the matcher before the full file passes |
 | Matcher | A box with the table `breaks` (`owner`, `discrepancy`) | Matches lines to postings (G1). Puts each break in the break queue | Record a break with no owner |
-| Break queue | The table in the Matcher box | Keeps the owner, the age and the history of each break | Let one person write off a break |
+| Break queue | The table in the Matcher box | Keeps the owner, the age and the history of each break | Let one person write off a break or match it by hand (F10) |
 | File out | A box with a state chip | Makes one file for each run, with one id. Keeps each file until its receipt | Give a new id to a file that it sent before |
 | Route table | Not drawn. The lit rail shows the route | Gives the one bank of each account | Have a default row |
 
@@ -76,9 +78,9 @@ The cost of the fix is visible: the merchants of Tuesday get 48 600.00 EUR on Fr
 |---|---|---|---|
 | Calendar | Out of date: a date with no row counts as a business day. The result is a false alert, not a missed run | Data, not a service. Each run stores the calendar version that it used | Rows and versions |
 | Scheduler | Down: at the start, it makes each run that the calendar says is due, the oldest first (N3, MF-64) | 2 or more. A copy claims a run by an insert with a unique key: account and business date (N3, MF-63) | The `runs` table |
-| File intake | Down: files wait at the bank or in the inbox. The run becomes "late" at its deadline | Many. The register has a unique key: bank, account, statement number | The register, and the bytes of each file, unchanged |
+| File intake | Down: files wait at the bank or in the inbox. The run becomes "late" at its deadline | Many. The register has a unique key: bank, account, year, statement number | The register, and the bytes of each file, unchanged |
 | Matcher and break queue | Down: accepted statements wait, in order | Many, but one statement of an account at a time | Breaks, with each change of owner and status |
-| File out | Down: the file stays "ready". After a send with no receipt, the state is "unknown", not "failed" | 2 or more. The sent register has a unique key: account, business date, kind of file | The sent register and the bytes of each file |
+| File out | Down: the file stays "ready". After a send with no receipt, the state is "unknown", not "failed" | 2 or more. The sent register has a unique key: account, business date, kind of file, version | The sent register and the bytes of each file |
 
 **Cases and where each one goes**
 
@@ -92,12 +94,16 @@ The cost of the fix is visible: the merchants of Tuesday get 48 600.00 EUR on Fr
 | Duplicate file | The register rejects it | Step `duplicate-rejected`, MF-136 |
 | Incomplete file | Count, sum and closing balance must agree with the lines | Extra scenario, MF-137, lab |
 | Gap in the sequence; opening against previous closing | Hold the statement, status "gap" | Step `gap-held`, MF-135 |
-| Break ageing and owner | Age in firm business days. After 2 days with no change, the team lead owns the break | Steps `break-owner` and `aged`, MF-40 |
-| Four-eyes on a write-off | 2 persons, and one ledger entry keyed by the break id | One decide question; links to F10 and MF-41 |
+| Break ageing and owner | Age in firm business days, from the booking date of the item (verify with SME). After 2 days with no change, the team lead owns the break | Steps `break-owner` and `aged`, MF-40 |
+| Four-eyes on a write-off | 2 persons, and one ledger entry keyed by the break id. A match by hand also closes a break, so it also needs 2 persons | One decide question; links to F10 and MF-41 |
 | File sent twice; no receipt | The same file with the same id. The bank's duplicate check rejects the copy [S4] | Step `same-id`, MF-06 |
+| Rejected payment file | Ask the bank for the status first. A corrected file is a new version, so it has a new id. The bank rejects an id that it knows [S4] [S5] | Record and lab |
+| Number that starts again; corrected statement | Many banks start the numbers again each year, so the key has the year (verify with SME). The same number with other content goes to a person | Record and lab |
+| Booking date and value date | The run, the chain and the age use the booking date. The matcher compares the value date (G1). Near a holiday the 2 dates can be different (verify with SME) | Record |
+| False file | Check the signature (F6) before the register. If not, a false file can take the number of the correct file | Record |
 | Wrong bank route | A route for each account, no default, and a check of the account in the file | Extra scenario, MF-138, lab |
 
-A statement file that the firm makes for a partner follows the rules that the intake checks. Its number goes up by 1. Its opening balance equals the closing balance before it. It has totals. The lesson says this in one sentence, and the lab has a test for it.
+A statement file that the firm makes for a partner follows the rules that the intake checks. Its number goes up by 1 [S2] [S3]. Its opening balance equals the closing balance before it. It has totals. The lesson says this in one sentence, and the lab has a test for it.
 
 ## The scene: 7 boxes, 6 edges
 
@@ -141,7 +147,7 @@ Each body has 60 words or fewer, and each sentence 20 words or fewer. A script c
 | 13 | `break-owner` | 4 | Each break gets an owner and an age | The debit of 1 250.00 EUR has no posting. The matcher records a break, as in lesson G1, and gives it an owner: ops-1. The break counts its age in business days of the firm. |
 | 14 | `one-id-one-route` | 4 | File out gives each file one id and one route | The matcher releases 2 payouts: 48 600.00 EUR for Tuesday and 31 400.00 EUR for Thursday. File out makes one file for each run. The id of a file comes from the account and the business date. The route table sends the files of this account to Bank B only. |
 | 15 | `same-id` | 4 | A lost receipt: the same file, the same id | The receipt for 31 400.00 EUR is lost. The file stays "unknown". At 12:00, File out sends the same file again, with the same id. Bank B finds the id and rejects the second copy. It paid 31 400.00 EUR one time. Lesson I5 teaches the batch file. |
-| 16 | `aged` | 4 | An old break goes to the team lead | On Tuesday the break is 2 business days old, and no one changed it. The queue gives it to the team lead. Saturday and Sunday do not count. A write-off needs the approval of 2 persons (lesson F10). |
+| 16 | `aged` | 4 | An old break goes to the team lead | On Tuesday, no one changed the break for 2 business days. The queue gives it to the team lead. Saturday and Sunday do not count. A write-off needs the approval of 2 persons (lesson F10). |
 | 17 | `build` | 4 | Build it in this order | Each part has one test. File out is first: it prevents a second payment. (Still, with the build table.) |
 | 18 | `alt-intraday` | 5 | Alternative: a report each 6 hours | Bank B also sends a report each 6 hours. The matcher sees the debit of 1 250.00 EUR on Tuesday at 18:00. That is 63 hours earlier than with the statement. A report can hold lines that are not final. The statement of the day stays the control (verify with SME). |
 | 19 | `alt-pay-at-deadline` | 5 | Alternative: pay at the deadline | At the deadline, the run pays from the ledger, with no statement. The merchants of Tuesday get 48 600.00 EUR on Wednesday: 2 days earlier than in the fix. For 2 days, no statement confirms the money that the firm paid out. |
@@ -166,17 +172,19 @@ Step 17, "Build it in this order". The order puts first the part that prevents a
 - **Lab.** `labs/recon-run/<language>/` in the five lab languages, Java first (P4-88, with the expert review P4-89). The failing test of File out comes first: the fake bank pays 31 400.00 EUR twice. Then the fix, then the other parts. The lab also tests the cases that the lesson has no step for (see "Cases"). A parity test compares the event log with the runs of the fix (P4-04). The matcher is the reconciler of G1 behind a port. The file store is the port of the object store lab (P4-82).
 - **Buy or build.** Buy the holiday data and the file transfer. For many banks, buy the matcher and the format readers (verify with SME). Build the run list, the sequence and balance check, the file id rule and the route table. If you buy them, test them in the product.
 
-This sketch compiled. One run gave duplicate, gap, incomplete, accepted, accepted, duplicate for the statements of the story. It is not the lab.
+This sketch compiled. One run gave duplicate, gap, incomplete, accepted, accepted, duplicate for the statements of the story. It is not the lab. It has the numbers of one year only.
 
 ```java
-enum Verdict { ACCEPTED, DUPLICATE, INCOMPLETE, GAP }
+enum Verdict { ACCEPTED, DUPLICATE, REVIEW, INCOMPLETE, GAP }
+// hash: SHA-256 of the received bytes, before the parse. The signature check comes before this class.
 record Statement(int number, String hash, long opening, long closing, int count, long sum, List<Long> lines) {}
 final class FileIntake {  // of one account; no line goes to the matcher before ACCEPTED
     private final Set<String> hashes = new HashSet<>();  // the file register
     private int lastNumber; private long lastClosing;
     FileIntake(int lastNumber, long lastClosing) { this.lastNumber = lastNumber; this.lastClosing = lastClosing; }
     synchronized Verdict accept(Statement s) {
-        if (s.number() <= lastNumber || hashes.contains(s.hash())) return Verdict.DUPLICATE;
+        if (hashes.contains(s.hash())) return Verdict.DUPLICATE;
+        if (s.number() <= lastNumber) return Verdict.REVIEW;  // an old number with other content: a person decides
         long net = s.lines().stream().mapToLong(Long::longValue).sum(), sum = s.lines().stream().mapToLong(Math::abs).sum();
         if (s.lines().size() != s.count() || sum != s.sum() || s.opening() + net != s.closing()) return Verdict.INCOMPLETE;
         if (s.number() != lastNumber + 1 || s.opening() != lastClosing) return Verdict.GAP;  // hold it
@@ -196,7 +204,7 @@ final class FileIntake {  // of one account; no line goes to the matcher before 
 - **I5** teaches the batch payment file: MF-06 and MF-36. G7 applies MF-06 to one file and links.
 - **K6** teaches bank message standards. G7 names camt.053, MT940, pain.001 and pain.002 only as examples of the fields that a part checks.
 - G7 has one line and a link for each of these: maker-checker (F10), signatures (F6), retention and personal data (F3, F5), the inquiry (A2, I9).
-- **Q15** applies control totals to monitoring feeds. Its link goes to G7 for the totals of a file. **K4** does not change.
+- **Q15** applies control totals to monitoring feeds. Its link goes to G7 for the totals of a statement file. **I5** teaches the totals of a payment file. **K4** does not change.
 - Out: file formats field by field, transfer protocols, encryption, FX, netting, cash positioning and a rules engine for matching.
 
 ## Catalogue entries
@@ -219,6 +227,7 @@ MF-06 and MF-40 get G7 as a second lesson. These failures have an entry already:
 | A person's action is a timer: "ask the bank" takes until Friday 09:00 | People, tickets and bank service hours |
 | The bank keeps each file id with no time limit | A duplicate check has a time limit and a scope that the bank sets [S4] |
 | A receipt says "received and valid" | A status report can also accept or reject single payments [S5] (I5) |
+| The calendar has one column for each country | The calendar of the bank and the calendar of the currency (verify with SME) |
 | Bank B sends the statement of Tuesday on Wednesday, a holiday in its country | A bank can send it on its next business day. The deadline must then use the calendar of the bank (verify with SME) |
 | The calendar does not change in a run | A holiday can be announced late |
 

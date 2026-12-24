@@ -1079,17 +1079,18 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 - **Deliverables:**
   - Java first: the failing test for a lost receipt with a new file id (the fake bank pays 31 400.00 EUR twice), then File out with one id for each run.
   - The other parts in the build order, each with its test: route table, file intake, calendar, scheduler, break queue.
-  - Tests for the cases with no lesson step: a second copy, a file with 2 of 3 lines, a half day, a calendar change, a holiday of the firm only, a statement file for a partner.
+  - Tests for the cases with no lesson step: a second copy, a file with 2 of 3 lines, a half day, a calendar change, a holiday of the firm only, a statement file for a partner, a new year with statement number 1, a corrected statement with an old number, a corrected payment file after a rejection.
   - The event log export, and the parity run against the G7 runs of the fix: the good day and the week with 3 faults.
   - `lab.toml`: the markers of the fix steps, and the rows of the build table, to lines.
   - The same lab in the four other languages.
 - **Implementation notes:**
   - The bank, the file folder, the ledger and the matcher are in-memory fakes behind ports. The fake bank keeps each file id and rejects a second copy.
   - The file register and the sent register have a unique key. A second insert fails, and the code reads the row that exists.
-  - The file id is a pure function of the account, the business date and the kind of file.
-  - The intake checks a file in this order: in the register, complete, next number, opening balance. It gives no line to the matcher before all checks pass.
+  - The file id is a pure function of the account, the business date, the kind of file and the version. Only a rejection makes a new version.
+  - The hash is SHA-256 of the received bytes, before the parse.
+  - The intake checks a file in this order: signature (a fake), in the register, complete, next number, opening balance. It gives no line to the matcher before all checks pass.
   - The run list is a pure function of the calendar, the account and a range of dates. The scheduler does not read the time "now" to select a run.
-  - A write-off needs the ids of 2 different persons, and it posts one ledger entry keyed by the break id.
+  - A write-off or a match by hand needs the ids of 2 different persons. A write-off posts one ledger entry keyed by the break id.
   - Name the patterns in the code comments: Run ledger, File register, Control total, Idempotent file id.
   - Use no sleep and no system clock in a test. Use the fake clock of the lab template. Amounts are integer minor units.
 - **Acceptance checks:**

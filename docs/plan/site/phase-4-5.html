@@ -2430,7 +2430,9 @@ each run.</li>
 file intake, calendar, scheduler, break queue.</li>
 <li>Tests for the cases with no lesson step: a second copy, a file with
 2 of 3 lines, a half day, a calendar change, a holiday of the firm only,
-a statement file for a partner.</li>
+a statement file for a partner, a new year with statement number 1, a
+corrected statement with an old number, a corrected payment file after a
+rejection.</li>
 <li>The event log export, and the parity run against the G7 runs of the
 fix: the good day and the week with 3 faults.</li>
 <li><code>lab.toml</code>: the markers of the fix steps, and the rows of
@@ -2444,16 +2446,18 @@ fakes behind ports. The fake bank keeps each file id and rejects a
 second copy.</li>
 <li>The file register and the sent register have a unique key. A second
 insert fails, and the code reads the row that exists.</li>
-<li>The file id is a pure function of the account, the business date and
-the kind of file.</li>
-<li>The intake checks a file in this order: in the register, complete,
-next number, opening balance. It gives no line to the matcher before all
-checks pass.</li>
+<li>The file id is a pure function of the account, the business date,
+the kind of file and the version. Only a rejection makes a new
+version.</li>
+<li>The hash is SHA-256 of the received bytes, before the parse.</li>
+<li>The intake checks a file in this order: signature (a fake), in the
+register, complete, next number, opening balance. It gives no line to
+the matcher before all checks pass.</li>
 <li>The run list is a pure function of the calendar, the account and a
 range of dates. The scheduler does not read the time "now" to select a
 run.</li>
-<li>A write-off needs the ids of 2 different persons, and it posts one
-ledger entry keyed by the break id.</li>
+<li>A write-off or a match by hand needs the ids of 2 different persons.
+A write-off posts one ledger entry keyed by the break id.</li>
 <li>Name the patterns in the code comments: Run ledger, File register,
 Control total, Idempotent file id.</li>
 <li>Use no sleep and no system clock in a test. Use the fake clock of
