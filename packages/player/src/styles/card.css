@@ -300,7 +300,7 @@ sd-player {
   overflow-wrap: anywhere;
 }
 
-.ls-diff li[data-kind='invariant'] .ls-glyph-cross {
+.ls-diff li:not([data-kind='dropped']) .ls-glyph-cross {
   color: var(--ls-color-failed);
 }
 

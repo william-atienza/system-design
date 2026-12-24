@@ -12,7 +12,7 @@ const ROLE_WORDS: Readonly<Record<Role, string>> = {
   'in-flight':
     'sending sent processing in-progress working authorising authorizing submitting half-open debiting crediting',
   committed: 'committed done completed settled posted captured acked delivered applied succeeded',
-  failed: 'failed crashed rejected declined down aborted lost violated break',
+  failed: 'failed crashed rejected declined down aborted lost violated break wrong',
   compensating:
     'compensating compensated reversing reversed refunding refunded rolling-back rolled-back released cancelling',
   waiting:
@@ -39,6 +39,9 @@ const COMPENSATING_OPS: ReadonlySet<string> = new Set(
 export function isCompensatingOp(op: string): boolean {
   return COMPENSATING_OPS.has(op.split('-')[0] ?? '');
 }
+
+/** K-31: a value that says that a row is a failure, by exact match. */
+export const isFailedValue = (value: unknown): boolean => value === 'failed' || value === 'wrong';
 
 /** K-8: a row-update to one of these words strikes the store row through. */
 const VOID_WORDS: ReadonlySet<string> = new Set(['voided', 'deleted', 'expired', 'cancelled']);
