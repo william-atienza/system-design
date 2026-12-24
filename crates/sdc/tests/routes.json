@@ -1,0 +1,112 @@
+[
+  {
+    "name": "straight, top to bottom",
+    "from": [200, 184],
+    "to": [200, 368, 2],
+    "shift": -1,
+    "points": [
+      [192, 216],
+      [192, 296]
+    ]
+  },
+  {
+    "name": "straight, side to side",
+    "from": [200, 368, 2],
+    "to": [816, 368, 2],
+    "shift": 1,
+    "points": [
+      [376, 376],
+      [640, 376]
+    ]
+  },
+  {
+    "name": "a pair, the lower node at the right, first edge",
+    "from": [200, 184],
+    "to": [816, 368, 2],
+    "shift": -1,
+    "points": [
+      [336, 176],
+      [824, 176],
+      [824, 296]
+    ]
+  },
+  {
+    "name": "a pair, the lower node at the right, second edge",
+    "from": [816, 368, 2],
+    "to": [200, 184],
+    "shift": 1,
+    "points": [
+      [808, 296],
+      [808, 192],
+      [336, 192]
+    ]
+  },
+  {
+    "name": "a pair, the lower node at the left, first edge",
+    "from": [816, 184],
+    "to": [200, 368, 2],
+    "shift": -1,
+    "points": [
+      [680, 176],
+      [192, 176],
+      [192, 296]
+    ]
+  },
+  {
+    "name": "a pair, the lower node at the left, second edge",
+    "from": [200, 368, 2],
+    "to": [816, 184],
+    "shift": 1,
+    "points": [
+      [208, 296],
+      [208, 192],
+      [680, 192]
+    ]
+  },
+  {
+    "name": "a pair declared from the lower node",
+    "from": [816, 368, 2],
+    "to": [200, 184],
+    "shift": -1,
+    "points": [
+      [824, 296],
+      [824, 176],
+      [336, 176]
+    ]
+  },
+  {
+    "name": "a single edge out of line keeps its two bends",
+    "from": [504, 184],
+    "to": [816, 368, 2],
+    "shift": 0,
+    "points": [
+      [504, 216],
+      [504, 280],
+      [816, 280],
+      [816, 296]
+    ]
+  },
+  {
+    "name": "a pair with no room beside the upper node keeps its two bends",
+    "from": [736, 280],
+    "to": [936, 576],
+    "shift": -1,
+    "points": [
+      [728, 312],
+      [728, 528],
+      [928, 528],
+      [928, 544]
+    ]
+  },
+  {
+    "name": "a pair with just the room",
+    "from": [200, 184],
+    "to": [432, 368, 2],
+    "shift": 1,
+    "points": [
+      [336, 192],
+      [424, 192],
+      [424, 296]
+    ]
+  }
+]

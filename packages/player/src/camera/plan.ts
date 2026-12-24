@@ -7,7 +7,7 @@
 // moves inside the step, with the packets, and only when what it must show is not in it already.
 import type { Player } from '../player/player.ts';
 import { makeContext, type DrawContext } from '../render/svg/context.ts';
-import { nodeBox, type Box } from '../render/svg/edge-router.ts';
+import { bendOf, nodeBox, type Box, type Route } from '../render/svg/edge-router.ts';
 import { packetBoxes } from '../render/svg/packet.ts';
 import type { NodeSpec, PacketPlace } from '../scene/types.ts';
 import { MOTION } from '../scheduler/motion.ts';
@@ -16,6 +16,7 @@ import { packetLabel } from '../scene/vocabulary.ts';
 import {
   CAMERA_AUTO_LEVELS,
   CAMERA_LIT_PADDING,
+  CHIP_SPACE,
   CROP_PADDING,
   HERO_BADGE,
   HERO_MARKER,
@@ -141,15 +142,18 @@ const spot = (ctx: DrawContext, id: string): Area[] => {
   return node ? [nodesArea([node])] : [];
 };
 
+/** The lit elements of a step: its nodes, and its slips at the end of their rails. */
+const litOf = (ctx: DrawContext): Area[] =>
+  [...ctx.state.lit].flatMap((id) => [
+    ...slip(ctx, id, 'to'),
+    ...(id.startsWith('node') ? spot(ctx, idOf(id)) : []),
+  ]);
+
 /**
  * CAM-5, where the viewport shows the whole scene: the lit elements at 1.3 or 1.15, or all of it.
  * The hero, and a step that lights nothing, show all of it.
  */
-function litView(ctx: DrawContext, f: Frame): Area {
-  const lit = [...ctx.state.lit].flatMap((id) => [
-    ...slip(ctx, id, 'to'),
-    ...(id.startsWith('node') ? spot(ctx, idOf(id)) : []),
-  ]);
+function litView(lit: readonly Area[], f: Frame): Area {
   for (const z of lit[0] && !f.hero ? CAMERA_AUTO_LEVELS : []) {
     // The padding is in device px, so the zoom does not make it larger.
     const area = around(lit, CAMERA_LIT_PADDING / f.scale / z);
@@ -218,7 +222,11 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
         // keeps its own rule.
         const left = [...ctx.state.packets.values()].find((p) => !f.hero && p.form === 'failed');
         const lean = left ? hold(packetBoxes(ctx, left).map(areaOf)) : hold(goal, message);
-        go(begin, end, lost ? want : [lean[0], last[1]], last, last);
+        // NEP-18 rule 3a: with one bend, it goes by the corner, where the packet turns.
+        const [u, corner] = bendOf(ctx.routes.get(edge.id) as Route, i.easing);
+        const turn = lost ? begin : begin + (end - begin) * u;
+        if (turn > begin) go(begin, turn, hold([corner]));
+        go(turn, end, lost ? want : [lean[0], last[1]], last, last);
       }
     } else if (kind !== 'absorb') {
       // A place that changes just before a packet leaves gets no move: the window would go there
@@ -254,25 +262,74 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
   return moves;
 }
 
-/** The camera's plan of every step, in step order. Each step starts where the one before ends. */
-export function plan(player: Player, f: Frame): StepPlan[] {
+/** A run at one step. */
+interface Run {
+  readonly step: TimelineStep;
+  readonly ctx: DrawContext;
+}
+
+/**
+ * CAM-12: the window of the two runs of compare mode at one step. It is the smallest window that
+ * holds what both light. Where that is too large, it holds the node that receives last in each run.
+ * Then it takes in each node that its edge would cut, where there is room, with the chip above it.
+ */
+function shared(runs: readonly Run[], f: Frame, lit: readonly Area[]): Area {
+  /** `areas` with the space around them, and above them the space of a chip. */
+  const room = (areas: readonly Area[]): Area => {
+    const [x, [top, bottom]] = around(areas, CROP_PADDING);
+    return [x, [top - CHIP_SPACE, bottom]];
+  };
+  const all = lit[0] ? room(lit) : home(f);
+  /** In each run, the node that receives last, then the slip that it gets, with its tags. */
+  const ends = [spot, slip].map((of) =>
+    runs.flatMap(({ step, ctx }) => {
+      const last = step.intents.findLast((i) => i.kind === 'travel' && i.to !== 'mid');
+      const { target = '' } = last ?? {};
+      const edge = ctx.spec.edges.find((e) => e.id === ctx.state.messages.get(idOf(target))?.edge);
+      return of === slip ? slip(ctx, target, 'to') : spot(ctx, edge?.to ?? '');
+    }),
+  ) as [Area[], Area[]];
+  const [goal] = ends;
+  let must = goal[0]
+    ? ([room(ends.flat()), room(goal)].find((a) => fits(f, a)) ?? around(goal, CROP_PADDING))
+    : lit[0] && all;
+  let view = lookAt(f, 1, all, must || all);
+  for (const { ctx } of runs)
+    for (const node of ctx.spec.nodes) {
+      const near = room([nodesArea([node])]);
+      const pair = must ? around([must, near]) : near;
+      const meets = both((k) => view[k][0] < near[k][1] && near[k][0] < view[k][1]);
+      if (meets && !shows(f, view, near) && fits(f, pair)) view = lookAt(f, 1, all, (must = pair));
+    }
+  return view;
+}
+
+/**
+ * The camera's plan of every step, in step order. Each step starts where the one before ends.
+ * With `side`, the second run of compare mode, the two scenes have one view (CAM-12): a step has
+ * one move, to the smallest window that holds what both runs light. A window too small for that
+ * holds the node that receives last in each run.
+ */
+export function plan(player: Player, f: Frame, side?: Player | null): StepPlan[] {
   let to = home(f);
   return Array.from({ length: player.stepCount }, (_, index) => {
-    const line = player.timelineAt(index);
-    const step = line?.steps[index];
-    const state = line?.frames[index + 1];
-    if (!line || !step || !state) return { moves: [], to };
-    const ctx = makeContext(line.spec, state, 'full', step, '', f.scale);
+    const runs = [player, side].flatMap((p) => {
+      const line = p?.timelineAt(index);
+      const step = line?.steps[index];
+      const state = line?.frames[index + 1];
+      return line && step && state
+        ? [{ step, ctx: makeContext(line.spec, state, 'full', step, '', f.scale) }]
+        : [];
+    });
+    const [run] = runs;
+    if (!run) return { moves: [], to };
+    const lit = runs.flatMap((r) => litOf(r.ctx));
+    /** A window on the scene. With one run it follows the lit elements (CAM-14). */
+    const crop = cropped(f) && (side ?? lit[0]);
     const moves =
-      cropped(f) && state.lit.size > 0
-        ? track(ctx, f, step, to)
-        : [
-            {
-              start: 0,
-              end: MOTION.settle,
-              view: litView(ctx, f),
-            },
-          ];
+      crop && !side
+        ? track(run.ctx, f, run.step, to)
+        : [{ start: 0, end: MOTION.settle, view: crop ? shared(runs, f, lit) : litView(lit, f) }];
     to = moves.at(-1)?.view ?? to;
     return { moves, to };
   });

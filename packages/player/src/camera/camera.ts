@@ -10,6 +10,7 @@ import type { AnimationBatch } from '../anim/driver.ts';
 import { accents } from '../anim/accents.ts';
 import { documentClock } from '../anim/waapi-driver.ts';
 import type { SdPlayerElement } from '../element.ts';
+import type { Player } from '../player/player.ts';
 import type { SvgRenderer } from '../render/svg/renderer.ts';
 import type { NodeSpec } from '../scene/types.ts';
 import { EASING, MOTION, SCENE_WIDTH } from '../scheduler/motion.ts';
@@ -33,11 +34,12 @@ import {
 } from './plan.ts';
 
 export interface CameraOptions {
-  /** The box that clips the scene. It has `data-camera` while the camera is on. */
+  /** The box that clips the scene. It has `data-camera`. */
   readonly viewport: HTMLElement;
   /** The scene it may show, in scene px (CAM-4). */
   readonly world: readonly [width: number, height: number];
-  readonly follow: boolean;
+  /** The Follow setting that the page stored. */
+  readonly follow: () => boolean;
   /** The home hero's own rules (plan.ts, Frame). */
   readonly hero: boolean;
   /** The zoom, the Follow setting or whether the camera acts has changed. */
@@ -47,8 +49,6 @@ export interface CameraOptions {
 export interface Camera {
   /** Camera zoom, 1 to 1.5 (CAM-2). */
   readonly zoom: () => number;
-  /** False in compare mode (CAM-12). */
-  readonly on: () => boolean;
   readonly follow: () => boolean;
   /** Turn Follow on or off. It gives the new setting. */
   readonly toggle: () => boolean;
@@ -64,7 +64,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   const { player } = host;
   const { viewport, onChange } = options;
   const svg = viewport.querySelector('.ls-scene') as SVGSVGElement;
-  let { follow } = options;
+  let follow = options.follow();
   let frame: Frame = {
     size: [SCENE_WIDTH, 1],
     world: options.world,
@@ -73,10 +73,12 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   };
   let plans: StepPlan[] = [];
   let now = home(frame);
-  /** Compare mode shows both runs whole, with no camera (CAM-12). */
-  const acts = (): boolean =>
-    viewport.toggleAttribute('data-camera', !host.hasAttribute('data-compare'));
-  let on = acts();
+  viewport.setAttribute('data-camera', '');
+  /** CAM-12: compare mode has a second scene and a second run. The two have one view. */
+  const scenes = (): SVGSVGElement[] => [...host.querySelectorAll<SVGSVGElement>('.ls-scene')];
+  const side = (): Player | null | undefined => host.compare?.side;
+  /** A scene that shows. */
+  const seen = (): SVGSVGElement => scenes().find((scene) => scene.clientWidth) ?? svg;
   const reduced = (): boolean => player.motion === 'reduce';
   const zoom = (): number => Math.round(zoomOf(frame, now) * 100) / 100;
 
@@ -89,9 +91,12 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   const nodes = (): readonly NodeSpec[] => player.timeline?.spec.nodes ?? [];
   /** The node with the focus and its chip, in scene px: of the keyboard only, or of a tap too. */
   const focus = (by = '-visible'): Area | undefined => {
-    const id = svg.querySelector(`.ls-node:focus${by}`)?.getAttribute('data-id');
-    const node = nodes().find((n) => `node:${n.id}` === id);
-    return on && node ? nodesArea([node], CROP_PADDING) : undefined;
+    const at = host.querySelector(`.ls-node:focus${by}`);
+    const run = at?.closest('.ls-scene') === svg ? player : side();
+    const node = run?.timeline?.spec.nodes.find(
+      (n) => `node:${n.id}` === at?.getAttribute('data-id'),
+    );
+    return node ? nodesArea([node], CROP_PADDING) : undefined;
   };
   /**
    * A11Y-26: `view`, moved by the least that keeps the node with the focus whole (CAM-9). A view
@@ -103,27 +108,36 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     return chosen && !cropped(frame) ? home(frame) : lookAt(frame, zoomOf(frame, view), view, area);
   };
   const aim = (view: Area): Area => keep(view, true);
-  /** A drag: where the pointer was at `from`, the view it started on. No view yet: a press. */
-  let drag: { readonly x: number; readonly y: number; readonly from?: Area } | null = null;
+  /** A drag in the viewport `box`: where the pointer was at `from`, the view it started on. No view yet: a press. */
+  let drag: {
+    readonly x: number;
+    readonly y: number;
+    readonly box: Element;
+    readonly from?: Area;
+  } | null = null;
   /** Aim the moves of the step again, while it lasts. */
   let aimAgain: (() => void) | null = null;
-  /** Hold `view`, after `frames` when there are some. */
-  const show = (view: Area, frames: Keyframe[] = [], duration = 0): Animation => {
+  /** Hold `view`, after `frames` when there are some: one animation for each scene. */
+  const show = (view: Area, frames: Keyframe[] = [], duration = 0): Animation[] => {
     now = keep(view);
     aimAgain = null;
-    const animation = svg.animate([...frames, { transform: css(now) }], {
-      duration,
-      fill: 'forwards',
-    });
-    if (!duration) animation.finish();
     // The style sheet shows by it that a pointer can drag the scene, which the hero does not have.
-    viewport.toggleAttribute('data-pan', on && !frame.hero && (cropped(frame) || zoom() > 1));
+    const pans = !frame.hero && (cropped(frame) || zoom() > 1);
+    const animations = scenes().map((scene) => {
+      const animation = scene.animate([...frames, { transform: css(now) }], {
+        duration,
+        fill: 'forwards',
+      });
+      if (!duration) animation.finish();
+      scene.parentElement?.toggleAttribute('data-pan', pans);
+      return animation;
+    });
     onChange();
-    return animation;
+    return animations;
   };
   /** A change the learner makes: a move, or a cut in reduced motion (CAM-10). */
   const move = (view: Area): true => {
-    const from = { transform: getComputedStyle(svg).transform, easing: EASING.travel };
+    const from = { transform: getComputedStyle(seen()).transform, easing: EASING.travel };
     show(view, [from], reduced() ? 0 : MOTION.settle);
     return true;
   };
@@ -154,16 +168,18 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   /** CAM-6, CAM-10: whether the camera may move by itself. A window always shows its step. */
   const free = (): boolean => cropped(frame) || (follow && !reduced());
   const cut = (): void => {
-    if (on) show(free() ? target() : now);
+    show(free() ? target() : now);
   };
   const replan = (): void => {
-    plans = plan(player, frame);
+    // Below 768 px compare mode shows one scene: the camera goes with the run of that scene.
+    const [a, b] = scenes().map((scene) => scene.clientWidth);
+    plans = a ? plan(player, frame, b ? side() : null) : plan(side() as Player, frame);
     cut();
   };
 
   const play = (index: number, batch: AnimationBatch): void => {
     const step = plans[index];
-    if (!step || !on || !free()) return;
+    if (!step || !free()) return;
     // Without Follow a window goes straight to where the step ends.
     const moves: Move[] = follow
       ? [...step.moves]
@@ -187,17 +203,20 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     };
     if (frames().every((k) => k['transform'] === css(now))) return;
     // The end of the step, or a seek, ends the move: it does not take the view back.
-    const animation = show(aim(last.view), frames(), last.end);
-    animation.cancel = () => {
-      animation.finish();
-    };
+    const animations = show(aim(last.view), frames(), last.end);
+    for (const animation of animations) {
+      animation.cancel = () => {
+        animation.finish();
+      };
+      batch.add?.(animation);
+    }
     aimAgain = () => {
-      if (animation.playState === 'finished') return;
-      (animation.effect as KeyframeEffect).setKeyframes(frames());
+      if (animations[0]?.playState === 'finished') return;
+      for (const animation of animations)
+        (animation.effect as KeyframeEffect).setKeyframes(frames());
       now = aim(last.view);
       onChange();
     };
-    batch.add?.(animation);
   };
 
   const inner = accents.play;
@@ -217,21 +236,27 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   player.on('load', replan);
   player.on('seek', cut);
   host.addEventListener('sd-compare', () => {
-    on = acts();
     drag = null;
-    if (on) replan();
-    else show(home(frame));
+    // CAM-12: a pair of designs starts on the whole scene, where a side has room for it. Follow
+    // comes back with the lesson.
+    follow = !side() && options.follow();
+    now = home(frame);
+    for (const scene of scenes()) sizes.observe(scene.parentElement as Element);
+    replan();
   });
 
   const sizes = new ResizeObserver(() => {
     // Read after the layout of the frame, so it forces none. The style sheets keep the scene at
     // 864 px or more (ID-7), and its own width gives the scene scale.
-    const scale = svg.clientWidth / SCENE_WIDTH;
+    const box = seen();
+    const view = box === svg ? viewport : (box.parentElement as Element);
+    const scale = box.clientWidth / SCENE_WIDTH;
+    if (!scale) return;
     const z = zoom();
     frame = {
       ...frame,
       scale,
-      size: [viewport.clientWidth / scale, viewport.clientHeight / scale],
+      size: [view.clientWidth / scale, view.clientHeight / scale],
     };
     now = z > 1 ? lookAt(frame, z, now) : home(frame);
     replan();
@@ -240,7 +265,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   sizes.observe(svg);
 
   // CAM-9: the smallest pan that shows the whole node. In a step, all its moves keep the node.
-  viewport.addEventListener('focusin', () => {
+  host.addEventListener('focusin', () => {
     const area = focus('');
     aimAgain?.();
     if (area && !shows(frame, now, area)) move(lookAt(frame, zoom(), now, area));
@@ -248,17 +273,17 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
 
   // CAM-15: a drag. A touch that starts up or down is the page's scroll: `touch-action` gives it to
   // the browser, and this gives it up too.
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.isPrimary)
-      drag = !e.button && viewport.hasAttribute('data-pan') ? { x: e.clientX, y: e.clientY } : null;
+  host.addEventListener('pointerdown', (e) => {
+    const box = (e.target as Element).closest('[data-pan]');
+    if (e.isPrimary) drag = !e.button && box ? { x: e.clientX, y: e.clientY, box } : null;
   });
-  viewport.addEventListener('pointermove', (e) => {
+  host.addEventListener('pointermove', (e) => {
     // The button can go up outside the viewport.
     if (!e.buttons) drag = null;
     if (!drag || !e.isPrimary) return;
     const x = drag.x - e.clientX;
     const y = drag.y - e.clientY;
-    const { from } = drag;
+    const { from, box } = drag;
     if (from) {
       const px = frame.scale * zoomOf(frame, from);
       panTo(pan(frame, from, [x / px, y / px]), show);
@@ -267,23 +292,22 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
         drag = null;
         return;
       }
-      viewport.setPointerCapture(e.pointerId);
+      box.setPointerCapture(e.pointerId);
       // From what shows now: a move can be on its way.
-      const m = new DOMMatrix(getComputedStyle(svg).transform);
+      const m = new DOMMatrix(getComputedStyle(box.firstElementChild as Element).transform);
       const area: Area = axes((k): Span => {
         const start = -(k ? m.f : m.e) / m.a / frame.scale;
         return [start, start + frame.size[k] / m.a];
       });
-      drag = { x: e.clientX, y: e.clientY, from: lookAt(frame, zoomOf(frame, now), area) };
+      drag = { x: e.clientX, y: e.clientY, box, from: lookAt(frame, zoomOf(frame, now), area) };
     }
   });
   for (const type of ['pointerup', 'pointercancel'])
-    viewport.addEventListener(type, () => {
+    host.addEventListener(type, () => {
       drag = null;
     });
 
   const run = (key: CameraKey): boolean => {
-    if (!on) return false;
     if (key === 'fit') return move(cropped(frame) ? target() : home(frame));
     if (key !== 'in' && key !== 'out') return panTo(quarter(key), move);
     const z = zoom();
@@ -300,13 +324,12 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   return {
     replan,
     zoom,
-    on: () => on,
     pans: (key) => css(keep(quarter(key))) !== css(now),
     run,
     follow: () => follow,
     toggle: () => {
       follow = !follow;
-      if (on && free()) move(target());
+      if (free()) move(target());
       onChange();
       return follow;
     },

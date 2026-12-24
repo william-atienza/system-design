@@ -1,8 +1,9 @@
 /*
  * Compare mode (P1-24, CMP-2, CMP-11). compare/mode.ts puts the parts in the document order of
- * each layout and names it in `data-compare`: `wide` from 1200 px (two columns, the strip under
- * both), `stacked` from 768 to 1199 px (the strip between the designs), `tabs` below 768 px (a
- * summary with the strip and both bars, over tabs). Token variables only; no fixed heights.
+ * each layout and names it in `data-compare`: `wide` from 768 px (two columns, then the deck, then
+ * the strip), `tabs` below 768 px (tabs, one scene, the deck, then a summary with the strip and both
+ * bars). The scene camera gives the two scenes one view (CAM-12), so no scene scrolls sideways.
+ * Token variables only.
  */
 
 sd-player[data-compare] > .ls-stage {
@@ -14,7 +15,6 @@ sd-player[data-compare='wide'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-sd-player[data-compare='stacked'] > .ls-stage,
 sd-player[data-compare='tabs'] > .ls-stage {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -159,5 +159,191 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   .ls-cmp-strip td {
     overflow-wrap: anywhere;
     hyphens: auto;
+  }
+}
+
+/*
+ * CMP-2, side by side: the two sides share the rows of the stage card, so that the two bars have one
+ * height and the two scenes start on one line. The stage card is not higher than the window and its
+ * strip (165 px), less the space around it, and the row of the scenes takes what the selectors, the
+ * bars and the deck leave. So the two scenes and the deck show together, with bars of any height.
+ */
+sd-player[data-compare='wide'] > .ls-stage {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-block-size: max(100vh + 150px, 800px);
+}
+
+/* Compare mode brings the stage card to the top of the window (mode.ts). */
+sd-player[data-compare] > .ls-stage {
+  scroll-margin-block: var(--ls-space-8);
+}
+
+sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0;
+}
+
+[data-compare='wide'] .ls-cmp-side > .ls-cmp-select {
+  justify-self: start;
+}
+
+/* The viewport of a side fills its place in the row: it gets lower when the row does. */
+.has-camera sd-player[data-compare='wide'] .ls-scene-scroll {
+  place-self: stretch;
+  min-inline-size: 0;
+}
+
+/* A page with no camera (PERF-10): the scene of side B scrolls in its box too, not the page. */
+:not(.has-camera) > sd-player[data-compare] .ls-scene-scroll {
+  overflow: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+/*
+ * CMP-2, "Fit": from 1240 px a side is 587 px wide or more, and its viewport shows the whole scene,
+ * on a page with no camera too. The viewport is as high as its row and as wide as its scene, so a
+ * low window makes it narrower, and it stands in the middle of its side. No edge cuts the scene.
+ */
+@media (min-width: 1240px) {
+  [data-compare='wide'] > .ls-stage > .ls-cmp-side > .ls-scene-scroll {
+    place-self: center;
+    box-sizing: border-box;
+    inline-size: auto;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    max-block-size: 675px;
+    aspect-ratio: 16 / 9;
+    overflow: clip;
+    contain-intrinsic-inline-size: 1200px;
+    container: ls-side / size;
+  }
+
+  [data-compare='wide'] .ls-scene {
+    inline-size: auto;
+    min-inline-size: 0;
+    block-size: 100%;
+    --ls-cmp-type: 1.3;
+  }
+
+  /* CMP-12: names, chips and slips are larger in relation to the scene. Tables and tags keep
+     their size. The factor goes by the drawn size of the scene, which a low window makes smaller
+     too. */
+  [data-compare='wide'] .ls-node__name {
+    font-size: calc(var(--ls-text-12) * var(--ls-cmp-type));
+  }
+
+  /* Each part grows from the origin of its chip or of its slip. The tags of a slip keep their size,
+     because a row of larger tags is longer than some scenes have room for. They make room for the
+     slip: 30 px and 11 px are half a slip of four letters. */
+  [data-compare='wide'] :is(.ls-chip, .ls-packet) > :not(.ls-tag) {
+    scale: var(--ls-cmp-type);
+  }
+
+  [data-compare='wide'] .ls-tag {
+    translate: 0 calc(11px * (var(--ls-cmp-type) - 1));
+  }
+
+  [data-compare='wide'] .ls-tag[transform$=' 0)'] {
+    translate: calc(30px * (var(--ls-cmp-type) - 1));
+  }
+
+  /* A chip grows up and to the left: its place on the corner of its node stays. */
+  [data-compare='wide'] .ls-chip {
+    transform-box: fill-box;
+    translate: calc(100% / var(--ls-cmp-type) - 100%) calc(100% / var(--ls-cmp-type) - 100%);
+  }
+
+  /* Each step is a width of the scene, and its height at 16:9. */
+  @container ls-side (min-width: 660px) and (min-height: 371px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1.15;
+    }
+  }
+
+  @container ls-side (min-width: 760px) and (min-height: 427px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1.05;
+    }
+  }
+
+  @container ls-side (min-width: 864px) and (min-height: 486px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1;
+    }
+  }
+}
+
+/* The deck is as wide as the shell, so its controls have room for one row from 1000 px. */
+@media (min-width: 1000px) and (max-width: 1249px) {
+  [data-compare] .ls-controls::after {
+    content: none;
+  }
+
+  [data-compare] .ls-controls > .ls-button {
+    order: 0;
+  }
+
+  [data-compare] .ls-controls > [data-control='more'] {
+    margin-inline-start: 0;
+  }
+}
+
+/* A shorter gauge leaves the value line more room, so a bar has fewer lines and the scenes more
+   height. */
+@media (min-width: 1240px) and (max-width: 1599px) {
+  [data-compare='wide'] .ls-gauge {
+    inline-size: 160px;
+  }
+}
+
+/*
+ * CMP-2: in a window from 768 to 1239 px the whole scene would be too small to read, so the viewport
+ * of a side is a window on its scene (CAM-12). It is higher than it is wide, up to 486 px, which is
+ * the height of the whole scene at scale 0.72, and a low window makes it lower.
+ */
+@media (max-width: 1239px) {
+  .has-camera sd-player[data-compare='wide'] .ls-scene-scroll {
+    aspect-ratio: 3 / 4;
+    max-block-size: 486px;
+  }
+}
+
+/* CMP-2, tabs: the two tabs name the two designs. A selector shows where there are more designs. */
+[data-compare='tabs'] .ls-cmp-select:not(:has(:nth-child(3))) {
+  display: none;
+}
+
+/* Side by side, the selectors and the head row of the strip name the designs: the caption of the
+   strip stays for a screen reader only, and the selectors stand closer. */
+[data-compare='wide'] .ls-cmp-strip caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-compare='wide'] .ls-cmp-select {
+  margin-block: var(--ls-space-8);
+}
+
+@media (max-width: 1199px) {
+  /* A bar there is as narrow as on a phone: the gauge goes under its value line. */
+  [data-compare='wide'] .ls-inv {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  [data-compare='wide'] .ls-gauge {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    margin-block-start: var(--ls-space-4);
   }
 }

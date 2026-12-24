@@ -53,6 +53,8 @@ const CASES: &[(&str, &[Expected])] = &[
     // The scene lint (P0-19, #166 item 2): one failing fixture per rule. `scene-ok` is the
     // toy lesson with a layout that keeps every rule; each other fixture breaks one.
     ("scene-ok", &[]),
+    // Three nodes with a pair between each two: one pair may have one bend.
+    ("scene-bent-pair", &[]),
     ("scene-margin", &[("SDC090", TOY, "x = 1008")]),
     ("scene-zone-gap", &[("SDC091", TOY, "x = 1000, y = 504")]),
     (
