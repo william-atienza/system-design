@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"event-formats","scenario":"avro-registry-down","seed":"42","params":{"format":"avro","change":"add-field"},"faults":[{"id":"down","kind":"dependency-down","target":"registry","params":{"at":{"qty":"50","unit":"milliseconds"},"for":{"qty":"500","unit":"milliseconds"}}}]}
