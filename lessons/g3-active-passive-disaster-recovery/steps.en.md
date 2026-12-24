@@ -68,14 +68,15 @@ Region A is fenced, so it does not become the primary. It sends pay-2 to region 
 
 ## costs: A short wait or a long wait
 
-Indicative, from the runs of this model (verify with SME).
+Indicative (verify with SME).
 
-| Wait   | Slow link   | Crash         |
-| ------ | ----------- | ------------- |
-| 200 ms | Failover    | 400 ms stop   |
-| 600 ms | No failover | 1 200 ms stop |
-
-With no fence, the failover for a slow link gives 2 primaries.
+| Dimension   | A wait of 200 ms, compared with 600 ms     |
+| ----------- | ------------------------------------------ |
+| Consistency | Both: a crash loses pay-2                  |
+| Latency     | Slow link, pay-2: 480 ms; 600 ms: 380 ms   |
+| Storage     | Both: 2 copies of each payment             |
+| Operations  | Slow link: a failover; 600 ms: no failover |
+| Failure     | Crash: a stop of 400 ms; 600 ms: 1 200 ms  |
 
 ## when-not: When not to use this design
 

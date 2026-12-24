@@ -140,7 +140,7 @@ babbeb15baa59ba1   5648 traces/c2/replica-good.json
 1642a84bfca41bdb   9741 traces/c2/replica-late.json
 # P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-2291aaf8e1177786  27552 lessons/g3/lesson.json
+dc3a4425b17bdc63  27976 lessons/g3/lesson.json
 795546809cabea04   4001 traces/g3/good.json
 bcbcddc26460d12d   4181 traces/g3/long-wait-one.json
 f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json

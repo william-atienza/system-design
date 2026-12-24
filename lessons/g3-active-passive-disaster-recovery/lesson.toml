@@ -5,7 +5,9 @@
 # docs/models/dr-active-passive.md) and its goldens. Each time in a card is in a golden: 300 ms
 # (the copy, and `delayed_by`), 200 and 600 ms (`after` of the timeout), 250 and 400 ms
 # (`loss-within-rpo`), 400, 500 and 1,200 ms (`back-within-rto`). 50 ms is 590 less 540, and 700 ms
-# is 1,200 less 500. The balances are the `balance` of the rows.
+# is 1,200 less 500. In `costs`, 480 ms is 730 less 250 (`slow-fenced`) and 380 ms is 630 less 250
+# (`long-wait-slow`): the first `pay` of pay-2 and its `paid`. The balances are the `balance` of
+# the rows.
 #
 # Sources of the sentences that the model does not show:
 # - `fence-first`: the fence is a control outside region A. An assumption of the model, with the

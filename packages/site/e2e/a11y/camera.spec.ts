@@ -96,7 +96,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // prettier-ignore
   [G3]: [
     'region-a', 'region-a', 'region-a', 'region-b', 'app', 'region-a', 'region-b', 'router', 'app',
-    'region-a', 'region-a', null, 'region-a', 'region-b', 'region-a', 'region-a', null, null,
+    'region-a', 'region-a', null, 'region-a', 'region-b', 'app', 'region-a', null, null,
     'region-a', 'app',
   ],
 };
