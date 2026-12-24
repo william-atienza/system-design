@@ -5,7 +5,7 @@
 # carries only its own module's models: `toy` (the M0 walking skeleton), `module-a` (the
 # payment path, P1-01), `module-b` (the idempotency model, P1-02), `module-b3` (the isolation
 # model, P1-04, lesson B3 only), `module-c` (the replication and consistency models, P1-36),
-# `module-d` (the outbox and saga models, P1-05 and P1-06), `module-e` (the rate limiter and the
+# `module-d` (the outbox, saga and event format models, P1-05, P1-06 and P1-270), `module-e` (the rate limiter and the
 # circuit breaker, P1-08 and P1-07) and `module-g` (the reconciliation model, P1-09).
 # Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check
