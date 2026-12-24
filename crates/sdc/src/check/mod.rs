@@ -8,6 +8,7 @@
 //! the output is the same bytes for the same tree.
 
 pub(crate) mod card;
+mod content;
 mod guide;
 mod inspect;
 mod lesson;

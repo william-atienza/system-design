@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105; SDC113 added by P1-283. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -124,6 +124,16 @@ A steps file can name the design of a scenario in its `## Designs` section ([`do
 | Code   | Meaning                                                                                                                                                                                                                                              | Fix                                                                            |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | SDC112 | A design item names no scenario of the lesson. Or its name is empty, longer than 40 characters, not plain, or ends with a full stop. Or the `## Designs` section is malformed, lists a scenario twice, has text after its heading, or appears twice. | Write one `- <scenario-id>: <name>` item for each named design, as plain text. |
+
+## Message content
+
+A model can write the content of a message into the trace ([trace contract 1.3](trace-contract.md#message-content)). `sdc check` runs each scenario and reads each `content`. It reports a field one time for each scenario, at the `id` of the scenario. The message names the field and does not repeat its value.
+
+| Code   | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                 | Fix                                                                                                                 |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| SDC113 | A text value looks like a card number: 13 to 19 digits that pass the Luhn check. The digits can be in groups with one space or hyphen between them. Or a word looks like a token. It starts like a known kind of token. Or it has 24 or more characters with small letters, capital letters and digits. Or a field with a secret name has no placeholder. Examples are `Authorization`, `Cookie`, `password` and `cvc`. | In the model, write a made-up value. For a secret, write a placeholder in round brackets, such as `Bearer (token)`. |
+
+The engine applies the other rules of the content when the model records the message. A model that breaks one of them cannot run, and `sdc build` reports it (SDC073).
 
 ## Lesson scene
 

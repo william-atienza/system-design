@@ -196,9 +196,17 @@ fn goldens_carry_a_schema_version_and_string_money() {
     }
 }
 
-/// The lowest contract version a trace needs: 1.2 for an `"at-most"` bound, 1.1 for a
+/// The lowest contract version a trace needs: 1.3 for message content or a link, 1.2 for an `"at-most"` bound, 1.1 for a
 /// quantity amount in an invariant, otherwise 1.0 (ADR-002 rule 7, issue #156).
 fn needed_version(v: &Value) -> &'static str {
+    let wire_view = v["events"].as_array().unwrap().iter().any(|e| {
+        ["reply_to", "made_from", "content"]
+            .iter()
+            .any(|f| e["payload"].get(f).is_some())
+    });
+    if wire_view {
+        return "1.3";
+    }
     let invariants: Vec<&Value> = v["events"]
         .as_array()
         .unwrap()

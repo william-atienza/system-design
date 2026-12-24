@@ -1,10 +1,12 @@
 //! [`Ctx`]: what a model's handler may do during a run.
 
+use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
 use alloc::format;
 use alloc::vec::Vec;
 
 use crate::clock::{Duration, Time};
+use crate::content::Content;
 use crate::engine::{Engine, Outgoing, TimerId};
 use crate::error::Error;
 use crate::fault::CrashPoint;
@@ -26,6 +28,9 @@ pub struct Message<P> {
     key: Option<Text>,
     amount: Option<Money>,
     attempt: Option<u16>,
+    reply_to: Option<MsgId>,
+    made_from: Option<MsgId>,
+    content: Option<Box<Content>>,
     on_send: Annotations,
     on_receive: Annotations,
 }
@@ -43,6 +48,9 @@ impl<P> Message<P> {
             key: None,
             amount: None,
             attempt: None,
+            reply_to: None,
+            made_from: None,
+            content: None,
             on_send: Annotations::NONE,
             on_receive: Annotations::NONE,
         }
@@ -80,6 +88,28 @@ impl<P> Message<P> {
     #[must_use]
     pub const fn attempt(mut self, attempt: u16) -> Self {
         self.attempt = Some(attempt);
+        self
+    }
+
+    /// The request that this message answers. The sender received it, and this message goes back
+    /// to the actor that sent it.
+    #[must_use]
+    pub fn reply_to(mut self, request: MsgId) -> Self {
+        self.reply_to = Some(request);
+        self
+    }
+
+    /// The message that the sender received and made this one from. A retry has none.
+    #[must_use]
+    pub fn made_from(mut self, source: MsgId) -> Self {
+        self.made_from = Some(source);
+        self
+    }
+
+    /// The message as it is on the wire. Set it only where the payload matters to the lesson.
+    #[must_use]
+    pub fn content(mut self, content: Content) -> Self {
+        self.content = Some(Box::new(content));
         self
     }
 
@@ -205,6 +235,9 @@ impl<P: Clone> Ctx<P> {
             key: message.key,
             amount: message.amount.map(Money::to_wire),
             attempt: message.attempt,
+            reply_to: message.reply_to,
+            made_from: message.made_from,
+            content: message.content,
             ..SendPayload::new(msg, message.op)
         };
         let sent = self.engine.send(Outgoing {

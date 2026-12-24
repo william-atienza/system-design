@@ -304,7 +304,7 @@ Since 1.3 the payload of a `send` may carry three more fields. Each is optional.
 - A header that the sender repeats is one field. Its values are in the order that they were sent, with a comma and a space between them. `Set-Cookie` does not permit this, so a message shows at most one.
 - In a body name, a dot separates two levels, and a number after a dot is a position in a list, from 0. A field is not a value and a level at the same time. A body key that itself contains a dot has no form in 1.3, and a model does not write one.
 - When both exist, `key` is equal to the header `Idempotency-Key` and to the body field `key`, and `amount` is equal to the body field `amount`.
-- Each value is made up. A secret shows as a placeholder in round brackets, such as `Bearer (token)`.
+- Each value is made up. A secret shows as a placeholder in round brackets, such as `Bearer (token)`. `sdc check` reports a value that looks like a card number or a token ([SDC113](sdc-errors.md#message-content)). `validate.mjs` does not.
 
 A reader that looks up a field must look at the own keys of the map only (`Object.hasOwn` in JavaScript), because `constructor` is a legal name.
 
@@ -339,7 +339,7 @@ Every `state` a fault causes carries `cause: "fault"`. The parameters (`nth`, `c
 
 - **1.1** (2026-12-05, issue #156 slice 1): `invariant` amounts may be quantities. Additive: every 1.0 trace stays valid.
 - **1.2** (2026-12-05, issue #156 slice 2): an `invariant` on quantities may carry `"bound": "at-most"`. Additive: the field is optional, its default is the earlier rule, and every 1.0 and 1.1 trace stays valid.
-- **1.3** (2026-12-24, P1-282): the payload of a `send` may carry `reply_to`, `made_from` and `content`. Additive: the fields are optional, and every older trace stays valid. The engine writes them from P1-283.
+- **1.3** (2026-12-24, P1-282): the payload of a `send` may carry `reply_to`, `made_from` and `content`. Additive: the fields are optional, and every older trace stays valid.
 
 - **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
 - **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no 1.1 or 1.2 addition says 1.0 and is byte for byte what a 1.0 writer made, a trace with a quantity but no `bound` says 1.1, a trace with a `bound` and no 1.3 field says 1.2, and only a trace with `reply_to`, `made_from` or `content` says 1.3, so golden traces do not change when the minor version rises. An error object has no later addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).

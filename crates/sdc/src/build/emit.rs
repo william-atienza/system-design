@@ -13,6 +13,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value as Json};
 use sim_core::Trace;
+use sim_core::content::{Content, Part};
 use sim_core::trace::{
     Amount, Change, Event, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity,
     SendPayload, Side, Value, WireMoney,
@@ -151,6 +152,38 @@ fn send(out: &mut String, first: &mut bool, s: &SendPayload) {
     if let Some(d) = &s.duplicate_of {
         text(out, first, "duplicate_of", d.as_str());
     }
+    // Contract 1.3: written only when set, so older traces keep their bytes.
+    if let Some(m) = &s.reply_to {
+        text(out, first, "reply_to", m.as_str());
+    }
+    if let Some(m) = &s.made_from {
+        text(out, first, "made_from", m.as_str());
+    }
+    if let Some(c) = &s.content {
+        key(out, first, "content");
+        content(out, c);
+    }
+}
+
+fn content(out: &mut String, c: &Content) {
+    out.push('{');
+    let mut first = true;
+    text(out, &mut first, "format", c.format().as_str());
+    for part in Part::ALL {
+        let fields = c.fields(part);
+        if fields.is_empty() {
+            continue;
+        }
+        key(out, &mut first, part.as_str());
+        out.push('{');
+        let mut inner = true;
+        for (name, v) in fields {
+            key(out, &mut inner, name);
+            value(out, v);
+        }
+        out.push('}');
+    }
+    out.push('}');
 }
 
 fn payload(out: &mut String, p: &Payload) {
