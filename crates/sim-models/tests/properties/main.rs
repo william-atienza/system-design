@@ -24,6 +24,8 @@ mod consistency;
 #[cfg(feature = "module-b")]
 mod decimals;
 #[cfg(feature = "module-g")]
+mod dr_active_active;
+#[cfg(feature = "module-g")]
 mod dr_active_passive;
 #[cfg(feature = "module-b")]
 mod idempotency;

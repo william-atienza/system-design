@@ -24,6 +24,8 @@ pub mod decimals;
 #[cfg(feature = "module-b")]
 pub mod decimals_naive_f64;
 #[cfg(feature = "module-g")]
+pub mod dr_active_active;
+#[cfg(feature = "module-g")]
 pub mod dr_active_passive;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
@@ -87,6 +89,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &reconciliation::Reconciliation,
     #[cfg(feature = "module-g")]
     &dr_active_passive::DrActivePassive,
+    #[cfg(feature = "module-g")]
+    &dr_active_active::DrActiveActive,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.
