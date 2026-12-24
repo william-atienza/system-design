@@ -76,6 +76,8 @@
 //! - `app`: `idle`, `waiting`, then `done` when each payment has an answer. It changes to `unknown`
 //!   when a payment has no answer at `answer-limit` (lesson A2). It can change to `done` later.
 //! - `replica`: `standby`, then `primary` after a failover.
+//! - `payments`: a `timeout` event when it stops waiting for a crashed primary, just before the
+//!   failover. It is `up` again when it gets the next `pay`.
 //! - `payments` rows: key the reference; `status`, `amount` and `seq`. `status` is `posted`. In
 //!   `sync` it is `pending` on the primary until the replica has the row.
 //!
@@ -128,6 +130,7 @@
 //! | `copied` | the first row on the replica that comes from a `copy` |
 //! | `copy-retried` | the first `copy` with an `attempt` above 1 |
 //! | `primary-crashed` | a scene `marker` after a crash of `primary` |
+//! | `primary-timeout` | the `timeout` of the payments service that starts the failover |
 //! | `promoted` | the change of `replica` to `primary` |
 //! | `payment-lost` | a scene `marker` when a payment with an answer is not in the current primary |
 //! | `pay-retried` | the first `pay` with an `attempt` above 1 |
@@ -148,7 +151,8 @@ use sim_core::model::{
 };
 use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
-    ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Money, Next, Outcome, Slug, Text, Time,
+    ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Money, MsgId, Next, Outcome, Slug,
+    Text, Time,
 };
 
 /// The model's id.
@@ -191,6 +195,7 @@ pub const MARKERS: &[&str] = &[
     "copied",
     "copy-retried",
     "primary-crashed",
+    "primary-timeout",
     "promoted",
     "payment-lost",
     "pay-retried",
@@ -432,6 +437,11 @@ pub struct State {
     /// The database that takes the payments.
     current: Node,
     role: Status,
+    /// The payment, the message and the time of each `post` to the primary with no `ok`, in order.
+    /// Empty from the time when the payments service stops waiting.
+    asked: Vec<(u32, MsgId, Time)>,
+    /// The payments service stopped waiting, and got no `pay` since then.
+    timed_out: bool,
     primary: Database,
     replica: Database,
     /// How many rows the replica has, as far as the primary knows. Copies go in order.
@@ -459,6 +469,11 @@ impl State {
     #[must_use]
     pub const fn current(&self) -> Node {
         self.current
+    }
+
+    /// The payments for which the payments service waits for an `ok` of the primary, in order.
+    pub fn waits_for(&self) -> impl Iterator<Item = u32> + '_ {
+        self.asked.iter().map(|&(payment, _, _)| payment)
     }
 
     /// `true` if the app has the answer `paid` for `payment`.
@@ -569,6 +584,8 @@ impl LedgerReplication {
             late: BTreeSet::new(),
             current: Node::Primary,
             role: Status::new(ActorId::new(REPLICA)?, "standby")?,
+            asked: Vec::new(),
+            timed_out: false,
             primary: Database::new(PRIMARY)?,
             replica: Database::new(REPLICA)?,
             acked: 0,
@@ -660,18 +677,26 @@ impl LedgerReplication {
 
     // ---- The payments service ----
 
-    fn service_pay(state: &State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+    fn service_pay(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+        if state.timed_out {
+            state.timed_out = false;
+            ctx.state(&ActorId::new(SERVICE)?, "timeout", "up", Annotations::NONE)?;
+        }
         let node = state.current;
         let edge = match node {
             Node::Primary => PAYMENTS_TO_PRIMARY,
             Node::Replica => PAYMENTS_TO_REPLICA,
         };
         let data = Msg::Post { payment, node };
-        ctx.send(Self::message(state, ("post", edge), payment, data)?)
-            .map(|_| ())
+        let msg = ctx.send(Self::message(state, ("post", edge), payment, data)?)?;
+        if node == Node::Primary {
+            state.asked.push((payment, msg, ctx.now()));
+        }
+        Ok(())
     }
 
-    fn service_answer(state: &State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+    fn service_answer(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+        state.asked.retain(|&(p, _, _)| p != payment);
         let marker = ctx.marker("paid")?;
         let paid = Self::message(
             state,
@@ -691,6 +716,15 @@ impl LedgerReplication {
             return Self::start_copies(state, ctx);
         }
         if ctx.is_up(&ActorId::new(REPLICA)?) {
+            // The payments service stops waiting for the primary. That is why it changes to the replica.
+            let last = state.asked.pop();
+            state.asked.clear();
+            if let Some((_, msg, at)) = last {
+                let marker = ctx.marker("primary-timeout")?;
+                let after = ctx.now().since(at)?;
+                ctx.timeout(&ActorId::new(SERVICE)?, &msg, after, marker)?;
+                state.timed_out = true;
+            }
             state.current = Node::Replica;
             let marker = ctx.marker("promoted")?;
             state.role.set(ctx, "primary", marker)?;

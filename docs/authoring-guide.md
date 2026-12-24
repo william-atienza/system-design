@@ -225,7 +225,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | publish            | to send an event to the broker                                | emit, produce                      |
 | checkpoint         | the mark of the last outbox row that the relay published      | offset, cursor                     |
 | at least once      | each event arrives one time or more                           | guaranteed delivery                |
-| duplicate          | a second copy of one event                                    | repeat, copy                       |
+| duplicate          | one event that arrives a second time                          | repeat                             |
 | polling relay      | a relay that reads the outbox table on a timer                | poller, table scanner              |
 | idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
@@ -265,6 +265,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | command            | a request for one step of a saga                              | instruction, call                  |
 | tombstone          | a row that makes a late step impossible                       | marker row, cancel record          |
 | needs-repair       | the state of a saga that a person must decide                 | failed, dead                       |
+| primary            | the database that takes each write                            | leader, master, main               |
+| replica            | a database that gets a copy of each posting                   | follower, standby, secondary       |
+| replication        | the primary sends a copy of each posting to the replica       | mirroring, sync (noun)             |
+| copy               | what the primary sends to the replica for one posting         | duplicate                          |
+| lag                | how late the replica is                                       | delay, drift                       |
+| failover           | the replica becomes the primary                               | switchover, takeover               |
+| confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
+| version            | the number of a write of one balance                          | revision, sequence                 |
+| old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
 
 Add a word in the same pull request as the first text that uses it.
 

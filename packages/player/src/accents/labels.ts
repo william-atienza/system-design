@@ -33,11 +33,10 @@ export const labels: NonNullable<Accents['labels']> = (ctx) => {
     const w = x + dataWidth(text) + PAD;
     // On the left of or above a request, on the right of or below a reply: the outer side of the
     // rail of a pair, whatever the message is.
-    const side = ctx.spec.edges.find((e) => e.id === edge)?.shift === 1 ? k : -k;
     out.set(edge, {
       width: w * k,
       height: TAG_HEIGHT * k,
-      across: side * (LATENCY_BADGE_OFFSET + (r.midDir.y ? w : TAG_HEIGHT) / 2),
+      across: r.side * k * (LATENCY_BADGE_OFFSET + (r.midDir.y ? w : TAG_HEIGHT) / 2),
       draw: (centre) =>
         h(
           'g',

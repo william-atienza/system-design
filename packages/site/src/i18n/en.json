@@ -60,6 +60,7 @@
   "path.start": "Start here",
   "path.group.a": "Payment path",
   "path.group.b": "Money records",
+  "path.group.c": "Copies of data",
   "path.group.d": "Messages",
   "path.group.e": "Resilience",
   "path.group.g": "Operations",
