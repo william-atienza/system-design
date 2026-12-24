@@ -141,8 +141,7 @@ test('paused in the middle of a travel, and at rest after a step, no animation r
           a.playState !== 'finished' ||
           !(a.effect as KeyframeEffect | null)?.target?.matches('.ls-scene'),
       ).length,
-    left: document.querySelectorAll('.ls-flow, .ls-ring, .ls-scene [clip-path], .ls-scene clipPath')
-      .length,
+    left: document.querySelectorAll('.ls-flow, .ls-ring, .ls-fill, .ls-scene [display]').length,
     badges: [...document.querySelectorAll('.ls-latency__text')].map((t) => t.textContent),
   }));
   expect(rest.animations).toBe(0);
@@ -191,7 +190,7 @@ test('compare mode has the badges on both sides and no accent moves', async ({ p
       let most = 0;
       while (el.player.status === 'playing') {
         await new Promise(requestAnimationFrame);
-        const made = el.querySelectorAll('.ls-flow, .ls-ring, .ls-scene clipPath').length;
+        const made = el.querySelectorAll('.ls-flow, .ls-ring, .ls-fill').length;
         most = Math.max(most, made);
       }
       return most;
