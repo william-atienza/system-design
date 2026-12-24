@@ -51,6 +51,16 @@ How to use it: open the toy lesson and a lesson with a violation (the idempotenc
 - [ ] Escape closes it and focus returns to the control that opened it (A11Y-24). If that control is gone (a card button after the step changed), focus goes to the Transcript button.
 - [ ] With the Transcript off (`a11y="off"`), no button, key or "in the transcript" link offers it.
 
+## Message inspector
+
+Use lesson B1, steps 6 and 9, and lesson A1, step 4.
+
+- [ ] I opens the panel on a marked step, and the focus goes to its name. Escape closes it, and the focus goes back to the "Inspect message" button (INS-26, INS-28).
+- [ ] With the keyboard only: reach each control, open a value detail, use Request and Reply, Changes only and Compare with. The arrow keys still step the lesson (INS-27).
+- [ ] The mark is the first word of a marked row, for example "Removed, X-Customer-Id" (INS-24).
+- [ ] An open detail reads the note first, then the type and "Set by". A field with no note has no empty stop.
+- [ ] The status line speaks after a control of the panel only, with the totals of the marks (INS-30).
+
 ## Reduced motion
 
 - [ ] Turn on "reduce motion" in the operating system, reload; then use the player's own setting with the system setting off. Both give the same result (A11Y-1).

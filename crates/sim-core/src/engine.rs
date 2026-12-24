@@ -1071,14 +1071,11 @@ impl<P: Clone> Engine<P> {
                     .from
                     .clone();
                 let payload = SendPayload {
-                    msg: self.faults.next_injected_id()?,
-                    op: forge.op,
                     reference: forge.reference,
                     key: forge.key,
                     amount: forge.amount,
-                    attempt: None,
                     injected: true,
-                    duplicate_of: None,
+                    ..SendPayload::new(self.faults.next_injected_id()?, forge.op)
                 };
                 self.transmit(
                     from,

@@ -49,7 +49,8 @@ impl fmt::Display for ReviewState {
 
 /// `major.minor` of the lesson schema, as a string. This reader accepts the versions in
 /// [`crate::LESSON_SCHEMA_VERSIONS`]: `"1.0"`, `"1.1"` (P0-82: step card text and checklist
-/// outcomes), `"1.2"` (P0-83: step companions) and `"1.3"` (P1-279: the step field `inspect`).
+/// outcomes), `"1.2"` (P0-83: step companions), `"1.3"` (P1-279: the step field `inspect`) and
+/// `"1.4"` (P1-279, slice 2: field notes).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct SchemaVersion(String);
@@ -80,6 +81,12 @@ impl SchemaVersion {
     pub fn has_inspect(&self) -> bool {
         self.has_companions() && self.0 != "1.2"
     }
+
+    /// Whether the steps files may carry field notes (schema 1.4 and later).
+    #[must_use]
+    pub fn has_field_notes(&self) -> bool {
+        self.has_inspect() && self.0 != "1.3"
+    }
 }
 
 fn check_version(s: &str) -> Result<(), String> {
@@ -109,8 +116,9 @@ mod tests {
         assert!(check_version("1.1").is_ok());
         assert!(check_version("1.2").is_ok());
         assert!(check_version("1.3").is_ok());
+        assert!(check_version("1.4").is_ok());
         for bad in [
-            "1", "1.", "1.01", "1.10", "1.4", "1.7", "2.0", "1.0.0", "1.10000", "v1.0",
+            "1", "1.", "1.01", "1.10", "1.5", "1.7", "2.0", "1.0.0", "1.10000", "v1.0",
         ] {
             assert!(check_version(bad).is_err(), "{bad}");
         }

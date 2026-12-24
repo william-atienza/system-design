@@ -169,6 +169,14 @@ pub enum Code {
     InspectNoMessage,
     /// A design name names no scenario, or the name is malformed, too long or not plain.
     DesignName,
+    /// A value in message content looks like a real card number, token or secret (trace 1.3).
+    ContentSecret,
+    /// A field note is malformed, too long, not plain or listed twice (schema 1.4).
+    FieldNote,
+    /// A field note names a field that no message of the lesson carries (schema 1.4).
+    FieldNoteUnknown,
+    /// A step has `inspect = true`, but no message that it sends has content (schema 1.4).
+    InspectNoContent,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -278,6 +286,10 @@ impl Code {
             Self::PredictOverlap => "SDC110",
             Self::InspectNoMessage => "SDC111",
             Self::DesignName => "SDC112",
+            Self::ContentSecret => "SDC113",
+            Self::FieldNote => "SDC114",
+            Self::FieldNoteUnknown => "SDC115",
+            Self::InspectNoContent => "SDC116",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -385,7 +397,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 and 1.3 codes and the design names (SDC102 to SDC112).
+    /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC116).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -412,6 +424,16 @@ impl Code {
             }
             Self::LensText => {
                 "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 50 words at most"
+            }
+            Self::ContentSecret => {
+                "in the model, write a made-up value, or a placeholder in round brackets such as `Bearer (token)`; put letters in a long reference"
+            }
+            Self::FieldNote => {
+                "write one \"- <field name>: <text>\" item per note in \"## Fields\", plain text of 30 words at most"
+            }
+            Self::FieldNoteUnknown => "write the name as the trace spells it, or remove the note",
+            Self::InspectNoContent => {
+                "write the content of the message in the model, or remove inspect from the step"
             }
             Self::InspectNoMessage => {
                 "remove inspect from the step, or put it on the step that sends the message"

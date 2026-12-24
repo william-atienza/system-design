@@ -111,3 +111,9 @@ A balance read to core banking gets no reply in 200 ms. Read again, or hold it a
   - inquiry: An inquiry about reference p-1.
   - reply-failed: Nothing. It replies "failed" to the app.
   - Reason: The money may already have moved, and an inquiry only reads. Its reply tells the service to finish or to retry with the same reference.
+
+## Fields
+
+- method: GET only reads, so the service can repeat it safely. POST can move money, so a repeat can charge the customer twice.
+- reference: Core banking debits each reference from the service one time only. The service can safely retry with the same reference. A retry with a new one can debit again.
+- state: Core banking says debited when the money moved. If that reply is lost, the service does not know. The service says paid after it gets that reply.

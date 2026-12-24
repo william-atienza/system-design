@@ -1,4 +1,4 @@
-# Lesson format, schema version 1.3
+# Lesson format, schema version 1.4
 
 Owner: P0-18 (Solution Architect); schema 1.1 by P0-82, under the [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730); schema 1.2 by P0-83 ([#259](https://github.com/william-atienza/system-design/issues/259)); schema 1.3 by P1-279. Decision record: [ADR-003](adr/ADR-003-content-formats.md). Types: [`crates/lesson-schema`](../crates/lesson-schema/src/lib.rs). Fixtures: [`crates/lesson-schema/tests/`](../crates/lesson-schema/tests/).
 
@@ -35,7 +35,7 @@ Content rules that need the prose are not types. `lesson_schema::limits` carries
 ## Example
 
 ```toml
-schema_version = "1.1"          # "1.0", "1.1", "1.2" or "1.3"; separate from the trace contract
+schema_version = "1.1"          # "1.0" to "1.4"; separate from the trace contract
 id = "b1"                       # lower-case letters and digits; the folder is b1-idempotency-keys
 slug = "idempotency-keys"
 title = "Idempotency keys"      # 1 to 80 characters
@@ -246,12 +246,33 @@ inspect = true
 ```
 
 - The step must send a message in the scenario that it plays. If it does not, `sdc check` reports SDC111. A step that only receives a message has no message to inspect, because the panel reads the `send` event.
+- From schema 1.4 the step must send a message with content ([trace contract 1.3](trace-contract.md#message-content)). If it does not, `sdc check` reports SDC116. A 1.3 lesson has no such rule: its panel shows the fields of the `send` event.
 - The events of a step start at its marker and end at the marker of the next step. The first step of a scenario starts at the first event of the run. A step that shows the same moment as an earlier step has no events.
 - `inspect = true` in a `1.0`, `1.1` or `1.2` lesson is an error (`schema-version`, SDC077).
 - `sdc build` writes `inspect: true` on the step in `lesson.json`. It writes nothing when the switch is off. So a lesson with no marked step has no new key.
-- The field notes of the design record (`## Fields`) are planned for schema 1.4. This version does not read them: a `## Fields` section is SDC031.
 
 The [authoring guide](authoring-guide.md#payload-inspector) says when a step gets the switch.
+
+## Schema 1.4: field notes
+
+Schema 1.4 (P1-279, slice 2) adds one optional section to a steps file. A field note says why a field of a message exists. The payload inspector can show it with the value ([design record](plan/research/payload-inspector.md)). No field of `lesson.toml` changes.
+
+```markdown
+## Fields
+
+- Idempotency-Key: The app makes this key one time for each payment. A retry sends the same key.
+- X-Customer-Id: The gateway sets this after it checks the token.
+```
+
+- An item is `<field name>: <note>`. The name is the name of a field in the `content` of a message ([trace contract](trace-contract.md#message-content)). Write it as the trace spells it.
+- A note has at most 30 words, and 240 characters. It is plain text: no emphasis, code, link or HTML. A lesson has at most 32 notes.
+- A note belongs to the lesson, not to a step. It applies to each field with that name, in the line, the headers and the body.
+- A note is not mandatory. The section has no title and appears one time. A problem in the form is SDC114.
+- `sdc check` runs each scenario. A note for a field that no message carries is SDC115.
+- A `## Fields` section in a lesson before `1.4` is an error (SDC077).
+- `sdc build` writes `field_notes.<lang>.<field name>` into `lesson.json`, as plain strings. A lesson with no note has no such key.
+
+A reader that looks up a note must look at the own keys of the map only (`Object.hasOwn` in JavaScript). It must insert the note with `textContent`.
 
 ## Build outputs
 
@@ -307,7 +328,7 @@ columns = [
 
 ## Versioning
 
-The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0`, `1.1`, `1.2` and `1.3`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, a `1.0` or `1.1` lesson to the same as before 1.2, and a `1.0`, `1.1` or `1.2` lesson to the same as before 1.3 (`crates/sdc/tests/identity.rs` proves it for the four lessons). A lesson that uses an addition of a later version is an error, so no reader sees half a feature.
+The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0`, `1.1`, `1.2`, `1.3` and `1.4`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, a `1.0` or `1.1` lesson to the same as before 1.2, a `1.0`, `1.1` or `1.2` lesson to the same as before 1.3, and a `1.0` to `1.3` lesson to the same as before 1.4 (`crates/sdc/tests/identity.rs` proves it for the four lessons). A lesson that uses an addition of a later version is an error, so no reader sees half a feature.
 
 | Version | Adds                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------ |
@@ -315,6 +336,7 @@ The schema version is `major.minor`. An additive change raises the minor version
 | 1.1     | `[[outcomes]]`; card titles and outcome texts in `steps.<lang>.md` (P0-82). Guides are also 1.1. |
 | 1.2     | Step companions `stage`, `predict`, `app` and `lens`; predict and lens texts (P0-83).            |
 | 1.3     | The step field `inspect` (P1-279).                                                               |
+| 1.4     | Field notes in `steps.<lang>.md` (P1-279, slice 2).                                              |
 
 The optional `[[run_values]]` table (#173) is additive and needs no version: any lesson may use it.
 

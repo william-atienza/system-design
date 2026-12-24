@@ -132,10 +132,10 @@ fn guides_leave_the_lesson_schema_alone() {
     // The guide type is additive: the lesson schema holds no guide definition and keeps its
     // id. Lessons reach 1.1 (P0-82, step card text), 1.2 (P0-83, step companions) and 1.3
     // (P1-279, inspect) on their own and still accept the older ones; a guide stays exactly 1.1.
-    assert_eq!(lesson_schema::SCHEMA_VERSION, "1.3");
+    assert_eq!(lesson_schema::SCHEMA_VERSION, "1.4");
     assert_eq!(
         lesson_schema::LESSON_SCHEMA_VERSIONS,
-        ["1.0", "1.1", "1.2", "1.3"]
+        ["1.0", "1.1", "1.2", "1.3", "1.4"]
     );
     assert_eq!(lesson_schema::GUIDE_SCHEMA_VERSION, "1.1");
     let lesson = lesson_schema::schema::json_schema();

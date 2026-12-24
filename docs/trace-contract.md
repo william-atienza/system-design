@@ -1,8 +1,8 @@
-# Trace contract, version 1.2
+# Trace contract, version 1.3
 
-Owner: P0-10 (Solution Architect). Decision record: [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md). Schema: [`docs/contracts/trace-v1.schema.json`](contracts/trace-v1.schema.json). Examples: [`docs/contracts/examples/`](contracts/examples/).
+Owner: P0-10 (Solution Architect). Decision records: [ADR-002](adr/ADR-002-trace-contract-and-wasm-abi.md) and, for message content, [ADR-016](adr/ADR-016-message-content-in-the-trace.md). Schema: [`docs/contracts/trace-v1.schema.json`](contracts/trace-v1.schema.json). Examples: [`docs/contracts/examples/`](contracts/examples/).
 
-A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. Version 1.1 (issue #156) adds one thing to 1.0: an `invariant` event's amounts may be quantities ([`invariant`](#events)). Version 1.2 adds one more: an invariant on quantities may be an "at most" bound instead of an equality (`bound`). Every 1.0 trace is a valid 1.1 and 1.2 trace, and every 1.1 trace a valid 1.2 trace. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
+A run of a model produces one trace: the models, the player, the transcript, golden tests and parity checks all read it and nothing else (ADR-002 rule 1). This page is the field-by-field reference. Version 1.1 (issue #156) adds one thing to 1.0: an `invariant` event's amounts may be quantities ([`invariant`](#events)). Version 1.2 adds one more: an invariant on quantities may be an "at most" bound instead of an equality (`bound`). Version 1.3 adds [message content and links](#message-content) to a `send`. A trace of an older minor version is a valid trace of each newer one. The JSON Schema is the source of truth for shapes; the checker adds the rules a schema cannot state.
 
 ## The three documents
 
@@ -14,7 +14,7 @@ A run of a model produces one trace: the models, the player, the transcript, gol
 
 Error codes: `invalid-json`, `invalid-request`, `unsupported-version`, `unknown-model`, `unknown-scenario`, `limit-exceeded`, `internal`. The engine returns one of these and never traps (ADR-002 rule 5).
 
-Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fields in a row or parameter map, and 100,000 events. A slug is at most 64 characters, free text at most 256.
+Other limits: nesting depth 10; at most 64 actors, 256 edges, 32 faults, 32 fields in a row, a parameter map or a part of `content`, and 100,000 events. A slug is at most 64 characters, free text at most 256.
 
 ## How a reader checks a document
 
@@ -31,6 +31,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
    - A marker is used once. A `concurrent` group has at least two events.
    - An `invariant`'s three amounts are all money in one currency or, since 1.1, all quantities in one unit; `discrepancy` equals `measured` minus `expected`, and `status` is `holds` exactly when the discrepancy is zero. A quantity amount needs `schema_version` 1.1 or later (`invalid/invariant-quantity-in-1-0.json`).
    - Since 1.2, an `invariant` on quantities may say `"bound": "at-most"`: `discrepancy` is then the overrun, `max(0, measured - expected)`, so the invariant holds exactly when `measured <= expected` (`invalid/invariant-bound-arithmetic-wrong.json`). `"exact"` is the default and the rule above; writers leave it out. `"at-most"` applies to quantities only (`invalid/invariant-bound-on-money.json`), and any `bound` needs `schema_version` 1.2 or later (`invalid/invariant-bound-in-1-1.json`).
+   - Since 1.3, a `send` may carry `reply_to`, `made_from` and `content`. Their rules are under [Message content](#message-content).
    - No currency without a minor unit (`XAU`, `XXX` and the other `X` codes).
      - Known difference, settled by P0-12: `validate.mjs` rejects by denylist (the `X` codes), while the player's `parseMoney` accepts by allowlist (the codes in `money.ts`). P0-12 adopts one pinned ISO 4217 table with its exponents, and the checker, the Rust writer and the player all read that table, so the three agree on every code.
    - Keys appear in the fixed order of the schema, so one trace has one spelling and golden files compare byte for byte.
@@ -47,7 +48,7 @@ Every reader applies the same three layers, in this order, and accepts a documen
 | Slug     | `"client-to-api"`                         | Lower case letters, digits and single hyphens, starting with a letter.                              |
 | Text     | `"tr-1"`                                  | Free text, never rendered as HTML, with no [forbidden character](#forbidden-characters).            |
 
-A field value in a store row or a parameter map is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity. An `invariant` amount (schema `amount`) is money or, since 1.1, a quantity: an object with `minor` is money and any other object is a quantity.
+A field value in a store row, a parameter map or a part of `content` is text, a boolean, null, money, a rate or a quantity. An object with `minor` is money, one with `rate` is a rate, and any other object is a quantity. An `invariant` amount (schema `amount`) is money or, since 1.1, a quantity: an object with `minor` is money and any other object is a quantity.
 
 ### Forbidden characters
 
@@ -64,7 +65,7 @@ U+200C and U+200D stay allowed because scripts such as Persian and Hindi need th
 
 Every event has `seq`, `t`, `kind` and `payload`. Most have `actor`, and the message kinds have `edge`. `marker` names a narration point a lesson step binds to; `concurrent` groups events the timeline draws in one bracket. The examples below come from [`idempotent-retry.json`](contracts/examples/idempotent-retry.json) and [`toy-request-response.json`](contracts/examples/toy-request-response.json).
 
-**`send`.** An actor sends a message on an edge. `op` is the operation; `ref`, `key`, `amount` and `attempt` are optional. `injected` marks a message a fault created; `duplicate_of` marks a copy.
+**`send`.** An actor sends a message on an edge. `op` is the operation; `ref`, `key`, `amount` and `attempt` are optional. `injected` marks a message a fault created; `duplicate_of` marks a copy. Since 1.3, `reply_to`, `made_from` and `content` show the message on the wire ([Message content](#message-content)).
 
 ```json
 {
@@ -250,6 +251,64 @@ Since 1.2 a rule on quantities may be a bound, such as a latency budget: `"bound
 { "seq": 0, "t": 0, "kind": "marker", "actor": "client", "marker": "intro", "payload": {} }
 ```
 
+## Message content
+
+Since 1.3 the payload of a `send` may carry three more fields. Each is optional. A model writes them only for a message whose payload teaches something. The reasons are in [ADR-016](adr/ADR-016-message-content-in-the-trace.md). The examples are [`message-content.json`](contracts/examples/message-content.json) and [`message-content-formats.json`](contracts/examples/message-content-formats.json).
+
+| Field       | Type       | Meaning                                                          |
+| ----------- | ---------- | ---------------------------------------------------------------- |
+| `reply_to`  | Message id | This message is the response to that request.                    |
+| `made_from` | Message id | The sender received that message and made this message from it.  |
+| `content`   | Object     | The message on the wire: `format`, `line`, `headers` and `body`. |
+
+```json
+{
+  "msg": "m2",
+  "op": "pay",
+  "key": "k-7f3a",
+  "amount": { "minor": "12000", "currency": "EUR" },
+  "made_from": "m1",
+  "content": {
+    "format": "http-request",
+    "line": { "method": "POST", "path": "/payments" },
+    "headers": { "Idempotency-Key": "k-7f3a", "X-Customer-Id": "c-481" },
+    "body": {
+      "amount": { "minor": "12000", "currency": "EUR" },
+      "creditor.account": "acc-merchant-7"
+    }
+  }
+}
+```
+
+**Formats.** One list applies to all models. A new format is a new value and needs no new version. The usual fields of `line` are a convention, not a rule.
+
+| `format`        | Usual fields of `line`   |
+| --------------- | ------------------------ |
+| `http-request`  | `method`, `path`         |
+| `http-response` | `status`                 |
+| `queue-message` | `topic`, `key`, `offset` |
+| `file-record`   | `file`, `record`         |
+
+**Rules for the links.**
+
+- The message was sent before, and the sender of this message received it (`invalid/made-from-not-received.json`).
+- A reply goes back to the actor that sent the request (`invalid/reply-to-wrong-actor.json`).
+- `made_from` never names the first attempt, because the sender of a retry did not receive that message. So a retry by the app has no `made_from`. A service that sends its call again names the request that it received. `attempt` shows the retry.
+
+**Rules for the content.**
+
+- `line`, `headers` and `body` are flat maps with 1 to 32 fields each. A map with no field is left out.
+- A name has at most 64 ASCII characters: letters, digits, `_`, `-`, and dots between levels. It starts with a letter.
+- The names of a map are in ascending order of ASCII code, so capital letters come before small letters.
+- Header names compare without case. `Traceparent` and `traceparent` are one header, and a message has it one time only. A reader that compares two messages does not show a change of case as a change. The trace keeps the case that the sender wrote.
+- A header that the sender repeats is one field. Its values are in the order that they were sent, with a comma and a space between them. `Set-Cookie` does not permit this, so a message shows at most one.
+- In a body name, a dot separates two levels, and a number after a dot is a position in a list, from 0. A field is not a value and a level at the same time. A body key that itself contains a dot has no form in 1.3, and a model does not write one.
+- When both exist, `key` is equal to the header `Idempotency-Key` and to the body field `key`, and `amount` is equal to the body field `amount`.
+- The `key` in the `line` of a `queue-message` is the key that selects the partition of the topic. It is not the idempotency key. Many messages can have the same partition key, for example all events of one payment. So it can differ from `key`, and no check compares the two. A model that shows the idempotency key of a queue message writes it as the header `Idempotency-Key` or the body field `key`.
+- Each value is made up. A secret shows as a placeholder in round brackets, such as `Bearer (token)`. `sdc check` reports a value that looks like a card number or a token ([SDC113](sdc-errors.md#message-content)). `validate.mjs` does not.
+
+A reader that looks up a field must look at the own keys of the map only (`Object.hasOwn` in JavaScript), because `constructor` is a legal name.
+
 ## Fault kinds
 
 A request's `faults` list is the fault plan, and the trace echoes it unchanged. The engine (P0-13, `crates/sim-core/src/fault/`) defines the standard kinds below; the names match `lesson-schema`'s `FaultKind`. Each kind has exactly one trace form, so one plan and seed can never give two different valid traces, which golden traces (P0-42) and lab parity (P4-04) rely on. A fault the run never applied is reported by the engine, not hidden. Kinds and parameter names are stable identifiers; a plan whose kind the model does not support is an error.
@@ -277,19 +336,20 @@ Every `state` a fault causes carries `cause: "fault"`. The parameters (`nth`, `c
 
 ## Versioning and migration
 
-`schema_version` is `major.minor`; version 1.2 is this page.
+`schema_version` is `major.minor`; version 1.3 is this page.
 
 - **1.1** (2026-12-05, issue #156 slice 1): `invariant` amounts may be quantities. Additive: every 1.0 trace stays valid.
 - **1.2** (2026-12-05, issue #156 slice 2): an `invariant` on quantities may carry `"bound": "at-most"`. Additive: the field is optional, its default is the earlier rule, and every 1.0 and 1.1 trace stays valid.
+- **1.3** (2026-12-24, P1-282): the payload of a `send` may carry `reply_to`, `made_from` and `content`. Additive: the fields are optional, and every older trace stays valid.
 
 - **Minor (additive).** A new optional field, or a new event kind an old player can skip. Old traces stay valid.
-- **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no 1.1 or 1.2 addition says 1.0 and is byte for byte what a 1.0 writer made, a trace with a quantity but no `bound` says 1.1, and only a trace with a `bound` says 1.2, so golden traces do not change when the minor version rises. An error object has no later addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).
-- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. A 1.0 player reading a 1.1 trace whose invariant carries a quantity rejects it (a known field with a bad value) and plays the lesson's default trace. A 1.1 player reading a 1.2 trace ignores `bound`, an unknown field, and so reads an "at most" invariant by the 1.1 rule; it does not re-check the arithmetic, so it shows the status the trace states. A 1.2 player re-checks the arithmetic and the status of every invariant, money included, under the bound the event names. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
+- **Producers are strict.** A writer (the engine's `sim-wasm` writer and `sdc`) stamps a trace with the lowest version whose schema it meets, never newer than the version it was built for: a trace with no later addition says 1.0 and is byte for byte what a 1.0 writer made, a trace with a quantity and no later addition says 1.1, a trace with a `bound` and no later addition says 1.2, and only a trace with `reply_to`, `made_from` or `content` says 1.3, so golden traces do not change when the minor version rises. An error object has no later addition and says 1.0. `validate.mjs` checks traces against the version it was built for: a newer minor is refused (`invalid/newer-minor.json`).
+- **Players are tolerant of a newer minor of a known major.** A player built for 1.N that reads 1.M, with M greater than N, still applies the raw bounds and every rule to the kinds and fields it knows. It skips an event of an unknown kind, and says so in the transcript, and it ignores an unknown field on a known object. Everything else stays strict: a known field with a bad value, an unknown required field or a broken rule still rejects the trace. This is how ADR-002 rule 7 lets an old player read a newer additive trace. A 1.0 player reading a 1.1 trace whose invariant carries a quantity rejects it (a known field with a bad value) and plays the lesson's default trace. A 1.1 player reading a 1.2 trace ignores `bound`, an unknown field, and so reads an "at most" invariant by the 1.1 rule; it does not re-check the arithmetic, so it shows the status the trace states. A 1.2 player reading a 1.3 trace ignores the three new fields and shows the same scene. A 1.2 player re-checks the arithmetic and the status of every invariant, money included, under the bound the event names. The engine and player ship together, so in practice this happens only with a cached or embedded trace from a newer build.
 - **Major (breaking).** Anything else, including any change to the WASM ABI (ADR-002 rule 5). It ships in one pull request with: the new schema file (`trace-v2.schema.json`, the old one kept), a migration in `sdc` that rewrites every committed golden trace, the regenerated types, and a dated amendment line in ADR-002.
 - A reader refuses a major version it doesn't know: the engine answers `unsupported-version`, and the player falls back to the lesson's default trace (P0-29).
-- The engine is strict about requests too. A request whose `schema_version` has a newer minor than the engine's (for example 1.3 sent to an engine built for 1.2) gets the error `unsupported-version`, not a best-effort run. Only players are tolerant, and only of traces.
+- The engine is strict about requests too. A request whose `schema_version` has a newer minor than the engine's (for example 1.4 sent to an engine built for 1.3) gets the error `unsupported-version`, not a best-effort run. Only players are tolerant, and only of traces.
 - **How planned work lands as minor versions.** Each item below adds optional fields, new event kinds or new slug values, so it ships as a minor version with a schema change, a valid example and the regenerated types (see "Changing the contract"). A change to a rule or field above, or to an ABI export, is a major version instead.
-  - Lab parity (P4-04). The parity checker compares a lab's event log with a trace on these trace fields: `kind`, `actor`, the transfer reference (`ref`, or `transfer` on `post-entry`) or idempotency `key`, the `from` and `to` of a `state` event, and for each `post-entry` its `account`, `side`, `amount.minor` and `amount.currency`. It compares order per actor, ignores `t`, `seq`, `msg` ids and log text, and allows no money tolerance. These fields exist in 1.0, so parity needs no version change. A lab-specific field would be a minor addition.
+  - Lab parity (P4-04). The parity checker compares a lab's event log with a trace on the trace fields in this list. It does not read `reply_to`, `made_from` or `content` (ADR-016). The fields are: `kind`, `actor`, the transfer reference (`ref`, or `transfer` on `post-entry`) or idempotency `key`, the `from` and `to` of a `state` event, and for each `post-entry` its `account`, `side`, `amount.minor` and `amount.currency`. It compares order per actor, ignores `t`, `seq`, `msg` ids and log text, and allows no money tolerance. These fields exist in 1.0, so parity needs no version change. A lab-specific field would be a minor addition.
   - P0-59 (interleaving enumerator). Its per-schedule summary is a new document type, and a request for one full trace by schedule index is a new optional request field. Both are additive. A new WASM export would be an ABI change and so a major version; the architecture gate decides in P0-59 whether the summary goes through `run`, which keeps the five exports and the version minor.
   - P0-60 (late-return and file-replay faults). Fault `kind` is a free slug in the schema (P0-13 defines the standard kinds under [Fault kinds](#fault-kinds)), so the two new kinds need no schema change. Any new payload field they need, such as a file identifier and control total, is optional and additive.
   - P1-48 (threat grammar). New actor kinds and any threat or approval markers are new slug values, or new optional fields, or new event kinds an old player skips.

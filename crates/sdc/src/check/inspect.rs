@@ -1,9 +1,13 @@
-//! The payload inspector switch (schema 1.3, P1-279): SDC111.
+//! The payload inspector switch (schema 1.3, P1-279): SDC111 and SDC116.
 //!
 //! A step with `inspect = true` shows the messages that it sends. The check runs the scenario
 //! that the step plays, as `sdc build` does, and reports a marked step with no `send` event.
 //! The panel reads its fields from that event, so a step that only receives a message has
 //! nothing to show.
+//!
+//! From schema 1.4 one of those messages must have content (trace contract 1.3), so the panel can
+//! show its headers, its body and its marks (SDC116). A 1.3 lesson can show the fields of the
+//! `send` event only.
 //!
 //! The events of a step are those of the player (`partition` in
 //! `packages/player/src/scheduler/timeline.ts`): from the first event with its marker to the
@@ -29,8 +33,8 @@ enum Sends {
     NoMarker,
     /// The step plays no events of its own.
     NoEvents,
-    /// The step plays events, this many of them `send`.
-    Count(usize),
+    /// The step plays events: how many of them are `send`, and how many of those have content.
+    Count(usize, usize),
 }
 
 /// The sends of each step of `steps` in `trace`, in order. Every step plays this trace.
@@ -73,17 +77,17 @@ fn sends(steps: &[&Step], trace: &Trace) -> Vec<Sends> {
                 .find_map(|s| *s)
                 .unwrap_or(events.len());
             let own = events.get(start..end).unwrap_or_default();
-            Sends::Count(
-                own.iter()
-                    .filter(|e| matches!(e.payload, Payload::Send(_)))
-                    .count(),
-            )
+            let content = own.iter().filter_map(|e| match &e.payload {
+                Payload::Send(p) => Some(p.content.is_some()),
+                _ => None,
+            });
+            Sends::Count(content.clone().count(), content.filter(|has| *has).count())
         })
         .collect()
 }
 
-/// Reports each step of `lesson` that has `inspect = true` and sends no message, at the switch
-/// in `lesson.toml`. It runs only the scenarios of marked steps.
+/// Reports each step of `lesson` that has `inspect = true` and sends no message, or no message
+/// with content from schema 1.4, at the switch in `lesson.toml`. It runs only the scenarios of marked steps.
 pub(super) fn check(
     toml_rel: &str,
     src: &str,
@@ -111,20 +115,30 @@ pub(super) fn check(
             .zip(sends(&steps, &played.trace))
             .filter(|((_, step), _)| step.inspect)
         {
-            let why = match sent {
-                Sends::NoEvents => format!(
-                    "plays no events of its own: an earlier step of scenario `{id}` shows marker `{}` or a later one",
-                    step.marker
+            let (code, why) = match sent {
+                Sends::NoEvents => (
+                    Code::InspectNoMessage,
+                    format!(
+                        "plays no events of its own: an earlier step of scenario `{id}` shows marker `{}` or a later one",
+                        step.marker
+                    ),
                 ),
-                Sends::Count(0) => format!("sends no message in scenario `{id}`"),
-                Sends::Count(_) | Sends::NoMarker => continue,
+                Sends::Count(0, _) => (
+                    Code::InspectNoMessage,
+                    format!("sends no message in scenario `{id}`"),
+                ),
+                Sends::Count(_, 0) if lesson.schema_version.has_field_notes() => (
+                    Code::InspectNoContent,
+                    format!("sends no message with content in scenario `{id}`"),
+                ),
+                Sends::Count(..) | Sends::NoMarker => continue,
             };
             let path = format!("steps[{n}].inspect");
             let at = locate(table, &path).map_or((1, 1), |s| line_col(src, s.start));
             out.push(Diag::at(
                 toml_rel,
                 at,
-                Code::InspectNoMessage,
+                code,
                 format!(
                     "{path}: step `{}` has `inspect = true`, but it {why}",
                     step.id
@@ -176,7 +190,13 @@ mod tests {
         use Sends::Count;
         assert_eq!(
             toy(&["start", "charged", "retry", "replayed", "done"]),
-            [Count(1), Count(1), Count(1), Count(1), Count(0)]
+            [
+                Count(1, 0),
+                Count(1, 0),
+                Count(1, 0),
+                Count(1, 0),
+                Count(0, 0)
+            ]
         );
     }
 
@@ -185,7 +205,7 @@ mod tests {
         // The send at `start` comes before the marker of the step.
         assert_eq!(
             toy(&["charged", "retry"]),
-            [Sends::Count(2), Sends::Count(2)]
+            [Sends::Count(2, 0), Sends::Count(2, 0)]
         );
     }
 
@@ -194,10 +214,10 @@ mod tests {
         assert_eq!(
             toy(&["start", "retry", "charged", "replayed"]),
             [
-                Sends::Count(2),
-                Sends::Count(1),
+                Sends::Count(2, 0),
+                Sends::Count(1, 0),
                 Sends::NoEvents,
-                Sends::Count(1)
+                Sends::Count(1, 0)
             ]
         );
     }
@@ -208,7 +228,7 @@ mod tests {
         // rule for a repeated marker refuses the second step.
         assert_eq!(
             toy(&["charged", "charged", "done"]),
-            [Sends::Count(4), Sends::NoEvents, Sends::Count(0)]
+            [Sends::Count(4, 0), Sends::NoEvents, Sends::Count(0, 0)]
         );
     }
 
@@ -227,6 +247,30 @@ mod tests {
             .position(|s| s.id.as_str() == "mismatch")
             .unwrap();
         // The step plays two `receive` events and no `send`.
-        assert_eq!(played(&lesson, id, &steps).get(n), Some(&Sends::Count(0)));
+        assert_eq!(
+            played(&lesson, id, &steps).get(n),
+            Some(&Sends::Count(0, 0))
+        );
+    }
+
+    #[test]
+    fn the_messages_with_content_are_counted() {
+        let src = include_str!("../../../../lessons/b1-idempotency-keys/lesson.toml");
+        let lesson = parse_lesson(src).unwrap();
+        for step in lesson.steps.iter().filter(|s| s.inspect) {
+            let id = bind::played_scenario(&lesson, step.part).unwrap();
+            let steps: Vec<&Step> = lesson
+                .steps
+                .iter()
+                .filter(|s| bind::played_scenario(&lesson, s.part) == Some(id))
+                .collect();
+            let n = steps.iter().position(|s| s.id == step.id).unwrap();
+            let sent = played(&lesson, id, &steps).get(n).copied();
+            assert!(
+                matches!(sent, Some(Sends::Count(all, content)) if all > 0 && all == content),
+                "{}: {sent:?}",
+                step.id
+            );
+        }
     }
 }

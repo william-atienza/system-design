@@ -143,9 +143,9 @@ fn bad_input_gets_an_error_object() {
         ok.replace("\"1.0\"", "\"2.0\"").as_bytes(),
         "unsupported-version",
     );
-    // 1.2 (the at-most bound, issue #156) is this engine's version; 1.3 is newer.
+    // 1.3 (message content, ADR-016) is this engine's version; 1.4 is newer.
     expect_error(
-        ok.replace("\"1.0\"", "\"1.3\"").as_bytes(),
+        ok.replace("\"1.0\"", "\"1.4\"").as_bytes(),
         "unsupported-version",
     );
     expect_error(

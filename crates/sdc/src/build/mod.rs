@@ -12,6 +12,8 @@
 
 pub mod bind;
 pub mod emit;
+#[cfg(test)]
+mod emit_examples;
 pub mod guide;
 pub mod run;
 

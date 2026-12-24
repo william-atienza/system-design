@@ -510,7 +510,7 @@ fn invariant_quantity_amounts() {
 /// A trace says 1.0 unless it uses a 1.1 addition, so traces without one stay byte-identical.
 #[test]
 fn a_trace_carries_the_lowest_version_it_needs() {
-    assert_eq!(sim_core::trace::SCHEMA_VERSION, (1, 2));
+    assert_eq!(sim_core::trace::SCHEMA_VERSION, (1, 3));
     let mut money_only = recorder();
     let check = InvariantPayload::check(slug("balanced"), eur(100), eur(100)).unwrap();
     money_only

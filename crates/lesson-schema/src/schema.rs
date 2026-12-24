@@ -18,13 +18,14 @@ use crate::lesson::{Difficulty, LessonKind};
 use crate::limits::{
     GRID_HEIGHT, GRID_STEP, GRID_WIDTH, MAX_ACTOR_NAME_LEN, MAX_ALTERNATIVES, MAX_APP_AMOUNTS,
     MAX_COLUMN_LEN, MAX_DESIGN_NAME_LEN, MAX_DURATION_MINUTES, MAX_EDGES, MAX_FAULT_PARAMS,
-    MAX_FAULTS, MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS, MAX_LENS_NOTE_LEN, MAX_LENS_NOTES,
-    MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES, MAX_OPTIONS, MAX_OUTCOME_LEN,
-    MAX_OUTCOMES, MAX_PARAMS, MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN,
-    MAX_PREDICT_REASON_LEN, MAX_PREDICTS, MAX_QUESTIONS, MAX_RATE_FRACTION_DIGITS,
-    MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS, MAX_SLUG_LEN, MAX_STEP_TITLE_LEN,
-    MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES, MIN_DURATION_MINUTES, MIN_INVARIANTS,
-    MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN, STORE_COLUMNS, STORE_TABLES,
+    MAX_FAULTS, MAX_FIELD_NOTE_LEN, MAX_FIELD_NOTES, MAX_INVARIANT_LABEL_LEN, MAX_INVARIANTS,
+    MAX_LENS_NOTE_LEN, MAX_LENS_NOTES, MAX_LESSON_ID_LEN, MAX_LINKS, MAX_MINOR_DIGITS, MAX_NODES,
+    MAX_OPTIONS, MAX_OUTCOME_LEN, MAX_OUTCOMES, MAX_PARAMS, MAX_PREDICT_OPTION_LEN,
+    MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICTS, MAX_QUESTIONS,
+    MAX_RATE_FRACTION_DIGITS, MAX_RUN_LITERAL_LEN, MAX_RUN_VALUES, MAX_SCENARIOS, MAX_SLUG_LEN,
+    MAX_STEP_TITLE_LEN, MAX_STEPS, MAX_TEXT_LEN, MAX_TITLE_LEN, MIN_ALTERNATIVES,
+    MIN_DURATION_MINUTES, MIN_INVARIANTS, MIN_OPTIONS, MIN_QUESTIONS, MIN_RUN_LITERAL_LEN,
+    STORE_COLUMNS, STORE_TABLES,
 };
 use crate::note::{
     Category, MAX_NOTE_TITLE_LEN, MAX_POINT_LEN, MAX_POINTS, MAX_SUMMARY_LEN, MAX_WHY_LEN, Need,
@@ -323,11 +324,30 @@ pub fn json_schema() -> Value {
                 "scenario id to the name of its design, plain text, never Markdown or HTML. Optional, in any schema version. Absent when no steps file names a design.",
             ),
         );
+        o.insert(
+            "field_notes".into(),
+            json!({
+                "type": "object",
+                "description": "Field notes by language code, such as en: the name of a field of message content, as the trace spells it, to one or two sentences of plain text, never Markdown or HTML. The note applies to the field in each part of each message. Schema 1.4 and later. Absent when no steps file has a note.",
+                "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" },
+                "additionalProperties": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*$",
+                        "maxLength": 64,
+                    },
+                    "additionalProperties": text(MAX_FIELD_NOTE_LEN),
+                    "maxProperties": MAX_FIELD_NOTES,
+                },
+                "maxProperties": 32,
+            }),
+        );
     }
     let mut emitted_required = required.to_vec();
     emitted_required.extend(["traces", "prose", "default_scenario"]);
     let mut lesson_json = with_rules(object(
-        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; for a 1.1 or later lesson, the step titles and outcome texts of every language; and, for a 1.2 or later lesson, the predict and lens texts of every language.",
+        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; for a 1.1 or later lesson, the step titles and outcome texts of every language; for a 1.2 or later lesson, the predict and lens texts of every language; and, for a 1.4 lesson, its field notes.",
         emitted,
         &emitted_required,
     ));
@@ -359,6 +379,14 @@ pub fn json_schema() -> Value {
                 "properties": { "predict_texts": true, "lens_texts": true },
                 "required": ["predict_texts", "lens_texts"],
             },
+        }));
+        all.push(json!({
+            "if": {
+                "type": "object",
+                "properties": { "schema_version": { "enum": ["1.0", "1.1", "1.2", "1.3"] } },
+                "required": ["schema_version"],
+            },
+            "then": { "type": "object", "properties": { "field_notes": false } },
         }));
     }
     let parts = {
@@ -413,7 +441,7 @@ pub fn json_schema() -> Value {
         "$ref": "#/$defs/lesson",
         "$defs": {
             "schemaVersion": {
-                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0, 1.1, 1.2 and 1.3; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md; 1.2 adds the step companions stage, predict, app and lens, and the predict and lens texts in steps.<lang>.md; 1.3 adds the step field inspect.",
+                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0, 1.1, 1.2, 1.3 and 1.4; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md; 1.2 adds the step companions stage, predict, app and lens, and the predict and lens texts in steps.<lang>.md; 1.3 adds the step field inspect; 1.4 adds the field notes in steps.<lang>.md.",
                 "type": "string",
                 "pattern": format!("^({})$", versions.join("|")),
             },

@@ -38,7 +38,7 @@ seed-above-u64.json	is larger than a u64
 proto-key-nested.json	key "__proto__" is not allowed
 proto-key-escaped.json	key "__proto__" is not allowed
 missing-version.json	must have required property 'schema_version'
-newer-minor.json	is newer than this checker (1.2)
+newer-minor.json	is newer than this checker (1.3)
 lone-surrogate.json	string with a lone surrogate
 receive-twice.json	was already received on client-to-service without duplicate: true
 duplicate-flag-on-original.json	is a first delivery marked duplicate: true, but its send has no duplicate_of
@@ -57,3 +57,33 @@ invariant-bound-in-1-1.json	bound needs schema_version 1.2 or later
 invariant-bound-on-money.json	bound at-most applies to quantity amounts only
 invariant-bound-arithmetic-wrong.json	under bound at-most, discrepancy must be the overrun
 invariant-bound-unknown-word.json	/payload/bound must be equal to one of the allowed values
+content-in-1-2.json	content needs schema_version 1.3 or later
+reply-to-in-1-2.json	reply_to needs schema_version 1.3 or later
+made-from-in-1-2.json	made_from needs schema_version 1.3 or later
+content-unknown-format.json	unknown format http-reqest
+content-unknown-part.json	/payload/content must NOT have additional properties
+content-empty-part.json	/payload/content/headers must NOT have fewer than 1 properties
+content-too-many-fields.json	/payload/content/body must NOT have more than 32 properties
+content-name-too-long.json	must NOT have more than 64 characters
+content-name-with-space.json	/payload/content/headers must match pattern
+content-name-empty-level.json	/payload/content/body must match pattern
+content-name-look-alike.json	/payload/content/headers must match pattern
+content-value-as-number.json	/payload/content/line/status must be
+content-value-nested.json	/payload/content/body/creditor must have required property 'qty'
+content-value-too-long.json	must NOT have more than 256 characters
+content-names-out-of-order.json	headers: names are not in ascending order
+content-parts-out-of-order.json	key "headers" is out of order
+content-header-twice.json	headers: traceparent is there twice
+content-value-and-level.json	body: creditor is both a value and a level
+content-key-differs.json	key in the content differs from payload.key
+content-key-differs-lower-case.json	key in the content differs from payload.key
+content-body-key-differs.json	key in the content differs from payload.key
+content-amount-differs.json	amount in the content differs from payload.amount
+content-amount-as-text.json	amount in the content differs from payload.amount
+content-currency-without-minor-unit.json	currency XAU has no minor unit
+reply-to-unsent.json	reply_to m9 was never sent
+made-from-later-message.json	made_from m5 was never sent
+made-from-itself.json	made_from m2 was never sent
+made-from-not-received.json	app did not receive m4, which made_from names
+made-from-own-message.json	app did not receive m1, which made_from names
+reply-to-wrong-actor.json	the reply to m1 does not go back to app

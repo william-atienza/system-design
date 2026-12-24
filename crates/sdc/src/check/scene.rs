@@ -238,8 +238,10 @@ pub(super) fn check(
     let edges = lesson.scene.edges.as_slice();
 
     let mut runs = Vec::new();
-    for s in &lesson.scenarios {
+    for (n, s) in lesson.scenarios.iter().enumerate() {
         if let Ok(r) = run::scenario(s) {
+            let place = at(&format!("scenarios[{n}].id"));
+            super::content::check(toml_rel, place, s.id.as_str(), &r.trace, out);
             let trace: Json =
                 serde_json::from_str(&emit::trace_json(&r.trace)).unwrap_or(Json::Null);
             runs.push(rows_run(s.id.as_str(), &trace));

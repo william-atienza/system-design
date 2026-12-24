@@ -123,13 +123,15 @@ pub use step::{
 /// (P0-83) adds the optional step companions `stage`, `predict`, `app` and `lens`, and the
 /// predict and lens texts in `steps.<lang>.md`. Money run values and pending statement lines
 /// (#267) complete the 1.2 `app` field and stay in 1.2 (`docs/lesson-format.md`, Versioning).
-/// 1.3 (P1-279) adds the optional step field `inspect`, the switch of the payload inspector.
-pub const SCHEMA_VERSION: &str = "1.3";
+/// 1.3 (P1-279) adds the optional step field `inspect`, the switch of the payload inspector. 1.4
+/// (P1-279, slice 2) adds the optional field notes in `steps.<lang>.md`.
+pub const SCHEMA_VERSION: &str = "1.4";
 
 /// Every lesson schema version this reader accepts, oldest first. An older lesson stays valid
 /// and compiles as before: a 1.0 lesson has no outcomes and no step titles, a 1.0 or 1.1 lesson
-/// has no step companion, and only a 1.3 lesson has a step with `inspect`.
-pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", "1.1", "1.2", SCHEMA_VERSION];
+/// has no step companion, only a lesson of 1.3 or later has a step with `inspect`, and only a 1.4
+/// lesson has field notes.
+pub const LESSON_SCHEMA_VERSIONS: &[&str] = &["1.0", "1.1", "1.2", "1.3", SCHEMA_VERSION];
 
 /// Limits from the plan. The types enforce the structural ones; `sdc` enforces the rest.
 pub mod limits {
@@ -223,6 +225,13 @@ pub mod limits {
     /// Longest name of a design, in characters (P1-105): one line of a compare mode list at
     /// 375 px.
     pub const MAX_DESIGN_NAME_LEN: usize = 40;
+    /// Most field notes in one lesson (schema 1.4; `sdc check`).
+    pub const MAX_FIELD_NOTES: usize = 32;
+    /// Most words in a field note (schema 1.4; `sdc check`).
+    pub const MAX_FIELD_NOTE_WORDS: usize = 30;
+    /// Longest field note, in characters: a backstop that bounds the compiled text; the
+    /// authoring limit is [`MAX_FIELD_NOTE_WORDS`].
+    pub const MAX_FIELD_NOTE_LEN: usize = 240;
     /// Most run values one lesson declares (P0-82, #173).
     pub const MAX_RUN_VALUES: usize = 8;
     /// Fewest characters in a run value literal: a shorter one would match ordinary words.

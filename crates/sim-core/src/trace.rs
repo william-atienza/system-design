@@ -1,28 +1,32 @@
-//! Trace types that mirror trace contract v1.2 (`docs/trace-contract.md`,
+//! Trace types that mirror trace contract v1.3 (`docs/trace-contract.md`,
 //! `docs/contracts/trace-v1.schema.json`), and the recorder that builds them.
 //!
 //! The recorder checks the contract's rules as each event arrives, so a model cannot produce
 //! a trace the checker (`tools/contracts/validate.mjs`) would refuse. A change to these types
 //! is a contract change and needs the architecture gate.
 
+use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::clock::{Duration, Time};
+use crate::content::Content;
 use crate::error::Error;
 use crate::ids::{ActorId, EdgeId, MsgId, Slug, Text};
 
 /// The newest contract version this crate writes and reads (`major`, `minor`).
 ///
 /// A trace carries the lowest version whose schema it meets ([`Trace::schema_version`]): 1.0
-/// unless it uses a 1.1 or 1.2 addition, so every trace an older reader could read still says
+/// unless it uses a 1.1, 1.2 or 1.3 addition, so every trace an older reader could read still says
 /// the older version.
-pub const SCHEMA_VERSION: (u16, u16) = (1, 2);
+pub const SCHEMA_VERSION: (u16, u16) = (1, 3);
 /// The minor version that added quantity amounts to `invariant` events (issue #156).
 pub const QUANTITY_AMOUNTS_MINOR: u16 = 1;
 /// The minor version that added the `"at-most"` bound to `invariant` events (issue #156).
 pub const AT_MOST_BOUND_MINOR: u16 = 2;
+/// The minor version that added message content and links to `send` events (ADR-016).
+pub const MESSAGE_CONTENT_MINOR: u16 = 3;
 /// Most events in one trace.
 pub const MAX_EVENTS: u32 = 100_000;
 /// Most actors in one trace.
@@ -31,7 +35,7 @@ pub const MAX_ACTORS: usize = 64;
 pub const MAX_EDGES: usize = 256;
 /// Most faults in one trace.
 pub const MAX_FAULTS: usize = 32;
-/// Most fields in a row or parameter map.
+/// Most fields in a row, a parameter map or a part of a message's content.
 pub const MAX_FIELDS: usize = 32;
 /// Most parameters on one fault.
 pub const MAX_FAULT_PARAMS: usize = 16;
@@ -401,7 +405,7 @@ impl Kind {
 }
 
 /// `send` payload.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct SendPayload {
     /// Message id, unique in the run.
     pub msg: MsgId,
@@ -419,6 +423,34 @@ pub struct SendPayload {
     pub injected: bool,
     /// The original message when a fault duplicated it.
     pub duplicate_of: Option<MsgId>,
+    /// The request that this message answers (contract 1.3).
+    pub reply_to: Option<MsgId>,
+    /// The message that the sender received and made this one from (contract 1.3).
+    pub made_from: Option<MsgId>,
+    /// The message as it is on the wire (contract 1.3).
+    pub content: Option<Box<Content>>,
+}
+
+/// `Debug` leaves out the fields of 1.3 when they are not set, so a payload prints as it did
+/// before 1.3 and the digests of a trace's debug text (`tests/determinism.rs`) stay pinned.
+impl core::fmt::Debug for SendPayload {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut d = f.debug_struct("SendPayload");
+        d.field("msg", &self.msg)
+            .field("op", &self.op)
+            .field("reference", &self.reference)
+            .field("key", &self.key)
+            .field("amount", &self.amount)
+            .field("attempt", &self.attempt)
+            .field("injected", &self.injected)
+            .field("duplicate_of", &self.duplicate_of);
+        if self.has_wire_view() {
+            d.field("reply_to", &self.reply_to)
+                .field("made_from", &self.made_from)
+                .field("content", &self.content);
+        }
+        d.finish()
+    }
 }
 
 impl SendPayload {
@@ -434,7 +466,16 @@ impl SendPayload {
             attempt: None,
             injected: false,
             duplicate_of: None,
+            reply_to: None,
+            made_from: None,
+            content: None,
         }
+    }
+
+    /// `true` when the payload carries content or a link, which needs contract 1.3.
+    #[must_use]
+    pub const fn has_wire_view(&self) -> bool {
+        self.reply_to.is_some() || self.made_from.is_some() || self.content.is_some()
     }
 }
 
@@ -841,22 +882,20 @@ pub struct Trace {
 
 impl Trace {
     /// `(major, minor)` of the contract this trace follows: the lowest version whose schema
-    /// it meets. 1.2 when an `invariant` event carries an `"at-most"` bound, 1.1 when one
+    /// it meets. 1.3 when a `send` event carries content or a link, 1.2 when an `invariant` event carries an `"at-most"` bound, 1.1 when one
     /// carries quantity amounts, otherwise 1.0, so a trace with no later addition is
     /// byte-identical to what an older writer made.
     #[must_use]
     pub fn schema_version(&self) -> (u16, u16) {
         let mut minor = 0;
         for e in &self.events {
-            if let Payload::Invariant(p) = &e.payload {
-                if p.has_bound() {
-                    minor = AT_MOST_BOUND_MINOR;
-                    break;
-                }
-                if p.is_quantity() {
-                    minor = QUANTITY_AMOUNTS_MINOR;
-                }
-            }
+            let needs = match &e.payload {
+                Payload::Send(p) if p.has_wire_view() => MESSAGE_CONTENT_MINOR,
+                Payload::Invariant(p) if p.has_bound() => AT_MOST_BOUND_MINOR,
+                Payload::Invariant(p) if p.is_quantity() => QUANTITY_AMOUNTS_MINOR,
+                _ => 0,
+            };
+            minor = minor.max(needs);
         }
         (SCHEMA_VERSION.0, minor)
     }
@@ -1201,6 +1240,17 @@ impl Recorder {
                 if p.attempt.is_some_and(|a| !(1..=1000).contains(&a)) {
                     return Err(Error::Shape(Kind::Send));
                 }
+                for (link, is_reply) in [(&p.reply_to, true), (&p.made_from, false)] {
+                    if let Some(msg) = link {
+                        self.check_link(msg, is_reply, actor, edge)?;
+                    }
+                }
+                if p.content
+                    .as_ref()
+                    .is_some_and(|c| !c.agrees(p.key.as_ref(), p.amount.as_ref()))
+                {
+                    return Err(Error::ContentMismatch);
+                }
             }
             Payload::Receive(p) => {
                 self.check_sent_on(&p.msg, edge)?;
@@ -1263,6 +1313,26 @@ impl Recorder {
         let sent = self.sent.get(msg).ok_or(Error::UnknownMessage)?;
         if edge.is_some_and(|e| e.id != sent.edge) {
             return Err(Error::WrongEdge);
+        }
+        Ok(())
+    }
+
+    /// The sender of a message with a link received the message that the link names, and a reply
+    /// goes back to the actor that sent the request.
+    fn check_link(
+        &self,
+        msg: &MsgId,
+        is_reply: bool,
+        actor: Option<&ActorId>,
+        edge: Option<&Edge>,
+    ) -> Result<(), Error> {
+        let sent = self.sent.get(msg).ok_or(Error::UnknownMessage)?;
+        let route = self.edge(&sent.edge).ok_or(Error::UnknownEdge)?;
+        if Some(&route.to) != actor
+            || !self.received.contains(msg)
+            || (is_reply && edge.is_some_and(|e| e.to != route.from))
+        {
+            return Err(Error::WrongLink);
         }
         Ok(())
     }

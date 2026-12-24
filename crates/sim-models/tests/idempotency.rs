@@ -17,11 +17,12 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
+use sim_core::content::Part;
 use sim_core::invariant::Payments;
 use sim_core::model::{self, Finished, Request};
 use sim_core::trace::{
-    CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity, Value,
-    WireMoney,
+    CurrencyCode, FaultEcho, Fields, InvariantPayload, InvariantStatus, Payload, Quantity,
+    SendPayload, Value, WireMoney,
 };
 use sim_core::{Slug, Text, Trace};
 use sim_models::idempotency::{
@@ -895,4 +896,102 @@ fn a_second_amount_in_another_currency_is_refused() {
         model::run(&Idempotency, &r).err(),
         Some(sim_core::Error::CurrencyMismatch)
     );
+}
+
+// ---- Message content (P1-285) -----------------------------------------------------------------
+
+fn sends(t: &Trace) -> Vec<&SendPayload> {
+    t.events()
+        .iter()
+        .filter_map(|e| match &e.payload {
+            Payload::Send(p) => Some(p),
+            _ => None,
+        })
+        .collect()
+}
+
+fn field(p: &SendPayload, part: Part, name: &str) -> Option<Value> {
+    let fields = p.content.as_ref().unwrap().fields(part);
+    let found = fields.iter().find(|(n, _)| *n == name);
+    found.map(|(_, v)| v.clone())
+}
+
+/// The first and the second `pay` of the app.
+fn app_pays(t: &Trace) -> (&SendPayload, &SendPayload) {
+    let pays: Vec<&SendPayload> = sends(t)
+        .into_iter()
+        .filter(|p| p.op.as_str() == "pay" && p.attempt.is_some())
+        .collect();
+    assert_eq!(pays.len(), 2);
+    (pays[0], pays[1])
+}
+
+#[test]
+fn the_resend_carries_the_same_key_and_content() {
+    let mut keys = BTreeSet::new();
+    for seed in [7, 42] {
+        let request = request("keyed", seed, &[reply_lost()], &[]);
+        let f = model::run(&Idempotency, &request).unwrap();
+        let (first, second) = app_pays(&f.run.trace);
+        let key = field(first, Part::Headers, "Idempotency-Key").unwrap();
+        assert_eq!(first.key.clone().map(Value::Text), Some(key.clone()));
+        assert_eq!(first.content, second.content);
+        assert_eq!((&second.made_from, &second.reply_to), (&None, &None));
+        // Each message with the key shows it in its content too, and no message has another.
+        for p in sends(&f.run.trace) {
+            let shown = field(p, Part::Headers, "Idempotency-Key");
+            assert_eq!(shown, p.key.clone().map(Value::Text));
+            assert!(shown.is_none_or(|k| k == key));
+        }
+        keys.insert(format!("{key:?}"));
+    }
+    assert_eq!(keys.len(), 2, "a new seed gives a new key");
+}
+
+#[test]
+fn a_replay_has_the_content_of_the_first_answer() {
+    let f = run("keyed", &[reply_lost()]);
+    let paid: Vec<&SendPayload> = sends(&f.run.trace)
+        .into_iter()
+        .filter(|p| p.op.as_str() == "paid")
+        .collect();
+    assert_eq!(paid.len(), 4);
+    assert!(paid.iter().all(|p| p.content == paid[0].content));
+    assert_eq!(field(paid[0], Part::Body, "payment"), Some(word("p-1")));
+    // The first answer came from core banking. No message brought the replay to the service.
+    assert!(paid[0].made_from.is_some());
+    assert_eq!(paid[2].made_from, None);
+    assert!(paid.iter().all(|p| p.reply_to.is_some()));
+}
+
+#[test]
+fn without_a_key_the_resend_gets_a_second_payment() {
+    let f = run("naive", &[reply_lost()]);
+    let t = &f.run.trace;
+    let (first, second) = app_pays(t);
+    assert_eq!(first.content, second.content);
+    assert_eq!(field(first, Part::Headers, "Idempotency-Key"), None);
+    let payments: BTreeSet<String> = sends(t)
+        .into_iter()
+        .filter_map(|p| field(p, Part::Body, "payment"))
+        .map(|v| format!("{v:?}"))
+        .collect();
+    assert_eq!(payments.len(), 2);
+}
+
+#[test]
+fn a_refusal_names_no_payment() {
+    for design in ["unique-reference", "dedupe-window"] {
+        let f = run(design, &[reply_lost()]);
+        let refused: Vec<&SendPayload> = sends(&f.run.trace)
+            .into_iter()
+            .filter(|p| p.op.as_str() == "duplicate")
+            .collect();
+        assert_eq!(refused.len(), 2);
+        for p in refused {
+            assert_eq!(field(p, Part::Line, "status"), Some(word("409")));
+            assert_eq!(field(p, Part::Body, "payment"), None);
+            assert!(p.reply_to.is_some());
+        }
+    }
 }

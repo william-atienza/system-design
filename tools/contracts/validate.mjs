@@ -11,8 +11,8 @@
 //   2. the JSON Schema (draft 2020-12, Ajv in strict mode);
 //   3. the rules a schema cannot state: sequence and time order, declared identifiers, edge
 //      direction, message causality, unique markers, concurrency groups, the invariant
-//      arithmetic, currencies without a minor unit, and the fixed key order that keeps output
-//      byte-stable.
+//      arithmetic, message content and links, currencies without a minor unit, and the fixed key
+//      order that keeps output byte-stable.
 // Usage: node tools/contracts/validate.mjs [FILE...]   (no arguments: the examples above)
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -24,11 +24,20 @@ const schemaPath = join(root, 'docs/contracts/trace-v1.schema.json');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
 /** The minor version of the v1 schema this checker implements. */
-export const READER_MINOR = 2;
+export const READER_MINOR = 3;
 /** The minor version that added quantity amounts to invariant events (ADR-002, issue #156). */
 export const QUANTITY_AMOUNTS_MINOR = 1;
 /** The minor version that added the "at-most" bound to invariant events (ADR-002, issue #156). */
 export const AT_MOST_BOUND_MINOR = 2;
+/** The minor version that added message content and links to send events (ADR-016). */
+export const MESSAGE_CONTENT_MINOR = 3;
+/** The kinds of message `content.format` can name. One list for every model (ADR-016). */
+export const CONTENT_FORMATS = Object.freeze([
+  'http-request',
+  'http-response',
+  'queue-message',
+  'file-record',
+]);
 
 export const LIMITS = Object.freeze({
   traceBytes: 16 * 1024 * 1024,
@@ -214,6 +223,7 @@ const ORDER = {
   money: ['minor', 'currency'],
   quantity: ['qty', 'unit'],
   change: ['field', 'from', 'to'],
+  content: ['format', 'line', 'headers', 'body'],
 };
 const payloadOrder = (kind) =>
   Object.keys(schema.$defs[`event-${kind}`].properties.payload.properties);
@@ -246,6 +256,45 @@ function checkMoney(m, where, problems) {
 
 function checkFields(fields, where, problems) {
   for (const [k, v] of Object.entries(fields ?? {})) checkValue(v, `${where}.${k}`, problems);
+}
+
+/**
+ * The rules of `content` (since 1.3, ADR-016): a known format; each part in ascending order of
+ * name; one header name in one spelling only; no body field that is both a value and a level;
+ * and `key` and `amount` equal to the same fields in `content`, when both exist.
+ */
+function checkContent(p, where, problems) {
+  const { content } = p;
+  checkOrder(content, ORDER.content, where, problems);
+  if (!CONTENT_FORMATS.includes(content.format))
+    problems.push(`${where}: unknown format ${content.format}`);
+  for (const part of ['line', 'headers', 'body']) {
+    const names = Object.keys(content[part] ?? {});
+    // Names are ASCII and start with a letter, so this order is the byte order, and no name is an
+    // integer key, which a JavaScript object would move to the front.
+    if (names.some((name, n) => n > 0 && name < names[n - 1]))
+      problems.push(`${where}.${part}: names are not in ascending order`);
+    checkFields(content[part], `${where}.${part}`, problems);
+  }
+  const headers = new Map();
+  for (const [name, value] of Object.entries(content.headers ?? {})) {
+    const lower = name.toLowerCase();
+    if (headers.has(lower)) problems.push(`${where}.headers: ${name} is there twice`);
+    headers.set(lower, value);
+  }
+  const body = new Map(Object.entries(content.body ?? {}));
+  for (const name of body.keys())
+    for (let dot = name.indexOf('.'); dot > 0; dot = name.indexOf('.', dot + 1))
+      if (body.has(name.slice(0, dot)))
+        problems.push(`${where}.body: ${name.slice(0, dot)} is both a value and a level`);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [field, found] of [
+    ['key', headers.get('idempotency-key')],
+    ['key', body.get('key')],
+    ['amount', body.get('amount')],
+  ])
+    if (p[field] !== undefined && found !== undefined && !same(p[field], found))
+      problems.push(`${where}: ${field} in the content differs from payload.${field}`);
 }
 
 function semanticTrace(trace) {
@@ -308,6 +357,24 @@ function semanticTrace(trace) {
         if (p.duplicate_of !== undefined && !sent.has(p.duplicate_of))
           problems.push(`${at}: duplicate_of ${p.duplicate_of} was never sent`);
         if (p.amount) checkMoney(p.amount, `${at}.payload.amount`, problems);
+        for (const field of ['reply_to', 'made_from', 'content'])
+          if (p[field] !== undefined && minor < MESSAGE_CONTENT_MINOR)
+            problems.push(
+              `${at}: ${field} needs schema_version 1.${MESSAGE_CONTENT_MINOR} or later`,
+            );
+        for (const field of ['reply_to', 'made_from']) {
+          // An actor can answer or forward only a message that it received. A reply goes back to
+          // the actor that sent the request.
+          if (p[field] === undefined) continue;
+          const source = sent.get(p[field]);
+          const route = edges.get(source?.edge);
+          if (!source) problems.push(`${at}: ${field} ${p[field]} was never sent`);
+          else if (route?.to !== ev.actor || !received.has(`${source.edge}\u0000${p[field]}`))
+            problems.push(`${at}: ${ev.actor} did not receive ${p[field]}, which ${field} names`);
+          else if (field === 'reply_to' && edge && edge.to !== route.from)
+            problems.push(`${at}: the reply to ${p[field]} does not go back to ${route.from}`);
+        }
+        if (p.content) checkContent(p, `${at}.payload.content`, problems);
         sent.set(p.msg, ev);
         break;
       case 'receive':
