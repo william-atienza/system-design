@@ -46,6 +46,7 @@ void test('no page script and no component loads code with import()', () => {
     '../src/player/compare.ts',
     '../src/player/no-rerun.ts',
     '../src/player/hero.ts',
+    '../src/player/accents-camera.ts',
     '../src/player/accents.ts',
     '../src/player/camera.ts',
     '../src/scripts/shell.ts',
@@ -53,8 +54,7 @@ void test('no page script and no component loads code with import()', () => {
     '../src/components/CompareScript.astro',
     '../src/components/NoRerunScript.astro',
     '../src/components/MountScript.astro',
-    '../src/components/AccentScript.astro',
-    '../src/components/CameraScript.astro',
+    '../src/components/AccentCameraScript.astro',
     '../src/components/LessonPlayer.astro',
     '../src/layouts/Base.astro',
   ]) {
@@ -73,20 +73,23 @@ void test('each feature script is emitted only where the page uses the feature',
   assert.match(page, /\{data\.compare && <CompareScript \/>\}/);
   // The accents (P1-148) go on every mount but one with a re-run, which has no room for them.
   assert.match(page, /^const accents = !wasm;$/m);
-  assert.match(page, /^\{accents && <AccentScript \/>\}$/m);
-  // The camera (P1-147) joins the accents' hook, so it goes where they go and comes after them.
+  // The camera (P1-147) joins the accents' hook, so it goes where they go and comes after them, in
+  // the same script.
   assert.match(page, /^const camera = accents;$/m);
-  assert.match(page, /^\{accents && <AccentScript \/>\}\n\{camera && <CameraScript \/>\}$/m);
+  assert.match(page, /^\{accents && <AccentCameraScript \/>\}$/m);
+  assert.deepEqual(importsOf(code('../src/player/accents-camera.ts')), [
+    './accents.ts',
+    './camera.ts',
+  ]);
   // The home page mounts the player itself, with the same script and the class of its style sheet.
   const home = read('../src/pages/[lang]/index.astro');
-  assert.match(home, /\{hero && <MountScript \/>\}\s+\{hero && <AccentScript \/>\}/);
+  assert.match(home, /\{hero && <MountScript \/>\}\s+\{hero && <AccentCameraScript \/>\}/);
   assert.match(home, /class="hero-view has-accents"/);
   const scripts: readonly (readonly [string, string])[] = [
     ['RerunScript', 'rerun'],
     ['CompareScript', 'compare'],
     ['NoRerunScript', 'no-rerun'],
-    ['AccentScript', 'accents'],
-    ['CameraScript', 'camera'],
+    ['AccentCameraScript', 'accents-camera'],
   ];
   for (const [component, script] of scripts) {
     const source = read(`../src/components/${component}.astro`);
@@ -137,7 +140,7 @@ function importsOf(body: string): string[] {
     .map((line) => /^import '([^']+)';$/.exec(line)?.[1] ?? line);
 }
 
-// ---- The shared chunk of astro.config.mjs (advancedChunks, minShareCount 2) ----
+// ---- The shared chunk of astro.config.mjs (advancedChunks: the core mount, minShareCount 2) ----
 
 const SITE = fileURLToPath(new URL('..', import.meta.url));
 const REPO = join(SITE, '../..');
@@ -168,7 +171,6 @@ interface Chunk {
   readonly name: string;
   readonly isEntry: boolean;
   readonly moduleIds: readonly string[];
-  readonly facadeModuleId: string | null;
 }
 type ViteBuild = (
   config: object,
@@ -189,6 +191,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/anim/null-driver.ts',
   'packages/player/src/anim/waapi-driver.ts',
   'packages/player/src/card/checklist.ts',
+  'packages/player/src/card/content.ts',
   'packages/player/src/card/glyph.ts',
   'packages/player/src/card/missing.ts',
   'packages/player/src/card/panel.ts',
@@ -247,6 +250,7 @@ const SHARED: readonly string[] = [
   'packages/player/src/transport/menu.ts',
   'packages/player/src/transport/route.ts',
   'packages/player/src/transport/transport.ts',
+  'packages/site/src/player/mount.ts',
 ];
 
 void test('the shared chunk holds exactly the pinned modules, and the shell shares nothing', async () => {
@@ -257,12 +261,24 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
   const config = (await import(new URL('../astro.config.mjs', import.meta.url).href)) as {
     default: { vite: { define: object; build: { rolldownOptions: { output: object } } } };
   };
-  const input = pageScripts();
+  // As in Astro, the entry of a page script is a virtual module that imports the script's module.
+  const scripts = pageScripts();
+  const PREFIX = '\0page-script:';
+  const entries = {
+    name: 'page-scripts',
+    resolveId: (id: string) => (id.startsWith(PREFIX) ? id : null),
+    load: (id: string) =>
+      id.startsWith(PREFIX)
+        ? `import ${JSON.stringify(scripts[id.slice(PREFIX.length)] ?? '')};`
+        : null,
+  };
+  const input = Object.fromEntries(Object.keys(scripts).map((name) => [name, PREFIX + name]));
   const result = await build({
     configFile: false,
     root: SITE,
     logLevel: 'silent',
     define: config.default.vite.define,
+    plugins: [entries],
     build: {
       write: false,
       rolldownOptions: { input, output: config.default.vite.build.rolldownOptions.output },
@@ -287,7 +303,7 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
     ids(player).filter((id) => id.endsWith('.ts')),
     [...SHARED].sort(),
   );
-  const shell = chunks.find((c) => c.facadeModuleId?.endsWith('src/scripts/shell.ts'));
+  const shell = chunks.find((c) => c.moduleIds.some((id) => id.endsWith('src/scripts/shell.ts')));
   assert.ok(shell !== undefined);
   assert.deepEqual(ids(shell), [
     'packages/site/src/lib/theme.ts',
