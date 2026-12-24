@@ -12,10 +12,15 @@ import { documentClock } from '../anim/waapi-driver.ts';
 import type { SdPlayerElement } from '../element.ts';
 import type { Player } from '../player/player.ts';
 import type { SvgRenderer } from '../render/svg/renderer.ts';
-import type { NodeSpec } from '../scene/types.ts';
 import { EASING, MOTION, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CameraKey, PanKey } from '../transport/keymap.ts';
-import { CAMERA_MANUAL_LEVELS, CAMERA_PAN_KEYS, CROP_PADDING, DRAG_SLOP } from './constants.ts';
+import {
+  CAMERA_MANUAL_LEVELS,
+  CAMERA_PAN_KEYS,
+  COMPARE_WAIT,
+  CROP_PADDING,
+  DRAG_SLOP,
+} from './constants.ts';
 import {
   axes,
   cropped,
@@ -23,14 +28,13 @@ import {
   lookAt,
   nodesArea,
   pan,
-  plan,
+  planner,
   shows,
   zoomOf,
   type Area,
   type Frame,
   type Move,
   type Span,
-  type StepPlan,
 } from './plan.ts';
 
 export interface CameraOptions {
@@ -71,7 +75,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     scale: 1,
     hero: options.hero,
   };
-  let plans: StepPlan[] = [];
+  let plans = planner(player, frame);
   let now = home(frame);
   viewport.setAttribute('data-camera', '');
   /** CAM-12: compare mode has a second scene and a second run. The two have one view. */
@@ -88,7 +92,6 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     const [x, y] = view.map(([from]) => Math.round(-from * z * frame.scale));
     return `matrix(${[z, 0, 0, z, x, y].join()})`;
   };
-  const nodes = (): readonly NodeSpec[] => player.timeline?.spec.nodes ?? [];
   /** The node with the focus and its chip, in scene px: of the keyboard only, or of a tap too. */
   const focus = (by = '-visible'): Area | undefined => {
     const at = host.querySelector(`.ls-node:focus${by}`);
@@ -115,6 +118,10 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     readonly box: Element;
     readonly from?: Area;
   } | null = null;
+  /** The wait before the move of the step, then that move. It can have ended. */
+  let moving: Animation | undefined;
+  /** A new height that waits for the end of `moving`. */
+  let late = false;
   /** Aim the moves of the step again, while it lasts. */
   let aimAgain: (() => void) | null = null;
   /** Hold `view`, after `frames` when there are some: one animation for each scene. */
@@ -164,7 +171,7 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   };
 
   /** Where a step ends: the one on show, if no other is named. */
-  const target = (index = player.shownStep): Area => aim(plans[index]?.to ?? home(frame));
+  const target = (index = player.shownStep): Area => aim(plans(index).to);
   /** CAM-6, CAM-10: whether the camera may move by itself. A window always shows its step. */
   const free = (): boolean => cropped(frame) || (follow && !reduced());
   const cut = (): void => {
@@ -173,13 +180,13 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   const replan = (): void => {
     // Below 768 px compare mode shows one scene: the camera goes with the run of that scene.
     const [a, b] = scenes().map((scene) => scene.clientWidth);
-    plans = a ? plan(player, frame, b ? side() : null) : plan(side() as Player, frame);
+    plans = a ? planner(player, frame, b ? side() : null) : planner(side() as Player, frame);
     cut();
   };
 
   const play = (index: number, batch: AnimationBatch): void => {
-    const step = plans[index];
-    if (!step || !free()) return;
+    if (!free()) return;
+    const step = plans(index);
     // Without Follow a window goes straight to where the step ends.
     const moves: Move[] = follow
       ? [...step.moves]
@@ -208,6 +215,8 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
       animation.cancel = () => {
         animation.finish();
       };
+      animation.onfinish = settle;
+      moving = animation;
       batch.add?.(animation);
     }
     aimAgain = () => {
@@ -223,13 +232,16 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
   accents.play = (transition, batch, renderer) => {
     inner?.(transition, batch, renderer);
     if ((renderer as SvgRenderer).root !== svg) return;
-    // It ends in the next frame, which is the card's.
-    const clock = documentClock(1) as unknown as Animation;
+    // It ends in the next frame, which is the card's. In compare mode the card's frame is full.
+    const clock = documentClock(side() ? COMPARE_WAIT : 1) as unknown as Animation;
+    moving = clock;
+    clock.oncancel = settle;
     clock.onfinish = () => {
       // The scene stays under the finger.
-      if (drag?.from) return;
-      if (reduced()) cut();
-      else play(transition.step.index, batch);
+      if (!drag?.from)
+        if (reduced()) cut();
+        else play(transition.step.index, batch);
+      settle();
     };
     batch.add?.(clock);
   };
@@ -245,13 +257,16 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     replan();
   });
 
-  const sizes = new ResizeObserver(() => {
+  const measure = (): void => {
     // Read after the layout of the frame, so it forces none. The style sheets keep the scene at
     // 864 px or more (ID-7), and its own width gives the scene scale.
     const box = seen();
     const view = box === svg ? viewport : (box.parentElement as Element);
     const scale = box.clientWidth / SCENE_WIDTH;
-    if (!scale) return;
+    // In compare mode a step can give a bar one more line, which makes the scenes lower. The move of
+    // the step goes on to its end, and the frame that draws the bar has no work for the camera.
+    late = scale === frame.scale && !!side() && moving?.playState === 'running';
+    if (late || !scale) return;
     const z = zoom();
     frame = {
       ...frame,
@@ -260,7 +275,11 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     };
     now = z > 1 ? lookAt(frame, z, now) : home(frame);
     replan();
-  });
+  };
+  const settle = (): void => {
+    if (late) measure();
+  };
+  const sizes = new ResizeObserver(measure);
   sizes.observe(viewport);
   sizes.observe(svg);
 
@@ -318,7 +337,13 @@ export function mountCamera(host: SdPlayerElement, options: CameraOptions): Came
     if (!next) return false;
     // CAM-15: a zoom keeps the middle of what shows. That is the middle of the actors when the
     // whole scene shows, so the learner never zooms in on an empty part.
-    return move(lookAt(frame, next, z > 1 || cropped(frame) ? now : nodesArea(nodes())));
+    return move(
+      lookAt(
+        frame,
+        next,
+        z > 1 || cropped(frame) ? now : nodesArea(player.timeline?.spec.nodes ?? []),
+      ),
+    );
   };
   host.onCameraKey = run;
   return {

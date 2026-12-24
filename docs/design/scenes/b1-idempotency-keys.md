@@ -315,7 +315,7 @@ Key C, or the Compare designs button under the player, shows two designs side by
 
 - **Layout.** From 768 px the two scenes sit in two columns, each under its selector and bar. The deck is under both, then the strip (CMP-2, P1-257). Below 768 px two buttons show one scene at a time; the deck is under it, then a summary (the strip and both bars, each with its name). From 1240 px each side shows the whole scene, with larger names (CMP-12). From 768 to 1239 px each is a window on its scene. The two have one camera (CMP-5, CAM-12).
 - **Strip at the end of the run**, fixed against naive: latency 2 050 against 2 110 ms (-60 ms), 10 against 12 messages (-2), 6 against 8 storage writes (-2), invariants holds against 1 violated (-1).
-- **Motion.** Side B begins each step two frames after side A (the per-step hold of #234), so the two scenes never commit in one frame. Entering fades side B in over `--ls-motion-scene` (120 ms in reduced motion). Element counts are per scene (CMP-10): each scene stays at the counts of [Complexity counts](#complexity-counts).
+- **Motion.** Side B begins each step three frames after side A (the per-step hold of #234), so the two scenes never commit in one frame. Entering fades side B in over `--ls-motion-scene` (120 ms in reduced motion). Element counts are per scene (CMP-10): each scene stays at the counts of [Complexity counts](#complexity-counts).
 - **Names.** Each side is a region named after its design, its bar is "Invariants: Naive design" and "Invariants: Fixed design" (#164), and a violation is announced as "Naive design: Customer charged exactly once: violated. ...".
 
 ## Requests to other tasks
