@@ -2,7 +2,7 @@
 # The owner asked for it on 2026-12-23: "add a lesson to show pros and cons of using json,
 # protobuf and avro". The design record is docs/plan/research/data-formats-lesson.md.
 #
-# Status `draft`: P1-273 adds the goldens, the page tests and the home entry, and publishes it.
+# Status `unreviewed`: P1-273 wired the page tests and the home entry, and published it.
 # The model, parameter, fault and marker names are those of the event format model (P1-270,
 # crates/sim-models/src/formats.rs, `formats::MARKERS`). Each number on a card is from a run of
 # that model: docs/design/scenes/d7-data-formats.md lists the run of each number.
@@ -27,7 +27,7 @@ id = "d7"
 slug = "data-formats"
 title = "Data formats: JSON, Protobuf and Avro"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 12
 difficulty = "intermediate"
 prerequisites = ["d1"]
@@ -40,13 +40,15 @@ supported_faults = ["dependency-down"]
 # each of the 3 pairs of rails is straight (ST-15). A phone window holds Fee service, the broker
 # and the pair between them. The fee service writes Fee records in place, so that table has no
 # edge (ST-17). It is in the Data zone, below the rule. The edge order is part of the layout (ST-16).
+# The column is at x 752. A phone window that is on the lost `GET` of `registry-down` then has
+# the chip of Payments service and the key of the log row whole (RSP-10).
 [scene]
 actors = [
   { id = "registry", name = "Schema registry", icon = "database", zone = "services", x = 200, y = 128 },
-  { id = "fees", name = "Fee service", icon = "worker", zone = "services", x = 784, y = 128, columns = [{ table = "event", fields = ["read-as", "status"] }] },
+  { id = "fees", name = "Fee service", icon = "worker", zone = "services", x = 752, y = 128, columns = [{ table = "event", fields = ["read-as", "status"] }] },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 336 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "services", x = 784, y = 336, columns = [{ table = "log", fields = ["version", "size"] }] },
-  { id = "fee-records", name = "Fee records", icon = "database", zone = "data", x = 784, y = 520 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "services", x = 752, y = 336, columns = [{ table = "log", fields = ["version", "size"] }] },
+  { id = "fee-records", name = "Fee records", icon = "database", zone = "data", x = 752, y = 520 },
 ]
 edges = [
   { id = "payments-to-registry", from = "payments", to = "registry", style = "sync" },
@@ -106,14 +108,16 @@ model = "event-formats"
 seed = "42"
 params = { format = "protobuf", change = "reuse-number", check = "none", payments = { qty = "1", unit = "payments" } }
 
-# The cost of Avro: the registry is down for 150 ms, from 50 ms. The reader waits for the second
+# The cost of Avro: the registry is down for 220 ms, from 50 ms. It is up again at 270 ms: after
+# the broker sends the event again (260 ms), so the step `registry-down` ends with the registry
+# down, and before the second request for the schema (280 ms). The reader waits for the second
 # delivery, at 260 ms. The change is `add-field`, which the check accepts.
 [[scenarios]]
 id = "avro-registry-down"
 model = "event-formats"
 seed = "42"
 params = { format = "avro", change = "add-field", payments = { qty = "1", unit = "payments" } }
-faults = [{ id = "down", kind = "dependency-down", target = "registry", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "150", unit = "milliseconds" } } }]
+faults = [{ id = "down", kind = "dependency-down", target = "registry", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "220", unit = "milliseconds" } } }]
 
 # The failure of JSON numbers (MF-134): the payment ID is a number, and the reader keeps it as
 # double precision. 2 payments, 10 ms apart: the reader gets the second ID before the marker
@@ -131,14 +135,15 @@ model = "event-formats"
 seed = "42"
 params = { format = "avro", change = "add-field", release = "reader-first", payments = { qty = "1", unit = "payments" } }
 
-# The two invariants of the model. The labels are the model's.
+# The two invariants of the model. The second is a count of the payments that are wrong, and 0
+# is right. So its label names what the count holds.
 [[invariants]]
 id = "fee-posted-equals-fee-sent"
 label = "The fee posted is the fee sent"
 
 [[invariants]]
 id = "payment-posted-once"
-label = "Each payment is posted once"
+label = "Payments not posted once"
 
 [parts.stakes]
 amount = { minor = "150", currency = "EUR" }
@@ -156,12 +161,12 @@ scenario = "avro-rename-checked"
 # The part plays the failure of Protobuf, so that each format has one run where it fails.
 # Compare mode pairs each design with the break or the fix, on the same rename:
 # - `protobuf`: the rename with no check. A number names the field, so no byte changes.
-# - `json-schema`: JSON with a schema and the check of the fix.
+# - `json-with-a-schema`: JSON with a schema and the check of the fix.
 [parts.alternatives]
 scenario = "protobuf-reused-number"
 designs = [
   { id = "protobuf", scenario = "protobuf-rename" },
-  { id = "json-schema", scenario = "json-rename-checked" },
+  { id = "json-with-a-schema", scenario = "json-rename-checked" },
 ]
 
 # The cost of the fix is shown: the reader needs the registry.
@@ -258,8 +263,10 @@ part = "alternatives"
 card = "decision"
 marker = "event-read"
 
-# 6. Trade-offs (avro-registry-down). `registry-down` holds the change, the request for the
-# schema that gets no reply, and the second delivery. `late-not-lost` holds the schema and the
+# 6. Trade-offs (avro-registry-down). `registry-down` holds the change and the request for the
+# schema that gets no reply. `sent-again` holds the second delivery, the registry that is up
+# again and the second request. So a phone window ends `registry-down` on the lost `GET`, and
+# no edge cuts it. `late-not-lost` holds the schema and the
 # fee: it starts at `schema-read`, so that it has 1 packet on the short rail to the broker and
 # no packet covers a row of Fee service. `costs` is a still.
 [[steps]]
@@ -267,6 +274,12 @@ id = "registry-down"
 part = "trade-offs"
 card = "trade-off"
 marker = "change-sent"
+
+[[steps]]
+id = "sent-again"
+part = "trade-offs"
+card = "trade-off"
+marker = "redelivered"
 
 [[steps]]
 id = "late-not-lost"

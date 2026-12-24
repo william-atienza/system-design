@@ -28,7 +28,7 @@ The payments service keeps version 1. The event is Avro here: it has values and 
 
 ## fee-right: The fee service posts 1.50 EUR
 
-The fee service finds `fee` and posts 1.50 EUR. To rename a field safely, keep `fee` and add `fee_amount` as an optional field. JSON with a schema (JSON Schema) can have the same check.
+The fee service finds `fee` and posts 1.50 EUR. To rename a field safely, keep `fee` and add `fee_amount` as an optional field. Stop sending `fee` only when no reader needs it. JSON with a schema (JSON Schema) can have the same check.
 
 ## conditions: 3 conditions of the check
 
@@ -38,7 +38,7 @@ The fee service finds `fee` and posts 1.50 EUR. To rename a field safely, keep `
 
 ## alt-protobuf: Alternative: Protobuf names a field by its number
 
-In Protobuf, a number names each field in the bytes: `fee` is number 4. So a rename changes no byte, and the message keeps its 29 bytes. Here the payments team moves `fee` to number 5 and gives number 4 to a new field, `discount`.
+In Protobuf, a number names each field in the bytes: `fee` is number 4. So a rename changes no byte, and the message keeps its 29 bytes. Here the payments team moves `fee` to number 5 and gives number 4 to a new field, `discount`. With `discount`, the message has 32 bytes.
 
 ## reused-number: The fee service posts the discount as the fee
 
@@ -46,21 +46,25 @@ The old reader knows number 4 as `fee`. It posts the discount of 5.00 EUR as the
 
 ## registry-down: The cost of Avro: the reader needs the registry
 
-Here the payments team adds a field, and the registry accepts version 2. Then the registry is down for 150 ms. The fee service asks for the schema of the writer and gets no reply. It cannot read the event, so the broker sends it again.
+Here the payments team adds a field, and the registry accepts version 2. Then the registry is down for 220 ms. The fee service does not have version 2 yet. It asks for that schema and gets no reply.
+
+## sent-again: The broker sends the event again
+
+The fee service cannot read the event, so the broker sends it again.
 
 ## late-not-lost: The fee is late, not lost
 
-Now the registry replies. The fee service posts the fee at 320 ms, and not at 120 ms. If the registry stays down, the event waits in the log.
+Now the registry replies. The fee service posts the fee at 320 ms, and not at 120 ms. If the registry stays down, the event waits in the log. A reader keeps each schema that it gets, so it asks one time for each version.
 
 ## costs: Pros and cons of the 3 formats
 
-The sizes are for this one message.
+The sizes are for this message.
 
-| Format   | Pros                               | Cons                                       |
-| -------- | ---------------------------------- | ------------------------------------------ |
-| JSON     | A person reads it with no schema   | 71 bytes. A missing field becomes 0        |
-| Protobuf | 29 bytes. A rename changes no byte | A number used again gives a wrong value    |
-| Avro     | 31 bytes. Old events stay readable | Each reader needs the schema of the writer |
+| Format   | Pros                               | Cons                                                                 |
+| -------- | ---------------------------------- | -------------------------------------------------------------------- |
+| JSON     | A person can read it               | 71 bytes. With no schema, no check finds a missing field             |
+| Protobuf | 29 bytes. A rename changes no byte | A missing number reads as 0. A number used again gives a wrong value |
+| Avro     | 31 bytes. Old events stay readable | A reader needs the registry                                          |
 
 ## long-id: A long ID as a JSON number
 
@@ -72,28 +76,28 @@ The fee service posts 1.50 EUR for payment 1. Then it reads payment 2 and gets 9
 
 ## lost-digits: The fee service takes payment 2 for a duplicate
 
-It posts no fee for payment 2, so 1.50 EUR is missing. This breaks "Each payment is posted once" (MF-134). Send a long ID as text.
+It posts no fee for payment 2, so 1.50 EUR is missing. The count of "Payments not posted once" is 1 (MF-134). Send a long ID as text. Send an amount as text too (MF-46).
 
 ## places: Which format for which place
 
 These are first choices, not rules.
 
-| Place                           | First choice                  | Why                                                      |
-| ------------------------------- | ----------------------------- | -------------------------------------------------------- |
-| Public API or partner message   | JSON, with a published schema | A partner cannot read Protobuf or Avro: it has no schema |
-| Calls between your own services | Protobuf                      | Small messages, and types in each language               |
-| Event log                       | Avro, with a schema registry  | Old events stay readable                                 |
+| Place                           | First choice, and why                                              |
+| ------------------------------- | ------------------------------------------------------------------ |
+| Public API or partner message   | JSON. A partner reads it with common tools. Publish its schema too |
+| Calls between your own services | Protobuf. Small messages, and types in each language               |
+| Event log                       | Avro. Old events stay readable. It needs a schema registry         |
 
 ## limits: When not to use each format
 
-- JSON numbers: not for a long ID or an amount (MF-46).
-- Protobuf has no decimal type: send integer minor units, or import a common money type.
-- Check a signature on the bytes that you received (lesson F6).
+- Protobuf has no decimal type: send integer minor units or a common money type.
+- Proto3 reads a missing number as 0. Make each money field `optional`. Reject an event with no amount.
+- Check a signature on the received bytes (lesson F6).
 - Input that you do not trust: limit its size and depth. Reject a JSON name that occurs 2 times.
 
 ## old-events: A new reader reads an old event
 
-Here the registry accepts version 2, which adds a field with a default. The fee service releases first. Then it reads an old event of the log. The event names version 1, and the registry still has it. The reader uses the default for the new field and posts 1.50 EUR.
+Here the registry accepts version 2, which adds a field with a default. The fee service releases first. The payments service still writes version 1, as in the old events of the log. The event names version 1, and the registry still has it. The reader uses the default for the new field and posts 1.50 EUR.
 
 ## audit: What an auditor can check
 
@@ -109,7 +113,7 @@ Your services call each other for each payment. JSON, Protobuf or Avro? Protobuf
 
 ## decide-log: Decide: an event log of 7 years
 
-Your bank keeps payment events for 7 years (verify with SME), and the schema changes each year. JSON, Protobuf or Avro? Avro, with a schema registry: each event names the schema of its writer. Keep each version for the 7 years.
+Your bank keeps payment events for 7 years (verify with SME), and the schema changes each year. JSON, Protobuf or Avro? Avro, with a schema registry: each event names the schema of its writer. Keep each version for as long as its events.
 
 ## decide-long-id: Decide: a 64-bit payment ID in JSON
 

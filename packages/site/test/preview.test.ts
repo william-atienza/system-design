@@ -124,6 +124,8 @@ for (const [lesson, scenario, moves, amount] of [
   ['c2-consistency-for-balances', 'own-write-late', 4, '120.00 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
   ['d3-saga-for-transfers', 'saga-crash', 2, '120.00 EUR'],
+  // No message of the event format lesson carries an amount, so its card shows none.
+  ['d7-data-formats', 'avro-rename-checked', 4, ''],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
   // No message of the rate limiting lesson carries an amount, so its card shows none.
@@ -165,7 +167,22 @@ void test('a label keeps an id on one line', () => {
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1'])
+  for (const id of [
+    'a1',
+    'a2',
+    'b1',
+    'b2',
+    'b3',
+    'b7',
+    'c1',
+    'c2',
+    'd1',
+    'd3',
+    'd7',
+    'e1',
+    'e2',
+    'g1',
+  ])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,

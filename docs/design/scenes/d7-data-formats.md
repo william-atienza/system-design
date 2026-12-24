@@ -6,16 +6,16 @@ This page fixes where each actor of the D7 lesson is, and what each step shows. 
 
 Sources:
 
-- The script: [`lessons/d7-data-formats/`](../../../lessons/d7-data-formats/), with 24 steps and seven runs. Two more runs are for compare mode.
+- The script: [`lessons/d7-data-formats/`](../../../lessons/d7-data-formats/), with 25 steps and seven runs. Two more runs are for compare mode.
 - The event format model (P1-270, `crates/sim-models/src/formats.rs`) and its [page](../../models/formats.md).
 - The design record: [`data-formats-lesson.md`](../../plan/research/data-formats-lesson.md).
 
-**What is measured.** The built page: each of the 24 steps at 375, 768 and 1280 px in reduced motion, and at 375 and 1280 px with motion. Each of the 6 pairs of designs in compare mode at 1280 px, at 3 steps. A script measured each text of the scene against each other text and against the frame.
+**What is measured.** The built page: each of the 25 steps at 375, 768 and 1280 px in reduced motion, and at 375 and 1280 px with motion. Each of the 6 pairs of designs in compare mode at 1280 px, at 3 steps. A script measured each text of the scene against each other text and against the frame.
 
 ## The scene at a glance
 
 ```text
-x:   0  24      376          608    784    960      1200
+x:   0  24      376        576    752    928        1200
                                                     SERVICES
 y128 [ Schema registry ] <=== [ Fee service ]
        KEY  STATUS       ===>   KEY  READ AS  STATUS
@@ -29,12 +29,12 @@ y520                          [ Fee records ]
 
 Five nodes, three pairs of rails and one single rail, two zones. The lesson needs four pictures that a viewer understands without the card:
 
-| Picture               | Where           | What the viewer sees                                                                                               |
-| --------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| The fee of zero       | `zero-fee`      | Fee service: row `fee_amount` says `ignored`, and row `fee` says `failed`. Fee records: 0.00 EUR. "violated"       |
-| The check             | `check`         | Schema registry: row `v2` says `rejected`. A `NO` goes to Payments service                                         |
-| The number used again | `reused-number` | Fee service: row `4` reads as `fee` and says `failed`, and row `5` says `ignored`. Fee records: 5.00 EUR           |
-| The same ID           | `lost-digits`   | Fee service: row `id` says `failed`. Fee records has 1 row for 2 events. "Each payment is posted once": "violated" |
+| Picture               | Where           | What the viewer sees                                                                                            |
+| --------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
+| The fee of zero       | `zero-fee`      | Fee service: row `fee_amount` says `ignored`, and row `fee` says `failed`. Fee records: 0.00 EUR. "violated"    |
+| The check             | `check`         | Schema registry: row `v2` says `rejected`. A `NO` goes to Payments service                                      |
+| The number used again | `reused-number` | Fee service: row `4` reads as `fee` and says `failed`, and row `5` says `ignored`. Fee records: 5.00 EUR        |
+| The same ID           | `lost-digits`   | Fee service: row `id` says `failed`. Fee records has 1 row for 2 events. "Payments not posted once": "violated" |
 
 ## Names
 
@@ -87,38 +87,38 @@ Fee service shows the table `event`. It has 3 columns and 4 rows at most.
 
 ## Designs and runs
 
-| Run                      | Part                   | Format and change                            | Actors not drawn | Rows: registry, Fee service, broker, Fee records |
-| ------------------------ | ---------------------- | -------------------------------------------- | ---------------- | ------------------------------------------------ |
-| `json-good`              | stakes, naive          | JSON, no change                              | Schema registry  | 0, 3, 1, 1                                       |
-| `json-rename`            | break                  | JSON, `rename-fee`, no check                 | Schema registry  | 0, 4, 1, 1                                       |
-| `avro-rename-checked`    | fix, decide            | Avro, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
-| `protobuf-reused-number` | alternatives           | Protobuf, `reuse-number`, no check           | Schema registry  | 0, 4, 1, 1                                       |
-| `avro-registry-down`     | trade-offs             | Avro, `add-field`, the registry down 150 ms  | none             | 2, 4, 1, 1                                       |
-| `json-long-id`           | when-not               | JSON, the ID as a number, 2 payments         | Schema registry  | 0, 3, 2, 1                                       |
-| `avro-old-events`        | compliance             | Avro, `add-field`, the reader releases first | none             | 2, 4, 1, 1                                       |
-| `protobuf-rename`        | compare: `protobuf`    | Protobuf, `rename-fee`, no check             | Schema registry  | 0, 3, 1, 1                                       |
-| `json-rename-checked`    | compare: `json-schema` | JSON, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
+| Run                      | Part                          | Format and change                            | Actors not drawn | Rows: registry, Fee service, broker, Fee records |
+| ------------------------ | ----------------------------- | -------------------------------------------- | ---------------- | ------------------------------------------------ |
+| `json-good`              | stakes, naive                 | JSON, no change                              | Schema registry  | 0, 3, 1, 1                                       |
+| `json-rename`            | break                         | JSON, `rename-fee`, no check                 | Schema registry  | 0, 4, 1, 1                                       |
+| `avro-rename-checked`    | fix, decide                   | Avro, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
+| `protobuf-reused-number` | alternatives                  | Protobuf, `reuse-number`, no check           | Schema registry  | 0, 4, 1, 1                                       |
+| `avro-registry-down`     | trade-offs                    | Avro, `add-field`, the registry down 220 ms  | none             | 2, 4, 1, 1                                       |
+| `json-long-id`           | when-not                      | JSON, the ID as a number, 2 payments         | Schema registry  | 0, 3, 2, 1                                       |
+| `avro-old-events`        | compliance                    | Avro, `add-field`, the reader releases first | none             | 2, 4, 1, 1                                       |
+| `protobuf-rename`        | compare: `protobuf`           | Protobuf, `rename-fee`, no check             | Schema registry  | 0, 3, 1, 1                                       |
+| `json-rename-checked`    | compare: `json-with-a-schema` | JSON, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
 
 A run that has no registry does not draw it, nor its rails (CMP-4). Its place stays free.
 
-**Compare mode.** The four designs are the break, the fix, `protobuf` and `json-schema`. Each has the change `rename-fee`, 1 payment and seed 42. At 1280 px each side shows the whole scene (CMP-12), and each of the 6 pairs is readable: no text is cut, and no text is on other text.
+**Compare mode.** The four designs are the break, the fix, `protobuf` and `json-with-a-schema`. Each has the change `rename-fee`, 1 payment and seed 42. At 1280 px each side shows the whole scene (CMP-12), and each of the 6 pairs is readable: no text is cut, and no text is on other text.
 
 ## Complexity counts
 
-| Budget                          | Limit | D7                                                              |
-| ------------------------------- | ----- | --------------------------------------------------------------- |
-| Nodes, edges                    | 9, 12 | 5, 7                                                            |
-| SVG elements in a frame         | 400   | 245 in reduced motion (`old-events`); 191 with motion           |
-| Packets visible                 | 4     | 4 (`registry-down`, `long-id`, `old-events`, in reduced motion) |
-| Packets that travel at one time | 2     | 1                                                               |
-| State colours lit in a step     | 3     | 3 at most: In-flight, Committed, and Failed or Waiting          |
-| Table columns, rows             | 3, 4  | 3, 4                                                            |
+| Budget                          | Limit | D7                                                                               |
+| ------------------------------- | ----- | -------------------------------------------------------------------------------- |
+| Nodes, edges                    | 9, 12 | 5, 7                                                                             |
+| SVG elements in a frame         | 400   | 245 in reduced motion (`old-events`); 191 with motion                            |
+| Packets visible                 | 4     | 4 (`registry-down`, `writer-schema`, `long-id`, `old-events`, in reduced motion) |
+| Packets that travel at one time | 2     | 1                                                                                |
+| State colours lit in a step     | 3     | 3 at most: In-flight, Committed, and Failed or Waiting                           |
+| Table columns, rows             | 3, 4  | 3, 4                                                                             |
 
 The element counts are from the built page at 1280 px.
 
 ## Per-step table
 
-"Bar" gives the two invariants at the end of the step: "The fee posted is the fee sent", then "Each payment is posted once".
+"Bar" gives the two invariants at the end of the step: "The fee posted is the fee sent", then "Payments not posted once".
 
 | Step               | Part, run                              | Marker            | Events   | Shows                                                                          | Focal element          | Bar             |
 | ------------------ | -------------------------------------- | ----------------- | -------- | ------------------------------------------------------------------------------ | ---------------------- | --------------- |
@@ -132,7 +132,8 @@ The element counts are from the built page at 1280 px.
 | `conditions`       | fix                                    | `event-read`      | still    | The last frame of the fix                                                      | none                   | holds, holds    |
 | `alt-protobuf`     | alternatives, `protobuf-reused-number` | `published`       | 0 to 7   | `EVT`; log row `v3`, 32 bytes. The predict question                            | The log row            | holds, holds    |
 | `reused-number`    | alternatives, `protobuf-reused-number` | `event-read`      | 8 to 18  | Row `4` reads as `fee`, `failed`; row `5` `ignored`; fee 5.00 EUR; `ACK`       | Row `4`                | violated, holds |
-| `registry-down`    | trade-offs, `avro-registry-down`       | `change-sent`     | 0 to 23  | `REG`, `YES`; `EVT`; the registry `DOWN`; a lost `GET`; `EVT` again; `GET`     | The lost `GET`         | holds, holds    |
+| `registry-down`    | trade-offs, `avro-registry-down`       | `change-sent`     | 0 to 18  | `REG`, `YES`; `EVT`; the registry `DOWN`; a lost `GET`                         | The lost `GET`         | holds, holds    |
+| `sent-again`       | trade-offs, `avro-registry-down`       | `redelivered`     | 19 to 23 | `EVT` again; the registry `UP`; `GET`                                          | `GET`                  | holds, holds    |
 | `late-not-lost`    | trade-offs, `avro-registry-down`       | `schema-read`     | 24 to 36 | `DEF`; 4 rows; fee 1.50 EUR at 320 ms; `ACK`                                   | The row of Fee records | holds, holds    |
 | `costs`            | trade-offs                             | `schema-read`     | still    | The last frame of the run. The pros and cons table is on the card              | none                   | holds, holds    |
 | `long-id`          | when-not, `json-long-id`               | `published`       | 0 to 12  | 2 `EVT` to the broker; 2 log rows of 69 bytes; 2 `EVT` to Fee service          | The log rows           | holds, holds    |
@@ -157,7 +158,7 @@ No rebinding request. Travel time: each hop has a latency of 20 ms, which gives 
 | A default of 0: accepted, 0.00 EUR | `avro` with `fee-default` `zero` (model notes; no run of the lesson)      |
 | 29 bytes with a rename             | `protobuf-rename`, log row                                                |
 | 5.00 EUR, and not 1.50 EUR         | `protobuf-reused-number`, invariant                                       |
-| 150 ms, 320 ms                     | `avro-registry-down`: the fault, and the time of `fee-posted`             |
+| 220 ms, 320 ms                     | `avro-registry-down`: the fault, and the time of `fee-posted`             |
 | 120 ms                             | `avro-rename-checked`, the time of `fee-posted`                           |
 | 9007199254740992, 9007199254740993 | `json-long-id`, row `id`                                                  |
 | 1.50 EUR is missing                | `json-long-id`: 1 fee row for 2 payments                                  |
@@ -172,10 +173,11 @@ Example of the name of a row for assistive technology: "fee, read 0.00 EUR, read
 
 ### Known gaps
 
-1. **A row with `failed` has the tick of a new row.** The gutter glyph says that the step wrote the row (NEP-15). The word `failed` is plain text. A cross for a row with a Failed word needs a rule like K-30 and player code: `needs:lead`.
+1. **Closed.** A new row with the word `failed` now has the cross, not the tick (#382).
 2. **`same-id`, reduced motion.** The `EVT` of payment 2 and the `ACK` of payment 1 are at rest on the 52 px rail. The `EVT` is 5 px on the last row of Fee service. No marker is between the two messages, so the script cannot divide the step.
 3. **`registry-down` and `old-events`, reduced motion.** A packet at rest is on the top line of the broker, and on no text.
-4. **Design names.** Compare mode makes the name from the id: "Json schema design". The right name needs a string: `needs:lead`.
+4. **Design names.** Compare mode makes the name from the id: "Json with a schema design". An id has no capital letter, and the player adds "design". The name "JSON with a schema" needs a string: `needs:lead`.
+5. **Run names.** The player names a run by its place: a run after the first fix step is "the fixed design". So the announcement of `alt-protobuf` and of `long-id` says "Now showing the fixed design". Only assistive technology gets this text. The right names need a string, as in gap 4: `needs:lead`.
 
 ## Phone and narrow screens
 
@@ -185,7 +187,8 @@ At 375 px the window is 474 by 403 scene px (RSP-5).
 | ------ | --------------------------------------------------------------- | ------------------------------------------------------------ |
 | A      | Fee service, the broker and the pair between them               | Each step that ends with an `ACK` or an `EVT` to Fee service |
 | B      | Schema registry, Payments service and the pair between them     | `check`                                                      |
-| C      | Schema registry or Fee service, as the target of `GET` or `DEF` | `writer-schema`, `registry-down`                             |
+| C      | Schema registry or Fee service, as the target of `GET` or `DEF` | `writer-schema`, `sent-again`                                |
+| D      | The lost `GET` on its rail                                      | `registry-down`                                              |
 
 - Each name, each table and each chip of a window is whole. No text ends in "…".
 - In reduced motion, an `EVT` at rest on the rail from Payments service is at the left edge of window A, and the edge cuts it. C1 and D1 have the same on their side rails.

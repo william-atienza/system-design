@@ -35,6 +35,7 @@ void test('a lesson belongs to its curriculum module', () => {
   assert.equal(moduleOf('c1'), 'module-c');
   assert.equal(moduleOf('c2'), 'module-c');
   assert.equal(moduleOf('d3'), 'module-d');
+  assert.equal(moduleOf('d7'), 'module-d');
   assert.equal(moduleOf('k6'), 'module-k');
   for (const bad of ['', 'nm1', 'B1', 'b', 'b0', 'z1', '../b1']) {
     assert.throws(() => moduleOf(bad), Error, bad);
