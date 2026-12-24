@@ -115,7 +115,11 @@ for (const width of WIDTHS) {
     const start = await view(page);
     // At 768 px the window starts at the left side of the scene, so the finger goes the other way.
     const way = width === 768 ? -1 : 1;
+    const wide = await page.locator('.ls-scene-scroll').evaluate((e) => {
+      return (e.querySelector('.ls-scene') as Element).clientWidth - e.clientWidth;
+    });
     if (way > 0) expect(start.x, 'there is more scene at the left').toBeLessThan(-60);
+    else expect(wide + start.x, 'there is more scene at the right').toBeGreaterThan(60);
     const scroll = await page.evaluate(() => scrollY);
     const [x, y] = await point(page, 0.3, 0.5);
     // It starts sideways, so the finger then has both ways.
