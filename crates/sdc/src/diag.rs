@@ -165,6 +165,8 @@ pub enum Code {
     /// A lens note has no text, a text names no lens note, or the text is malformed, too long
     /// or not plain (schema 1.2).
     LensText,
+    /// A step has `inspect = true`, but the step sends no message in the run it plays (schema 1.3).
+    InspectNoMessage,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -272,6 +274,7 @@ impl Code {
             Self::AppAmounts => "SDC108",
             Self::LensOrder => "SDC109",
             Self::PredictOverlap => "SDC110",
+            Self::InspectNoMessage => "SDC111",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -379,7 +382,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 codes (SDC102 to SDC110).
+    /// The hints for the schema 1.2 and 1.3 codes (SDC102 to SDC111).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -406,6 +409,9 @@ impl Code {
             }
             Self::LensText => {
                 "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 50 words at most"
+            }
+            Self::InspectNoMessage => {
+                "remove inspect from the step, or mark the step that sends the message"
             }
             _ => return None,
         })

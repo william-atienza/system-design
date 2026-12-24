@@ -1,6 +1,6 @@
-# Lesson format, schema version 1.2
+# Lesson format, schema version 1.3
 
-Owner: P0-18 (Solution Architect); schema 1.1 by P0-82, under the [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730); schema 1.2 by P0-83 ([#259](https://github.com/william-atienza/system-design/issues/259)). Decision record: [ADR-003](adr/ADR-003-content-formats.md). Types: [`crates/lesson-schema`](../crates/lesson-schema/src/lib.rs). Fixtures: [`crates/lesson-schema/tests/`](../crates/lesson-schema/tests/).
+Owner: P0-18 (Solution Architect); schema 1.1 by P0-82, under the [ruling on #103](https://github.com/william-atienza/system-design/issues/103#issuecomment-7330239730); schema 1.2 by P0-83 ([#259](https://github.com/william-atienza/system-design/issues/259)); schema 1.3 by P1-279. Decision record: [ADR-003](adr/ADR-003-content-formats.md). Types: [`crates/lesson-schema`](../crates/lesson-schema/src/lib.rs). Fixtures: [`crates/lesson-schema/tests/`](../crates/lesson-schema/tests/).
 
 A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure), `steps.<lang>.md` (prose, one section per step id) and `golden/` (traces). This page is the field reference for `lesson.toml`. The Rust types are the source of truth; the JSON Schema and the TypeScript types are generated from them at build time and never committed.
 
@@ -9,33 +9,33 @@ A lesson is a folder `lessons/<lesson-id>-<slug>/` with `lesson.toml` (structure
 1. **Shape.** The `toml` crate reads the file into the types. Wrong types, unknown fields, money written as a number, values out of range and lists that are too long or too short fail here. The error carries the line and column.
 2. **Rules.** `Lesson::validate` checks what a type cannot state. Each failure has a stable code and a dotted path such as `scenarios[1].faults[0].target`.
 
-| Rule code           | Fails when                                                                                        | Also in the JSON Schema |
-| ------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
-| `missing-part`      | the kind requires a part that has no `[parts.<name>]` table                                       | yes                     |
-| `naive-form`        | part 2 is not a `scenario` (design, concept) or not a `link` (application)                        | yes                     |
-| `verified-date`     | `verified_on` is missing for a `verified` lesson, or present for another state                    | yes                     |
-| `duplicate-id`      | two actors or edges, scenarios, invariants, steps, alternatives, questions or faults share an id  | for plain id lists      |
-| `unknown-reference` | an edge, fault target, part, step or answer names something the lesson does not declare           | no                      |
-| `self-edge`         | an edge starts and ends at the same actor                                                         | no                      |
-| `unsupported-fault` | a scenario uses a fault that `supported_faults` does not list                                     | no                      |
-| `empty-part`        | a present part has no step                                                                        | no                      |
-| `step-order`        | a step comes after a step of a later part                                                         | no                      |
-| `schema-version`    | a `1.0` lesson has `[[outcomes]]` (schema 1.1), or a `1.0` or `1.1` lesson a step companion (1.2) | yes                     |
-| `outcome-step`      | an outcome names a step the lesson does not declare                                               | no                      |
-| `duplicate-outcome` | two outcomes share an id                                                                          | no                      |
-| `predict-count`     | more than three steps carry a predict question (1.2)                                              | no                      |
-| `predict-reveal`    | a predict question's `reveal` is not a later playing step of the same scenario (1.2)              | no                      |
-| `stage-coverage`    | some playing steps have a stage and others do not (1.2)                                           | no                      |
-| `lens-control`      | a `scope` or `audit` lens note names no `control`, or an `attacker` note names one (1.2)          | no                      |
-| `app-amounts`       | an app view names more or fewer amounts than its screen shows (1.2)                               | no                      |
-| `lens-order`        | a step has two lens notes of one kind, or notes out of the order attacker, scope, audit (1.2)     | no                      |
+| Rule code           | Fails when                                                                                                    | Also in the JSON Schema |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `missing-part`      | the kind requires a part that has no `[parts.<name>]` table                                                   | yes                     |
+| `naive-form`        | part 2 is not a `scenario` (design, concept) or not a `link` (application)                                    | yes                     |
+| `verified-date`     | `verified_on` is missing for a `verified` lesson, or present for another state                                | yes                     |
+| `duplicate-id`      | two actors or edges, scenarios, invariants, steps, alternatives, questions or faults share an id              | for plain id lists      |
+| `unknown-reference` | an edge, fault target, part, step or answer names something the lesson does not declare                       | no                      |
+| `self-edge`         | an edge starts and ends at the same actor                                                                     | no                      |
+| `unsupported-fault` | a scenario uses a fault that `supported_faults` does not list                                                 | no                      |
+| `empty-part`        | a present part has no step                                                                                    | no                      |
+| `step-order`        | a step comes after a step of a later part                                                                     | no                      |
+| `schema-version`    | a lesson uses an addition of a later version: `[[outcomes]]` (1.1), a step companion (1.2) or `inspect` (1.3) | yes                     |
+| `outcome-step`      | an outcome names a step the lesson does not declare                                                           | no                      |
+| `duplicate-outcome` | two outcomes share an id                                                                                      | no                      |
+| `predict-count`     | more than three steps carry a predict question (1.2)                                                          | no                      |
+| `predict-reveal`    | a predict question's `reveal` is not a later playing step of the same scenario (1.2)                          | no                      |
+| `stage-coverage`    | some playing steps have a stage and others do not (1.2)                                                       | no                      |
+| `lens-control`      | a `scope` or `audit` lens note names no `control`, or an `attacker` note names one (1.2)                      | no                      |
+| `app-amounts`       | an app view names more or fewer amounts than its screen shows (1.2)                                           | no                      |
+| `lens-order`        | a step has two lens notes of one kind, or notes out of the order attacker, scope, audit (1.2)                 | no                      |
 
 Content rules that need the prose are not types. `lesson_schema::limits` carries their constants, and `sdc check` (P0-19) enforces them. They are: 60 words per step card, no raw HTML, and 20 KB of gzipped lesson data. The limit of 20 words per sentence is a Vale rule, not an `sdc` rule.
 
 ## Example
 
 ```toml
-schema_version = "1.1"          # "1.0", "1.1" or "1.2"; separate from the trace contract
+schema_version = "1.1"          # "1.0", "1.1", "1.2" or "1.3"; separate from the trace contract
 id = "b1"                       # lower-case letters and digits; the folder is b1-idempotency-keys
 slug = "idempotency-keys"
 title = "Idempotency keys"      # 1 to 80 characters
@@ -226,9 +226,32 @@ The texts go in two sections of each `steps.<lang>.md`, as plain text:
 - **Lens.** One item per lens note id, `<note-id>: <text>` (at most 50 words), in both directions (SDC107).
 - Neither heading takes text after it: `## Predict: questions` is an error. A diagnostic about one item points at the item's line.
 
-`sdc build` writes the four fields into `lesson.json` on each step as in `lesson.toml`, and for a 1.2 lesson `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and `lens_texts.<lang>.<note-id>`, as plain strings; both maps are present, perhaps empty, in every 1.2 lesson and absent before it. The codes are in [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-12-step-companions).
+`sdc build` writes the four fields into `lesson.json` on each step as in `lesson.toml`, and for a 1.2 or later lesson `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and `lens_texts.<lang>.<note-id>`, as plain strings; both maps are present, perhaps empty, in every lesson of 1.2 or later and absent before it. The codes are in [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-12-step-companions).
 
 These strings are text, never markup. Character references in the Markdown decode, so `&lt;script&gt;` in a steps file is the string `<script>`. Every consumer (the predict card, the lens, the no-script step list) must insert them with `textContent` or a text node, never `innerHTML`, as for card titles.
+
+## Schema 1.3: the inspector switch
+
+Schema 1.3 (P1-279) adds one optional field to a step. With `inspect = true`, the reader can open the payload inspector on that step ([design record](plan/research/payload-inspector.md)). The default is off. P1-280 builds the panel; until then the switch shows nothing.
+
+```toml
+schema_version = "1.3"
+
+[[steps]]
+id = "key-sent"
+part = "fix"
+card = "mechanism"
+marker = "start"
+inspect = true
+```
+
+- The step must send a message in the scenario that it plays. If it does not, `sdc check` reports SDC111. A step that only receives a message has no message to inspect, because the panel reads the `send` event.
+- The events of a step start at its marker and end at the marker of the next step. A step that shows the same moment as an earlier step has no events.
+- `inspect = true` in a `1.0`, `1.1` or `1.2` lesson is an error (`schema-version`, SDC077).
+- `sdc build` writes `inspect: true` on the step in `lesson.json`. It writes nothing when the switch is off. So a lesson with no marked step has no new key.
+- The field notes of the design record (`## Fields`) are a part of slice 2. This version does not read them: a `## Fields` section is SDC031.
+
+The [authoring guide](authoring-guide.md#payload-inspector) says when a step gets the switch.
 
 ## Build outputs
 
@@ -266,19 +289,20 @@ columns = [
 
 ## Versioning
 
-The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0`, `1.1` and `1.2`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, and a `1.0` or `1.1` lesson to the same as before 1.2 (`crates/sdc/tests/identity.rs` proves it for the four lessons). A lesson that uses an addition of a later version is an error, so no reader sees half a feature.
+The schema version is `major.minor`. An additive change raises the minor version. A breaking change raises the major version and ships an `sdc` migration that rewrites every lesson in the same pull request (ADR-003, Compatibility). This reader accepts `1.0`, `1.1`, `1.2` and `1.3`; a lesson that claims a later minor version is an error until a reader that knows that version ships. A `1.0` lesson compiles to the same `lesson.json` as before 1.1, a `1.0` or `1.1` lesson to the same as before 1.2, and a `1.0`, `1.1` or `1.2` lesson to the same as before 1.3 (`crates/sdc/tests/identity.rs` proves it for the four lessons). A lesson that uses an addition of a later version is an error, so no reader sees half a feature.
 
 | Version | Adds                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------ |
 | 1.0     | The lesson (P0-18).                                                                              |
 | 1.1     | `[[outcomes]]`; card titles and outcome texts in `steps.<lang>.md` (P0-82). Guides are also 1.1. |
 | 1.2     | Step companions `stage`, `predict`, `app` and `lens`; predict and lens texts (P0-83).            |
+| 1.3     | The step field `inspect` (P1-279).                                                               |
 
 The optional `[[run_values]]` table (#173) is additive and needs no version: any lesson may use it.
 
 The optional `columns` of an actor (P1-255) are an exception to the rule that an additive change raises the minor version. The Solution Architect ruled that they need no new version, so a lesson of any version may use them. Every valid file stays valid and builds to the same bytes. Every reader of the format ships from this repository. The trace contract is unchanged.
 
-Money run values and pending statement lines (#267) are part of 1.2, by the Solution Architect's ruling on P0-83. They complete the `app` field that 1.2 added: its amounts were always meant to be money, and no run value could hold one. Every valid 1.2 file stays valid and builds to the same bytes, a 1.0 or 1.1 lesson may use neither (SDC077), and every reader of the format ships from this repository, so a 1.3 would tell no reader anything. The trace contract is unchanged.
+Money run values and pending statement lines (#267) are part of 1.2, by the Solution Architect's ruling on P0-83. They complete the `app` field that 1.2 added: its amounts were always meant to be money, and no run value could hold one. Every valid 1.2 file stays valid and builds to the same bytes, a 1.0 or 1.1 lesson may use neither (SDC077), and every reader of the format ships from this repository, so a new version would tell no reader anything. The trace contract is unchanged.
 
 A new stage, app screen or lens kind is additive and needs no new version. Renaming or removing one after a lesson uses it is a major version, as for fault kinds.
 
