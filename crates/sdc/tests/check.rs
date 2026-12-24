@@ -55,6 +55,12 @@ const CASES: &[(&str, &[Expected])] = &[
     ("scene-ok", &[]),
     // Three nodes with a pair between each two: one pair may have one bend.
     ("scene-bent-pair", &[]),
+    // A single edge to a store with a pair on its top enters the side. SDC094 judges that route.
+    ("scene-side-entry", &[]),
+    (
+        "scene-side-entry-through-node",
+        &[("SDC094", TOY, "id = \"guard-to-store\"")],
+    ),
     ("scene-margin", &[("SDC090", TOY, "x = 1008")]),
     ("scene-zone-gap", &[("SDC091", TOY, "x = 1000, y = 504")]),
     (

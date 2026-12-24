@@ -3566,7 +3566,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-289 · Scene and motion specification of the router parts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 8
 - **Depends on:** P1-150, P1-256
 - **Goal:** The scenes of G3 and G4 show the payment router as its parts, and each rule that the scenes need is in the design language.
@@ -3595,7 +3595,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-290 · NEP-18 rule 3b in the player and in `sdc check`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-289, P1-256, P0-19
 - **Goal:** A control rail from a box enters the side of a lower store, clear of the pair at the top of the store and of its chip.
@@ -3623,7 +3623,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-291 · The router parts in the two disaster recovery models
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 9.3
 - **Depends on:** P1-36, P0-42
 - **Goal:** The two models run the payment router as its parts, and a test proves that the app and the regions get the same events at the same times as today.
@@ -3654,7 +3654,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-292 · Script and wiring of G3 and G4 with the router parts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 9.7
 - **Depends on:** P1-289, P1-290, P1-291
 - **Goal:** G3 and G4 are published with the parts in the scene, and a reader can say what each part does and in which order to build the parts.
@@ -3687,7 +3687,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-293 · Tests of G3 and G4 with the router parts
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.9
 - **Depends on:** P1-292
 - **Goal:** A regression in the scenes of G3 and G4 fails the build.
