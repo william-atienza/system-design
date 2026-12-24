@@ -1513,7 +1513,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - A 1.0, 1.1 or 1.2 lesson that uses `inspect` or `## Fields` is an error.
   - `sdc check` reports a step with `inspect = true` that sends or receives no message in the scenario that it plays.
   - A note has at most 30 words. A note is not mandatory.
-  - A note for a field that no trace of the lesson carries is an error. Until P1-283 lands, the fields are the six fields of today.
+  - A note for a field that no trace of the lesson carries is an error. Until P1-283 lands, the fields are the five fields of today: `op`, `ref`, `key`, `amount` and `attempt`.
   - Field notes are text, never markup, as for predict and lens texts.
   - Add the test with three questions to the authoring guide: when a step gets the inspector.
 - **Acceptance checks:**
@@ -1663,7 +1663,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - The transcript rows with their fields.
 - **Implementation notes:**
   - The player calculates each mark from the trace. No list of changes is authored.
-  - A message with no `content` shows the six fields of today, as in slice 1.
+  - A message with no `content` shows the five fields and the two flags of today, as in slice 1.
   - A lost response shows as text with its time.
   - The Raw view is text in a `pre` element. Copy runs only from a user action.
   - One polite message announces a new message when Follow steps is on. It is silent while the scrubber moves.

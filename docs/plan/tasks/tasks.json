@@ -2585,7 +2585,7 @@
  },
  {
   "ID": "P1-280",
-  "Task": "Payload inspector, slice 1: `messageView` and the panel with the six fields that the trace carries today, on the steps that A1, A2 and B1 mark.",
+  "Task": "Payload inspector, slice 1: `messageView` and the panel with the five fields and the two flags that the trace carries today, on the steps that A1, A2 and B1 mark.",
   "Owner persona": "Senior Front-End Developer",
   "Model": "Opus 5.5",
   "Effort": "high",

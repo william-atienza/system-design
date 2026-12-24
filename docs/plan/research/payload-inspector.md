@@ -124,7 +124,7 @@ A search box above the table filters the fields by name. Enter or Space opens a 
 
 The payload comes from the trace, because the trace is the only source that the scene, the step card and the transcript read (ADR-002 rule 1).
 
-**What the trace carries today.** A `send` event carries at most six business fields: `op`, `ref`, `key`, `amount`, `attempt`, and the flags `injected` and `duplicate_of`. It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
+**What the trace carries today.** A `send` event carries at most five business fields (`op`, `ref`, `key`, `amount` and `attempt`) and two flags (`injected` and `duplicate_of`). It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
 
 **Three sources were compared.**
 
