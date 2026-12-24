@@ -5,6 +5,22 @@
 /** Milliseconds of one frame at 60 fps, in the trace's microseconds. */
 export const FRAME_US = 1_000_000 / 60;
 
+/**
+ * The part of `items` that one shard of a CI matrix measures (P0-41 slice 6): `spec` is `i/n`, with
+ * `i` from 1 to `n`, and the shard takes each n-th item from item `i`. So each item is in one shard
+ * only. With no `spec` it returns every item. A wrong `spec`, or a shard with no item, is an error.
+ */
+export function shardOf(items, spec) {
+  if (spec === undefined || spec === '') return [...items];
+  const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(spec);
+  const i = Number(m?.[1]);
+  const n = Number(m?.[2]);
+  if (!m || i > n) throw new Error(`a shard is i/n with i from 1 to n, not ${spec}`);
+  const mine = items.filter((_, k) => k % n === i - 1);
+  if (mine.length === 0) throw new Error(`shard ${spec} measures nothing: use fewer shards`);
+  return mine;
+}
+
 /** Median of a non-empty list of numbers. */
 export function median(values) {
   if (values.length === 0) throw new Error('median of nothing');

@@ -20,14 +20,27 @@ export const OUT = process.env['PERF_OUT'] ?? join(ROOT, 'target', 'perf');
 /** The lesson the playback metrics run on: the toy lesson, nine steps, three scenarios. */
 export const LESSON = '/en/lessons/toy-request-response/';
 /**
- * The lessons the frame rows measure: the toy lesson and B1, the heaviest scene (issue #188), and
- * the published A1 and A2 (batch 12 ruling 8).
+ * The lessons the frame rows measure: the toy lesson and B1, the heaviest scene (issue #188), the
+ * published A1 and A2 (batch 12 ruling 8), and each other published lesson (P0-41 slice 6).
  */
 export const FRAME_LESSONS = {
   'toy-request-response': LESSON,
   'b1-idempotency-keys': '/en/lessons/b1-idempotency-keys/',
   'a1-anatomy-of-a-payment-request': '/en/lessons/a1-anatomy-of-a-payment-request/',
   'a2-timeouts-retries-unknown-outcome': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
+  'b2-money-types-double-entry-ledger': '/en/lessons/b2-money-types-double-entry-ledger/',
+  'b3-isolation-levels-and-balances': '/en/lessons/b3-isolation-levels-and-balances/',
+  'b7-decimals-and-rounding-in-ledgers': '/en/lessons/b7-decimals-and-rounding-in-ledgers/',
+  'c1-replication-and-rpo': '/en/lessons/c1-replication-and-rpo/',
+  'c2-consistency-for-balances': '/en/lessons/c2-consistency-for-balances/',
+  'd1-dual-writes-outbox-cdc': '/en/lessons/d1-dual-writes-outbox-cdc/',
+  'd3-saga-for-transfers': '/en/lessons/d3-saga-for-transfers/',
+  'd7-data-formats': '/en/lessons/d7-data-formats/',
+  'e1-circuit-breaker-bulkhead': '/en/lessons/e1-circuit-breaker-bulkhead/',
+  'e2-rate-limiting-open-banking': '/en/lessons/e2-rate-limiting-open-banking/',
+  'g1-reconciliation': '/en/lessons/g1-reconciliation/',
+  'g3-active-passive-disaster-recovery': '/en/lessons/g3-active-passive-disaster-recovery/',
+  'g4-active-active-regions': '/en/lessons/g4-active-active-regions/',
 } as const;
 /**
  * Compare mode (P1-24): B1 naive against fixed, both scenes on the page, judged as frame rows of
@@ -66,6 +79,7 @@ interface PagePlayer {
   seek(position: number): void;
   play(): Promise<void>;
   pause(): void;
+  hold: unknown;
 }
 
 /** Open a lesson (the toy lesson by default) and wait until the player shows its first frame. */
@@ -84,7 +98,9 @@ export async function open(page: Page, path: string = LESSON): Promise<void> {
 
 /**
  * Play the whole lesson from the first frame, at `speed`, and resolve when it has finished: in
- * compare mode, when side B has finished too.
+ * compare mode, when side B has finished too. A predict question (P1-143) holds the player at the
+ * end of its step until the reader answers, which would end the play there. So the hold is off, as
+ * it is in compare mode, and the play is continuous. A play that stops before the end is an error.
  */
 export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
   await page.evaluate(async (s) => {
@@ -92,6 +108,7 @@ export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
       player: PagePlayer;
       compare?: { side: { status: string; on(t: 'finish', f: () => void): () => void } | null };
     };
+    el.player.hold = null;
     el.player.setSpeed(s);
     el.player.seek(0);
     const side = el.compare?.side;
@@ -101,6 +118,8 @@ export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
         })
       : Promise.resolve();
     await el.player.play();
+    if (el.player.status !== 'finished')
+      throw new Error(`the play stopped at step ${String(el.player.position)}: not a full play`);
     await both;
   }, speed);
 }

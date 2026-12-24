@@ -20,6 +20,8 @@ export interface TraceEvent {
     src_func?: string;
   };
 }
+/** The items that shard `i/n` measures; every item with no shard. */
+export function shardOf<T>(items: readonly T[], spec: string | undefined): T[];
 /** The most time off the CPU that one frame's work can hold, in ms. */
 export const OFF_CPU_MAX_MS: number;
 export function frameWork(events: readonly TraceEvent[]): {

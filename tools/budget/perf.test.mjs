@@ -27,6 +27,7 @@ import {
   ratchet,
   regionOfClient,
   regionOfDetached,
+  shardOf,
   sharedCommits,
   spread,
 } from './perf-lib.mjs';
@@ -43,6 +44,20 @@ test('median and spread', () => {
   assert.equal(spread([10, 10, 10]), 0);
   assert.equal(spread([8, 10, 12]), 0.4);
   assert.equal(spread([0, 0, 0]), 0);
+});
+
+test('shards: each item is in one shard only, and a shard that measures nothing is an error', () => {
+  const items = Array.from({ length: 18 }, (_, k) => k);
+  assert.deepEqual(shardOf(items, undefined), items);
+  for (const n of [1, 5, 8, 18]) {
+    const all = Array.from({ length: n }, (_, k) => shardOf(items, `${k + 1}/${n}`)).flat();
+    assert.deepEqual(
+      all.sort((a, b) => a - b),
+      items,
+    );
+  }
+  for (const bad of ['0/8', '9/8', '1', 'a/b', '1/0', '19/19'])
+    assert.throws(() => shardOf(items, bad));
 });
 
 const thread = { ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } };

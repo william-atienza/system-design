@@ -6,11 +6,12 @@
 // in target/perf, takes the median of the runs and compares it with budgets.json.
 // Usage: node tools/budget/perf.mjs [--group core|frame] [--only frame-work|idle|heap|sim-run]
 //   [--skip-scene]. `--group core` (job budget-perf, required) is the scene lint, idle, heap and
-//   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows, for
-//   the toy lesson and B1, and the frame profile (reported, not gated). All four frame rows
+//   simulation run. `--group frame` (job budget-perf-frame, required) is the two frame rows of
+//   each published lesson, and the frame profile (reported, not gated). The frame rows
 //   are judged on the ratchet of frame-baseline.json, and they still print their absolute
 //   verdict, which is a manual release check. With neither, everything runs.
-// Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_NEGATIVE=interval
+// Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_SHARD=i/n (one part
+// of the frame lessons: CI runs the shards side by side), PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
