@@ -59,6 +59,9 @@ Suggestions</a></li>
 id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
+<li><a href="#2026-12-24-status-of-batches-24-and-25"
+id="toc-2026-12-24-status-of-batches-24-and-25">2026-12-24: Status of
+batches 24 and 25</a></li>
 <li><a href="#2026-12-24-status-of-batches-21-to-23"
 id="toc-2026-12-24-status-of-batches-21-to-23">2026-12-24: Status of
 batches 21 to 23</a></li>
@@ -1160,6 +1163,37 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2 id="2026-12-24-status-of-batches-24-and-25">2026-12-24: Status of
+batches 24 and 25</h2>
+<ul>
+<li>Source: the merged pull requests #387, #395 (carries #391), #398 and
+#401 (carries #390, #392 and #400); the plans of batches 24 and 25.
+Agents did all the reviews. No human expert has reviewed a lesson, so no
+task is Done.</li>
+<li>Under testing: P1-279 and P1-282 to P1-286. P1-289 to P1-293 have
+this status from #398.</li>
+<li>In progress: P1-100, P1-104, P1-107 and P1-110 (lesson D2 is
+published: 6 of 29 lessons), P1-287, P1-288 and P0-41.</li>
+<li>Payload inspector, slice 2. The planning lead decided the slice and
+its scope (ADR-016), under the delegation rule of ADR-007. The lead cut
+the Raw view with Copy, the search, the History and the route strip.
+#402 has the open parts, with the hostile fixtures of P1-288.</li>
+<li>Two size rulings of the lead (<strong>INS-36</strong>): the panel
+script has a ceiling of 6,000 B (it was 4,200 B), and its hook has a
+ceiling of 600 B (it was 500 B). The limits of ADR-014, 60,000 B and
+75,000 B, do not change.</li>
+<li>Speed. Two attempts to remove the long frame did not help, and no
+player code changed. P1-32 stays Pending, and #250 stays open with the
+facts. #387 gives each published lesson a row for its full play. 14 of
+16 lessons are over 8 ms at 1x.</li>
+<li>Compare mode (P1-24): the count of violated invariants was wrong,
+because it left out the quantity invariants. The branch
+<code>task/P1-24-invariant-count</code> corrects it.</li>
+<li>New issues for follow-ups: #402 (payload inspector), #403 (lesson
+D2) and #404 (small points of batches 21 to 25).</li>
+<li>No estimate changes, and no task is new. The plan still has 542
+tasks and 4,637 agent-hours.</li>
+</ul>
 <h2 id="2026-12-24-status-of-batches-21-to-23">2026-12-24: Status of
 batches 21 to 23</h2>
 <ul>
@@ -1180,9 +1214,9 @@ A2 at 1x is gone. That is not correct. The frame check stopped at the
 first predict question, so the rows of A1, A2 and B1 measured 2 to 4 of
 16 to 18 step changes. #387 found this, and #250 is open again. The rows
 of the toy lesson and of B1 in compare mode were full plays.</li>
-<li>The frame rows of batch 23 are not on <code>main</code>. #387 is a
-draft with three rows that fail. It also has the correction of
-<code>docs/budgets.md</code>. Batch 25 continues this work.</li>
+<li>The frame rows of batch 23 came in batch 25 (#387), with the
+correction of <code>docs/budgets.md</code>. See the entry of batches 24
+and 25.</li>
 <li>The parser of the field notes (lesson schema 1.4) is slice 2 of
 P1-279, as in the plan of batch 24. It needs no new task.</li>
 <li>Hours of two milestones: M1 is 114 h (it was 103 h) and M3a is 589 h

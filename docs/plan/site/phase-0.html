@@ -5928,17 +5928,21 @@ Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. #387
+is merged. Each published lesson has a row for its full play, at 1x and
+at 4x. The ten older rows and their baselines do not change. 14 full
+plays gate at 1x, on the 20% ratchet. The full plays at 4x, and G3 and
+G4 at 1x, are report only. In its last run, 14 of 16 lessons are over 8
+ms at 1x (13.77 to 19.50 ms), with 0 to 2 frames over 16 ms in a play.
+At 4x all are over 16 ms (18.86 to 32.91 ms). Open: the long frame
+(#250), and a record for G3, G4 and D2 at 1x (#234).</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. A
 correction: the 1x and 4x figures of A1, A2 and B1 in the older notes
 from batch 13 to batch 20 came from short plays. The frame check stopped
 at the first predict question (#274), after 2 to 4 of 16 to 18 step
 changes. The baselines are older and come from full plays. With full
 plays, the collector sweep is still there, and #250 is open again. #387
-has full plays and a row for each published lesson. It is a draft and is
-not on <code>main</code>, because three rows fail: A1 at 1x and at 4x,
-and B1 at 1x. In its six hosted runs, 13 lessons have a worst frame of
-13.75 to 23.18 ms at 1x. The limit is 8 ms. Batch 25 continues this
-work.</li>
+corrects this: see the note above.</li>
 <li><strong>Status note (batches 14 to 20; see the correction
 above):</strong> In progress. The collector sweep of A2 at 1x (#250) is
 gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored
@@ -6286,6 +6290,9 @@ Engineer · <strong>Model:</strong> Sonnet 5.6 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5.5</li>
 <li><strong>Depends on:</strong> P0-39, P0-43</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. Six
+pull request heads after #385 had a green job. Open: put the job in
+<code>ci-ok</code> (#404).</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. #385
 is merged. The job was green on the three heads of #385. Medians: home
 100 in each category; B1 99, 99 and 100 for performance, and 100 for the

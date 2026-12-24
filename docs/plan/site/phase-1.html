@@ -1946,6 +1946,11 @@ Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
 agent-hours (elapsed about the same); planned finish day 5.1</li>
 <li><strong>Depends on:</strong> P0-27, P1-22, P0-41</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing. The
+compare strip counted only the money invariants, so a violated count was
+too low or absent. The reviews of #395 found this in D2 and in other
+published lessons. The branch <code>task/P1-24-invariant-count</code>
+corrects it.</li>
 <li><strong>Status note (batch 12):</strong> Under testing, not Done:
 the compare frame rows are on the 20% ratchet (1x 7.65 ms, 4x 33.73 ms),
 owned by #234. Side B commits two frames after side A. Non-blocking
@@ -3827,12 +3832,15 @@ default.</li>
 <h4 id="p1-279--lesson-schema-13-step-switch-and-field-notes">P1-279 ·
 Lesson schema 1.3: step switch and field notes</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5</li>
 <li><strong>Depends on:</strong> P0-83, P0-19</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing.
+Slice 2, the field notes (<code>## Fields</code>, lesson schema 1.4), is
+merged (#401).</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. Slice
 1, the step switch, is merged (#378). Open: slice 2, the parser of the
 field notes (<code>## Fields</code>, lesson schema 1.4). The plan of
@@ -4050,12 +4058,18 @@ updated.</label></li>
 id="p1-282--decision-record-and-trace-contract-13-for-message-content">P1-282
 · Decision record and trace contract 1.3 for message content</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Solution
 Architect · <strong>Model:</strong> Opus 5.5 · <strong>Effort:</strong>
 xhigh · <strong>Estimate:</strong> 17.2 agent-hours (elapsed about the
 same); planned finish day 4.8</li>
 <li><strong>Depends on:</strong> P0-10, P0-42</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing.
+#401 is merged and carries #390: trace contract 1.3 and ADR-016. The
+planning lead decided slice 2 and its scope, under the delegation rule
+of ADR-007. The architecture gate confirmed two rules that are stricter
+than this spec: the sender received the linked message, and a reply goes
+to the actor that sent the request.</li>
 <li><strong>Goal:</strong> The trace can carry the payload of a message
 and its links, as an additive minor version that changes no committed
 golden trace.</li>
@@ -4128,12 +4142,15 @@ major version.</li>
 <h4 id="p1-283--engine-recorder-for-message-content">P1-283 · Engine
 recorder for message content</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 5.2</li>
 <li><strong>Depends on:</strong> P1-282, P0-16</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing.
+#401 is merged and carries #392: the recorder, the two writers and
+SDC113.</li>
 <li><strong>Goal:</strong> A model can record the payload and the links
 of a message, and the engine refuses a trace that breaks a 1.3
 rule.</li>
@@ -4190,12 +4207,18 @@ P1-282 cannot be enforced: <code>needs:arch</code>.</li>
 <h4 id="p1-284--payload-inspector-slice-2-marks-route-and-values">P1-284
 · Payload inspector, slice 2: marks, route and values</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 8</li>
 <li><strong>Depends on:</strong> P1-280, P1-283</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing.
+#401 is merged and carries #400: the marks, the values, Changes only,
+Compare with, and the Request and Reply buttons. The lead cut the Raw
+view with Copy, the search, the History and the route strip. "Compare
+with nothing" and the fields in the transcript are not built also. #402
+has these parts.</li>
 <li><strong>Goal:</strong> A reader sees what each hop added, changed or
 removed, follows the request along its route, and reads the note, source
 and history of each value.</li>
@@ -4259,12 +4282,15 @@ line: stop with a draft pull request, <code>needs:lead</code>.</li>
 <h4 id="p1-285--message-content-in-the-models-of-a1-a2-and-b1">P1-285 ·
 Message content in the models of A1, A2 and B1</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 7.2</li>
 <li><strong>Depends on:</strong> P1-283, P1-01, P1-02, P1-18</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing. The
+content of A1, A2 and B1 is merged (#401). Only their 13 golden traces
+change. The SME must confirm the statuses 504, 409 and 422 (#402).</li>
 <li><strong>Goal:</strong> The traces of A1, A2 and B1 carry true
 payloads for the marked steps, and the payloads stay true after a new
 seed, a fault or a retry.</li>
@@ -4327,14 +4353,14 @@ contract does not have: <code>needs:arch</code>.</li>
 <h4 id="p1-286--field-notes-for-a1-a2-and-b1">P1-286 · Field notes for
 A1, A2 and B1</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
 agent-hours (elapsed about the same); planned finish day 7.4</li>
 <li><strong>Depends on:</strong> P1-285, P1-279, P1-13</li>
-<li><strong>Status note (batches 21 to 23):</strong> Pending. It needs
-slice 2 of P1-279 (lesson schema 1.4), not only slice 1.</li>
+<li><strong>Status note (batches 24 and 25):</strong> Under testing. The
+field notes of A1, A2 and B1 are merged (#401).</li>
 <li><strong>Goal:</strong> Each field that a reader must understand has
 a short note that says why it exists and who sets it.</li>
 <li><strong>Context:</strong>
@@ -4385,12 +4411,16 @@ a gap.</li>
 <h4 id="p1-287--tests-of-the-payload-inspector">P1-287 · Tests of the
 payload inspector</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-284, P1-285, P1-286</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. The
+property tests and the browser tests are merged (#401). Open: a check
+with two screen readers and the visual captures of the two layouts
+(#402).</li>
 <li><strong>Goal:</strong> Prove that the panel, the scene, the step
 card and the transcript agree, on each marked step and after a run
 again.</li>
@@ -4446,12 +4476,16 @@ on a value: file a bug and label <code>needs:arch</code>.</li>
 <h4 id="p1-288--security-review-of-the-payload-inspector">P1-288 ·
 Security review of the payload inspector</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong>
 Application Security Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 8.4</li>
 <li><strong>Depends on:</strong> P1-284, P1-285</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. The
+wider SDC113 and the notes in the threat model are merged (#401). The
+panel has no HTML sink and no Copy action. Open: the hostile fixtures
+and the review record under <code>docs/reviews/</code> (#402).</li>
 <li><strong>Goal:</strong> No payload value can run as markup, and no
 real secret or card number can enter a trace.</li>
 <li><strong>Context:</strong> "Content safety rules";
@@ -5396,6 +5430,11 @@ Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.4</li>
 <li><strong>Depends on:</strong> P1-18, P0-41</li>
+<li><strong>Status note (batches 24 and 25):</strong> Pending. Two
+attempts to remove the long frame did not help, and no player code
+changed. In a full play, 14 of 16 lessons are over 8 ms at 1x (#387).
+The browser starts a full memory clean-up by itself, also when the page
+makes little garbage. The facts are in #250, which stays open.</li>
 <li><strong>Goal:</strong> Every R1 lesson meets every budget on
 reference hardware. Regressions are fixed at their cause.</li>
 <li><strong>Context:</strong> "Performance budget" in full, "Motion
@@ -6479,12 +6518,16 @@ id="p1-100--models-for-d2-d4-and-d6-queues-versus-logs-inbox-batch-cut-off">P1-1
 · Models for D2, D4 and D6: queues versus logs, inbox, batch
 cut-off</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 8.6</li>
 <li><strong>Depends on:</strong> P1-35, P1-05</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. The
+D2 model is merged (#395, which carries #391). The models of D4 and D6
+are open. <code>module-d</code> has about 1,150 B free with #401, so the
+next model needs a second bundle and a ruling under ADR-001 (#403).</li>
 <li><strong>Goal:</strong> Models show ordering and dead-letter loss in
 queues and logs, idempotent consumption through an inbox, and money
 landing on the wrong business day at cut-off.</li>
@@ -6956,12 +6999,15 @@ rules.</li>
 <h4 id="p1-104--scripts-for-d2-d4-to-d6-and-e3-to-e5">P1-104 · Scripts
 for D2, D4 to D6 and E3 to E5</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. The
+D2 script is merged (#395). The other six scripts are open. Text
+follow-ups: #403.</li>
 <li><strong>Goal:</strong> Seven messaging and resilience scripts,
 written to the B1 template and bindable to model markers.</li>
 <li><strong>Context:</strong> "Lesson anatomy"; "Phase 1: general system
@@ -7369,6 +7415,8 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.8</li>
 <li><strong>Depends on:</strong> P1-104, P1-105, P1-12</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. The
+D2 scene is merged (#395). Nine of the twelve scenes are open.</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. The
 scenes of G3 (#379) and G4 (#381) are merged, in
 <code>docs/design/scenes/</code>. The other ten are open.</li>
@@ -7591,6 +7639,8 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
+<li><strong>Status note (batches 24 and 25):</strong> In progress. D2 is
+published as <code>unreviewed</code> (#395): 6 of 29 lessons.</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. G3
 (#379) and G4 (#381) are published as <code>unreviewed</code>: 5 of 29
 lessons. D7 is not in this count; its task is P1-273.</li>

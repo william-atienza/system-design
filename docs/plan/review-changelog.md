@@ -1,5 +1,17 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Status of batches 24 and 25
+
+- Source: the merged pull requests #387, #395 (carries #391), #398 and #401 (carries #390, #392 and #400); the plans of batches 24 and 25. Agents did all the reviews. No human expert has reviewed a lesson, so no task is Done.
+- Under testing: P1-279 and P1-282 to P1-286. P1-289 to P1-293 have this status from #398.
+- In progress: P1-100, P1-104, P1-107 and P1-110 (lesson D2 is published: 6 of 29 lessons), P1-287, P1-288 and P0-41.
+- Payload inspector, slice 2. The planning lead decided the slice and its scope (ADR-016), under the delegation rule of ADR-007. The lead cut the Raw view with Copy, the search, the History and the route strip. #402 has the open parts, with the hostile fixtures of P1-288.
+- Two size rulings of the lead (**INS-36**): the panel script has a ceiling of 6,000 B (it was 4,200 B), and its hook has a ceiling of 600 B (it was 500 B). The limits of ADR-014, 60,000 B and 75,000 B, do not change.
+- Speed. Two attempts to remove the long frame did not help, and no player code changed. P1-32 stays Pending, and #250 stays open with the facts. #387 gives each published lesson a row for its full play. 14 of 16 lessons are over 8 ms at 1x.
+- Compare mode (P1-24): the count of violated invariants was wrong, because it left out the quantity invariants. The branch `task/P1-24-invariant-count` corrects it.
+- New issues for follow-ups: #402 (payload inspector), #403 (lesson D2) and #404 (small points of batches 21 to 25).
+- No estimate changes, and no task is new. The plan still has 542 tasks and 4,637 agent-hours.
+
 ## 2026-12-24: Status of batches 21 to 23
 
 - Source: the merged pull requests #372, #374 to #376, #378, #379, #381 to #383, #385, #386 and #388; the plans of batches 21 to 23. Merged work is Under testing, because no human expert has reviewed a lesson. A task with an open part is In progress, with a note on that part.
@@ -7,7 +19,7 @@
 - In progress: P1-105, P1-107, P1-110 (5 of 29 lessons), P1-274, P1-279, P0-41 and P0-97. P0-97 was Under testing, but its job is not in `ci-ok` yet.
 - P1-22 does not change. #382 adds rule K-31: a row with the value `failed` or `wrong` has a cross.
 - Correction of the frame figures. The entries of batches 14 to 20 below, and `docs/budgets.md`, say that the collector sweep of A2 at 1x is gone. That is not correct. The frame check stopped at the first predict question, so the rows of A1, A2 and B1 measured 2 to 4 of 16 to 18 step changes. #387 found this, and #250 is open again. The rows of the toy lesson and of B1 in compare mode were full plays.
-- The frame rows of batch 23 are not on `main`. #387 is a draft with three rows that fail. It also has the correction of `docs/budgets.md`. Batch 25 continues this work.
+- The frame rows of batch 23 came in batch 25 (#387), with the correction of `docs/budgets.md`. See the entry of batches 24 and 25.
 - The parser of the field notes (lesson schema 1.4) is slice 2 of P1-279, as in the plan of batch 24. It needs no new task.
 - Hours of two milestones: M1 is 114 h (it was 103 h) and M3a is 589 h (it was 590 h, from 524 h plus 66 h). Each is the sum of the estimates in `tasks.json`. No estimate changes. The plan still has 542 tasks and 4,637 agent-hours.
 

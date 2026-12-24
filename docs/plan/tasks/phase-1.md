@@ -791,6 +791,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M1  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 5.1
 - **Depends on:** P0-27, P1-22, P0-41
+- **Status note (batches 24 and 25):** Under testing. The compare strip counted only the money invariants, so a violated count was too low or absent. The reviews of #395 found this in D2 and in other published lessons. The branch `task/P1-24-invariant-count` corrects it.
 - **Status note (batch 12):** Under testing, not Done: the compare frame rows are on the 20% ratchet (1x 7.65 ms, 4x 33.73 ms), owned by #234. Side B commits two frames after side A. Non-blocking review follow-ups are collected in the batch 12 follow-ups issue.
 - **Goal:** Two designs run in lock-step on the same inputs, faults and seed. One clock, one transport bar and a compare strip make the difference visible.
 - **Context:** "Compare mode", "The invariant bar", "Motion principles" (`scene` token), "Responsive behaviour", "Reduced motion, keyboard and screen readers", "Performance budget", "Risks" (compare mode on small screens). Player architecture from P0-23.
@@ -1501,9 +1502,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-279 · Lesson schema 1.3: step switch and field notes
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-83, P0-19
+- **Status note (batches 24 and 25):** Under testing. Slice 2, the field notes (`## Fields`, lesson schema 1.4), is merged (#401).
 - **Status note (batches 21 to 23):** In progress. Slice 1, the step switch, is merged (#378). Open: slice 2, the parser of the field notes (`## Fields`, lesson schema 1.4). The plan of batch 24 puts it in this task and not in a new one. It merges before P1-286.
 - **Ruling (Solution Architect, #378):** schema 1.3 is the step switch only. The field notes are lesson schema 1.4, in a later task of slice 2, before P1-286.
 - **Goal:** An author can turn the inspector on for a step. A lesson that does not use it compiles to the same bytes as before.
@@ -1597,9 +1599,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-282 · Decision record and trace contract 1.3 for message content
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** xhigh  ·  **Estimate:** 17.2 agent-hours (elapsed about the same); planned finish day 4.8
 - **Depends on:** P0-10, P0-42
+- **Status note (batches 24 and 25):** Under testing. #401 is merged and carries #390: trace contract 1.3 and ADR-016. The planning lead decided slice 2 and its scope, under the delegation rule of ADR-007. The architecture gate confirmed two rules that are stricter than this spec: the sender received the linked message, and a reply goes to the actor that sent the request.
 - **Goal:** The trace can carry the payload of a message and its links, as an additive minor version that changes no committed golden trace.
 - **Context:** `docs/plan/research/payload-inspector.md` ("Data model"); ADR-002; `docs/trace-contract.md` ("Versioning and migration", "Changing the contract"); `docs/contracts/trace-v1.schema.json`; `tools/contracts/validate.mjs`; `docs/golden-traces.md`.
 - **Scope:** In: a new ADR with the next free number; the schema; the rules that a schema cannot state; valid and invalid examples with reasons; the regenerated types; `docs/trace-contract.md`. Out: the Rust recorder (P1-283); models (P1-285); player code.
@@ -1630,9 +1633,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-283 · Engine recorder for message content
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 5.2
 - **Depends on:** P1-282, P0-16
+- **Status note (batches 24 and 25):** Under testing. #401 is merged and carries #392: the recorder, the two writers and SDC113.
 - **Goal:** A model can record the payload and the links of a message, and the engine refuses a trace that breaks a 1.3 rule.
 - **Context:** The ADR and contract page of P1-282; `crates/sim-core/src/trace.rs`; `crates/sim-wasm`; `docs/wasm-abi.md`; "Coding standards per language" (Rust).
 - **Scope:** In: `sim-core` trace types and recorder checks; the `sim-wasm` writer; unit tests. Out: any model (P1-285); the WASM ABI; player code.
@@ -1660,9 +1664,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-284 · Payload inspector, slice 2: marks, route and values
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8
 - **Depends on:** P1-280, P1-283
+- **Status note (batches 24 and 25):** Under testing. #401 is merged and carries #400: the marks, the values, Changes only, Compare with, and the Request and Reply buttons. The lead cut the Raw view with Copy, the search, the History and the route strip. "Compare with nothing" and the fields in the transcript are not built also. #402 has these parts.
 - **Goal:** A reader sees what each hop added, changed or removed, follows the request along its route, and reads the note, source and history of each value.
 - **Context:** `docs/plan/research/payload-inspector.md` ("Interface", "Data model"); the design section of P1-278; the contract page of P1-282; the panel of P1-280.
 - **Scope:** In: `messageView` with a base message; marks; Changes only; Compare with (Hop before, Attempt before, Nothing); the route strip from `made_from`; the tabs from `reply_to`; Set by, History and Note in the value detail; the Raw view with Copy; the field search; the fields in the transcript. Out: editing a payload; a comparison of two designs; store rows.
@@ -1691,9 +1696,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-285 · Message content in the models of A1, A2 and B1
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.2
 - **Depends on:** P1-283, P1-01, P1-02, P1-18
+- **Status note (batches 24 and 25):** Under testing. The content of A1, A2 and B1 is merged (#401). Only their 13 golden traces change. The SME must confirm the statuses 504, 409 and 422 (#402).
 - **Goal:** The traces of A1, A2 and B1 carry true payloads for the marked steps, and the payloads stay true after a new seed, a fault or a retry.
 - **Context:** `docs/plan/research/payload-inspector.md` ("Which lessons and steps have the inspector", "Data model"); `crates/sim-models/src/payment_path.rs` and the idempotency model; `docs/golden-traces.md` (the change policy); "Content safety rules".
 - **Scope:** In: the two models; their unit tests; the golden traces of A1, A2 and B1; the marker lists in `docs/models/`. Out: other models; lesson text (P1-286); player code.
@@ -1722,10 +1728,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-286 · Field notes for A1, A2 and B1
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 7.4
 - **Depends on:** P1-285, P1-279, P1-13
-- **Status note (batches 21 to 23):** Pending. It needs slice 2 of P1-279 (lesson schema 1.4), not only slice 1.
+- **Status note (batches 24 and 25):** Under testing. The field notes of A1, A2 and B1 are merged (#401).
 - **Goal:** Each field that a reader must understand has a short note that says why it exists and who sets it.
 - **Context:** `docs/plan/research/payload-inspector.md`; `docs/authoring-guide.md` ("Simplified Technical English" and the test with three questions); the scripts of A1, A2 and B1.
 - **Scope:** In: the `## Fields` section of `steps.en.md` for A1, A2 and B1; the final list of marked steps. Out: card text; model changes; other lessons.
@@ -1750,9 +1756,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-287 · Tests of the payload inspector
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-284, P1-285, P1-286
+- **Status note (batches 24 and 25):** In progress. The property tests and the browser tests are merged (#401). Open: a check with two screen readers and the visual captures of the two layouts (#402).
 - **Goal:** Prove that the panel, the scene, the step card and the transcript agree, on each marked step and after a run again.
 - **Context:** "Quality strategy"; `docs/plan/research/payload-inspector.md`; `docs/accessibility-checklist.md`; `docs/budgets.md`.
 - **Scope:** In: property tests, end-to-end tests, visual captures, the manual keyboard and screen-reader list. Out: fixing defects.
@@ -1780,9 +1787,10 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 
 #### P1-288 · Security review of the payload inspector
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8.4
 - **Depends on:** P1-284, P1-285
+- **Status note (batches 24 and 25):** In progress. The wider SDC113 and the notes in the threat model are merged (#401). The panel has no HTML sink and no Copy action. Open: the hostile fixtures and the review record under `docs/reviews/` (#402).
 - **Goal:** No payload value can run as markup, and no real secret or card number can enter a trace.
 - **Context:** "Content safety rules"; `docs/security/` (the threat model and the agent security policy); `docs/trace-contract.md` ("Forbidden characters"); `docs/plan/research/payload-inspector.md`.
 - **Scope:** In: review of the panel, the Raw view and the Copy action; a threat model entry; the lint rule and its tests; hostile example traces. Out: fixing defects in the panel; other features.
@@ -2214,6 +2222,7 @@ Goal: Release 1 passes every gate and is judged against the M2 exit gate. Accoun
 - **Status:** Pending
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.4
 - **Depends on:** P1-18, P0-41
+- **Status note (batches 24 and 25):** Pending. Two attempts to remove the long frame did not help, and no player code changed. In a full play, 14 of 16 lessons are over 8 ms at 1x (#387). The browser starts a full memory clean-up by itself, also when the page makes little garbage. The facts are in #250, which stays open.
 - **Goal:** Every R1 lesson meets every budget on reference hardware. Regressions are fixed at their cause.
 - **Context:** "Performance budget" in full, "Motion principles" (no decoration; transform and opacity), "Recommendation" (honest note on resource use), "Risks" (WASM size creep; SVG stutter). Budget checks from P0-41.
 - **Scope:** In: measurement of all ten lessons and compare mode, fixes in engine, player or lesson data, a results report. Out: raising a budget, new features, catalogue page tuning beyond its size check.
@@ -2662,9 +2671,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-100 · Models for D2, D4 and D6: queues versus logs, inbox, batch cut-off
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.6
 - **Depends on:** P1-35, P1-05
+- **Status note (batches 24 and 25):** In progress. The D2 model is merged (#395, which carries #391). The models of D4 and D6 are open. `module-d` has about 1,150 B free with #401, so the next model needs a second bundle and a ruling under ADR-001 (#403).
 - **Goal:** Models show ordering and dead-letter loss in queues and logs, idempotent consumption through an inbox, and money landing on the wrong business day at cut-off.
 - **Context:** "Phase 1: general system design" (module D; D6 is the concept lesson that I5 applies); "Scenarios and fault injection". Catalogue: MF-03, MF-05, MF-26, MF-27, MF-28, MF-29.
 - **Scope:**
@@ -2864,9 +2874,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-104 · Scripts for D2, D4 to D6 and E3 to E5
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (batches 24 and 25):** In progress. The D2 script is merged (#395). The other six scripts are open. Text follow-ups: #403.
 - **Goal:** Seven messaging and resilience scripts, written to the B1 template and bindable to model markers.
 - **Context:** "Lesson anatomy"; "Phase 1: general system design" (modules D and E; D6 is the concept lesson for I5); "S4. Principles, patterns and new lessons" (safe state, stand-in limits); "Compare mode". Catalogue: MF-03, MF-05, MF-26 to MF-29.
 - **Scope:**
@@ -3040,6 +3051,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.8
 - **Depends on:** P1-104, P1-105, P1-12
+- **Status note (batches 24 and 25):** In progress. The D2 scene is merged (#395). Nine of the twelve scenes are open.
 - **Status note (batches 21 to 23):** In progress. The scenes of G3 (#379) and G4 (#381) are merged, in `docs/design/scenes/`. The other ten are open.
 - **Goal:** Twelve scene layouts and motion specifications, derived from the B1 template, ready for wiring.
 - **Context:** "Graphics and animation design language" (as P1-106); "Timeline track" (queues, bars, flags); "Iconography for fintech actors" (message broker, clock or scheduler, worker).
@@ -3137,6 +3149,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11
 - **Depends on:** P1-36, P1-38 to P1-40, P1-99 to P1-101, P1-106 to P1-109, P1-73, P1-115
+- **Status note (batches 24 and 25):** In progress. D2 is published as `unreviewed` (#395): 6 of 29 lessons.
 - **Status note (batches 21 to 23):** In progress. G3 (#379) and G4 (#381) are published as `unreviewed`: 5 of 29 lessons. D7 is not in this count; its task is P1-273.
 - **Status note (batches 14 to 20):** In progress. B7 (#360), C1 and C2 (#366) are published: 3 of 29 lessons.
 - **Goal:** All 29 M3a lessons play end to end in the site, with every step bound to a trace marker and golden traces committed.
