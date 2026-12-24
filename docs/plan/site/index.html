@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 505 tasks, 104 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 506 tasks, 104 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -476,7 +476,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>505</td>
+<td>506</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -484,7 +484,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,384 agent-hours, including 25% contingency</td>
+<td>4,392 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -503,7 +503,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>88</td>
+<td>89</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -527,12 +527,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>505</strong></td>
+<td><strong>506</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,384.0625 hours), so rows may not add exactly.</p>
+rounded exact sum (4,391.5625 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -543,7 +543,7 @@ rounded exact sum (4,384.0625 hours), so rows may not add exactly.</p>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>609</td>
+<td>617</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -567,11 +567,11 @@ rounded exact sum (4,384.0625 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,384</strong></td>
+<td><strong>4,392</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 282 high, 167 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -4886,7 +4886,7 @@ label.</li>
 <td>Phase 0: foundation</td>
 <td>6</td>
 <td>9</td>
-<td>88</td>
+<td>89</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -4922,7 +4922,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>505</strong></td>
+<td><strong>506</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4944,7 +4944,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M2</td>
-<td>68</td>
+<td>69</td>
 </tr>
 <tr class="even">
 <td>M3a</td>
@@ -4992,13 +4992,13 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>505</strong></td>
+<td><strong>506</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 282 high, 167 medium, 6 low. Models: 117
-Fable 5.2, 142 Opus 5.5, 240 Sonnet 5.5, 6 Haiku 5.5. The three
-<code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
+<p>Effort: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Models: 117
+Fable 5.2, 142 Opus 5.5, 240 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
 and repository</h4>
@@ -6060,6 +6060,19 @@ site build, so the job stays far under its time limit.</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P0-97</td>
+<td>Run Lighthouse in CI on the built home page and lesson B1 with the
+phone preset; the job enters <code>ci-ok</code> after six green hosted
+runs.</td>
+<td>Platform Engineer</td>
+<td>Sonnet 5.6</td>
+<td>high</td>
+<td>P0-39, P0-43</td>
+<td>M2</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P0-44</td>
 <td>Publish prebuilt WASM as a workspace artefact so front-end
 contributors need no Rust toolchain.</td>
@@ -6071,7 +6084,7 @@ contributors need no Rust toolchain.</td>
 <td>0.9 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-81</td>
 <td>Local container install: a multi-stage <code>Containerfile</code>
 that serves the built site from a non-root, read-only web server with
@@ -6086,7 +6099,7 @@ manifest; Docker and Podman instructions.</td>
 <td>7.5 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-78</td>
 <td>Rollback runbook: revert a Pages deploy, ship a service-worker kill
 switch, and rehearse both once.</td>
@@ -6098,7 +6111,7 @@ switch, and rehearse both once.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P0-80</td>
 <td>Pseudo-localisation build with 30% text expansion; visual check for
 clipped labels and cards in CI.</td>
@@ -6110,7 +6123,7 @@ clipped labels and cards in CI.</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>P0-45</td>
 <td>Walking skeleton review: toy lesson live on Pages, all gates
 exercised once.</td>
@@ -21170,7 +21183,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 505 tasks and 104 lessons</td>
+<td>The plan is large: 506 tasks and 104 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -21540,25 +21553,27 @@ a model factor, times 1.25 contingency for escalations and rework.</p>
 <td>high</td>
 <td>6</td>
 <td></td>
-<td>Opus 5.5</td>
-<td>1.15</td>
+<td>Sonnet 5.6</td>
+<td>1.0</td>
 </tr>
 <tr class="even">
 <td>xhigh</td>
 <td>12</td>
 <td></td>
-<td>Fable 5.2</td>
-<td>1.25</td>
+<td>Opus 5.5</td>
+<td>1.15</td>
 </tr>
 <tr class="odd">
 <td>max</td>
 <td>24</td>
 <td></td>
-<td></td>
-<td></td>
+<td>Fable 5.2</td>
+<td>1.25</td>
 </tr>
 </tbody>
 </table>
+<p>Sonnet 5.6 has no factor of its own. It uses the Sonnet 5.5
+factor.</p>
 <p>Tasks split into sub-issues multiply by the number of sub-issues (for
 example P1-110 wires 29 lessons), and three agents work their sub-issues
 in parallel. P0-79 counts six reviews, one per milestone exit.</p>
@@ -21573,7 +21588,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,384 agent-hours</td>
+<td>4,392 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -21657,7 +21672,7 @@ digest; feedback becomes new tasks.</td>
 </tr>
 <tr class="odd">
 <td>M2 Release 1 (public)</td>
-<td>68</td>
+<td>69</td>
 <td>All ten R1 lessons, offline support, search, progress, failure
 catalogue with break-it mode, embeddable player, security notes,
 contributor docs.</td>
@@ -21666,7 +21681,7 @@ the catalogue and the embed. Performance budgets met. Threat model
 current. Scorecard target of 7 met. Signed release with SBOM. Disclosure
 policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or
 defaulted.</td>
-<td>520 h; days 0.5 to 7.8</td>
+<td>527 h; days 0.5 to 7.8</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
@@ -21765,7 +21780,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 505 tasks and 4,384
+The six expansion tasks add 68 h. That makes 506 tasks and 4,392
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

@@ -1,5 +1,11 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Lighthouse check in CI
+
+- Source: the plan of batch 23. New task P0-97 (E0.8, M2). The ID was unused. No existing ID changes.
+- Sonnet 5.6 uses the estimate factor of Sonnet 5.5, so P0-97 is 7.5 h.
+- Counts are now 506 tasks and 4,392 agent-hours. M2 is 527 h, and Phase 0 is 617 h.
+
 ## 2026-12-24: Script budget with two rows (ADR-014)
 
 - Source: the plan of batch 22 and ADR-014. The owner has a standing rule that Fable's recommendation decides such questions. The planning lead recommended this. The owner can change it.

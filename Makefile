@@ -33,7 +33,7 @@ DOCS := $(call flag,docs)
 PLAN := $(call flag,plan)
 LINT := $(call flag,lint)
 
-.PHONY: verify rust golden content web budget-size budget-perf budget-perf-frame docs-lint ci-lint plan-site plan-check
+.PHONY: verify rust golden content web budget-size budget-perf budget-perf-frame lighthouse docs-lint ci-lint plan-site plan-check
 
 verify: $(if $(RUST),rust golden content) $(if $(WEB),web) $(if $(or $(RUST),$(WEB)),budget-size budget-perf) $(if $(PLAN),plan-check) $(if $(DOCS),docs-lint) $(if $(LINT),ci-lint)
 	@echo "verify: done (rust=$(or $(RUST),0) web=$(or $(WEB),0) plan=$(or $(PLAN),0) docs=$(or $(DOCS),0) lint=$(or $(LINT),0))"
@@ -110,6 +110,14 @@ budget-perf-frame:
 	pnpm wasm:build
 	node --test tools/budget/perf.test.mjs
 	pnpm budget:perf:frame
+
+# Lighthouse scores of the home page and lesson B1 (P0-97, docs/ci.md), in its own job (lighthouse
+# in ci.yml). Not in ci-ok yet, and not in `verify`. Build the site first:
+# tools/preview/build-site.sh preview. The browser is Playwright's Chromium, as for budget-perf.
+lighthouse:
+	pnpm install --frozen-lockfile
+	node --test tools/ci/lighthouse.test.mjs
+	node tools/ci/lighthouse.mjs
 
 # A check that cannot run is a failure: a missing tool stops the build with a clear message.
 need = @command -v $(1) >/dev/null 2>&1 || { echo "error: $(1) is not installed; use the dev container or tools/ci/install-doc-tools.sh"; exit 1; }
