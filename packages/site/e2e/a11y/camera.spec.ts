@@ -81,11 +81,11 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
-  // The stills `costs`, `which` and `when-not` are null. The last run is `log-discard`.
+  // The stills `costs`, `which` and `when-not` are null. The last run is `queue-discard`.
   // prettier-ignore
   [D2]: [
     'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
-    'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'broker', 'broker',
+    'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'worker-1', 'broker',
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore

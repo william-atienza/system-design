@@ -176,11 +176,11 @@ fe6a215ce6007ead   5158 traces/g4/home-region.json
 # (`design_names`), and the three have corrected card text. Each trace is the same.
 # P1-104.D2 added the lesson D2: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-4f69223444901c57  26601 lessons/d2/lesson.json
-7c881e3ebeae9e93   9978 traces/d2/log-discard.json
-4ce9be8e28630779   6214 traces/d2/log-event-key-late.json
-7fda93f29d8dd9a8   6175 traces/d2/log-late.json
-bd84a19ef64a7533  10364 traces/d2/log-poison.json
-4a3f227ab0965429   7072 traces/d2/log-retry-late.json
-7a3b3f1d45b24280   6194 traces/d2/queue-good.json
-3cbdf6e548697928   6430 traces/d2/queue-late.json
+1a7768cbc4e35558  26781 lessons/d2/lesson.json
+ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
+47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
+4018db94ea306552   6139 traces/d2/log-late.json
+40173e9f648b3c8b  10284 traces/d2/log-poison.json
+64db20acb54e711f   7076 traces/d2/log-retry-late.json
+fff09364e7e72ff4   6140 traces/d2/queue-good.json
+27ee162f9c811722   6376 traces/d2/queue-late.json

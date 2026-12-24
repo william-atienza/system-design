@@ -24,7 +24,7 @@ Worker 1 posts the payment at 280 ms. No reversal comes after it. This breaks "E
 
 ## account-key: The fix: a log with the account as its key
 
-A log keeps events in partitions, in the order of arrival. The key of an event selects its partition. Here the key is the account, so the 2 events go to partition 0. Each partition has one worker. The payment is 200 ms late.
+A log keeps events in partitions, in the order of arrival. The key of an event selects its partition. Here the key is the account (`w-a`), so the 2 events go to partition 0. Each partition has one worker. The payment is 200 ms late.
 
 ## waits: The reversal waits behind the payment
 
@@ -75,13 +75,13 @@ After delivery 3, worker 1 moves the event to the dead-letter store, with its am
 - One account has most of the events: more workers do not help.
 - You plan to add partitions: a key can then move to a different partition.
 
-## no-store: A log with a limit and no dead-letter store
+## no-store: A queue with a limit and no dead-letter store
 
-Here the log has the 3 payments, a limit of 3 deliveries and no dead-letter store. Worker 1 cannot read payment 1. Worker 2 posts payment 2, and payment 3 waits.
+Here a queue has the 3 payments, a limit of 3 deliveries and no dead-letter store. Worker 1 cannot read payment 1. Worker 2 posts payments 2 and 3: they do not wait.
 
-## deleted: Worker 1 goes past a payment of 120.00 EUR
+## deleted: The queue discards a payment of 120.00 EUR
 
-After delivery 3, worker 1 goes past the event and posts payment 3. Payment 1 never posts, and no error stays. Only 240.00 EUR of 360.00 EUR is counted (MF-26).
+After delivery 3, the queue discards the event. Payment 1 never posts, and no error stays. Only 240.00 EUR of 360.00 EUR is counted (MF-26).
 
 ## audit: What an auditor can check
 
@@ -107,7 +107,7 @@ The dead-letter store has 12 payment events, and the oldest is 3 days old. Delet
 
 - log-event-key-late: the log with the event as key
 - log-retry-late: the log that delivers again
-- log-discard: the log with no dead letters
+- queue-discard: the queue with no dead letters
 
 ## Outcomes
 

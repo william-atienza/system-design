@@ -86,15 +86,17 @@
 //!
 //! The event of payment 1 is `p1` with the reference `pay-1`, and its reversal is `r1` with
 //! `rev-1`. The `key` of a message is the event ID. In a log with `key` = `account` it is the
-//! account, because that is the key of the record.
+//! account, because that is the key of the record: `w-a` for `wallet-a`. A packet shows four
+//! characters of its key.
 //!
 //! # Tables
 //!
-//! - `messages`: key the event ID. A queue shows `status` and `deliveries`. A log shows
-//!   `partition`, `offset` and `status`; both numbers start at 0 and are text, not counts.
+//! - `messages`: key the event ID. A queue shows `sent`, how many times the broker sent the event
+//!   to a worker, and `status`. A log shows `partition`, `position` (the offset) and `status`;
+//!   both numbers start at 0 and are text, not counts.
 //!   `status` is `waiting`, `sent` (a worker has it), `done`, `dead-letter` or `discarded`. A real
 //!   queue deletes a message that is `done`.
-//! - `dead-letters`: key the event ID, with `amount` and `deliveries`.
+//! - `dead-letters`: key the event ID, with `amount` and `sent`.
 //!
 //! # Parameters
 //!
@@ -226,7 +228,8 @@ const SERVICE: &str = "payments";
 const BROKER: &str = "broker";
 const LEDGER: &str = "ledger";
 const DEAD_LETTERS: &str = "dead-letters";
-const DELIVERIES: &str = "deliveries";
+/// How many times the broker sent an event, in a row. The name and the unit fit a table column.
+const SENT: &str = "sent";
 const STATUS: &str = "status";
 
 const PAYMENTS_TO_BROKER: &str = "payments-to-broker";
@@ -239,9 +242,32 @@ const WORKERS: [(&str, &str, &str); 2] = [
     ("worker-2", "broker-to-worker-2", "worker-2-to-broker"),
 ];
 
+/// Each actor and its kind.
+const ACTORS: [(&str, &str); 6] = [
+    (SERVICE, "service"),
+    (BROKER, "queue"),
+    (WORKERS[0].0, "service"),
+    (WORKERS[1].0, "service"),
+    (LEDGER, "ledger"),
+    (DEAD_LETTERS, "store"),
+];
+
+/// Each edge, from and to.
+const EDGES: [(&str, &str, &str); 7] = [
+    (PAYMENTS_TO_BROKER, SERVICE, BROKER),
+    (BROKER_TO_PAYMENTS, BROKER, SERVICE),
+    (WORKERS[0].1, BROKER, WORKERS[0].0),
+    (WORKERS[0].2, WORKERS[0].0, BROKER),
+    (WORKERS[1].1, BROKER, WORKERS[1].0),
+    (WORKERS[1].2, WORKERS[1].0, BROKER),
+    (BROKER_TO_DEAD_LETTERS, BROKER, DEAD_LETTERS),
+];
+
 const MERCHANT: &str = "merchant";
 /// The wallet of each payer, in payment order.
 const WALLETS: [&str; 3] = ["wallet-a", "wallet-b", "wallet-c"];
+/// The key of a record for each wallet.
+const WALLET_KEYS: [&str; 3] = ["w-a", "w-b", "w-c"];
 const fn owed(id: &'static str) -> AccountSpec {
     AccountSpec {
         id,
@@ -295,7 +321,7 @@ const PARAMS: &[ParamSpec] = &[
     choice(EARLY_REVERSAL, &["ignore", "retry"], "ignore"),
     choice(POISON, &["none", "first"], "none"),
     choice(AT_LIMIT, &["dead-letter", "discard"], "dead-letter"),
-    quantity(MAX_DELIVERIES, DELIVERIES, 8, 3),
+    quantity(MAX_DELIVERIES, "deliveries", 8, 3),
     milliseconds(GAP, 60),
     ParamSpec {
         name: AMOUNT,
@@ -465,12 +491,16 @@ impl Event {
         format!("{kind}-{}", self.payment)
     }
 
-    fn wallet(&self) -> &'static str {
+    /// The name in `names` that is for the payer of this event.
+    fn of_payer(&self, names: [&'static str; 3]) -> &'static str {
         usize::try_from(self.payment)
             .ok()
-            .and_then(|p| WALLETS.get(p.saturating_sub(1)))
-            .copied()
-            .unwrap_or(WALLETS[0])
+            .and_then(|p| names.get(p.saturating_sub(1)).copied())
+            .unwrap_or(names[0])
+    }
+
+    fn wallet(&self) -> &'static str {
+        self.of_payer(WALLETS)
     }
 }
 
@@ -580,6 +610,12 @@ impl State {
             .checked_mul_int(i128::try_from(count).map_err(|_| Error::AmountOverflow)?)
     }
 
+    fn is_up(&self, ctx: &Ctx<Msg>, worker: usize) -> bool {
+        self.workers
+            .get(worker)
+            .is_some_and(|w| !ctx.is_crashed(w.actor()))
+    }
+
     /// The first record of `partition` that has no committed offset.
     fn head(&self, partition: usize) -> Option<usize> {
         self.events
@@ -624,10 +660,10 @@ fn word(text: &str) -> Result<Value, Error> {
     Ok(Value::Text(Text::new(text)?))
 }
 
-fn deliveries(count: u16) -> Result<Value, Error> {
+fn times(count: u16) -> Result<Value, Error> {
     Ok(Value::Quantity(Quantity::new(
         i128::from(count),
-        Slug::new(DELIVERIES)?,
+        Slug::new("times")?,
     )))
 }
 
@@ -637,6 +673,11 @@ fn row(cells: &[(&str, Value)]) -> Result<Fields, Error> {
         row.insert(Slug::new(name)?, value.clone())?;
     }
     Ok(row)
+}
+
+/// Sets a timer of `actor`.
+fn timer(ctx: &mut Ctx<Msg>, actor: &str, after: Duration, data: Msg) -> Result<(), Error> {
+    ctx.set_timer(ActorId::new(actor)?, after, data).map(|_| ())
 }
 
 fn next_attempt(attempt: u16) -> u16 {
@@ -669,32 +710,28 @@ impl QueueLog {
         };
         let payments =
             u32::try_from(params.quantity(PAYMENTS)?).map_err(|_| Error::AmountOverflow)?;
-        let mut events: Vec<Event> = (1..=payments)
-            .map(|payment| Event {
-                payment,
-                reversal: false,
-                partition: 0,
-                phase: Phase::Unpublished,
-                deliveries: 0,
-                ignored: false,
-            })
-            .collect();
-        if params.choice(REVERSAL)? == "yes"
-            && let Some(&first) = events.first()
-        {
-            let reversal = Event {
-                reversal: true,
-                ..first
-            };
-            events.insert(1, reversal);
-        }
-        // In turn: accounts 1 and 3, or events 1 and 3, share partition 0.
-        for (n, e) in events.iter_mut().enumerate() {
-            e.partition = match design {
-                Design::Queue => 0,
-                Design::AccountKey => usize::from(e.payment.is_multiple_of(2)),
-                Design::EventKey => usize::from(!n.is_multiple_of(2)),
-            };
+        let reversed = params.choice(REVERSAL)? == "yes";
+        let mut events = Vec::new();
+        for payment in 1..=payments {
+            for reversal in [false, true] {
+                if reversal && !(reversed && payment == 1) {
+                    continue;
+                }
+                // In turn: accounts 1 and 3, or events 1 and 3, share partition 0.
+                let partition = match design {
+                    Design::Queue => 0,
+                    Design::AccountKey => usize::from(payment.is_multiple_of(2)),
+                    Design::EventKey => usize::from(!events.len().is_multiple_of(2)),
+                };
+                events.push(Event {
+                    payment,
+                    reversal,
+                    partition,
+                    phase: Phase::Unpublished,
+                    deliveries: 0,
+                    ignored: false,
+                });
+            }
         }
         let limit =
             u16::try_from(params.quantity(MAX_DELIVERIES)?).map_err(|_| Error::AmountOverflow)?;
@@ -741,7 +778,7 @@ impl QueueLog {
     ) -> Result<Message<Msg>, Error> {
         let e = state.event(event)?;
         let key = if state.design == Design::AccountKey {
-            Text::new(e.wallet())?
+            Text::new(e.of_payer(WALLET_KEYS))?
         } else {
             Text::new(&e.id())?
         };
@@ -779,8 +816,9 @@ impl QueueLog {
                 .attempt(attempt)
                 .on_send(marker),
         )?;
-        ctx.set_timer(
-            ActorId::new(SERVICE)?,
+        timer(
+            ctx,
+            SERVICE,
             state.redeliver_after,
             Msg::PublishDue {
                 event,
@@ -811,11 +849,10 @@ impl QueueLog {
             Phase::Dead => "dead-letter",
             Phase::Discarded => "discarded",
         };
-        let mut cells = vec![(STATUS, word(status)?)];
-        if !log {
-            cells.push((DELIVERIES, deliveries(e.deliveries)?));
-        }
-        state.messages.update(ctx, &e.id(), &cells, annotations)?;
+        let cells = [(STATUS, word(status)?), (SENT, times(e.deliveries)?)];
+        // Only a queue shows how many times it sent the event.
+        let shown = cells.get(..if log { 1 } else { 2 }).unwrap_or(&cells);
+        state.messages.update(ctx, &e.id(), shown, annotations)?;
         if state.events.iter().all(Event::finished) {
             ctx.record_marker(None, "done")?;
         }
@@ -827,7 +864,7 @@ impl QueueLog {
         let e = *state.event(event)?;
         if e.phase == Phase::Unpublished {
             let (cells, marker) = if state.is_log() {
-                let offset = state
+                let position = state
                     .events
                     .iter()
                     .take(event)
@@ -838,17 +875,17 @@ impl QueueLog {
                 } else {
                     ctx.marker("waits-behind")?
                 };
-                let cells = vec![
+                let cells = row(&[
                     ("partition", word(&format!("{}", e.partition))?),
-                    ("offset", word(&format!("{offset}"))?),
+                    ("position", word(&format!("{position}"))?),
                     (STATUS, word("waiting")?),
-                ];
+                ])?;
                 (cells, marker)
             } else {
-                let cells = vec![(STATUS, word("waiting")?), (DELIVERIES, deliveries(0)?)];
+                let cells = row(&[(STATUS, word("waiting")?), (SENT, times(0)?)])?;
                 (cells, Annotations::NONE)
             };
-            state.messages.insert(ctx, &e.id(), row(&cells)?, marker)?;
+            state.messages.insert(ctx, &e.id(), cells, marker)?;
             state.event_mut(event)?.phase = Phase::Waiting;
         }
         let ack = Self::message(
@@ -865,10 +902,7 @@ impl QueueLog {
     /// Gives waiting events to workers. If no worker can take one because it crashed, the
     /// broker looks again after `wait`.
     fn dispatch(state: &mut State, ctx: &mut Ctx<Msg>, wait: Duration) -> Result<(), Error> {
-        let up = [
-            !ctx.is_crashed(&worker_id(0)?),
-            !ctx.is_crashed(&worker_id(1)?),
-        ];
+        let up = [0, 1].map(|w| state.is_up(ctx, w));
         let mut blocked = false;
         for event in 0..state.events.len() {
             let e = *state.event(event)?;
@@ -897,7 +931,7 @@ impl QueueLog {
         // the run ends; the event stays `waiting`.
         if blocked && !state.looking && wait.as_millis() < MAX_FAULT_MILLIS.saturating_mul(2) {
             state.looking = true;
-            ctx.set_timer(ActorId::new(BROKER)?, wait, Msg::Look { wait })?;
+            timer(ctx, BROKER, wait, Msg::Look { wait })?;
         }
         Ok(())
     }
@@ -928,8 +962,9 @@ impl QueueLog {
                 .attempt(attempt)
                 .on_send(marker),
         )?;
-        ctx.set_timer(
-            ActorId::new(BROKER)?,
+        timer(
+            ctx,
+            BROKER,
             state.redeliver_after,
             Msg::Timeout { event, attempt },
         )?;
@@ -961,8 +996,8 @@ impl QueueLog {
                 let owner = state.owners.get(partition).copied().unwrap_or_default();
                 let other = usize::from(owner == 0);
                 if state.head(partition).is_some()
-                    && ctx.is_crashed(&worker_id(owner)?)
-                    && !ctx.is_crashed(&worker_id(other)?)
+                    && !state.is_up(ctx, owner)
+                    && state.is_up(ctx, other)
                 {
                     if let Some(slot) = state.owners.get_mut(partition) {
                         *slot = other;
@@ -995,12 +1030,7 @@ impl QueueLog {
         ctx.send(
             Self::message(state, BROKER_TO_DEAD_LETTERS, "dead", event, data)?.amount(state.amount),
         )?;
-        ctx.set_timer(
-            ActorId::new(BROKER)?,
-            state.redeliver_after,
-            Msg::BuryDue { event },
-        )?;
-        Ok(())
+        timer(ctx, BROKER, state.redeliver_after, Msg::BuryDue { event })
     }
 
     /// The dead-letter store is part of the broker, so the two rows change together.
@@ -1011,7 +1041,7 @@ impl QueueLog {
         }
         let cells = [
             (AMOUNT, Value::Money(state.amount.to_wire())),
-            (DELIVERIES, deliveries(e.deliveries)?),
+            (SENT, times(e.deliveries)?),
         ];
         let marker = ctx.marker("dead-lettered")?;
         state
@@ -1182,30 +1212,22 @@ impl Model for QueueLog {
     }
 
     fn actors(&self, params: &Params) -> Result<Vec<Actor>, Error> {
-        let mut actors = vec![
-            actor(SERVICE, "service")?,
-            actor(BROKER, "queue")?,
-            actor(WORKERS[0].0, "service")?,
-            actor(WORKERS[1].0, "service")?,
-            actor(LEDGER, "ledger")?,
-        ];
-        if has_store(params)? {
-            actors.push(actor(DEAD_LETTERS, "store")?);
+        let mut actors = Vec::new();
+        for (id, kind) in ACTORS {
+            // Only a run with a limit and a store has the last actor.
+            if id != DEAD_LETTERS || has_store(params)? {
+                actors.push(actor(id, kind)?);
+            }
         }
         Ok(actors)
     }
 
     fn edges(&self, params: &Params) -> Result<Vec<Edge>, Error> {
-        let mut edges = vec![
-            edge(PAYMENTS_TO_BROKER, SERVICE, BROKER)?,
-            edge(BROKER_TO_PAYMENTS, BROKER, SERVICE)?,
-        ];
-        for (worker, to, from) in WORKERS {
-            edges.push(edge(to, BROKER, worker)?);
-            edges.push(edge(from, worker, BROKER)?);
-        }
-        if has_store(params)? {
-            edges.push(edge(BROKER_TO_DEAD_LETTERS, BROKER, DEAD_LETTERS)?);
+        let mut edges = Vec::new();
+        for (id, from, to) in EDGES {
+            if to != DEAD_LETTERS || has_store(params)? {
+                edges.push(edge(id, from, to)?);
+            }
         }
         Ok(edges)
     }
@@ -1220,16 +1242,10 @@ impl Model for QueueLog {
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let state = Self::state(params)?;
         let gap = params.duration(GAP)?.as_millis();
-        for n in 0..state.events.len() {
-            let after = u64::try_from(n)
-                .ok()
-                .and_then(|n| gap.checked_mul(n))
-                .ok_or(Error::TimeOverflow)?;
-            ctx.set_timer(
-                ActorId::new(SERVICE)?,
-                Duration::from_millis(after)?,
-                Msg::Due,
-            )?;
+        let mut after = 0_u64;
+        for _ in &state.events {
+            timer(ctx, SERVICE, Duration::from_millis(after)?, Msg::Due)?;
+            after = after.checked_add(gap).ok_or(Error::TimeOverflow)?;
         }
         Ok(state)
     }
@@ -1270,8 +1286,12 @@ impl Model for QueueLog {
                     worker,
                     attempt,
                 };
-                ctx.set_timer(worker_id(worker)?, state.work, data)
-                    .map(|_| ())
+                timer(
+                    ctx,
+                    WORKERS.get(worker).ok_or(Error::UnknownActor)?.0,
+                    state.work,
+                    data,
+                )
             }
             Msg::Worked {
                 event,

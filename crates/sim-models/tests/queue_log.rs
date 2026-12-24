@@ -329,7 +329,7 @@ mod queue_log {
                 row.get(&slug(AMOUNT)),
                 Some(&Value::Money(eur(12_000).to_wire()))
             );
-            assert_eq!(row.get(&slug("deliveries")), Some(&qty(3, "deliveries")));
+            assert_eq!(row.get(&slug("sent")), Some(&qty(3, "times")));
             assert_eq!(ops(&f, "broker-to-dead-letters"), ["dead"]);
         }
     }
@@ -467,7 +467,7 @@ mod queue_log {
     fn the_key_of_a_message_is_the_key_of_the_record() {
         for (words, keys) in [
             (QUEUE, ["p1", "r1"]),
-            (LOG, ["wallet-a", "wallet-a"]),
+            (LOG, ["w-a", "w-a"]),
             (LOG_EVENT_KEY, ["p1", "r1"]),
         ] {
             let f = run(words, &[], &[]);
@@ -491,7 +491,7 @@ mod queue_log {
     }
 
     #[test]
-    fn partitions_and_offsets() {
+    fn partitions_and_positions() {
         let cells = |words: Params| -> Vec<(Value, Value)> {
             let f = run(words, &[payments(3)], &[]);
             f.state
@@ -499,11 +499,11 @@ mod queue_log {
                 .rows()
                 .map(|(_, r)| {
                     let cell = |n: &str| r.get(&slug(n)).unwrap().clone();
-                    (cell("partition"), cell("offset"))
+                    (cell("partition"), cell("position"))
                 })
                 .collect()
         };
-        let at = |p: &str, o: &str| (word(p), word(o));
+        let at = |partition: &str, position: &str| (word(partition), word(position));
         // The rows are p1, r1, p2 and p3.
         assert_eq!(
             cells(LOG),

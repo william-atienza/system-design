@@ -22,7 +22,7 @@ supported_faults = ["delay"]
 
 # Scene: docs/design/scenes/d2-queues-and-logs.md. Positions: docs/design/r1-actor-positions.md,
 # "Lessons on the queue and log model". The layout is that of D1: the event path is one column
-# at x 680, and the space at its right is free for the tags of the packets. Payments service is
+# at x 648, and the space at its right is free for the tags of the packets. Payments service is
 # above the broker and worker 2 is below it. Worker 1 is at the left of the broker. So each pair
 # of rails is straight. The workers write the ledger in place, so it has no edge (ST-17).
 # Zones: the broker and the two workers are in Data, as the broker and the relay are in D1
@@ -30,12 +30,12 @@ supported_faults = ["delay"]
 # zone boundary.
 [scene]
 actors = [
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 680, y = 64 },
-  { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 168, y = 264 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 680, y = 264 },
-  { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 680, y = 600 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 544 },
-  { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 880, y = 448 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 64 },
+  { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 184, y = 264 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 648, y = 264 },
+  { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 648, y = 600 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 248, y = 544 },
+  { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 840, y = 448 },
 ]
 edges = [
   { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
@@ -87,8 +87,8 @@ faults = [{ id = "late", kind = "delay", target = "broker-to-worker-1", params =
 
 # The second alternative: the log with the event ID as its key, and a worker that does not
 # confirm an early reversal. The log delivers it again after `redeliver-after`, 500 ms. The
-# alternatives part plays it. A queue with `early-reversal` = `retry` has the same times, but its
-# table cannot hold the column `deliveries` at each width.
+# alternatives part plays it, so the scene shows the two partitions of the first alternative too.
+# A queue with `early-reversal` = `retry` has the same times.
 [[scenarios]]
 id = "log-retry-late"
 model = "queue-log"
@@ -104,13 +104,13 @@ model = "queue-log"
 seed = "42"
 params = { design = "log", reversal = "no", poison = "first", payments = { qty = "3", unit = "payments" } }
 
-# The evidence: the same 3 payments in a log that goes past an event at its limit and keeps no
-# dead letter (MF-26).
+# The evidence: the same 3 payments in a queue that discards an event at its limit and keeps no
+# dead letter (MF-26). Payment 3 does not wait here.
 [[scenarios]]
-id = "log-discard"
+id = "queue-discard"
 model = "queue-log"
 seed = "42"
-params = { design = "log", reversal = "no", poison = "first", at-limit = "discard", payments = { qty = "3", unit = "payments" } }
+params = { design = "queue", reversal = "no", poison = "first", at-limit = "discard", payments = { qty = "3", unit = "payments" } }
 
 # The two invariants of the model. The first one is a count, the second one is money.
 [[invariants]]
@@ -148,7 +148,7 @@ scenario = "log-poison"
 scenario = "log-late"
 
 [parts.compliance]
-scenario = "log-discard"
+scenario = "queue-discard"
 
 # The final questions. Each decide step has one question.
 [parts.decide]
@@ -273,7 +273,7 @@ part = "when-not"
 card = "decision"
 marker = "payment-posted"
 
-# 8. Compliance notes (log-discard): events 0 to 48 and 49 to 61. `audit` is a still.
+# 8. Compliance notes (queue-discard): events 0 to 56 and 57 to 59. `audit` is a still.
 [[steps]]
 id = "no-store"
 part = "compliance"

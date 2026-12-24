@@ -55,6 +55,7 @@ A `crash-before-commit` on `worker-1` also loses the order in the queue. In the 
 The model is simpler than a real product:
 
 - The broker sends the events. A real worker asks for them.
+- The key of a record is a short name of the account: `w-a` for `wallet-a`. A packet shows four characters of its key.
 - The model gives accounts to partitions in turn. A real log uses a hash of the key.
 - A real log worker tries a record again by itself. Here the broker sends it again.
 - Nothing replays the dead letters. A real team needs an owner, an alert and a replay.

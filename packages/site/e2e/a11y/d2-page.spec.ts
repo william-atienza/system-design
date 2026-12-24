@@ -12,7 +12,7 @@ const BREAK = 'queue-late';
 const FIX = 'log-late';
 const RETRY = 'log-retry-late';
 const POISON = 'log-poison';
-const DISCARD = 'log-discard';
+const DISCARD = 'queue-discard';
 
 lessonPageTests({
   page: PAGE,
@@ -48,7 +48,7 @@ lessonPageTests({
     ['account-key', 'the fixed design'],
     ['event-key', 'the log that delivers again'],
     ['cannot-read', 'the fixed design'],
-    ['no-store', 'the log with no dead letters'],
+    ['no-store', 'the queue with no dead letters'],
     ['decide-refunds', 'the fixed design'],
   ],
   // The first row is the count of postings in the wrong order, the second one is the money.
@@ -96,9 +96,9 @@ lessonPageTests({
     { step: 'cannot-read', node: 'worker-1', shows: ['FAILED'] },
     { step: 'blocked', node: 'broker', shows: ['p1', 'sent', 'p2', 'done', 'p3', 'waiting'] },
     { step: 'dead-letter', node: 'broker', shows: ['dead-letter'], not: ['waiting'] },
-    { step: 'dead-letter', node: 'dead-letters', shows: ['p1', '120.00 EUR'] },
+    { step: 'dead-letter', node: 'dead-letters', shows: ['p1', '120.00 EUR', '3 times'] },
     { step: 'no-store', node: 'worker-1', shows: ['FAILED'] },
-    { step: 'deleted', node: 'broker', shows: ['discarded'], not: ['dead-letter'] },
+    { step: 'deleted', node: 'broker', shows: ['discarded', '3 times'], not: ['dead-letter'] },
   ],
   hops: [
     {
@@ -127,9 +127,9 @@ lessonPageTests({
     },
     {
       step: 'deleted',
-      count: 14,
-      newest: 'Worker 1 → Message broker COM 20 ms',
-      meters: ['1 180 ms', '240.00 EUR'],
+      count: 13,
+      newest: 'Message broker → Worker 1 PAY 120.00 EUR 20 ms',
+      meters: ['1 520 ms', '240.00 EUR'],
     },
   ],
   axe: ['not-reversed', 'in-order', 'dead-letter', 'decide-dead-letters'],
