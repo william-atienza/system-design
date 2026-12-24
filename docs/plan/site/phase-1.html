@@ -3753,6 +3753,9 @@ recorded.</label></li>
 payload inspector</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
+<li><strong>Figures:</strong> the figures of this task are the captures
+of the mock-up, not SVG files. The lead decided this on 2026-12-24.
+<code>docs/design/payload-inspector.md</code> lists the captures.</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -3900,7 +3903,7 @@ Payload inspector, slice 1: the fields of today</h4>
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.7</li>
-<li><strong>Depends on:</strong> P1-278, P1-279, P0-26</li>
+<li><strong>Depends on:</strong> P1-278, P1-279, P0-26, P0-96</li>
 <li><strong>Goal:</strong> On a marked step, a reader opens the panel
 and reads the message of the step: sender, receiver, operation,
 reference, key, amount, attempt and fault tags.</li>
@@ -3916,7 +3919,7 @@ the panel (header, field table, value detail with type and full value,
 Follow steps and pin, the <code>I</code> key);
 <code>inspect = true</code> on the steps of A1, A2 and B1 that the
 content lead names. Out: change marks, the route strip, the Request and
-Response tabs and the Raw view (P1-284); the page layout (P1-281); any
+Reply tabs and the Raw view (P1-284); the page layout (P1-281); any
 trace change.</li>
 <li><strong>Deliverables:</strong>
 <ul>
@@ -3938,6 +3941,16 @@ the wire form.</li>
 <li>After a run again, the panel reads the new trace.</li>
 <li>Keep inside the size allowance that the lead ruled on for
 P1-278.</li>
+<li>Do not use a plain <code>import()</code> for the panel script. Vite
+adds its preload helper, which puts 829 B in the first load, and
+<code>pnpm csp:check</code> fails. Use a small build plugin that
+replaces the helper. The import then costs about 50 B.</li>
+<li><code>split.test.ts</code> does not permit <code>import()</code>
+today. Change it in the same pull request.</li>
+<li>Row 2 of the script budget (P0-96, ADR-014) counts the panel script.
+The hook counts in row 1.</li>
+<li>Add a test that a value such as <code>&lt;img src=x&gt;</code> shows
+as text.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -4200,7 +4213,7 @@ fault tag.</li>
 is authored.</li>
 <li>A message with no <code>content</code> shows the five fields and the
 two flags of today, as in slice 1.</li>
-<li>A lost response shows as text with its time.</li>
+<li>A lost reply shows as text with its time.</li>
 <li>The Raw view is text in a <code>pre</code> element. Copy runs only
 from a user action.</li>
 <li>One polite message announces a new message when Follow steps is on.

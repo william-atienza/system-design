@@ -2608,7 +2608,7 @@
   "Owner persona": "Senior Front-End Developer",
   "Model": "Opus 5.5",
   "Effort": "high",
-  "Depends on": "P1-278, P1-279, P0-26",
+  "Depends on": "P1-278, P1-279, P0-26, P0-96",
   "Milestone": "M3a",
   "Status": "Pending",
   "phase": "Phase 1: general system design",
@@ -2680,7 +2680,7 @@
  },
  {
   "ID": "P1-284",
-  "Task": "Payload inspector, slice 2: change marks, the route strip, Request and Response tabs, Compare with, the full value detail and the Raw view, from contract 1.3.",
+  "Task": "Payload inspector, slice 2: change marks, the route strip, Request and Reply tabs, Compare with, the full value detail and the Raw view, from contract 1.3.",
   "Owner persona": "Senior Front-End Developer",
   "Model": "Opus 5.5",
   "Effort": "high",

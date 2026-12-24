@@ -46,7 +46,7 @@ Slice 1 shows no marks. The marks need a base message, and the link to it (`made
 
 - The five rows are always there (**INS-17**). So the reader sees that a retry of the naive design has no key, and the panel does not change its height.
 - In compare mode the tools row starts with the two design buttons (**INS-8**).
-- The detail of Amount shows three lines: Type `Money`, Shown as `120.00 EUR`, On the wire `{"minor":"12000","currency":"EUR"}`.
+- The detail of Amount shows three lines: Type `Money`, Shown as `120.00 EUR`, Sent as `{"minor":"12000","currency":"EUR"}`.
 
 ## Layout at each width
 
@@ -64,7 +64,7 @@ No width has a sideways scroll. The capture script measures it: the page is as w
 
 **Why a sheet below 1000 px.** The page has one column there. A panel in the flow is under the step card, far from the scene. A sheet keeps the scene and the fields in one view.
 
-**Why the sheet has the message buttons.** A phone cannot show the scene, the deck and the sheet together: at 375 by 667 the scene is 319 px high and the deck 180 px. The sheet is under the scene, so the deck is out of view. "Next message" goes to the next step after the last message (**INS-15**), so the reader steps from the sheet.
+**Why the sheet has the message buttons.** A phone cannot show the scene, the deck and the sheet together: at 375 by 667 the scene is 319 px high and the deck 180 px. The sheet is under the scene, so the deck is out of view. "Next message" goes to the next step after the last message (**INS-15**), so the reader steps from the sheet. The two buttons also show on a step with no message (**INS-16**), so the reader can always leave that step.
 
 ## How the panel and the customer-app pane share the side
 
@@ -131,20 +131,20 @@ The test of the design record has three questions. A step gets `inspect = true` 
 | ------ | ----------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
 | A1     | 2 `front-door`    | `pay`, gateway to service                | The gateway sends the same reference and amount                        |
 | A1     | 4 `debit-sent`    | `debit`, service to core banking         | The service makes its own reference, `p-1`                             |
-| A1     | 6 `captured`      | `paid`, two responses                    | The answer goes back with the reference of the app, `tr-1`             |
-| A2     | 5 `charged-twice` | `debit` with attempt 2, then the answers | The retry has a new reference, `p-1-r2`. Core banking sees a new debit |
+| A1     | 6 `captured`      | `paid`, two replies                      | The reply goes back with the reference of the app, `tr-1`              |
+| A2     | 5 `charged-twice` | `debit` with attempt 2, then the replies | The retry has a new reference, `p-1-r2`. Core banking sees a new debit |
 | A2     | 7 `inquire`       | `inquire`, service to core banking       | The inquiry names the first reference and carries no amount            |
-| A2     | 8 `found`         | `found`, then `paid` two times           | The answer names the debit that core banking has                       |
+| A2     | 8 `found`         | `found`, then `paid` two times           | The reply names the debit that core banking has                        |
 | B1     | 5 `charged-twice` | `pay` with attempt 2, then five more     | The retry has no key, and the second debit has a new reference, `p-2`  |
 | B1     | 6 `key-sent`      | `pay`, two requests                      | The request carries the key, and the gateway sends it on               |
-| B1     | 8 `reply-stored`  | `debit`, `ok`, `paid` two times          | The debit has no key. The last answer is lost                          |
+| B1     | 8 `reply-stored`  | `debit`, `ok`, `paid` two times          | The debit has no key. The last reply is lost                           |
 | B1     | 9 `replayed`      | `pay` with attempt 2, then three more    | The retry carries the same key                                         |
 
 The other steps have no button. B2, B3, D3, E1, G1 and the toy lesson have no inspector (**INS-1**).
 
 ## Interface texts
 
-P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. A name in braces is a value that the page puts in.
+P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. A name in braces is a value that the page puts in. In `inspect.status`, `{op}` is the operation with a capital first letter.
 
 | Key                      | Text                                                 |
 | ------------------------ | ---------------------------------------------------- |
@@ -155,7 +155,7 @@ P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. 
 | `inspect.pinned`         | Pinned at step {step}. The panel keeps this message. |
 | `inspect.route`          | From {from} to {to}                                  |
 | `inspect.kind.request`   | Request                                              |
-| `inspect.kind.response`  | Response                                             |
+| `inspect.kind.reply`     | Reply                                                |
 | `inspect.sent`           | sent at {time}                                       |
 | `inspect.tag.injected`   | Injected                                             |
 | `inspect.tag.duplicate`  | Duplicate                                            |
@@ -179,7 +179,7 @@ P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. 
 | `inspect.absent`         | Not in this message                                  |
 | `inspect.detail.type`    | Type                                                 |
 | `inspect.detail.shown`   | Shown as                                             |
-| `inspect.detail.wire`    | On the wire                                          |
+| `inspect.detail.wire`    | Sent as                                              |
 | `inspect.detail.name`    | Name in the trace                                    |
 | `inspect.type.text`      | Text                                                 |
 | `inspect.type.number`    | Whole number                                         |
@@ -206,28 +206,28 @@ Sizes are gzip at level 9, as the size check counts them.
 
 ## The design record, part by part
 
-| Part of the record                                                                   | Slice 1                                                                                                                             |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Button on the step card, `I` key                                                     | **INS-2**, **INS-26**                                                                                                               |
-| Inspect button in the transcript                                                     | **INS-31**                                                                                                                          |
-| Pointer shortcut on a packet or an edge                                              | Not in slice 1. **INS-32** keeps them out of the focus order                                                                        |
-| Side pane and bottom sheet, not a dialog                                             | **INS-3**, **INS-6**, **INS-7**                                                                                                     |
-| Follow steps and pin                                                                 | **INS-16**                                                                                                                          |
-| Header and fault tags                                                                | **INS-12** to **INS-14**. `Dropped` is `LOST`, the word of the hop list. `Delayed` waits for slice 2                                |
-| Field table and value detail                                                         | **INS-17** to **INS-19**. Set by, History, Note and Copy are slice 2                                                                |
-| Marks                                                                                | **INS-21** to **INS-25**, built by P1-284                                                                                           |
-| Summary line                                                                         | **INS-25**. It gives totals, not a sentence, so it needs no plural                                                                  |
-| Route strip, Request and Response tabs, Raw view, Changes only, Compare with, search | Slice 2. They go between the tools row and the table. Their rules come before P1-284 starts                                         |
-| Up and Down move between rows                                                        | Different: each row is a button in the tab order. The arrow keys stay with the player (**INS-27**)                                  |
-| Escape closes the detail, then the panel                                             | Different: Escape closes the panel (**INS-26**). A detail closes with its row button, so one key has one result                     |
-| One polite message for a new message                                                 | Different: the panel speaks only after its own controls (**INS-30**). The step announcement speaks when a step starts (**A11Y-16**) |
-| Size allowance                                                                       | **INS-36** and the table above                                                                                                      |
+| Part of the record                                                                | Slice 1                                                                                                                             |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Button on the step card, `I` key                                                  | **INS-2**, **INS-26**                                                                                                               |
+| Inspect button in the transcript                                                  | **INS-31**                                                                                                                          |
+| Pointer shortcut on a packet or an edge                                           | Not in slice 1. **INS-32** keeps them out of the focus order                                                                        |
+| Side pane and bottom sheet, not a dialog                                          | **INS-3**, **INS-6**, **INS-7**                                                                                                     |
+| Follow steps and pin                                                              | **INS-16**                                                                                                                          |
+| Header and fault tags                                                             | **INS-12** to **INS-14**. `Dropped` is `LOST`, the word of the hop list. `Delayed` waits for slice 2                                |
+| Field table and value detail                                                      | **INS-17** to **INS-19**. Set by, History, Note and Copy are slice 2                                                                |
+| Marks                                                                             | **INS-21** to **INS-25**, built by P1-284                                                                                           |
+| Summary line                                                                      | **INS-25**. It gives totals, not a sentence, so it needs no plural                                                                  |
+| Route strip, Request and Reply tabs, Raw view, Changes only, Compare with, search | Slice 2. They go between the tools row and the table. Their rules come before P1-284 starts                                         |
+| Up and Down move between rows                                                     | Different: each row is a button in the tab order. The arrow keys stay with the player (**INS-27**)                                  |
+| Escape closes the detail, then the panel                                          | Different: Escape closes the panel (**INS-26**). A detail closes with its row button, so one key has one result                     |
+| One polite message for a new message                                              | Different: the panel speaks only after its own controls (**INS-30**). The step announcement speaks when a step starts (**A11Y-16**) |
+| Size allowance                                                                    | **INS-36** and the table above                                                                                                      |
 
 ## Open points
 
 1. **Marks in slice 1.** The owner asked to see what each step adds. Slice 1 has no marks, as the P1-280 spec says. The panel can compare a message with the message before it in the run with no contract change. The Product and Team Lead decides if P1-280 does that.
 2. **Compare mode at 1280 by 720.** The scenes and the panel are not in one view. The lead accepts the limit or asks for a sheet in compare mode.
-3. **Figures.** The task spec asks for SVG figures in `design-language/figures/`. This change has captures of a mock-up and no SVG figure.
+3. **Figures: decided.** The figures of P1-278 are the captures of the mock-up. The lead decided this on 2026-12-24. No SVG figure is necessary.
 
 ## Mock-up and captures
 

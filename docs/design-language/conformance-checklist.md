@@ -220,18 +220,20 @@ The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-
 
 Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 waits for P1-284.
 
-| #   | Check                                                                                                             | Rules                  | Method |
-| --- | ----------------------------------------------------------------------------------------------------------------- | ---------------------- | ------ |
-| M1  | A lesson with no marked step has no button, no panel and no inspector script. A closed panel adds no node         | INS-1, INS-4           | Test   |
-| M2  | The button shows only on a marked step. The `I` key opens and closes the panel, and the focus comes back          | INS-2, INS-26, INS-28  | Test   |
-| M3  | At 1000 px and wider the panel is in the rail, between the question and the customer-app pane, and covers nothing | INS-6, INS-9           | Test   |
-| M4  | Below 1000 px the panel is a sheet, at most half of the window high, and the scene viewport ends at its top edge  | INS-7                  | Test   |
-| M5  | At 320, 375, 768, 1280 and 2560 px, and in compare mode, nothing scrolls sideways and each value is whole         | INS-8, INS-10, INS-18  | Test   |
-| M6  | The table has five rows. A field that the message does not carry says "Not in this message"                       | INS-17                 | Test   |
-| M7  | Each mark has its sign and its word, and the three marks have the same colours                                    | INS-21 to INS-24       | Test   |
-| M8  | The panel is a named region, each control is 44 px or more, and the arrow keys step while the focus is in it      | INS-11, INS-27, INS-29 | Test   |
-| M9  | In reduced motion the panel only fades in. In both themes it passes the contrast rule                             | INS-34, INS-35         | Test   |
-| M10 | The panel script is at or under its ceiling, and it loads at the first open                                       | INS-36                 | Test   |
+| #   | Check                                                                                                                                                                     | Rules                          | Method |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------ |
+| M1  | A lesson with no marked step has no button, no panel and no inspector script. A closed panel adds no node                                                                 | INS-1, INS-4                   | Test   |
+| M2  | The button shows only on a marked step. The `I` key opens and closes the panel, and the focus comes back                                                                  | INS-2, INS-26, INS-28          | Test   |
+| M3  | At 1000 px and wider the panel is in the rail, between the question and the customer-app pane, and covers nothing                                                         | INS-6, INS-9                   | Test   |
+| M4  | Below 1000 px the panel is a sheet, at most half of the window high, and the scene viewport ends at its top edge                                                          | INS-7                          | Test   |
+| M5  | At 320, 375, 768, 1280 and 2560 px, and in compare mode, nothing scrolls sideways and each value is whole                                                                 | INS-8, INS-10, INS-18          | Test   |
+| M6  | The table has five rows. A field that the message does not carry says "Not in this message"                                                                               | INS-17                         | Test   |
+| M7  | Each mark has its sign and its word, and the three marks have the same colours                                                                                            | INS-21 to INS-24               | Test   |
+| M8  | The panel is a named region, each control is 44 px or more, and the arrow keys step while the focus is in it                                                              | INS-11, INS-27, INS-29         | Test   |
+| M9  | In reduced motion the panel only fades in. In both themes it passes the contrast rule                                                                                     | INS-34, INS-35                 | Test   |
+| M10 | The panel script is at or under its ceiling, and it loads at the first open                                                                                               | INS-36                         | Test   |
+| M11 | The two message buttons go through the messages and the steps, and stop at the first and the last step. Pin keeps the message. A step with no message keeps the tools row | INS-15, INS-16                 | Test   |
+| M12 | A value such as `<img src=x>` shows as text. The panel speaks only after its own controls. A transcript row opens its message                                             | INS-19, INS-20, INS-30, INS-31 | Test   |
 
 ## Specimen list
 
