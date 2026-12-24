@@ -295,7 +295,7 @@ void test('newer minor versions load; a skipped event still advances applied (K-
       'utf8',
     ),
   ) as Trace;
-  assert.equal(newer.schema_version, '1.3');
+  assert.equal(newer.schema_version, '1.4');
   assert.equal(buildTimeline({ trace: newer }).skipped.length, 0);
   const far = buildTimeline({
     trace: trace(
