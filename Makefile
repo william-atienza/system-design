@@ -99,10 +99,11 @@ budget-perf:
 	pnpm budget:perf
 
 # The two frame rows, in their own job (budget-perf-frame in ci.yml): worst frame and p95 at 1x and
-# 4x CPU throttle, on the toy lesson and B1, and the frame profile (reported). In ci-ok: the toy
-# lesson at 1x on its limit, the other rows on the ratchet of tools/budget/frame-baseline.json
-# (docs/budgets.md, Ratchet). Not in `verify`. `sdc build` first: without it the site builds the
-# toy fixture only and has no B1 page.
+# 4x CPU throttle, on the toy lesson, A1, A2 and B1 as a reader meets them, on B1 in compare mode, and
+# on the full play of each published lesson, and the frame profile (reported). In ci-ok: a row
+# with a baseline is on the ratchet of tools/budget/frame-baseline.json (docs/budgets.md, Ratchet). A
+# full play with no baseline is report only. All of them take about 90 minutes: PERF_SHARD=i/n
+# measures one part, as CI does. Not in `verify`. `sdc build` first: without it the site builds the toy fixture only and has no lesson page.
 budget-perf-frame:
 	pnpm install --frozen-lockfile
 	cargo run --quiet --locked -p sdc -- build

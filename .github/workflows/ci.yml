@@ -200,15 +200,24 @@ jobs:
       - run: make budget-perf
 
   # The two frame rows (P0-41, docs/budgets.md): worst frame and p95 of main-thread work at 1x and
-  # 4x CPU throttle, for the toy lesson and B1. In ci-ok as a ratchet (batch 10 ruling 1, #198, as
-  # amended): all four rows are judged on the baseline in tools/budget/frame-baseline.json, failing
-  # when a median is more than 20% worse. Every row still prints its absolute verdict against
+  # 4x CPU throttle, for the toy lesson, A1, A2, B1 and compare mode, and for the full play of each
+  # published lesson. In ci-ok as a ratchet (batch 10 ruling 1, #198, as amended): each
+  # row with a baseline in tools/budget/frame-baseline.json fails when its median is more than 20%
+  # worse. A full play with no baseline is report only: all of them at 4x, and a lesson with no
+  # record at 1x (ruling on #387). Every row still prints its absolute verdict against
   # budgets.json, whose limits do not move. The absolute 8 ms at 1x and 16 ms at 4x are manual
   # release checks on the reference machine (docs/budgets.md).
+  # P0-41 slice 6: eight shards run side by side, because the lessons play in real time. Each row
+  # is in one shard only. The shard total comes from the matrix, so an edit of the list cannot leave
+  # a row out.
   budget-perf-frame:
-    name: budget-perf-frame (frame work at 1x and 4x CPU throttle)
+    name: budget-perf-frame (frame work at 1x and 4x CPU throttle, shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
+    strategy:
+      fail-fast: false # a failed shard does not stop the others, so one run shows every failure
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -230,6 +239,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
       - run: make budget-perf-frame
+        env:
+          PERF_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
   docs:
     name: docs (plan check, links, prose)
