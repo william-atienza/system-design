@@ -14,6 +14,7 @@ import {
   nodesArea,
   pan,
   plan,
+  planner,
   shows,
   zoomOf,
   type Area,
@@ -270,6 +271,31 @@ void test('compare mode: one window for the two runs holds the receiver of each 
   assert.ok(seen >= 3, 'the runs have messages');
   // The two runs differ, and so do their plans: the shared one is not the plan of one run.
   assert.notDeepEqual(steps, plan(a, side));
+});
+
+void test('compare mode: a new size costs the plan of one step, not of all of them (P0-41)', () => {
+  const [a, b] = runs();
+  const side: Frame = { size: [607 / 0.72, 480 / 0.72], world: WORLD, scale: 0.72 };
+  const all = plan(a, side, b);
+  const asked: number[] = [];
+  const spy = (p: Player): Player =>
+    new Proxy(p, {
+      get: (target, key) =>
+        key === 'timelineAt'
+          ? (index: number) => {
+              asked.push(index);
+              return target.timelineAt(index);
+            }
+          : (Reflect.get(target, key, target) as unknown),
+    });
+  const at = planner(spy(a), side, spy(b));
+  assert.deepEqual(asked, [], 'no plan before the first question');
+  const last = a.stepCount - 1;
+  assert.deepEqual(at(last), all[last]);
+  assert.deepEqual(asked, [last, last], 'one step of each of the two runs');
+  at(last);
+  assert.equal(asked.length, 2, 'a plan is made once');
+  assert.deepEqual(at(-1).to, home(side), 'before the first step: the first view');
 });
 
 void test('compare mode: where a side shows the whole scene, the view holds what both runs light', () => {

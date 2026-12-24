@@ -56,6 +56,9 @@ export interface StepPlan {
   readonly to: Area;
 }
 
+/** The plan of the step `index`, from 0. */
+export type Planner = (index: number) => StepPlan;
+
 /** The same for the two axes. */
 export const axes = <T>(of: (k: 0 | 1) => T): readonly [T, T] => [of(0), of(1)];
 /** Whether it is true of both axes. */
@@ -305,14 +308,16 @@ function shared(runs: readonly Run[], f: Frame, lit: readonly Area[]): Area {
 }
 
 /**
- * The camera's plan of every step, in step order. Each step starts where the one before ends.
+ * The camera's plan of each step, made when a step is first asked for: a bar that gets one more line
+ * can resize the scenes in the frame of a step change, and that frame needs the plan of one step.
+ * A window that follows one run starts each step where the one before ends.
  * With `side`, the second run of compare mode, the two scenes have one view (CAM-12): a step has
  * one move, to the smallest window that holds what both runs light. A window too small for that
  * holds the node that receives last in each run.
  */
-export function plan(player: Player, f: Frame, side?: Player | null): StepPlan[] {
-  let to = home(f);
-  return Array.from({ length: player.stepCount }, (_, index) => {
+export function planner(player: Player, f: Frame, side?: Player | null): Planner {
+  const plans: StepPlan[] = [];
+  const make = (index: number): StepPlan => {
     const runs = [player, side].flatMap((p) => {
       const line = p?.timelineAt(index);
       const step = line?.steps[index];
@@ -322,15 +327,21 @@ export function plan(player: Player, f: Frame, side?: Player | null): StepPlan[]
         : [];
     });
     const [run] = runs;
-    if (!run) return { moves: [], to };
     const lit = runs.flatMap((r) => litOf(r.ctx));
     /** A window on the scene. With one run it follows the lit elements (CAM-14). */
     const crop = cropped(f) && (side ?? lit[0]);
-    const moves =
-      crop && !side
-        ? track(run.ctx, f, run.step, to)
+    const before = (): Area => (index > 0 ? at(index - 1).to : home(f));
+    const moves = !run
+      ? []
+      : crop && !side
+        ? track(run.ctx, f, run.step, before())
         : [{ start: 0, end: MOTION.settle, view: crop ? shared(runs, f, lit) : litView(lit, f) }];
-    to = moves.at(-1)?.view ?? to;
-    return { moves, to };
-  });
+    return { moves, to: moves.at(-1)?.view ?? before() };
+  };
+  const at: Planner = (index) => (plans[index] ??= make(index));
+  return at;
 }
+
+/** The plans of all the steps, in step order. */
+export const plan = (player: Player, f: Frame, side?: Player | null): StepPlan[] =>
+  Array.from({ length: player.stepCount }, (_, index) => index).map(planner(player, f, side));

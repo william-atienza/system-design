@@ -26,8 +26,8 @@
 # C1 teaches the RPO through the replication mode. It does not teach how a failover is done: that
 # is G3 (P1-103, implementation notes).
 #
-# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No step
-# has a stage, no app view and no lens notes, as D3.
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
+# playing step has a stage. No app view and no lens notes, as D3.
 schema_version = "1.2"
 id = "c1"
 slug = "replication-and-rpo"
@@ -49,7 +49,7 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 232 },
   { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -161,24 +161,28 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
 
 [[steps]]
 id = "two-databases"
 part = "naive"
 card = "situation"
 marker = "posted"
+stage = "reply"
 
 [[steps]]
 id = "reply-first"
 part = "break"
 card = "failure"
 marker = "start"
+stage = "reply"
 
 [[steps]]
 id = "crash"
 part = "break"
 card = "failure"
 marker = "paid"
+stage = "ledger-write"
 predict = { options = ["payment", "nothing", "pending"], answer = "nothing", reveal = "lost" }
 
 [[steps]]
@@ -186,6 +190,7 @@ id = "lost"
 part = "break"
 card = "failure"
 marker = "primary-timeout"
+stage = "timeout"
 
 [[steps]]
 id = "rpo"
@@ -198,18 +203,21 @@ id = "waits"
 part = "fix"
 card = "mechanism"
 marker = "start"
+stage = "record"
 
 [[steps]]
 id = "confirmed"
 part = "fix"
 card = "mechanism"
 marker = "copied"
+stage = "ledger-write"
 
 [[steps]]
 id = "crash-again"
 part = "fix"
 card = "mechanism"
 marker = "paid"
+stage = "record"
 predict = { options = ["payment", "nothing"], answer = "payment", reveal = "kept" }
 
 [[steps]]
@@ -217,12 +225,14 @@ id = "kept"
 part = "fix"
 card = "mechanism"
 marker = "primary-timeout"
+stage = "timeout"
 
 [[steps]]
 id = "sends-again"
 part = "fix"
 card = "mechanism"
 marker = "pay-retried"
+stage = "retry"
 
 [[steps]]
 id = "alt-one-of-two"
@@ -241,6 +251,7 @@ id = "replica-down"
 part = "trade-offs"
 card = "trade-off"
 marker = "start"
+stage = "request"
 predict = { options = ["replies", "waits", "deletes"], answer = "waits", reveal = "writes-stop" }
 
 [[steps]]
@@ -248,12 +259,14 @@ id = "writes-stop"
 part = "trade-offs"
 card = "trade-off"
 marker = "posted"
+stage = "timeout"
 
 [[steps]]
 id = "replica-back"
 part = "trade-offs"
 card = "trade-off"
 marker = "copy-retried"
+stage = "reply"
 
 [[steps]]
 id = "costs"
@@ -272,6 +285,7 @@ id = "reference"
 part = "compliance"
 card = "evidence"
 marker = "pay-retried"
+stage = "retry"
 
 [[steps]]
 id = "audit"

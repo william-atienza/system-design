@@ -347,6 +347,57 @@ for (const url of pages)
       expect(fit.name, 'no name is under 10 px (CMP-12)').toBeGreaterThanOrEqual(10);
     });
 
+// The end of B1 step 5 gives a bar one more line as step 6 starts: the two scenes get lower.
+test('a step that makes the scenes lower does not cut the move of the camera', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/en/lessons/b1-idempotency-keys/');
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('[data-compare-toggle]').first()).toBeEnabled();
+  const { heights, moves, cut } = await page.evaluate(async () => {
+    interface Play {
+      seek(position: number): void;
+      play(): Promise<void>;
+      pause(): void;
+      on(type: string, listener: () => void): () => void;
+    }
+    const el = document.querySelector('sd-player') as unknown as {
+      player: Play;
+      compare: { toggle(on: boolean): boolean };
+    };
+    const frames = async (n: number): Promise<void> => {
+      for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done));
+    };
+    el.compare.toggle(true);
+    el.player.seek(4);
+    await frames(30);
+    const box = document.querySelector('.ls-scene-scroll') as HTMLElement;
+    const before = box.clientHeight;
+    let moves = 0;
+    let cut = 0;
+    for (const scene of document.querySelectorAll('.ls-scene')) {
+      const animate = scene.animate.bind(scene);
+      scene.animate = (keyframes, options) => {
+        if ((options as KeyframeAnimationOptions).duration) moves += 1;
+        else if (scene.getAnimations().some((a) => a.playState === 'running')) cut += 1;
+        return animate(keyframes, options);
+      };
+    }
+    const next = new Promise<void>((done) => {
+      let ended = 0;
+      el.player.on('step-complete', () => {
+        if (++ended === 2) done();
+      });
+    });
+    void el.player.play();
+    await next;
+    el.player.pause();
+    return { heights: [before, box.clientHeight], moves, cut };
+  });
+  expect(heights[1], 'the scene is lower').toBeLessThan(heights[0] as number);
+  expect(moves, 'one move of each scene in each step').toBe(4);
+  expect(cut, 'no cut while a move is on its way').toBe(0);
+});
+
 test('the test has lessons to look at', () => {
   expect(pages.length).toBeGreaterThanOrEqual(10);
   expect(pages.filter((url) => !html(url).includes('has-camera')).length).toBeGreaterThan(0);

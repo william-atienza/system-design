@@ -267,7 +267,7 @@
         "icon": "database",
         "id": "store",
         "name": "Key store",
-        "x": 1000,
+        "x": 640,
         "y": 552,
         "zone": "data"
       }

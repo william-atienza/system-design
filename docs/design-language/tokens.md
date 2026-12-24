@@ -368,6 +368,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
 | `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
 | `CHIP_SPACE`                                                   | 24 scene px                 | **CAM-12**             |
+| `COMPARE_WAIT`                                                 | 51 ms                       | **CAM-12**             |
 | `CAMERA_AUTO_LEVELS`                                           | 1.3, 1.15, 1                | **CAM-2**              |
 | `CAMERA_MANUAL_LEVELS`                                         | 1, 1.25, 1.5                | **CAM-2**              |
 | `CAMERA_LIT_PADDING`                                           | 56 px                       | **CAM-5**              |

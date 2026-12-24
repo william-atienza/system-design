@@ -18,3 +18,8 @@ export const HERO_SPACE = 240;
 export const HERO_MARKER = 21;
 /** From the start of a hero row past the time badge below its left node, in the same px. */
 export const HERO_BADGE = 66;
+/**
+ * In compare mode the camera's move starts in the fourth frame after a step change, in ms: the card,
+ * the bars and the commit of side B are in the three frames before it (STEP_FRAMES, LAG).
+ */
+export const COMPARE_WAIT = 51;

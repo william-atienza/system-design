@@ -2,11 +2,13 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures.ts';
 
-/** Opens the "More" menu, or leaves it open. */
+/** Opens the "More" menu, or leaves it open. It moves in: a box read on the way is not exact. */
 export async function openMore(page: Page): Promise<void> {
   const more = page.locator('sd-player [data-control="more"]');
   if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
   await expect(more).toHaveAttribute('aria-expanded', 'true');
+  const menu = page.locator('sd-player .ls-menu');
+  await expect.poll(() => menu.evaluate((el) => el.getAnimations().length)).toBe(0);
 }
 
 /** Presses Compare: in the deck, or in "More" below 640 px, where the deck has no room for it. */
