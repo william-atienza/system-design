@@ -89,7 +89,7 @@ function messages(trace: Trace): Message[] {
 }
 
 /** The messages between the two actors of the first lost one, or all when the run loses none. */
-function lostPair(all: readonly Message[]): readonly Message[] {
+function lostPair(all: Message[]): Message[] {
   const lost = all.find((m) => m.lost);
   if (!lost) return all;
   return all.filter(
