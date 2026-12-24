@@ -1,5 +1,39 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Lesson G7, review notes of #396
+
+- Source: the non-blocking notes of the four reviews of #396. No lesson, task, ID, dependency, estimate or status changes.
+- The design record and the specs P1-294, P1-295 and P4-88 now say: the calendar is that of the bank and of the currency; the age of a break starts at the booking date; a statement number can start again each year; a corrected payment file has a new id; a match by hand needs 2 persons; the hash and the signature check come first.
+- The overlap rule and P1-186 say "control totals of a statement file". I5 is responsible for those of a payment file.
+- Correction to the entry below: #396 also changed two counts, in P1-246 (136 live entries) and P4-78 (105 lessons).
+
+## 2026-12-24: Lesson G7, how to design reconciliation (owner request)
+
+- Source: the owner request of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/reconciliation-lesson.md` (the design record). The Fable lead decided the details under delegation.
+- New lesson G7 "How to design reconciliation: runs, files, breaks and routing" in module G, milestone M3c, after module N. G1 keeps the match and the break classes. G7 teaches the calendar, the scheduler, the file intake, the break queue and the file out. Four new catalogue entries, MF-135 to MF-138. MF-06 and MF-40 get G7 as a second lesson.
+- New tasks (10, all Pending): P1-294 to P1-301 (E1.5, M3c), P4-88 and P4-89 (E4.5, M5). All IDs were unused. P4-87 stays free. No existing ID changes.
+- P1-42 gains the dependency P1-297. P1-104, P1-131, P1-186 and P4-15 get one line each. Their estimates stay the same, and no planned day of an existing task moves.
+- The sub-phase 1f purpose line in the Phase 1 specs had an old count (78 lessons, 70 entries). It now agrees with the M3c gate (80 lessons, 77 entries).
+- Release 1, M3a, M3b and the running batches do not change. No new task starts until the owner says continue.
+- Counts are now 105 lessons, 136 live entries, 523 tasks (Phase 1: 279, Phase 4: 71; M3c: 52, M5: 65) and 4,501 agent-hours (4,441.625 + 59.0625: Phase 1 42.9375, Phase 4 16.125). Effort split: 292 high, 175 medium. Models: 122 Fable 5.2, 147 Opus 5.5, 247 Sonnet 5.5.
+
+## 2026-12-24: The thundering herd in lesson C4 (owner request)
+
+- Source: the owner request of 2026-12-24 to add this topic to the plan.
+- `docs/plan/research/book-insights.md` has a new section "Thundering herd" with four causes and their fixes. BK-28 points to it.
+- P1-38 gets one model scenario and P1-103 gets one script note. The main failure of C4 stays MF-31.
+- The record also has the review notes of #342: BK-01, BK-16, BK-39, BK-49, BK-50 and two rows of the money table.
+- No lesson, task, ID, dependency, estimate or status changes. Counts stay the same. No new task starts.
+
+## 2026-12-24: The payment router as its parts (owner request)
+
+- Source: the owner requests of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/payment-router-parts.md` (the design record). The Fable lead decided the details under delegation.
+- Lessons G3 and G4 show the payment router as its parts: a forwarder with its route table, a failover controller and a lease store. A region shows its fence. G3 gets a build table with one test for each part. A separate view of the inside of a box is not in the plan, because the owner rejected it.
+- New tasks (7, all Pending): P1-289 to P1-293 (E1.5, M3a), P4-85 and P4-86 (E4.5, M5). All IDs were unused. P1-259 to P1-269 stay free. No existing ID changes.
+- The breakdown test says when a scene draws a box as its parts. Seven specs get one line about it: P1-41, P1-64, P1-66, P1-104, P1-107, P1-131 and P1-132. Their estimates and dependencies stay the same.
+- No planned day of an existing task moves. The running batches do not change. No new task starts until the owner says continue.
+- Counts are now 513 tasks (Phase 1: 271, Phase 4: 69; M3a: 47, M5: 63) and 4,442 agent-hours (4,391.5625 + 50.0625: Phase 1 33.9375, Phase 4 16.125). M3a is 524 h (490 + 34) and M5 is 539 h (523 + 16). Effort split: 288 high, 169 medium. Models: 119 Fable 5.2, 144 Opus 5.5, 243 Sonnet 5.5.
+
 ## 2026-12-24: Lighthouse check in CI
 
 - Source: the plan of batch 23. New task P0-97 (E0.8, M2). The ID was unused. No existing ID changes.

@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,392 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,442 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -253,6 +253,19 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-275 | SME gate for D7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 10 | Pending |
 | P1-276 | Compliance wording review of D7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 10.2 | Pending |
 | P1-277 | Accessibility pass on D7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 10 | Pending |
+| P1-289 | Scene and motion specification of the router parts | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 8 | Pending |
+| P1-290 | NEP-18 rule 3b in the player and in `sdc check` | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.3 | Pending |
+| P1-291 | The router parts in the two disaster recovery models | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.3 | Pending |
+| P1-292 | Script and wiring of G3 and G4 with the router parts | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.7 | Pending |
+| P1-293 | Tests of G3 and G4 with the router parts | M3a | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.9 | Pending |
+| P1-294 | Model for G7: the reconciliation run | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10 | Pending |
+| P1-295 | Script for G7 and catalogue entries MF-135 to MF-138 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.4 | Pending |
+| P1-296 | Scene and motion specification for G7 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 10.6 | Pending |
+| P1-297 | Wire G7 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 10.8 | Pending |
+| P1-298 | Property tests for G7 and MF-135 to MF-138 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 10.6 | Pending |
+| P1-299 | SME gate for G7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 11 | Pending |
+| P1-300 | Compliance wording review of G7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 11.2 | Pending |
+| P1-301 | Accessibility pass on G7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 11 | Pending |
 
 ### Sub-phase 1d Security curriculum
 
@@ -618,6 +631,10 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-58 | Loan schedule lab in five languages | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.1 | Pending |
 | P4-59 | React front-end labs for products | M5 | Lab Engineer (TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.6 | Pending |
 | P4-31 | Expert review of race, transfer, decimal, scheduler, loan and front-end labs | M5 | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 15.6 | Pending |
+| P4-85 | Payment router lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
+| P4-86 | Expert review of the payment router lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
+| P4-88 | Reconciliation run lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
+| P4-89 | Expert review of the reconciliation run lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
 | P4-15 | Labs for the remaining R1 designs | After M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 37.5 h | 15.5 | Pending |
 | P4-16 | Link labs into the knowledge graph | After M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 15.5 | Pending |
 | P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |
