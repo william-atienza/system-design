@@ -20,6 +20,8 @@ export interface TraceEvent {
     src_func?: string;
   };
 }
+/** The items that shard `i/n` measures; every item with no shard. */
+export function shardOf<T>(items: readonly T[], spec: string | undefined): T[];
 /** The most time off the CPU that one frame's work can hold, in ms. */
 export const OFF_CPU_MAX_MS: number;
 export function frameWork(events: readonly TraceEvent[]): {
@@ -34,6 +36,8 @@ export function frameWork(events: readonly TraceEvent[]): {
   /** Frames off the CPU for more than OFF_CPU_MAX_MS. */
   lost: number;
 };
+/** How many of `frames` are over `limit` ms. */
+export function framesOver(frames: readonly number[], limit: number): number;
 /** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
 export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
 export function sharedCommits(
@@ -67,6 +71,9 @@ export interface FrameRuns {
   worst: number[];
   p95: number[];
   wall?: number[];
+  /** Frames of each run over 8 ms and over 16 ms, on a full play at 1x: printed, never gated. */
+  over8?: number[];
+  over16?: number[];
 }
 export interface Results {
   /** Per lesson id. */
@@ -89,9 +96,12 @@ export interface Row {
   spread: number;
   stable: boolean;
   detail: string;
-  /** The verdict that gates: the ratchet's on a ratchet row, else ok and stable. */
+  /** The verdict that gates: the ratchet's on a ratchet row, true if report only, else ok and stable. */
   pass: boolean;
   ratchet?: Ratchet;
+  /** A full play with no baseline: printed, never gated. */
+  reportOnly?: boolean;
+  counts?: string;
 }
 export interface Ratchet {
   baseline: number;
@@ -105,6 +115,11 @@ export interface FrameBaseline {
   tolerance: number;
   rows: Record<string, Record<string, { baseline: number; owner: string }>>;
 }
+/** The end of the name of a row that plays a lesson to its end. */
+export const FULL_PLAY: '-full';
+/** The folders of `dir` whose lesson is not a draft, in order. */
+export function publishedLessons(dir: string): string[];
+export function reportOnly(lesson: string, base: { baseline: number } | undefined): boolean;
 export function judge(results: Results, budgets: Budgets, baseline?: FrameBaseline): Row[];
 export function ratchet(
   value: number,

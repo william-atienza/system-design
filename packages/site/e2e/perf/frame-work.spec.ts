@@ -1,6 +1,7 @@
 // Main-thread work per frame (P0-41, plan "Performance budget": 8 ms at 1x CPU, 16 ms at 4x CPU
-// throttle). Each lesson of FRAME_LESSONS (the toy lesson and B1, issue #188; A1 and A2, batch 12
-// ruling 8) plays through at 1x speed under a Chromium trace of the `toplevel` category; the
+// throttle). Each lesson of FRAME_LESSONS (the toy lesson, B1, A1 and A2) plays at 1x speed until its
+// first predict question, and each lesson of FULL_PLAY_LESSONS (each published lesson) plays to its
+// end, under a Chromium trace of the `toplevel` category; the
 // renderer main thread's task durations give each frame's work (tools/budget/perf-lib.mjs,
 // frameWork): the wall-clock time, but at most the thread CPU time plus OFF_CPU_MAX_MS, so time
 // that the kernel gave to another thread is not the page's work (docs/budgets.md, Time off the
@@ -18,8 +19,15 @@
 // rows of its own. Side B's commits are marked too, and a run in which any step has both sides'
 // commits in one frame fails (`compareCommit`, the per-step hold of #234).
 //
+// The full plays have rows of their own (P0-41 slice 6). At 4x they are report only: the figures are
+// not stable on a hosted runner. At 1x they are gated when they have a baseline. A full play that
+// stops before its end is always an error. At 1x they also count the frames over 8 ms and 16 ms.
+//
+// PERF_SHARD=i/n measures one part of the lessons (P0-41 slice 6). CI runs the shards side by side,
+// each on its own machine, so the measurement of one lesson does not change.
+//
 // Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson
-// of PROFILE_LESSONS (the toy lesson and B1; A1 and A2 are gated only, to keep the job in time),
+// of PROFILE_LESSONS (the toy lesson and B1; the others are gated only, to keep the job in time),
 // one run at each rate traced with the timeline categories splits each frame over the limit into
 // script, style, layout and paint, and one run at 1x with invalidation tracking splits style,
 // layout and paint by player region. Tracing costs time of its own, so the profile totals run
@@ -33,17 +41,21 @@ import {
   afterStepChange,
   frameProfile,
   frameWork,
+  framesOver,
   gcFrames,
   markedFrames,
   profileNodeIds,
   regionInPage,
   regionOfDetached,
+  shardOf,
   sharedCommits,
+  type FrameRuns,
   type TraceEvent,
 } from '../../../../tools/budget/perf-lib.mjs';
 import {
   COMPARE_LESSONS,
   FRAME_LESSONS,
+  FULL_PLAY_LESSONS,
   PROFILE_LESSONS,
   RUNS,
   check,
@@ -99,6 +111,7 @@ async function traced(
   categories: string[],
   after?: (cdp: CDPSession, events: TraceEvent[]) => Promise<void>,
   compare = false,
+  full = false,
 ): Promise<TraceEvent[]> {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -124,7 +137,7 @@ async function traced(
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await browser.startTracing(page, { categories });
-  await playThrough(page, 1);
+  await playThrough(page, 1, full);
   const trace = JSON.parse((await browser.stopTracing()).toString()) as {
     traceEvents: TraceEvent[];
   };
@@ -158,28 +171,34 @@ async function regionsOf(cdp: CDPSession, events: TraceEvent[]): Promise<Map<num
 }
 
 test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
-  // Thirty gated runs and six profile runs play in real time: B1 alone plays for about 44 s,
-  // A2 for about 30 s, B1 in compare mode for about 25 s.
-  test.setTimeout(26 * 60_000);
-  type Rows = Record<string, { worst: number[]; p95: number[]; wall: number[] }>;
+  type Rows = Record<string, FrameRuns>;
   const results: {
     frameWork1x: Rows;
     frameWork4x: Rows;
     compareCommit: Record<string, number[]>;
   } = { frameWork1x: {}, frameWork4x: {}, compareCommit: {} };
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
-  const measured = [
-    ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, false] as const),
-    ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, true] as const),
-  ];
-  for (const [lesson, path, compare] of measured) {
+  const measured = shardOf(
+    [
+      ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, 'question'] as const),
+      ...Object.entries(FULL_PLAY_LESSONS).map(([l, p]) => [l, p, 'full'] as const),
+      ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, 'compare'] as const),
+    ],
+    process.env['PERF_SHARD'],
+  );
+  // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
+  // for about 87 s.
+  test.setTimeout(measured.length * 10 * 60_000);
+  for (const [lesson, path, kind] of measured) {
+    const compare = kind === 'compare';
     for (const rate of RATES) {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
-      const row = (results[key][lesson] = {
-        worst: [] as number[],
-        p95: [] as number[],
-        wall: [] as number[],
-      });
+      const wall: number[] = [];
+      const row: FrameRuns = (results[key][lesson] = { worst: [], p95: [], wall });
+      // One long frame or many: the count of the frames over each limit, for a full play at 1x.
+      const over8: number[] = [];
+      const over16: number[] = [];
+      if (kind === 'full' && rate === 1) Object.assign(row, { over8, over16 });
       const shared: number[] = [];
       for (let run = 0; run < RUNS; run++) {
         const events = await traced(
@@ -189,14 +208,17 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
           ['toplevel', 'blink.user_timing'],
           undefined,
           compare,
+          kind === 'full',
         );
-        const { worst, p95, wallWorst } = frameWork(events);
+        const { frames, worst, p95, wallWorst } = frameWork(events);
+        over8.push(framesOver(frames, LIMIT[1]));
+        over16.push(framesOver(frames, LIMIT[4]));
         console.log(
           worstFrameLine(`${lesson} at ${String(rate)}x, run ${String(run + 1)}`, events),
         );
         row.worst.push(worst);
         row.p95.push(p95);
-        row.wall.push(wallWorst);
+        wall.push(wallWorst);
         if (compare) {
           // The per-step hold (#234): side B never commits in side A's frame.
           const both = sharedCommits(events, STEP_MARK, `${STEP_MARK}b`);
@@ -212,6 +234,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     }
   }
   for (const lesson of PROFILE_LESSONS) {
+    if (!measured.some(([l]) => l === lesson)) continue;
     const path = FRAME_LESSONS[lesson];
     const mine: Record<string, ReturnType<typeof frameProfile>> = (profiles[lesson] = {});
     for (const rate of RATES) {

@@ -6,8 +6,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import {
+  FULL_PLAY,
   formatRow,
   judge,
+  publishedLessons,
   type Budgets,
   type FrameBaseline,
   type Results,
@@ -29,6 +31,17 @@ export const FRAME_LESSONS = {
   'a1-anatomy-of-a-payment-request': '/en/lessons/a1-anatomy-of-a-payment-request/',
   'a2-timeouts-retries-unknown-outcome': '/en/lessons/a2-timeouts-retries-unknown-outcome/',
 } as const;
+/**
+ * The full play of each published lesson (P0-41 slice 6), as rows of its own: each folder of
+ * `lessons/` that is not a draft, so a new lesson gets its rows at once. A row of FRAME_LESSONS plays
+ * as a reader does: the first predict question stops it, so it measures only the steps before the
+ * question. The toy lesson and compare mode have no question: their rows are full plays already.
+ */
+export const FULL_PLAY_LESSONS: Record<string, string> = Object.fromEntries(
+  publishedLessons(join(ROOT, 'lessons'))
+    .filter((id) => id !== 'toy-request-response')
+    .map((id) => [`${id}${FULL_PLAY}`, `/en/lessons/${id}/`]),
+);
 /**
  * Compare mode (P1-24): B1 naive against fixed, both scenes on the page, judged as frame rows of
  * their own (batch 12 ruling 2: on the ratchet, baseline no higher than B1's at 1x).
@@ -66,6 +79,7 @@ interface PagePlayer {
   seek(position: number): void;
   play(): Promise<void>;
   pause(): void;
+  hold: unknown;
 }
 
 /** Open a lesson (the toy lesson by default) and wait until the player shows its first frame. */
@@ -84,30 +98,39 @@ export async function open(page: Page, path: string = LESSON): Promise<void> {
 
 /**
  * Play the whole lesson from the first frame, at `speed`, and resolve when it has finished: in
- * compare mode, when side B has finished too.
+ * compare mode, when side B has finished too. A predict question (P1-143) stops the play at the end
+ * of its step. With `full`, the hold of the questions is off, and a play that stops before the end
+ * is an error.
  */
-export async function playThrough(page: Page, speed: 1 | 2): Promise<void> {
-  await page.evaluate(async (s) => {
-    const el = document.querySelector('sd-player') as unknown as {
-      player: PagePlayer;
-      compare?: { side: { status: string; on(t: 'finish', f: () => void): () => void } | null };
-    };
-    el.player.setSpeed(s);
-    el.player.seek(0);
-    const side = el.compare?.side;
-    const both = side
-      ? new Promise<void>((resolve) => {
-          side.on('finish', resolve);
-        })
-      : Promise.resolve();
-    await el.player.play();
-    await both;
-  }, speed);
+export async function playThrough(page: Page, speed: 1 | 2, full = false): Promise<void> {
+  await page.evaluate(
+    async ([s, whole]) => {
+      const el = document.querySelector('sd-player') as unknown as {
+        player: PagePlayer;
+        compare?: { side: { status: string; on(t: 'finish', f: () => void): () => void } | null };
+      };
+      if (whole) el.player.hold = null;
+      el.player.setSpeed(s);
+      el.player.seek(0);
+      const side = el.compare?.side;
+      const both = side
+        ? new Promise<void>((resolve) => {
+            side.on('finish', resolve);
+          })
+        : Promise.resolve();
+      await el.player.play();
+      if (whole && el.player.status !== 'finished')
+        throw new Error(`the play stopped at step ${String(el.player.position)}: not a full play`);
+      await both;
+    },
+    [speed, full] as const,
+  );
 }
 
 /**
  * Record `results` for the report and fail the spec when a row fails its gate: over its limit or
- * unstable, or, on a ratchet row, more than 20% worse than its baseline. `perf.mjs` applies the
+ * unstable, or, on a ratchet row, more than 20% worse than its baseline. A report-only row does not
+ * fail it. `perf.mjs` applies the
  * same rule to the records, so a spec run alone gives the same verdict.
  */
 export function check(metric: string, results: Results): void {

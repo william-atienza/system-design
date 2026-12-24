@@ -36,14 +36,22 @@ WASM is measured by bundle and not through the page, because a lesson page does 
 Two CI jobs run the performance checks, for the same changes as `budget-size`:
 
 - `budget-perf` (`make budget-perf`, `pnpm budget:perf`) runs the scene lint, idle, heap and simulation run. It is required: it is in `ci-ok` and must be green.
-- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the two frame rows for the toy lesson, B1, A1 and A2 (A1 and A2 since batch 12 ruling 8). It prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. All ten rows (eight before compare mode) are judged on a ratchet (see Ratchet) and still print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
+- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the frame rows in eight shards (`PERF_SHARD=i/n`). Each row is in one shard only. There are two kinds of row (see Two kinds of frame row). Ten rows are for the toy lesson, B1, A1, A2 and compare mode. The others are for the full play of each published lesson, at 1x and at 4x. The job prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The ten rows, and 14 of the full plays at 1x, are judged on a ratchet (see Ratchet). The other full plays are report only (see Report-only rows). All rows print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
 - Compare mode (P1-24, [#226](https://github.com/william-atienza/system-design/issues/226)) is measured on B1, naive against fixed, with both scenes on the page. `budget-perf-frame` adds the rows `b1-idempotency-keys-compare` at 1x and 4x, on the ratchet with a baseline no higher than B1's at 1x (batch 12 ruling 2), and a row per rate that counts the steps whose two commits fell in one frame: side B commits each step three frames after side A (the per-step hold of #234; one frame let two commits start in one 1/60 s window, see Reading a report; the second frame draws side A's bar and the timeline), so any such step fails the run. `budget-perf` watches compare mode in the idle check (entered, paused mid-step, finished) and adds a heap row for ten replays of B1 in compare mode, on the same 50 MB limit. The 400-element scene limit applies per scene; the frame budget applies to the page.
 
-**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, which has the most steps and the largest scenes, and the published A1 and A2. A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
+**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
+
+**Two kinds of frame row.** The name of a row tells what it plays.
+
+- **A row with the name of a lesson plays as a reader does.** The play stops at the first predict question. So these rows of A1, A2 and B1 measure 3, 4 and 4 steps of 17, 19 and 19. **They do not see the later steps.** The questions came with #272 and #274. The baselines are older: they are from full plays. The rows keep the play and the baseline that they have on `main`.
+- **A row with a name that ends in `-full` plays the lesson to its end.** The harness turns the hold of the questions off, and a play that stops before the end is an error. Each published lesson has this row, and a new lesson gets it at once. It is report only until it has a record. At 4x it is always report only (see Report-only rows).
+- **The toy lesson and compare mode have no question.** Their rows are full plays, so they have no second row.
+
+To know how a lesson is for its reader, read the `-full` row.
 
 | Check            | Limit                                         | What is measured                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frame work, 1x   | 8 ms                                          | Each lesson plays through once at 1x speed under a Chromium trace of the `toplevel` category. A frame is a 1/60 s window. Its work is the sum of the renderer main thread's task durations that start in it, without the time the thread was off the CPU for more than 1 ms (see Time off the CPU). The first frame is discarded. The worst frame of the rest is the figure, and the 95th percentile is reported                                                                                                                                                                     |
+| Frame work, 1x   | 8 ms                                          | Each lesson plays once at 1x speed under a Chromium trace of the `toplevel` category. A frame is a 1/60 s window. Its work is the sum of the renderer main thread's task durations that start in it, without the time the thread was off the CPU for more than 1 ms (see Time off the CPU). The first frame is discarded. The worst frame of the rest is the figure, and the 95th percentile is reported                                                                                                                                                                             |
 | Frame work, 4x   | 16 ms                                         | The same, with `Emulation.setCPUThrottlingRate` at 4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Idle             | no timer, frame callback or running animation | `setTimeout`, `setInterval` and `requestAnimationFrame` are wrapped before the page's scripts run. In three resting states (loaded and never played, paused in the middle of a step with the transport's Pause button, finished) the page is watched for 1.5 s. Any request for a timer or an animation frame, any callback that runs, any interval still set and any running entry of `document.getAnimations()` fails. Any problem in the run fails, with no median                                                                                                                |
 | Heap             | 50 MB (50,000,000 bytes)                      | The toy lesson plays through ten times at 2x speed, each from the first frame. The collector then runs twice and `Runtime.getHeapUsage` gives the bytes in use. The three runs play side by side in separate browser contexts                                                                                                                                                                                                                                                                                                                                                        |
@@ -55,8 +63,8 @@ The player's own limits (`SVG_ELEMENTS_MAX` and `ANIMATING_MAX`) must equal the 
 **Manual release checks.** Two checks run by hand before a release, on the reference machine, and are not CI gates. The reference machine is the plan's 2019 mid-range laptop. The release record names its exact model, its browser version and the figures.
 
 - **Frame rate:** 60 fps.
-- **Frame work at 4x CPU throttle:** the absolute 16 ms, for the toy lesson, B1, A1 and A2, measured with `pnpm budget:perf:frame` on that machine. CI judges 4x on the ratchet only, because a shared hosted runner moves the 4x figure by up to 47% within one job. Most rows are above 16 ms at 4x, and this is open ([#234](https://github.com/william-atienza/system-design/issues/234)). In the last hosted run of #370, at 3ba7cab, four of the five rows were above it: toy 16.53 ms, A2 17.60 ms, B1 18.98 ms and B1 in compare mode 21.66 ms. A1 had 13.30 ms. In the run before it, all five rows were above 16 ms. B1 in compare mode also failed its 4x ratchet on `main` at 86c9b9e: 41.74 ms, and the row fails above 40.48 ms. The two runs of #370 gave 33.42 and 21.66 ms, and they pass.
-- **Frame work at 1x:** the absolute 8 ms, for the toy lesson, B1, A1 and A2, on that machine, while each lesson's row is on the ratchet (see Ratchet). A2 had 13.6 to 18.3 ms on the hosted runner, from a garbage-collector sweep ([#250](https://github.com/william-atienza/system-design/issues/250)). After the sweep was gone, the hosted runs give medians of 3.69 to 5.48 ms. The row keeps its old baseline until six hosted runs re-record it downward. B1 in compare mode failed its ratchet after [#365](https://github.com/william-atienza/system-design/pull/365). At 1x, `main` had 9.20 ms at 548282a, and the row fails above 9.18 ms. The next run of `main`, at 86c9b9e, had 8.29 ms: it passed the ratchet, but it was over 8 ms. [#370](https://github.com/william-atienza/system-design/pull/370) corrects the cause, which was camera work in the frame of a step change. Its two hosted runs gave 6.09 and 5.11 ms. A later run on the same player code failed with 10.58 ms at 98e6c14; [#371](https://github.com/william-atienza/system-design/pull/371) then changed the measure (see Time off the CPU). The toy lesson failed its ratchet one time, with 6.09 ms at af96270 (it fails above 5.45 ms). The two runs of #370 gave 4.39 and 4.01 ms.
+- **Frame work at 4x CPU throttle:** the absolute 16 ms, for the toy lesson and the full play of each published lesson, measured with `pnpm budget:perf:frame` on that machine. CI judges 4x on the ratchet only, and the full plays at 4x are report only, because a shared hosted runner moves the 4x figure by up to 47% within one job. Most rows are above 16 ms at 4x, and this is open ([#234](https://github.com/william-atienza/system-design/issues/234)). In the last hosted run of #370, at 3ba7cab, four of the five rows were above it: toy 16.53 ms, A2 17.60 ms, B1 18.98 ms and B1 in compare mode 21.66 ms. A1 had 13.30 ms. In the run before it, all five rows were above 16 ms. B1 in compare mode also failed its 4x ratchet on `main` at 86c9b9e: 41.74 ms, and the row fails above 40.48 ms. The two runs of #370 gave 33.42 and 21.66 ms, and they pass.
+- **Frame work at 1x:** the absolute 8 ms, for the toy lesson and the full play of each published lesson, on that machine, while each lesson's row is on the ratchet (see Ratchet). A2 had 13.6 to 18.3 ms on the hosted runner, from a garbage-collector sweep ([#250](https://github.com/william-atienza/system-design/issues/250)). Later hosted runs of the row give 3.69 to 5.48 ms, but they stop at the first predict question, before the sweep. In a full play the sweep is still there (see Full collections in a full play). B1 in compare mode failed its ratchet after [#365](https://github.com/william-atienza/system-design/pull/365). At 1x, `main` had 9.20 ms at 548282a, and the row fails above 9.18 ms. The next run of `main`, at 86c9b9e, had 8.29 ms: it passed the ratchet, but it was over 8 ms. [#370](https://github.com/william-atienza/system-design/pull/370) corrects the cause, which was camera work in the frame of a step change. Its two hosted runs gave 6.09 and 5.11 ms. A later run on the same player code failed with 10.58 ms at 98e6c14; [#371](https://github.com/william-atienza/system-design/pull/371) then changed the measure (see Time off the CPU). The toy lesson failed its ratchet one time, with 6.09 ms at af96270 (it fails above 5.45 ms). The two runs of #370 gave 4.39 and 4.01 ms.
 
 **First render** is the build's own prerender.
 
@@ -84,19 +92,74 @@ Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pul
 | B1 compare at 1x | 4.93, 6.25, 5.80, 7.52, 5.83, 7.65              | 7.65         | 9.18            | within 8 ms; first record; #226                              |
 | B1 compare at 4x | 20.99, 24.51, 24.96, 31.50, 22.89, 33.73        | 33.73        | 40.48           | over 16 ms; first record; #226                               |
 
-- **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. A frame row not in the file is judged absolutely: its limit, with the spread rule of Variance.
+P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)) added the full plays as new rows. No row above changed. 14 of the new rows gate, all at 1x. Their figures are the first record: the highest of six hosted medians at b8d14b2, run 51627735896 attempts 1 to 6. The player code there is that of `main` at 2ceecf2. A pass on the ratchet is not a pass on the limit: `OVER` means that the row is over its limit.
+
+| Row           | Hosted medians, ms                       | Baseline, ms | Fails above, ms | Absolute verdict, owner |
+| ------------- | ---------------------------------------- | ------------ | --------------- | ----------------------- |
+| A1 full at 1x | 6.88, 7.25, 6.00, 4.67, 6.57, 5.35       | 7.25         | 8.70            | within 8 ms; #234       |
+| A2 full at 1x | 15.97, 13.03, 16.73, 14.89, 13.66, 15.26 | 16.73        | 20.08           | OVER 8 ms; #250         |
+| B1 full at 1x | 14.34, 14.99, 13.60, 12.74, 14.64, 18.43 | 18.43        | 22.12           | OVER 8 ms; #250         |
+| B2 full at 1x | 4.95, 6.84, 5.43, 5.71, 6.60, 6.86       | 6.86         | 8.23            | within 8 ms; #234       |
+| B3 full at 1x | 16.27, 21.26, 17.72, 14.76, 15.67, 16.70 | 21.26        | 25.51           | OVER 8 ms; #250         |
+| B7 full at 1x | 14.69, 20.02, 15.68, 18.98, 15.69, 15.26 | 20.02        | 24.02           | OVER 8 ms; #250         |
+| C1 full at 1x | 16.09, 16.77, 16.01, 15.34, 16.45, 17.07 | 17.07        | 20.48           | OVER 8 ms; #250         |
+| C2 full at 1x | 18.87, 16.34, 17.53, 15.56, 17.42, 16.28 | 18.87        | 22.64           | OVER 8 ms; #250         |
+| D1 full at 1x | 16.76, 15.21, 13.10, 12.36, 15.84, 14.48 | 16.76        | 20.11           | OVER 8 ms; #250         |
+| D3 full at 1x | 16.72, 23.20, 17.98, 21.87, 16.37, 11.97 | 23.20        | 27.84           | OVER 8 ms; #250         |
+| D7 full at 1x | 15.37, 16.74, 15.96, 15.17, 16.36, 14.14 | 16.74        | 20.09           | OVER 8 ms; #250         |
+| E1 full at 1x | 15.81, 18.05, 16.88, 16.72, 16.95, 18.30 | 18.30        | 21.96           | OVER 8 ms; #250         |
+| E2 full at 1x | 16.56, 15.75, 14.81, 14.34, 14.97, 13.32 | 16.56        | 19.87           | OVER 8 ms; #250         |
+| G1 full at 1x | 16.60, 16.03, 17.55, 15.36, 15.43, 16.61 | 17.55        | 21.06           | OVER 8 ms; #250         |
+
+### Report-only rows
+
+Ruling of the Solution Architect, 2026-12-24, on [#387](https://github.com/william-atienza/system-design/pull/387). A report-only row prints its figure and its absolute verdict (`ok` or `OVER`). It has no baseline and **no gate**: the job does not fail when the row gets worse. These rows are report only:
+
+- **Each full play at 4x.** The figures are not stable on the hosted runner. On the same player code, the runs of one row differ by up to 2 times, and sometimes by more. A baseline of six runs did not hold. D3 had 34.09 ms as its highest median, and the next run had 57.57 ms. G1 had 30.67 ms, and a later run had 36.92 ms. A gate on such figures fails at random, and a baseline high enough to stop that catches little.
+- **A full play at 1x that has no record.** This is a new lesson, or a lesson whose data changed after its record. Now these are G3 and G4: [#398](https://github.com/william-atienza/system-design/pull/398) changed their data after the six runs. The row gates when six hosted runs give it a record.
+
+**What this does not change.** `main` never measured a full play, so this removes no gate that `main` has. The ten rows of the first table play as on `main`, with the same baselines and the same gate. An earlier head of #387 had baselines for all 32 full plays, and a record of seven runs for D3 at 4x. The 16 at 4x, and G3 and G4 at 1x, are gone.
+
+**What CI does not catch.** CI does not fail when a full play gets slower at 4x. The manual release check has the absolute 16 ms at 4x. A full play that stops before its end still fails the job, in each row.
+
+**One long frame or many.** For each full play at 1x, the job prints how many frames are over 8 ms and over 16 ms, one figure for each of the three plays. The counts do not gate.
+
+The hosted medians of the full plays at 4x, for information. The first six are from the runs of the 1x record. The seventh of D3 is from 30b8e19, and the seventh of G1 is from a2c7c2a.
+
+| Row           | Hosted medians, ms                              |
+| ------------- | ----------------------------------------------- |
+| A1 full at 4x | 28.43, 33.61, 25.05, 18.07, 27.66, 22.09        |
+| A2 full at 4x | 37.87, 29.66, 37.37, 38.81, 39.19, 22.87        |
+| B1 full at 4x | 26.96, 30.26, 34.35, 33.77, 26.32, 39.23        |
+| B2 full at 4x | 19.75, 27.19, 23.29, 21.65, 28.65, 33.44        |
+| B3 full at 4x | 49.77, 39.96, 32.31, 36.16, 31.13, 48.33        |
+| B7 full at 4x | 32.47, 29.23, 21.87, 22.38, 39.13, 27.93        |
+| C1 full at 4x | 24.32, 39.71, 20.46, 21.22, 25.06, 26.28        |
+| C2 full at 4x | 26.11, 34.08, 31.43, 21.76, 30.84, 22.14        |
+| D1 full at 4x | 29.67, 30.90, 23.59, 20.20, 29.06, 24.53        |
+| D3 full at 4x | 32.40, 29.65, 34.09, 33.99, 30.58, 21.13, 57.57 |
+| D7 full at 4x | 23.15, 20.62, 33.65, 42.62, 25.86, 36.66        |
+| E1 full at 4x | 23.66, 29.51, 27.07, 26.23, 30.06, 31.97        |
+| E2 full at 4x | 28.29, 51.49, 25.86, 25.07, 23.36, 27.24        |
+| G1 full at 4x | 30.67, 30.48, 22.09, 23.20, 25.09, 27.81, 36.92 |
+| G3 full at 4x | 27.99, 43.52, 23.35, 22.81, 22.62, 27.02        |
+| G4 full at 4x | 28.01, 27.68, 29.11, 25.30, 27.73, 24.63        |
+
+### Rules of the ratchet
+
+- **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. A full play that is not in the file is report only. Any other frame row that is not in the file is judged absolutely: its limit, with the spread rule of Variance.
 - **The absolute verdict stays.** Each ratchet row prints `ok` or `OVER` against its limit in budgets.json, then a `ratchet` line with the change on the baseline and the owner of an over-limit row. The job summary shows both.
 - **The spread.** On a ratchet row the spread is printed and does not gate. The baseline holds the runner's run-to-run variance, which is the "baseline relative to a reference run" option of Variance.
 - **No retries and no averaging.** A ratchet row that fails is a failure, like any other. Do not re-run the job to get a pass, do not average runs or jobs, and do not raise a baseline to get a pass. Lower a baseline, with the runs that show it, when the code gets faster. P0-41 slice 4 (#201) may not raise one.
-- **A workload change re-records.** A change to a lesson's event workload re-records that lesson's rows in the same change, from six hosted runs at its head, and names those runs in the rows' own `runs`. This is the only way a baseline goes up. A lesson the job did not measure before gets its first rows the same way.
-- **Each lesson at 1x becomes absolute** when P0-41 slice 4 brings its worst frame to 6.5 ms or less on the hosted runner. Its row then leaves the file and is judged on 8 ms. P1-18.B1 is not Done until B1's row has left. At 4138774 the toy lesson and A1 qualify on their medians, but an absolute row is also gated by the spread rule of Variance, which a collector sweep in one run breaks on a 3 to 5 ms figure (toy 72% on one of six runs, A1 37% and 32% on two). So both stay on the ratchet, by lead ruling 2 on #234, which does not change how the spread rule judges stability. B1 is at or under 6.5 ms on five of eight runs (6.83, 6.94 and 8.83 ms are over), so it stays as well.
-- **4x stays on the ratchet in CI.** The absolute 16 ms at 4x is the manual release check above.
+- **A workload change re-records.** A change to a lesson's event workload re-records that lesson's rows in the same change, from six hosted runs at its head, and names those runs in the rows' own `runs`. This is the only way a baseline goes up. A lesson the job did not measure before gets its first rows the same way. A full play at 1x may leave the file until it has its new record. It is then report only, and the change says so.
+- **Each lesson at 1x becomes absolute** when P0-41 slice 4 brings its worst frame to 6.5 ms or less on the hosted runner. Its row then leaves the file and is judged on 8 ms. This is for the rows that play as a reader does. A full-play row stays in the file. P1-18.B1 is not Done until B1's row has left. At 4138774 the toy lesson and A1 qualify on their medians, but an absolute row is also gated by the spread rule of Variance, which a collector sweep in one run breaks on a 3 to 5 ms figure (toy 72% on one of six runs, A1 37% and 32% on two). So both stay on the ratchet, by lead ruling 2 on #234, which does not change how the spread rule judges stability. B1 is at or under 6.5 ms on five of eight runs (6.83, 6.94 and 8.83 ms are over), so it stays as well.
+- **4x stays on the ratchet in CI**, for the five old rows. The absolute 16 ms at 4x is the manual release check above.
 
 ### Variance
 
 A measurement that is unstable counts as a failing one: the report says `UNSTABLE` and the command fails. Do not retry it, and do not widen the window until it passes. Escalate with `needs:arch` and these options: a self-hosted runner, a baseline relative to a reference run, or wider sampling. The Solution Architect's ruling of 2026-12-24 added a fourth and chose it for the frame rows: do not count time off the CPU (see Time off the CPU). What "unstable" means depends on the row, and the spread is printed for every row either way.
 
-- **Frame rows (worst frame at 1x and 4x).** The three runs differ by more than 20% of their median (largest minus smallest, over the median). A noisy run can flip a verdict that sits near its limit, which is what the rule guards against. It gates a frame row that is judged absolutely; while every frame row is on the ratchet, none is. A ratchet row prints its spread and is gated by the ratchet (see Ratchet).
+- **Frame rows (worst frame at 1x and 4x).** The three runs differ by more than 20% of their median (largest minus smallest, over the median). A noisy run can flip a verdict that sits near its limit, which is what the rule guards against. It gates a frame row that is judged absolutely; now every frame row is on the ratchet or report only, so none is. A ratchet row prints its spread and is gated by the ratchet (see Ratchet).
 - **Every other timed row (simulation run).** The three runs are further apart than 20% of the limit (10 ms for a 50 ms simulation run). A run of 0.1 to 0.6 ms against a 50 ms limit cannot change the verdict, so timer noise on it is not instability.
 - **Heap** is not a timed row and keeps the relative rule. **Idle** is a count of problems and has no spread.
 
@@ -145,7 +208,7 @@ ok   en/lessons/toy-request-response/index.html: script, row 1, first load (7 fi
 ok   en/lessons/toy-request-response/index.html: script, row 2, all (7 files)          58154 B  limit   75000 B  headroom   16846 B (16.8 KB)
 ```
 
-When a line says `OVER`:
+When a line of the size check says `OVER`:
 
 1. Read the file list below the table and find the file that grew.
 2. Check what the change imported. A dependency pulled into the player is the usual cause.
@@ -160,15 +223,69 @@ OVER frame work at 1x CPU, b1-idempotency-keys, worst frame: 9.13 ms  limit 8.00
      ratchet pass: 9.13 ms is +0% on the baseline 9.13 ms (fails above 10.96 ms); over limit, owned by #201 (P0-41 slice 4); absolute once its worst frame is 6.5 ms or less
 ```
 
+A full play at 1x adds a line with its frame counts. A report-only row has no `ratchet` line:
+
+```text
+OVER frame work at 1x CPU, g4-active-active-regions-full, worst frame: 14.94 ms  limit 8.00 ms  (spread 6%)  [p95 1.80 ms, wall-clock 16.81 ms]
+     report only: no baseline and no gate
+     frames over 8 ms: 5, 6, 5; over 16 ms: 0, 0, 0 (one figure for each play)
+```
+
+In this local run, each play has 5 or 6 frames over 8 ms, and not one.
+
 The `wall-clock` figure is the median of the runs' worst frames with the time off the CPU counted. It is printed and never gated (see Time off the CPU). When it is far over the gated figure, another process took the CPU.
 
 When a performance line says `OVER`, find which frame. The p95 tells whether one step or all of them are slow. Fix the code, never the limit.
 
 **Which frame is the worst.** Each gated run prints whether its worst frame is a step change (the commit frame, marked from the player's `step-start`). A worst frame that is not one is placed: how many frames after which step change it falls (the card draws 1 frame after, the timeline and the bar 2, the prefetch units from `PREFETCH_DELAY`, 3, on; a commit that runs long pushes each a frame later), and how many ms of it are the garbage collector's own tasks, by where Chromium says they were posted (for example Oilpan's incremental sweep, which runs in steps of up to 5 ms). The line also gives the collector's total for the run, the wall-clock worst frame with the part of it that was off the CPU, and the number of frames off the CPU for more than 1 ms. A frame is a 1/60 s window counted from the first task, not a vsync interval, so one window can hold the start of two frames' tasks; the report shows where that happens and the method does not change.
 
-**Full collections in compare mode.** Two scenes at once could end in a full collection of 10 to 16 ms, in about one hosted run of three ([#250](https://github.com/william-atienza/system-design/issues/250)). Chromium starts one when the heap of the page, script and DOM together, is near 64 MB. Almost all of that heap was not script. The step clock was an active animation, so the page made a main-thread frame at every refresh. Each such frame sampled, laid out and painted the moving packets again, and left garbage in the DOM heap. The clock now waits in the delay of its animation, which needs no frame. Keep it so: a target-less animation with a duration, or a `requestAnimationFrame` loop, brings the frames back. Parts of a scene that do not change are also drawn once and used again (`render/svg/reuse.ts`).
+**Full collections in compare mode.** Two scenes at once could end in a full collection of 10 to 16 ms, in about one hosted run of three ([#250](https://github.com/william-atienza/system-design/issues/250)). The heap limit was the trigger here: Chromium starts a full collection when the heap of the page, script and DOM together, is near 64 MB. It is not the only trigger (see Full collections in a full play). Almost all of that heap was not script. The step clock was an active animation, so the page made a main-thread frame at every refresh. Each such frame sampled, laid out and painted the moving packets again, and left garbage in the DOM heap. The clock now waits in the delay of its animation, which needs no frame. Keep it so: a target-less animation with a duration, or a `requestAnimationFrame` loop, brings the frames back. Parts of a scene that do not change are also drawn once and used again (`render/svg/reuse.ts`).
 
-**Profile.** After the gated runs, `frame-work.spec.ts` traces the toy lesson and B1 twice more, outside the verdict (A1 and A2 are gated only, to keep the job in its time). The first trace, at 1x and at 4x, splits each frame over the limit into self time by kind of work: script, style, layout, paint and other, with style and layout forced by script shown apart. The second, at 1x with Chromium's invalidation tracking, splits the style, layout and paint of the heaviest frames by player region (bar, scene, card, transport, timeline, live region) and lists what invalidated them. Invalidation tracking slows the page, so its frame figures are larger than the gated ones and only its proportions count. Both print after the verdict and go to the job summary:
+**Full collections in a full play.** In a full play, 14 of the 16 published lessons have a worst frame of 12 to 23 ms from a sweep ([#250](https://github.com/william-atienza/system-design/issues/250)). A1 and B2 have none. Chromium has two triggers for a full collection here:
+
+1. **The heap limit.** The heap comes near 64 MB. The page starts at about 8 MB in the DOM heap. Most plays have 5 to 7 of these collections.
+2. **"Reduce memory".** Chromium starts a full collection of its own, one time in a play. The trace names it `V8.GCFinalizeMCReduceMemory`. The heap does not have to be near 64 MB.
+
+**Less garbage does not correct the long frame.** A trial made the DOM heap growth about half as large in B1, B7, D3, D7 and E1. No lesson came to 8 ms at 1x, and four of the five got worse at 4x. With all player motion off, D3 grew by 22 MB only, and the long frame stayed: B7 12.4, D3 14.2, D7 19.9 and E1 17.9 ms at 1x. The "reduce memory" collection came at 29 s. These are local figures, one run each, on Chromium 159.
+
+**Ruling of 2026-12-24:** the work on garbage stops for now. #250 stays open with these facts.
+
+A heap trace of B1 and D3 names the sources. Each line is the growth of the DOM heap in one full play that goes away when the part is off. The machine is local, 2026-12-24, with Chromium 159:
+
+| Source                                                       | B1, MB | D3, MB |
+| ------------------------------------------------------------ | ------ | ------ |
+| Full play                                                    | 118.5  | 133.2  |
+| Motion accents: rail fill, flow dashes, ring                 | 63     | 71     |
+| Other motion: packets, meters, badges, camera                | 33     | 35     |
+| Step changes in the scene, the bar, the transport and script | 19     | 24     |
+| Step card                                                    | 3      | 4      |
+| Timeline                                                     | 0      | 0      |
+
+- **The timeline and the card are not the cause.** The timeline already changes in place. It is built again only when the scenario changes. With the two removed from the page of `main`, the sweep stays: 19.45 ms in B1 and 17.71 ms in D3 (one local run each).
+- **Most of the garbage comes from the main-thread frames while something moves.** Each one samples, lays out and paints the scene again, and leaves about 40 to 75 KB of garbage.
+- **The accents on the compositor were tried and taken out.** At 7e564fb the growth was 55.7 MB in B1 and 62.4 MB in D3, and the sweep was gone from A2 only. The table below gives the median and the range of six hosted medians for each build, in ms. At 4x, B3, B7, C2, D3, D7 and G3 got worse. In local traces of B7, D3 and D7 the sweep comes in one block at 4x. The script was also 33 B over its ceiling of 5,900 B.
+- **One local run had no sweep.** With the accents on the compositor and the motion of the bar gauges and the run meters off, B1 had 6.31 ms at 1x and no sweep (one local run). D3 still had 19.24 ms.
+
+| Lesson | 1x, `main`          | 1x, compositor      | 4x, `main`          | 4x, compositor      |
+| ------ | ------------------- | ------------------- | ------------------- | ------------------- |
+| A1     | 6.3 (4.7 to 7.2)    | 6.6 (5.5 to 7.4)    | 26.4 (18.1 to 33.6) | 27.7 (21.4 to 36.5) |
+| A2     | 15.1 (13.0 to 16.7) | 8.3 (7.8 to 8.8)    | 37.6 (22.9 to 39.2) | 35.0 (33.0 to 38.8) |
+| B1     | 14.5 (12.7 to 18.4) | 16.0 (14.9 to 17.9) | 32.0 (26.3 to 39.2) | 31.8 (25.8 to 35.0) |
+| B2     | 6.2 (5.0 to 6.9)    | 5.9 (4.9 to 7.2)    | 25.2 (19.8 to 33.4) | 25.6 (20.6 to 34.5) |
+| B3     | 16.5 (14.8 to 21.3) | 16.4 (15.9 to 18.1) | 38.1 (31.1 to 49.8) | 48.5 (38.4 to 58.0) |
+| B7     | 15.7 (14.7 to 20.0) | 18.4 (16.8 to 21.5) | 28.6 (21.9 to 39.1) | 55.1 (41.1 to 58.3) |
+| C1     | 16.3 (15.3 to 17.1) | 16.4 (14.7 to 18.6) | 24.7 (20.5 to 39.7) | 26.5 (22.0 to 28.2) |
+| C2     | 16.9 (15.6 to 18.9) | 17.2 (15.3 to 18.9) | 28.5 (21.8 to 34.1) | 37.9 (31.5 to 47.7) |
+| D1     | 14.8 (12.4 to 16.8) | 15.7 (15.2 to 17.4) | 26.8 (20.2 to 30.9) | 27.5 (25.4 to 31.9) |
+| D3     | 17.4 (12.0 to 23.2) | 18.0 (16.1 to 21.1) | 31.5 (21.1 to 34.1) | 50.5 (33.8 to 67.8) |
+| D7     | 15.7 (14.1 to 16.7) | 17.2 (15.6 to 18.3) | 29.8 (20.6 to 42.6) | 46.1 (36.6 to 49.1) |
+| E1     | 16.9 (15.8 to 18.3) | 16.1 (13.8 to 18.5) | 28.3 (23.7 to 32.0) | 29.5 (22.8 to 49.0) |
+| E2     | 14.9 (13.3 to 16.6) | 15.8 (14.2 to 20.2) | 26.5 (23.4 to 51.5) | 30.2 (20.8 to 39.7) |
+| G1     | 16.3 (15.4 to 17.6) | 15.9 (14.4 to 17.3) | 26.4 (22.1 to 30.7) | 28.3 (22.4 to 36.4) |
+| G3     | 15.2 (14.1 to 16.8) | 16.0 (14.5 to 23.2) | 25.2 (22.6 to 43.5) | 42.6 (33.8 to 48.7) |
+| G4     | 16.5 (14.0 to 17.0) | 16.5 (15.1 to 17.5) | 27.7 (24.6 to 29.1) | 26.2 (21.4 to 28.8) |
+
+**Profile.** After the gated runs, `frame-work.spec.ts` traces the toy lesson and B1 twice more, outside the verdict (the other rows are gated only, to keep the job in its time). The first trace, at 1x and at 4x, splits each frame over the limit into self time by kind of work: script, style, layout, paint and other, with style and layout forced by script shown apart. The second, at 1x with Chromium's invalidation tracking, splits the style, layout and paint of the heaviest frames by player region (bar, scene, card, transport, timeline, live region) and lists what invalidated them. Invalidation tracking slows the page, so its frame figures are larger than the gated ones and only its proportions count. Both print after the verdict and go to the job summary:
 
 ```text
 frame 397 (+6617 ms): 10.08 ms = script 6.55, style 0.87, layout 0.72, paint 1.43, other 0.52; forced style 0.00, forced layout 0.00
