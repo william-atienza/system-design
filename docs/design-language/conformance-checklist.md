@@ -213,7 +213,7 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                         | TYP-16         | Inspect |
 | K11 | From 1280 by 680 px the strip, scene and deck fit in one view, from 800 px with the header; no page scrolls sideways | RSP-2, RSP-10  | Test    |
 
-The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-29**, with a hyphen.
+The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-31**, with a hyphen.
 
 ## Specimen list
 
