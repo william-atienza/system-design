@@ -120,4 +120,4 @@ Two requests with one key arrive at the same moment. Check for the key and then 
 - Idempotency-Key: The app creates this key one time for each payment. A retry sends the same key, so the service can find the first payment.
 - X-Customer-Id: The gateway sets this after it checks the token. In the key table, a key belongs to one customer, so two customers can use the same key.
 - payment: The payments service creates this id for each new payment. Without a key, the retry gets a second id. With a key, it gets the first id.
-- reference: The app sends the same reference again on a retry. This prevents a second charge only when the service checks it.
+- reference: The app repeats its reference on a retry. The payments service sends core banking its own reference for each payment, so a second payment gets a new one.
