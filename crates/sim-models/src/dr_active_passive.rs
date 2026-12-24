@@ -127,7 +127,8 @@
 //!   failure to the first new row on region B; it must be at most `rto`. Before that row, the model
 //!   measures it at the failover and at each `answer-limit`.
 //!
-//! The failure is the crash of region A. With no crash, it is the `post` that got no answer.
+//! The failure is the crash of region A. With no crash, it is the `post` that got no answer. It
+//! ends when region A answers again before a failover.
 //!
 //! # Markers
 //!
@@ -915,6 +916,12 @@ impl DrActivePassive {
         state.asked.retain(|a| a.payment != payment);
         if state.is_fenced() && region == Region::A {
             return Ok(());
+        }
+        // Region A answers before a failover, so the failure is over. An `ok` that left region A
+        // before it stopped does not end it.
+        if !state.is_failed_over() && region == Region::A && ctx.is_up(&ActorId::new(REGION_A)?) {
+            state.measure(ctx.now())?;
+            state.failed_at = None;
         }
         let marker = ctx.marker("paid")?;
         let paid = Self::message(

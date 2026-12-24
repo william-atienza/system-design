@@ -398,6 +398,65 @@ mod dr_active_passive {
         assert_eq!(books(&f, Region::B), (vec![1, 3, 2], 14_000));
     }
 
+    /// Region A answers 180 ms late, after the failover. The fenced router sends no `paid` for
+    /// that `ok`. Without the fence, it does.
+    #[test]
+    fn the_fenced_router_drops_a_late_ok() {
+        let slow = fault(
+            "delay",
+            "region-a-to-router",
+            &[("nth", qty(2, "messages")), ("by", ms(180))],
+        );
+        let unfenced = run("unfenced", std::slice::from_ref(&slow));
+        let fenced = run("fenced", &[slow]);
+        // Without the fence, the app gets `paid` for a payment that region B does not have.
+        assert_eq!(unfenced.state.current(), Region::B);
+        assert_eq!(unfenced.state.lost().collect::<Vec<_>>(), [2]);
+        assert_eq!(
+            sends(&unfenced, "pay")
+                .iter()
+                .filter(|s| s.1 == "pay-2")
+                .count(),
+            1
+        );
+        // With the fence, the app sends the payment again, and region B takes it.
+        assert_eq!(fenced.state.current(), Region::B);
+        assert_eq!(
+            sends(&fenced, "pay")
+                .iter()
+                .filter(|s| s.1 == "pay-2")
+                .count(),
+            2
+        );
+        assert!(books(&fenced, Region::B).0.contains(&2));
+        assert!(fenced.state.is_answered(2));
+        assert!(broken(&fenced).is_empty());
+    }
+
+    /// Region B is down and region A is only slow. The `ok` of region A ends the failure, so the
+    /// later `answer-limit` timers do not measure an outage.
+    #[test]
+    fn an_answer_of_region_a_ends_the_failure() {
+        let mut down = fault(
+            "dependency-down",
+            "region-b",
+            &[("at", ms(0)), ("for", ms(500))],
+        );
+        down.id = slug("down");
+        let slow = fault(
+            "delay",
+            "region-a-to-router",
+            &[("nth", qty(2, "messages")), ("by", ms(180))],
+        );
+        for variant in ["unfenced", "fenced"] {
+            let f = run(variant, &[down.clone(), slow.clone()]);
+            assert_eq!(f.state.current(), Region::A);
+            // From the `post` of `pay-2` to its `ok`.
+            assert_eq!(f.state.outage().as_millis(), 220);
+            assert!(broken(&f).is_empty());
+        }
+    }
+
     /// The price of a short wait: with a longer one, the same slow message starts no failover.
     #[test]
     fn a_longer_wait_starts_no_failover_for_a_slow_message() {
