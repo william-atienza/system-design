@@ -66,20 +66,23 @@ export function resolveRef(dist, base, from, ref) {
   return existsSync(join(dist, found)) ? found : null;
 }
 
-/** JavaScript files a module loads: static and dynamic imports with a literal specifier. */
-const importsOf = (source) =>
-  [...source.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+\.m?js)["']/g)].map((m) => m[1]);
+// The JavaScript files a module names with a literal specifier. A static import loads with the
+// module. An `import()` loads when the code asks for it, which is when the reader opens a feature
+// (ADR-014).
+const STATIC = /(?:\bfrom|\bimport)\s*(["'`])([^"'`]+\.m?js)\1/g;
+const ON_REQUEST = /\bimport\s*\(\s*(["'`])([^"'`]+\.m?js)\1/g;
 
-/** `from` and everything it imports, transitively, as dist-relative paths. */
-function scriptClosure(dist, base, entries) {
+/** `entries` and everything they import by the `kinds` of import, transitively, sorted. */
+function scriptClosure(dist, base, entries, kinds) {
   const seen = new Set();
   const queue = [...entries];
   while (queue.length > 0) {
     const file = queue.pop();
     if (seen.has(file)) continue;
     seen.add(file);
-    for (const spec of importsOf(readFileSync(join(dist, file), 'utf8'))) {
-      const next = resolveRef(dist, base, file, spec);
+    const source = readFileSync(join(dist, file), 'utf8');
+    for (const m of kinds.flatMap((kind) => [...source.matchAll(kind)])) {
+      const next = resolveRef(dist, base, file, m[2]);
       if (next) queue.push(next);
     }
   }
@@ -87,8 +90,10 @@ function scriptClosure(dist, base, entries) {
 }
 
 /**
- * What one built lesson page loads and carries. `parser` is parse5. Returns null when the page
- * has no player mount (a catalogue page, the root redirect).
+ * What one built lesson page loads and carries. `js` holds the scripts the page loads at the
+ * start, `featureJs` the scripts it loads only through an `import()`. A file in both ways of
+ * loading is in `js` alone. `parser` is parse5. Returns null when the page has no player mount (a
+ * catalogue page, the root redirect).
  */
 export function measurePage(parser, dist, base, page) {
   const doc = parser.parse(readFileSync(join(dist, page), 'utf8'));
@@ -124,7 +129,10 @@ export function measurePage(parser, dist, base, page) {
     }
   }
 
-  const js = scriptClosure(dist, base, [...new Set(scripts)]);
+  const js = scriptClosure(dist, base, scripts, [STATIC]);
+  const featureJs = scriptClosure(dist, base, scripts, [STATIC, ON_REQUEST]).filter(
+    (file) => !js.includes(file),
+  );
   const data = mount.attrs
     .filter((a) => !NOT_LESSON_DATA.has(a.name) && a.name.startsWith('data-'))
     .map((a) => a.value);
@@ -134,6 +142,7 @@ export function measurePage(parser, dist, base, page) {
     page,
     html: { file: page, bytes: size(page) },
     js: sizes(js),
+    featureJs: sizes(featureJs),
     css: sizes(new Set(styles)),
     assets: sizes(assets),
     fonts: sizes(fonts),
@@ -161,8 +170,18 @@ export function report(pages, wasm, budgets) {
   const row = (artefact, bytes, limit) =>
     rows.push({ artefact, bytes, limit, headroom: limit - bytes, ok: bytes <= limit });
   for (const p of pages) {
-    row(`${p.page}: player JavaScript (${p.js.length} files)`, sum(p.js), limits.playerJs.limit);
-    const transfer = [p.html, ...p.js, ...p.css, ...p.assets];
+    const allJs = [...p.js, ...p.featureJs];
+    row(
+      `${p.page}: script, row 1, first load (${p.js.length} files)`,
+      sum(p.js),
+      limits.playerJs.limit,
+    );
+    row(
+      `${p.page}: script, row 2, all (${allJs.length} files)`,
+      sum(allJs),
+      limits.playerJsAll.limit,
+    );
+    const transfer = [p.html, ...allJs, ...p.css, ...p.assets];
     row(`${p.page}: page transfer, no fonts`, sum(transfer), limits.pageTransfer.limit);
     row(`${p.page}: lesson data`, p.lessonData, limits.lessonData.limit);
     row(`${p.page}: fonts (${p.fonts.length} files)`, sum(p.fonts), limits.fonts.limit);

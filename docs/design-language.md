@@ -814,7 +814,8 @@ The budgets are the plan's. This section adds how the design keeps inside them.
 | Frame rate                 | 60 fps on a 2019 mid-range laptop (manual release check)   |
 | CPU when paused            | No timer and no animation frame running                    |
 | Lesson page transfer       | 300 KB gzipped or less, excluding fonts                    |
-| Player JavaScript          | 60 KB gzipped or less                                      |
+| Script, first load         | 60 KB gzipped or less                                      |
+| Script, all, with features | 75 KB gzipped or less (ADR-014)                            |
 | Simulation WASM            | 150 KB gzipped or less for the WASM one lesson loads       |
 | Lesson data                | 20 KB gzipped or less per lesson                           |
 | JS heap on a lesson page   | 50 MB or less after ten replays                            |
@@ -833,7 +834,7 @@ The budgets are the plan's. This section adds how the design keeps inside them.
 
 ### Script size plan (Live Rails)
 
-The limit of 60,000 B of player JavaScript per page is unchanged, and no task edits `tools/budget/budgets.json`. Measured on `ebc8917`: A1, A2 and B1 54,146 B each, toy 59,231 B, home 49,301 B.
+This plan is for row 1 of the script budget, the first load. [ADR-014](adr/ADR-014-two-row-script-budget.md) adds row 2 for the scripts that a page loads when the reader opens a feature. The limit of 60,000 B of player JavaScript per page is unchanged, and no task edits `tools/budget/budgets.json`. Measured on `ebc8917`: A1, A2 and B1 54,146 B each, toy 59,231 B, home 49,301 B.
 
 - **PERF-8** A feature that not every page needs must be its own script, emitted only on the pages that use it, with its own ceiling. The ceilings are: scene skin 600 B of growth in the core (P1-151); accent script 1,800 B and its hook in the core 200 B (P1-148; measured: the script is 1,798 B, and all accent support in the core, with the badge placement and the hop times, is about 323 B, so it is over this line by about 123 B); camera script 3,900 B and its hook 200 B (P1-147; it was 3,000 B, the lead added 300 B for the rules on focus and on cut chips, **CAM-9** and **CAM-14**, and slice 2 added 600 B for the drag, the pan keys and the pan buttons, **CAM-15**; measured: 3,900 B after P1-256, so it is at its ceiling); hop list and meters 1,150 B (P1-153). The accent and camera scripts are emitted on lesson pages that carry no re-run script and on the home page. A ceiling is not a grant: the page limit binds first.
 - **PERF-9** The timeline leaves the player core as its own script (P1-152), and the saving is measured before anything else in that task. After P1-152 a lesson page must be at or under 56,000 B and toy at or under 59,800 B. After every later task a lesson page must be at or under 59,800 B and the home page at or under 56,000 B (53,000 B before the camera). If the timeline split frees less than 3,500 B, the hop list ships only if the page stays at or under 59,800 B. A task that cannot stay under its line stops with `needs:lead`.
