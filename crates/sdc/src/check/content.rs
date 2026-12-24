@@ -1,190 +1,93 @@
-//! Content safety of the messages that a lesson shows (trace contract 1.3, ADR-016): SDC113.
+//! Content safety of what a lesson shows of a run (trace contract 1.3, ADR-016): SDC113.
 //!
-//! Each value in message content is made up, and a secret shows as a placeholder in round
-//! brackets, such as `Bearer (token)`. This check reads the `content` of each `send` in a run and
-//! reports a text value that looks like a real card number or a real token. The engine applies
-//! the other rules of the content when the model records it.
+//! Each value is made up, and a secret shows as a placeholder in round brackets, such as
+//! `Bearer (token)`. This check reads the content, the `ref` and the `key` of each message, the
+//! rows of the stores, and the references of states and entries. It reports a value that looks
+//! like a real card number or a real token (`secrets.rs`). The engine applies the other rules of
+//! the content when the model records it.
 
 use std::collections::BTreeSet;
 
 use sim_core::Trace;
 use sim_core::content::Part;
-use sim_core::trace::{Payload, Value};
+use sim_core::trace::{Event, Payload, Value};
 
+use super::secrets;
 use crate::diag::{Code, Diag};
 
-/// Names whose value is a secret: only a placeholder or null can stand there. They compare
-/// without case and without `-` and `_`. A name with levels counts by its last level.
-const SECRET_NAMES: [&str; 20] = [
-    "authorization",
-    "proxyauthorization",
-    "cookie",
-    "setcookie",
-    "apikey",
-    "xapikey",
-    "accesstoken",
-    "refreshtoken",
-    "idtoken",
-    "token",
-    "secret",
-    "clientsecret",
-    "password",
-    "passcode",
-    "pin",
-    "otp",
-    "cvc",
-    "cvv",
-    "securitycode",
-    "privatekey",
-];
-
-/// How known kinds of token start.
-const TOKEN_STARTS: [&str; 13] = [
-    "eyJ",
-    "sk_live_",
-    "sk_test_",
-    "rk_live_",
-    "pk_live_",
-    "sk-",
-    "ghp_",
-    "gho_",
-    "ghs_",
-    "github_pat_",
-    "xox",
-    "AKIA",
-    "AIza",
-];
-
-/// Fewest characters of a token that starts as one of [`TOKEN_STARTS`].
-const TOKEN_MIN: usize = 16;
-/// Fewest characters of a run of mixed letters and digits that looks random.
-const RANDOM_MIN: usize = 24;
-
-/// `true` when `digits` pass the Luhn check of card numbers.
-fn luhn(digits: &[u32]) -> bool {
-    let sum: u32 = digits
-        .iter()
-        .rev()
-        .enumerate()
-        .map(|(n, d)| match (n % 2, d.saturating_mul(2)) {
-            (0, _) => *d,
-            (_, twice) if twice > 9 => twice.saturating_sub(9),
-            (_, twice) => twice,
-        })
-        .sum();
-    sum.is_multiple_of(10)
-}
-
-/// `true` when `text` has 13 to 19 digits that pass the Luhn check, together or in groups with
-/// one space or hyphen between them. A group is never cut, so a longer number is not a card.
-fn has_card_number(text: &str) -> bool {
-    // The groups of digits, and whether each one continues the group before it.
-    let mut groups: Vec<(Vec<u32>, bool)> = Vec::new();
-    let mut gap = usize::MAX;
-    let mut in_group = false;
-    for c in text.chars() {
-        if let Some(d) = c.to_digit(10) {
-            if !in_group {
-                groups.push((Vec::new(), gap == 1));
-            }
-            if let Some((digits, _)) = groups.last_mut() {
-                digits.push(d);
-            }
-            in_group = true;
-            gap = 0;
-        } else {
-            in_group = false;
-            gap = if matches!(c, ' ' | '-') {
-                gap.saturating_add(1)
-            } else {
-                usize::MAX
-            };
-        }
-    }
-    (0..groups.len()).any(|start| {
-        let mut digits = Vec::new();
-        for (n, (group, joined)) in groups.iter().skip(start).enumerate() {
-            if n > 0 && !joined {
-                break;
-            }
-            digits.extend(group);
-            // Nineteen equal digits or zeros pass the check, and no card has them.
-            let varied = digits.iter().any(|d| Some(d) != digits.first());
-            if (13..=19).contains(&digits.len()) && varied && luhn(&digits) {
-                return true;
-            }
-        }
-        false
-    })
-}
-
-/// `true` when `text` has a word that looks like a token: a known start, a private key, or a
-/// long run that mixes small letters, capital letters and digits.
-fn has_token(text: &str) -> bool {
-    text.contains("PRIVATE KEY")
-        || text
-            .split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '/')))
-            .any(|word| {
-                let known = word.len() >= TOKEN_MIN
-                    && TOKEN_STARTS.iter().any(|start| word.starts_with(start));
-                let random = word.len() >= RANDOM_MIN
-                    && word.bytes().any(|b| b.is_ascii_lowercase())
-                    && word.bytes().any(|b| b.is_ascii_uppercase())
-                    && word.bytes().any(|b| b.is_ascii_digit());
-                known || random
-            })
-}
-
-/// `true` for a placeholder: text in round brackets, after at most a scheme (`Bearer (token)`)
-/// or a name (`session=(id)`).
-fn is_placeholder(text: &str) -> bool {
-    text.split_once('(').is_some_and(|(before, rest)| {
-        let word = before.trim_end_matches([' ', '=']);
-        word.len() <= 16
-            && word.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-')
-            && rest.strip_suffix(')').is_some_and(|inside| {
-                !inside.is_empty()
-                    && inside
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || matches!(b, b' ' | b'-'))
-            })
-    })
-}
-
-fn is_secret_name(part: Part, name: &str) -> bool {
-    let last = match part {
-        Part::Body => name.rsplit('.').next().unwrap_or(name),
-        Part::Line | Part::Headers => name,
-    };
-    let plain: String = last
-        .chars()
-        .filter(|c| !matches!(c, '-' | '_'))
-        .map(|c| c.to_ascii_lowercase())
-        .collect();
-    SECRET_NAMES.contains(&plain.as_str())
-}
-
 /// Why the value of a field cannot stay, or `None` when it can.
-fn problem(part: Part, name: &str, value: &Value) -> Option<&'static str> {
-    if is_secret_name(part, name) {
-        return match value {
-            Value::Null => None,
-            Value::Text(t) if is_placeholder(t.as_str()) => None,
-            _ => Some("holds a secret, and its value is not a placeholder"),
-        };
-    }
-    let Value::Text(t) = value else { return None };
-    if has_card_number(t.as_str()) {
-        Some("looks like a card number")
-    } else if has_token(t.as_str()) {
-        Some("looks like a token")
-    } else {
-        None
+fn problem(name: &str, value: &Value) -> Option<&'static str> {
+    match value {
+        Value::Null => None,
+        Value::Text(t) => secrets::problem(name, t.as_str()),
+        _ => (secrets::is_secret_name(name) || secrets::is_card_name(name))
+            .then_some(secrets::SECRET),
     }
 }
 
-/// Reports each field of message content in `trace` whose value looks real, one time for each
-/// field and reason. The message does not repeat the value.
+/// The problems of one event: the place that has the value, where that place is, and why.
+fn problems(event: &Event) -> Vec<(String, String, &'static str)> {
+    let mut found = Vec::new();
+    let mut text = |what: &str, place: &str, t: &str| {
+        if let Some(why) = secrets::problem("", t) {
+            found.push((what.to_owned(), place.to_owned(), why));
+        }
+    };
+    match &event.payload {
+        Payload::Send(p) => {
+            let place = format!("message `{}`", p.msg);
+            for (what, t) in [("`ref`", &p.reference), ("`key`", &p.key)] {
+                if let Some(t) = t {
+                    text(what, &place, t.as_str());
+                }
+            }
+            for part in p.content.iter().flat_map(|c| {
+                Part::ALL
+                    .into_iter()
+                    .flat_map(|part| c.fields(part).iter().map(move |field| (part, field)))
+            }) {
+                let (part, (name, value)) = part;
+                if let Some(why) = problem(name, value) {
+                    let what = format!("field `{name}` in the {}", part.as_str());
+                    found.push((what, place.clone(), why));
+                }
+            }
+        }
+        Payload::State(p) => {
+            for (what, t) in [("`ref`", &p.reference), ("`key`", &p.key)] {
+                if let Some(t) = t {
+                    text(what, "a state", t.as_str());
+                }
+            }
+        }
+        Payload::PostEntry(p) => text("`transfer`", "an entry", p.transfer.as_str()),
+        Payload::RowInsert(p) => {
+            let place = format!("table `{}`", p.table);
+            text("a row key", &place, p.key.as_str());
+            for (name, value) in p.row.iter() {
+                if let Some(why) = problem(name.as_str(), value) {
+                    found.push((format!("field `{name}`"), place.clone(), why));
+                }
+            }
+        }
+        Payload::RowUpdate(p) => {
+            let place = format!("table `{}`", p.table);
+            text("a row key", &place, p.key.as_str());
+            for change in &p.changes {
+                for value in [&change.from, &change.to] {
+                    if let Some(why) = problem(change.field.as_str(), value) {
+                        found.push((format!("field `{}`", change.field), place.clone(), why));
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    found
+}
+
+/// Reports each place in `trace` whose value looks real, one time for each place and reason. A
+/// field of message content is one place in all messages. The report does not repeat the value.
 pub(super) fn check(
     toml_rel: &str,
     at: (usize, usize),
@@ -194,26 +97,16 @@ pub(super) fn check(
 ) {
     let mut seen = BTreeSet::new();
     for event in trace.events() {
-        let Payload::Send(p) = &event.payload else {
-            continue;
-        };
-        let Some(content) = &p.content else { continue };
-        for part in Part::ALL {
-            for (name, value) in content.fields(part) {
-                if let Some(why) = problem(part, name, value)
-                    && seen.insert((part.as_str(), *name, why))
-                {
-                    out.push(Diag::at(
-                        toml_rel,
-                        at,
-                        Code::ContentSecret,
-                        format!(
-                            "scenario `{scenario}`: field `{name}` in the {} of message `{}` {why}",
-                            part.as_str(),
-                            p.msg
-                        ),
-                    ));
-                }
+        let send = matches!(event.payload, Payload::Send(_));
+        for (what, place, why) in problems(event) {
+            let of_table = if send { String::new() } else { place.clone() };
+            if seen.insert((what.clone(), of_table, why)) {
+                out.push(Diag::at(
+                    toml_rel,
+                    at,
+                    Code::ContentSecret,
+                    format!("scenario `{scenario}`: {what} of {place} {why}"),
+                ));
             }
         }
     }
@@ -224,7 +117,8 @@ mod tests {
     use super::*;
     use sim_core::content::{Content, Format};
     use sim_core::trace::{
-        Actor, Annotations, CurrencyCode, Edge, Header, Recorder, SendPayload, WireMoney,
+        Actor, Annotations, Change, CurrencyCode, Edge, Fields, Header, PostEntryPayload, Recorder,
+        RowInsertPayload, RowUpdatePayload, SendPayload, Side, StatePayload, WireMoney,
     };
     use sim_core::{MsgId, Slug, Text, Time};
 
@@ -232,112 +126,13 @@ mod tests {
         Value::Text(Text::new(s).unwrap())
     }
 
-    /// The problem of a text value in an ordinary body field.
-    fn body(s: &str) -> Option<&'static str> {
-        problem(Part::Body, "note", &text(s))
-    }
-
-    // Test card numbers that card schemes publish. No account has them.
     #[test]
-    fn a_card_number_fails() {
-        for bad in [
-            "4111111111111111",
-            "4111 1111 1111 1111",
-            "4111-1111-1111-1111",
-            "378282246310005",
-            "3782 822463 10005",
-            "4222222222222",
-            "6304000000000000000",
-            "card 5555555555554444 ok",
-            "PAN5555555555554444",
-            "2026-12-24 4111 1111 1111 1111",
-            "4111 1111 1111 1111 12-29",
-        ] {
-            assert_eq!(body(bad), Some("looks like a card number"), "{bad}");
-        }
-    }
-
-    #[test]
-    fn other_numbers_pass() {
-        for ok in [
-            "4111111111111112",
-            "411111111111",
-            "41111111111111110000",
-            "4111  1111  1111  1111",
-            "0000000000000000",
-            "120.00",
-            "2026-12-24T10:00:00Z",
-            "NL91ABNA0417164300",
-            "",
-        ] {
-            assert_eq!(body(ok), None, "{ok}");
-        }
-    }
-
-    // Each token is made here from parts, so no file of the repository holds one.
-    #[test]
-    fn a_token_fails() {
-        let tail = "a1B2c3D4e5F6g7H8";
-        for bad in [
-            format!("eyJ{tail}.eyJ{tail}.{tail}"),
-            format!("Bearer eyJ{tail}"),
-            format!("sk{}{tail}", "_live_"),
-            format!("gh{}{tail}", "p_"),
-            format!("AK{}IOSFODNN7ABCDEFG", "IA"),
-            format!("{tail}{tail}"),
-            format!("id={tail}/{tail}+=="),
-            format!("-----BEGIN PRIVATE {}-----", "KEY"),
-        ] {
-            assert_eq!(body(&bad), Some("looks like a token"), "{bad}");
-        }
-    }
-
-    #[test]
-    fn made_up_identifiers_pass() {
-        for ok in [
-            "k-7f3a",
-            "c-481",
-            "acc-merchant-7",
-            "/payments/p-1",
-            "application/json",
-            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
-            "550e8400-e29b-41d4-a716-446655440000",
-            "01ARZ3NDEKTSV4RRFFQ69G5FAV",
-            "eyJ",
-        ] {
-            assert_eq!(body(ok), None, "{ok}");
-        }
-    }
-
-    #[test]
-    fn a_secret_field_has_a_placeholder() {
-        let why = Some("holds a secret, and its value is not a placeholder");
-        for name in ["Authorization", "authorization", "X-Api-Key", "Set-Cookie"] {
-            assert_eq!(problem(Part::Headers, name, &text("abc")), why, "{name}");
-            assert_eq!(problem(Part::Headers, name, &text("Bearer (token)")), None);
-        }
-        for name in ["password", "card.cvc", "access_token", "client-secret"] {
-            assert_eq!(problem(Part::Body, name, &text("123")), why, "{name}");
-            assert_eq!(problem(Part::Body, name, &Value::Bool(true)), why, "{name}");
-            assert_eq!(problem(Part::Body, name, &Value::Null), None, "{name}");
-            assert_eq!(problem(Part::Body, name, &text("(secret)")), None);
-        }
-        for bad in [
-            "()",
-            "Bearer abc (token)",
-            "Bearer (token) abc",
-            "Bearer (Ab1)",
-            "Bearer",
-        ] {
-            assert_eq!(problem(Part::Headers, "Authorization", &text(bad)), why);
-        }
-        assert_eq!(
-            problem(Part::Headers, "Cookie", &text("session=(id)")),
-            None
-        );
-        // A longer name is a different field.
-        assert_eq!(problem(Part::Body, "pin.required", &text("yes")), None);
-        assert_eq!(problem(Part::Body, "token_type", &text("bearer")), None);
+    fn a_secret_field_has_a_placeholder_whatever_its_type() {
+        let why = Some(secrets::SECRET);
+        assert_eq!(problem("password", &Value::Bool(true)), why);
+        assert_eq!(problem("password", &Value::Null), None);
+        assert_eq!(problem("password", &text("(secret)")), None);
+        assert_eq!(problem("password", &text("123")), why);
     }
 
     /// One message with `body`, as a run.
@@ -406,5 +201,133 @@ mod tests {
             d.message,
             "scenario `happy`: field `card.number` in the body of message `m1` looks like a card number"
         );
+    }
+
+    /// The reports of one event, as text.
+    fn found(payload: Payload) -> Vec<String> {
+        let event = Event {
+            seq: 0,
+            t: Time::ZERO,
+            actor: None,
+            edge: None,
+            annotations: Annotations::NONE,
+            payload,
+        };
+        problems(&event)
+            .into_iter()
+            .map(|(what, place, why)| format!("{what} of {place} {why}"))
+            .collect()
+    }
+
+    const CARD: &str = "4111 1111 1111 1111";
+
+    #[test]
+    fn a_reference_and_a_key_are_read() {
+        let t = |s: &str| Some(Text::new(s).unwrap());
+        let mut p = SendPayload::new(MsgId::new("m1").unwrap(), Slug::new("pay").unwrap());
+        (p.reference, p.key) = (t("PAY-20261224-000123"), t("k-1578"));
+        assert_eq!(found(Payload::Send(p.clone())).len(), 0);
+        (p.reference, p.key) = (t(CARD), t("Bearer opaque-value"));
+        assert_eq!(
+            found(Payload::Send(p)),
+            [
+                "`ref` of message `m1` looks like a card number",
+                "`key` of message `m1` looks like a token",
+            ]
+        );
+        let state = StatePayload {
+            from: Slug::new("open").unwrap(),
+            to: Slug::new("paid").unwrap(),
+            caused_by_fault: false,
+            reference: t(CARD),
+            key: t("k-1578"),
+        };
+        assert_eq!(
+            found(Payload::State(state)),
+            ["`ref` of a state looks like a card number"]
+        );
+        let entry = PostEntryPayload {
+            entry: Slug::new("e1").unwrap(),
+            transfer: Text::new(CARD).unwrap(),
+            account: Slug::new("cash").unwrap(),
+            side: Side::Dr,
+            amount: WireMoney::new(1, CurrencyCode::new("EUR").unwrap()),
+        };
+        assert_eq!(
+            found(Payload::PostEntry(entry)),
+            ["`transfer` of an entry looks like a card number"]
+        );
+    }
+
+    #[test]
+    fn a_store_row_is_read() {
+        let slug = |s: &str| Slug::new(s).unwrap();
+        let mut row = Fields::new();
+        row.insert(slug("status"), text("paid")).unwrap();
+        row.insert(slug("request-hash"), text("fp-4c02")).unwrap();
+        let mut p = RowInsertPayload {
+            table: slug("cards"),
+            key: Text::new("c-1").unwrap(),
+            row,
+        };
+        assert_eq!(found(Payload::RowInsert(p.clone())).len(), 0);
+        p.key = Text::new(CARD).unwrap();
+        p.row.insert(slug("note"), text(CARD)).unwrap();
+        p.row.insert(slug("session-token"), text("abc")).unwrap();
+        assert_eq!(
+            found(Payload::RowInsert(p)),
+            [
+                "a row key of table `cards` looks like a card number",
+                "field `note` of table `cards` looks like a card number",
+                "field `session-token` of table `cards` holds a secret, and its value is not a placeholder",
+            ]
+        );
+        let update = |from: &str, to: &str| {
+            found(Payload::RowUpdate(RowUpdatePayload {
+                table: slug("cards"),
+                key: Text::new("c-1").unwrap(),
+                changes: vec![Change {
+                    field: slug("note"),
+                    from: text(from),
+                    to: text(to),
+                }],
+            }))
+        };
+        assert_eq!(update("a", "b").len(), 0);
+        for (from, to) in [(CARD, "b"), ("a", CARD)] {
+            assert_eq!(
+                update(from, to),
+                ["field `note` of table `cards` looks like a card number"]
+            );
+        }
+    }
+
+    /// A lesson that passes now also passes when its author or its reader takes another seed.
+    #[test]
+    fn a_new_seed_does_not_fail_a_published_lesson() {
+        let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../lessons"));
+        let mut runs = 0_u32;
+        for folder in std::fs::read_dir(root).unwrap() {
+            let Ok(src) = std::fs::read_to_string(folder.unwrap().path().join("lesson.toml"))
+            else {
+                continue;
+            };
+            let lesson: lesson_schema::Lesson = toml::from_str(&src).unwrap();
+            for scenario in &lesson.scenarios {
+                for seed in 0..25_u64 {
+                    let mut scenario = scenario.clone();
+                    scenario.seed = serde_json::from_value(seed.to_string().into()).unwrap();
+                    // Another seed can miss the fault of the scenario. That is not a run.
+                    let Ok(r) = crate::build::run::scenario(&scenario) else {
+                        continue;
+                    };
+                    let mut out = Vec::new();
+                    check("lesson.toml", (1, 1), "s", &r.trace, &mut out);
+                    assert!(out.is_empty(), "{out:?}");
+                    runs += 1;
+                }
+            }
+        }
+        assert!(runs > 1_000, "{runs}");
     }
 }

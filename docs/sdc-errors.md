@@ -1,6 +1,6 @@
 # `sdc` error codes
 
-Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105; SDC113 added by P1-283; schema 1.4 codes SDC114 and SDC115 added by P1-279. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
+Owner: P0-19 (Product Engineer); note codes SDC043 to SDC051 added by P0-34; guide codes SDC060 to SDC070 added by P0-70; build codes SDC071 to SDC076 added by P0-20; graph codes SDC080 to SDC084 added by P0-36; scene codes SDC090 to SDC095 added by P0-19; SDC096 added by P1-255; run value codes SDC100 and SDC101 added by P0-82; schema 1.2 codes SDC102 to SDC110 added by P0-83; schema 1.3 code SDC111 added by P1-279; SDC112 added by P1-105; SDC113 added by P1-283 and extended by P1-288; schema 1.4 codes SDC114 and SDC115 added by P1-279. Source: [`crates/sdc/src/diag.rs`](../crates/sdc/src/diag.rs). Lesson fields: [`docs/lesson-format.md`](lesson-format.md).
 
 `sdc check` validates every lesson under `lessons/`, every note under `kb/` and every guide under `guides/`. Each problem is one diagnostic with a file, a line, a column, a stable code, a message and a one-line fix hint:
 
@@ -136,11 +136,21 @@ A steps file can name the design of a scenario in its `## Designs` section ([`do
 
 ## Message content
 
-A model can write the content of a message into the trace ([trace contract 1.3](trace-contract.md#message-content)). `sdc check` runs each scenario and reads each `content`. It reports a field one time for each scenario, at the `id` of the scenario. The message names the field and does not repeat its value.
+A model can write the content of a message into the trace ([trace contract 1.3](trace-contract.md#message-content)). `sdc check` runs each scenario and looks for values that seem real. It reports a place one time for each scenario, at the `id` of the scenario.
 
-| Code   | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                 | Fix                                                                                                                 |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| SDC113 | A text value looks like a card number: 13 to 19 digits that pass the Luhn check. The digits can be in groups with one space or hyphen between them. Or a word looks like a token. It starts like a known kind of token. Or it has 24 or more characters with small letters, capital letters and digits. Or a field with a secret name has no placeholder. Examples are `Authorization`, `Cookie`, `password` and `cvc`. | In the model, write a made-up value. For a secret, write a placeholder in round brackets, such as `Bearer (token)`. |
+| Code   | Meaning                                                                                        | Fix                                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| SDC113 | A value looks like a card number or a token, or a field with a secret name has no placeholder. | In the model, write a made-up value. For a secret, write a placeholder in round brackets, such as `Bearer (token)`. |
+
+The check reads the content, the `ref` and the `key` of each message. It also reads the keys and the fields of store rows, the `ref` and the `key` of states, and the `transfer` of entries. The report names the place. It does not repeat the value.
+
+- **Card number:** 13 to 19 digits that start as the numbers of a card scheme and pass the Luhn check. The digits are in one piece or in the usual groups, such as 4-4-4-4. One to three spaces, hyphens, dots, commas, slashes or underscores can be between the groups. No-break and full-width forms count too.
+- **Token:** a word that starts like a known kind of token. Or random text: 24 or more characters with small letters, capital letters and digits, or 32 or more characters of one case with digits (hexadecimal). Or `Bearer` or `Basic` with a value that is not a placeholder.
+- **Secret name:** the last word of the name decides, such as `Authorization`, `Cookie`, `X-Auth-Token`, `jwt`, `session_id`, `api.key`, `password` or `cvv2`. A field such as `card.pan` can also have a masked number (`**** 4242`).
+
+These values pass for each seed: paths, times, dates, references such as `PAY-20261224-000123`, UUIDs, trace contexts and valid IBANs. A field whose name ends in `digest`, `hash`, `checksum`, `etag`, `fingerprint`, `traceparent` or `traceid` can have random text. Do not make an identifier of 16 random digits: about one in ten that starts like a card passes the Luhn check. Put a letter prefix and a date in it, or use fewer digits.
+
+The check finds accidents. It does not find a card number in base64, digits as words, or a short secret in a field with an ordinary name. A person reviews each model.
 
 The engine applies the other rules of the content when the model records the message. A model that breaks one of them cannot run, and `sdc build` reports it (SDC073).
 
