@@ -173,11 +173,21 @@ pub const PREDICT_HEADING: &str = "Predict";
 /// The heading of the section that holds a lesson's lens note texts (schema 1.2, P0-83).
 pub const LENS_HEADING: &str = "Lens";
 
+/// The heading of the section that holds the names of a lesson's designs (P1-105). A lesson of
+/// any schema version may have it.
+pub const DESIGNS_HEADING: &str = "Designs";
+
 /// Whether a section's id (the heading before any colon) is one of the sections that belong to
-/// no step: the outcome, predict and lens texts.
+/// no step: the outcome, predict and lens texts, and the names of the designs.
 #[must_use]
 pub fn is_text_section(id: &str) -> bool {
-    [OUTCOMES_HEADING, PREDICT_HEADING, LENS_HEADING].contains(&id)
+    [
+        OUTCOMES_HEADING,
+        PREDICT_HEADING,
+        LENS_HEADING,
+        DESIGNS_HEADING,
+    ]
+    .contains(&id)
 }
 
 /// A lesson section heading, `<step-id>` or `<step-id>: <card title>` (schema 1.1): the step

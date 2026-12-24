@@ -23,15 +23,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lesson_schema::Lesson;
 use lesson_schema::limits::{
-    MAX_LENS_NOTE_LEN, MAX_LENS_NOTE_WORDS, MAX_OUTCOME_LEN, MAX_PREDICT_OPTION_LEN,
-    MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN, MAX_PREDICT_REASON_WORDS, MAX_STEP_TITLE_LEN,
+    MAX_DESIGN_NAME_LEN, MAX_LENS_NOTE_LEN, MAX_LENS_NOTE_WORDS, MAX_OUTCOME_LEN,
+    MAX_PREDICT_OPTION_LEN, MAX_PREDICT_QUESTION_LEN, MAX_PREDICT_REASON_LEN,
+    MAX_PREDICT_REASON_WORDS, MAX_STEP_TITLE_LEN,
 };
 
 use super::prose::word_count;
 
 use crate::diag::{Code, Diag};
 use crate::tree::{
-    self, Block, Doc, Inline, LENS_HEADING, OUTCOMES_HEADING, PREDICT_HEADING, Section,
+    self, Block, DESIGNS_HEADING, Doc, Inline, LENS_HEADING, OUTCOMES_HEADING, PREDICT_HEADING,
+    Section,
 };
 
 /// The texts of one predict question (schema 1.2).
@@ -70,6 +72,10 @@ pub struct CardText {
     pub lens_line: Option<usize>,
     /// Lens note ids whose text was refused, as `refused`.
     pub lens_refused: BTreeSet<String>,
+    /// Scenario id to the name of its design (P1-105). A lesson of any schema version.
+    pub designs: BTreeMap<String, String>,
+    /// The line of the `## Designs` heading, when the file has one.
+    pub designs_line: Option<usize>,
 }
 
 fn is_slug(s: &str) -> bool {
@@ -115,6 +121,10 @@ pub fn read(file: &str, doc: &Doc, lesson: &Lesson, out: &mut Vec<Diag>) -> Card
         }
         if id == PREDICT_HEADING || id == LENS_HEADING {
             companion_section(file, section, (id, title), lesson, &mut card, out);
+            continue;
+        }
+        if id == DESIGNS_HEADING {
+            design_section(file, section, title, lesson, &mut card, out);
             continue;
         }
         let Some(title) = title else { continue };
@@ -575,6 +585,88 @@ fn lens_items(file: &str, section: &Section, card: &mut CardText, out: &mut Vec<
             card.lens_refused.insert(id);
         } else if card.lens.insert(id.clone(), text).is_some() {
             bad(out, line, format!("lens note `{id}` is listed twice"));
+        }
+    }
+}
+
+/// The `## Designs` section (P1-105): one bulleted list of `<scenario-id>: <name>` items. A name
+/// replaces the name that the player makes from the place of the run in the lesson. Each
+/// diagnostic about one item points at the item's line.
+fn design_section(
+    file: &str,
+    section: &Section,
+    title: Option<&str>,
+    lesson: &Lesson,
+    card: &mut CardText,
+    out: &mut Vec<Diag>,
+) {
+    let line_of = |n: usize| section.item_lines.get(n).copied().unwrap_or(section.line);
+    let bad = |out: &mut Vec<Diag>, line: usize, what: String| {
+        out.push(Diag::at(file, (line, 1), Code::DesignName, what));
+    };
+    if card.designs_line.is_some() {
+        bad(
+            out,
+            section.line,
+            format!("a second `## {DESIGNS_HEADING}` section: keep one"),
+        );
+        return;
+    }
+    card.designs_line = Some(section.line);
+    if title.is_some() {
+        bad(
+            out,
+            section.line,
+            format!(
+                "write the heading as `## {DESIGNS_HEADING}`, with nothing after it: the section has no title"
+            ),
+        );
+    }
+    let [
+        Block::List {
+            ordered: false,
+            items,
+            ..
+        },
+    ] = section.blocks.as_slice()
+    else {
+        bad(
+            out,
+            section.line,
+            format!(
+                "the `## {DESIGNS_HEADING}` section holds one bulleted list of `<scenario-id>: <name>` items and nothing else"
+            ),
+        );
+        return;
+    };
+    let mut next = 0usize;
+    for item in items {
+        let line = line_of(next);
+        next = next.saturating_add(1).saturating_add(items_in(item));
+        let [Block::Paragraph(inlines)] = item.as_slice() else {
+            bad(
+                out,
+                line,
+                "a design item is one line of plain text".to_owned(),
+            );
+            continue;
+        };
+        let (id, text, inl) = match id_item(inlines, "a design item") {
+            Ok(x) => x,
+            Err(e) => {
+                bad(out, line, e);
+                continue;
+            }
+        };
+        let what = format!("the name of the design of scenario `{id}`");
+        if !lesson.scenarios.iter().any(|s| s.id.as_str() == id) {
+            bad(out, line, format!("no scenario has the id `{id}`"));
+        } else if let Some(p) = text_problem(inl, &text, Limit::Chars(MAX_DESIGN_NAME_LEN), &what) {
+            bad(out, line, p);
+        } else if text.ends_with('.') {
+            bad(out, line, format!("{what} ends with a full stop"));
+        } else if card.designs.insert(id.clone(), text).is_some() {
+            bad(out, line, format!("scenario `{id}` is listed twice"));
         }
     }
 }

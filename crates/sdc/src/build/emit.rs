@@ -362,7 +362,8 @@ pub fn trace_json(t: &Trace) -> String {
 /// as typed nodes, by step id; for a 1.1 or later lesson, `titles.<lang>.<step-id>` and
 /// `outcome_texts.<lang>.<outcome-id>` as plain strings (ruling on #103); for a 1.2 lesson,
 /// `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and
-/// `lens_texts.<lang>.<note-id>` as plain strings (P0-83); and `traces`, which
+/// `lens_texts.<lang>.<note-id>` as plain strings (P0-83); `design_names.<lang>.<scenario-id>`
+/// when a steps file names a design (P1-105); and `traces`, which
 /// maps each scenario id to its default trace file, relative to the output folder, so the
 /// player needs no naming rule of its own. It also resolves, once, which scenario each step
 /// plays (`steps[].scenario`) and which one the page loads by default (`default_scenario`), so
@@ -384,6 +385,7 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     let mut outcome_texts = Map::new();
     let mut predict_texts = Map::new();
     let mut lens_texts = Map::new();
+    let mut design_names = Map::new();
     for (lang, file, text) in &loaded.prose {
         let tree = tree::parse(text);
         let steps: Map<String, Json> = tree
@@ -415,6 +417,9 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
             .collect();
         predict_texts.insert(lang.clone(), Json::Object(predicts));
         lens_texts.insert(lang.clone(), strings(card.lens));
+        if !card.designs.is_empty() {
+            design_names.insert(lang.clone(), strings(card.designs));
+        }
     }
     doc.insert("prose".into(), Json::Object(prose));
     // The build is the one place that knows which scenario each step plays (P0-82, #161, #166).
@@ -439,6 +444,10 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
     if loaded.lesson.schema_version.has_companions() {
         doc.insert("predict_texts".into(), Json::Object(predict_texts));
         doc.insert("lens_texts".into(), Json::Object(lens_texts));
+    }
+    // The names of the designs (P1-105). A lesson that names none keeps its bytes.
+    if !design_names.is_empty() {
+        doc.insert("design_names".into(), Json::Object(design_names));
     }
     let traces: Map<String, Json> = trace_files
         .iter()

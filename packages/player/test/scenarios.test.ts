@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { mountLive } from '../src/a11y/live.ts';
 import { createWaapiDriver } from '../src/anim/waapi-driver.ts';
 import { Player } from '../src/player/player.ts';
-import { designName, stepScenarios } from '../src/scheduler/scenarios.ts';
+import { designName, sideName, stepScenarios } from '../src/scheduler/scenarios.ts';
 import type { Lesson, Trace } from '../src/types/index.ts';
 import { FakeTimeline, RecordingRenderer, clone, flush } from './helpers.ts';
 import { UiDocument, html, htmlDoc, ui } from './ui-fake.ts';
@@ -100,6 +100,37 @@ void test('a step plays the scenario the build resolved for it (#146, #154, #161
     'the unique reference design',
   );
   assert.equal(designName(alt as unknown as Lesson, NAIVE), 'the naive design');
+});
+
+void test('a lesson can name a design (P1-105)', () => {
+  const lesson = {
+    ...played(
+      [
+        ['break', 'json-rename'],
+        ['fix', 'avro-checked'],
+        ['alternatives', 'protobuf-reused'],
+        ['when-not', 'json-long-id'],
+      ],
+      [['json-with-a-schema', 'json-checked']],
+    ),
+    design_names: {
+      en: {
+        'json-checked': 'JSON with a schema',
+        'protobuf-reused': 'Protobuf',
+        'json-long-id': 'the naive design',
+      },
+    },
+  } as unknown as Lesson;
+  // Without a name: "the json with a schema design", and "the fixed design" for the two others.
+  assert.equal(designName(lesson, 'json-checked'), 'JSON with a schema');
+  assert.equal(sideName(lesson, 'json-checked'), 'JSON with a schema');
+  assert.equal(designName(lesson, 'protobuf-reused'), 'Protobuf');
+  assert.equal(designName(lesson, 'json-long-id'), 'the naive design');
+  assert.equal(sideName(lesson, 'json-long-id'), 'Naive design');
+  // A scenario with no name keeps the rule of its place.
+  assert.equal(designName(lesson, 'avro-checked'), 'the fixed design');
+  assert.equal(sideName(lesson, 'avro-checked'), 'Fixed design');
+  assert.equal(sideName(lesson, 'json-rename'), 'Naive design');
 });
 
 /** A lesson as `designName` reads it: the run each part plays, in part order, and part 5's list. */

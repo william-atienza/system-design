@@ -167,6 +167,8 @@ pub enum Code {
     LensText,
     /// A step has `inspect = true`, but the step sends no message in the run it plays (schema 1.3).
     InspectNoMessage,
+    /// A design name names no scenario, or the name is malformed, too long or not plain.
+    DesignName,
     /// `sdc graph`: a link in note frontmatter names no note.
     GraphUnresolved,
     /// `sdc graph`: a link points at a note type the relation does not allow.
@@ -275,6 +277,7 @@ impl Code {
             Self::LensOrder => "SDC109",
             Self::PredictOverlap => "SDC110",
             Self::InspectNoMessage => "SDC111",
+            Self::DesignName => "SDC112",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -382,7 +385,7 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 and 1.3 codes (SDC102 to SDC111).
+    /// The hints for the schema 1.2 and 1.3 codes and the design names (SDC102 to SDC112).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -412,6 +415,9 @@ impl Code {
             }
             Self::InspectNoMessage => {
                 "remove inspect from the step, or put it on the step that sends the message"
+            }
+            Self::DesignName => {
+                "write one \"- <scenario-id>: <name>\" item per named design in \"## Designs\", plain text of 40 characters at most"
             }
             _ => return None,
         })

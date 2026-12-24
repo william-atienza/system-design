@@ -136,8 +136,18 @@
   box-shadow: 0 var(--ls-plate-card) 0 var(--ls-color-rule);
 }
 
+/* P0-97: on a narrow window the outline is one window high. The steps then start below the window,
+   so they do not move on screen when the player loads (no layout shift). */
+@media (max-width: 999px) {
+  .bench .player-mount:not([data-state]) sd-player.player {
+    aspect-ratio: auto;
+    min-height: 100svh;
+  }
+}
+
 @media (scripting: none) {
   .bench .player-mount:not([data-state]) sd-player.player {
+    min-height: 0;
     aspect-ratio: auto;
   }
 }

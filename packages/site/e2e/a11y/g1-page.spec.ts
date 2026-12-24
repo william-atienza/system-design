@@ -32,8 +32,8 @@ lessonPageTests({
     ['decide-no-reply', FIX, null],
   ],
   runs: [
-    ['three-faults', 'naive'],
-    ['zero-tolerance', 'fixed'],
+    ['three-faults', 'the naive design'],
+    ['zero-tolerance', 'the fixed design'],
   ],
   violated: { hidden: 'hv' },
   discrepancy: ['hidden', 1, 'Violated · 0.50 EUR, expected 0.00 EUR (+0.50 EUR)'],

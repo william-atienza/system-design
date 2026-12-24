@@ -1540,3 +1540,107 @@ fn character_references_in_companion_texts_decode_to_plain_text() {
         "Wait for the \"reply\"."
     );
 }
+
+/// The toy steps file with a `## Designs` section that holds `items`.
+fn with_designs(items: &str) -> impl Fn(&str, &str) -> (String, String) + '_ {
+    move |t, s| (t.to_owned(), format!("{s}\n## Designs\n\n{items}"))
+}
+
+/// P1-105: a steps file can name the design of a scenario. A lesson of each schema version may
+/// do so, and a lesson with no name keeps its bytes.
+#[test]
+fn a_design_name_goes_into_lesson_json() {
+    let items = "- happy-path: the naive design\n- fixed-reply-lost: JSON with a schema\n";
+    let root = root("design-names", with_designs(items));
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let text = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(
+        doc["design_names"],
+        serde_json::json!({ "en": {
+            "happy-path": "the naive design",
+            "fixed-reply-lost": "JSON with a schema",
+        } })
+    );
+    // The section belongs to no step: it is not prose, and no step loses its text.
+    assert!(doc["prose"]["en"].get("Designs").is_none());
+    let (plain, plain_doc) = built("design-names-none", str::to_owned);
+    assert!(plain_doc.get("design_names").is_none());
+    let traces = |t: &[(String, Vec<u8>)]| -> Vec<(String, Vec<u8>)> {
+        t.iter()
+            .filter(|f| f.0.starts_with("traces/"))
+            .cloned()
+            .collect()
+    };
+    assert_eq!(traces(&tree(&out)), traces(&plain));
+    // A 1.0 lesson may name a design too.
+    let old = root_of_1_0_with_designs();
+    let out = old.join("out");
+    let result = build(&old, &out);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+    let text = std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["schema_version"], "1.0");
+    assert_eq!(doc["design_names"]["en"]["happy-path"], "The good day");
+}
+
+fn root_of_1_0_with_designs() -> PathBuf {
+    root("design-names-1-0", |t, s| {
+        let (t, s) = as_1_0(t, s);
+        (
+            t,
+            format!("{s}\n## Designs\n\n- happy-path: The good day\n"),
+        )
+    })
+}
+
+#[test]
+fn design_names_are_checked() {
+    let case = |name: &str, items: &str, message: &str| {
+        let text = fails(name, with_designs(items));
+        assert!(text.contains("SDC112"), "{name}: {text}");
+        assert!(text.contains(message), "{name}: {text}");
+    };
+    case(
+        "design-no-scenario",
+        "- no-such-run: Protobuf\n",
+        "no scenario has the id `no-such-run`",
+    );
+    case(
+        "design-twice",
+        "- happy-path: One\n- happy-path: Two\n",
+        "scenario `happy-path` is listed twice",
+    );
+    case(
+        "design-not-plain",
+        "- happy-path: the `fast` design\n",
+        "plain text only",
+    );
+    case("design-empty", "- happy-path:\n", "is empty");
+    case(
+        "design-long",
+        "- happy-path: a name that has more characters than the limit\n",
+        "the limit is 40",
+    );
+    case(
+        "design-full-stop",
+        "- happy-path: the naive design.\n",
+        "ends with a full stop",
+    );
+    case("design-not-a-list", "Some words.\n", "one bulleted list");
+    case(
+        "design-second-section",
+        "- happy-path: One\n\n## Designs\n\n- fixed-reply-lost: Two\n",
+        "a second `## Designs` section",
+    );
+    let text = fails("design-heading-title", |t, s| {
+        (
+            t.to_owned(),
+            format!("{s}\n## Designs: names\n\n- happy-path: One\n"),
+        )
+    });
+    assert!(text.contains("SDC112"), "{text}");
+    assert!(text.contains("the section has no title"), "{text}");
+}

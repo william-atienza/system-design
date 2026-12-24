@@ -259,6 +259,24 @@ The [authoring guide](authoring-guide.md#payload-inspector) says when a step get
 - `pnpm lesson:check` runs every fixture through the emitted schema and fails if it judges one differently from the Rust types. `make web` runs it.
 - `emit-schema --out <file>` writes the schema to a file for other tools.
 
+## Design names
+
+A steps file can name the design of a scenario (P1-105), in one more section of plain text:
+
+```markdown
+## Designs
+
+- json-rename-checked: JSON with a schema
+- json-long-id: the naive design
+```
+
+- The section is optional. Without a name, the player makes one from the place of the run in the lesson: "the naive design", "the fixed design", or the id of an alternative with spaces, such as "the unique reference design".
+- Give a name when that rule is wrong. Examples: an id with an abbreviation ("JSON"), or a run after the fix that is not the fixed design.
+- An item is `<scenario-id>: <name>`. The scenario must be in `[[scenarios]]`. The name has at most 40 characters and no full stop at its end. A problem is SDC112.
+- Write the name as it follows "Now showing": "the longer wait", "Protobuf". Compare mode and the inspector remove "the " at the start and give the name a capital: "Longer wait".
+- Two scenarios can have the same name, such as two runs of one design.
+- `sdc build` writes `design_names.<lang>.<scenario-id>` into `lesson.json`, as plain strings. A lesson with no name has no such key.
+
 ## Table columns
 
 An actor of the scene that holds rows can name the two columns after the key, for each of its tables (P1-255):
@@ -301,6 +319,8 @@ The schema version is `major.minor`. An additive change raises the minor version
 The optional `[[run_values]]` table (#173) is additive and needs no version: any lesson may use it.
 
 The optional `columns` of an actor (P1-255) are an exception to the rule that an additive change raises the minor version. The Solution Architect ruled that they need no new version, so a lesson of any version may use them. Every valid file stays valid and builds to the same bytes. Every reader of the format ships from this repository. The trace contract is unchanged.
+
+The optional `## Designs` section (P1-105) needs no new version, for the same reasons as `columns`. A lesson of any version may use it. Every valid file stays valid and builds to the same bytes, and every reader of the format ships from this repository. No field of `lesson.toml` changes.
 
 Money run values and pending statement lines (#267) are part of 1.2, by the Solution Architect's ruling on P0-83. They complete the `app` field that 1.2 added: its amounts were always meant to be money, and no run value could hold one. Every valid 1.2 file stays valid and builds to the same bytes, a 1.0 or 1.1 lesson may use neither (SDC077), and every reader of the format ships from this repository, so a new version would tell no reader anything. The trace contract is unchanged.
 

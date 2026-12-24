@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // A static file server for the performance budgets (P0-41 slice 2): serves a built site on the
-// loopback address, nothing else. Usage: node tools/budget/serve.mjs <dist-dir> <port>.
+// loopback address, nothing else. Usage: node tools/budget/serve.mjs <dist-dir> <port> [gzip].
+// With `gzip` it compresses text files, as the public host does (P0-97, the Lighthouse check).
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const dist = resolve(process.argv[2] ?? '');
 const port = Number(process.argv[3]);
+const gzip = process.argv[4] === 'gzip';
 if (!existsSync(dist) || !Number.isInteger(port)) {
-  console.error('usage: serve.mjs <dist-dir> <port>');
+  console.error('usage: serve.mjs <dist-dir> <port> [gzip]');
   process.exit(2);
 }
 const TYPES = {
@@ -46,5 +49,11 @@ createServer((req, res) => {
     return;
   }
   res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream');
-  res.end(readFileSync(file));
+  const body = readFileSync(file);
+  if (gzip && extname(file) !== '.woff2' && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+    res.setHeader('content-encoding', 'gzip');
+    res.end(gzipSync(body));
+    return;
+  }
+  res.end(body);
 }).listen(port, '127.0.0.1');

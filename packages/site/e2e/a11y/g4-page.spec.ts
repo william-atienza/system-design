@@ -34,10 +34,10 @@ lessonPageTests({
     ['decide-read', FIX, null],
   ],
   runs: [
-    ['first-debit', 'naive'],
-    ['home', 'fixed'],
-    ['home-down', 'fixed'],
-    ['when-not', 'fixed'],
+    ['first-debit', 'the naive design'],
+    ['home', 'the fixed design'],
+    ['home-down', 'the fixed design'],
+    ['when-not', 'the fixed design'],
   ],
   // The first row is the balance of the account, the second one is the reply on time.
   violated: {
@@ -111,7 +111,7 @@ lessonPageTests({
       reveal: 3,
       question: 'pay-2 arrives at region B, which does not have pay-1. What does region B do?',
       answer: 'It posts pay-2.',
-      other: 'It refuses pay-2.',
+      other: 'It rejects pay-2.',
       reason: 'Region B reads its own balance',
       options: 2,
     },

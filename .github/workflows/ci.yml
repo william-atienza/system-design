@@ -335,6 +335,33 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
 
+  # P0-97: Lighthouse scores of the home page and lesson B1 in the site-preview artefact, phone
+  # preset (docs/ci.md). The browser can reach only the loopback address. Read-only token, no
+  # secrets, nothing is sent out. Not in ci-ok until it has six green hosted runs.
+  lighthouse:
+    name: lighthouse (home and B1, phone)
+    needs: preview
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-preview
+          path: packages/site/dist
+      - run: pnpm install --frozen-lockfile
+      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
+      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
+      - run: make lighthouse
+
   # One stable required check. It fails if any job failed or was cancelled,
   # and passes when a job was skipped only because its paths did not change.
   # A matrix job has one result here: it is `success` only when every shard passed. The preview and
