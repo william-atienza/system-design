@@ -17,6 +17,8 @@ export type Theme = 'sheet' | 'vault';
 const TOY = 'toy-request-response';
 /** The player, the card and the customer's app: all that a step changes, but the message list. */
 const BENCH = '.bench';
+/** Compare mode has an image of the template lesson at the two widths with a different layout. */
+const COMPARE = { id: 'b1', widths: [1280, 375] } as const;
 
 export interface Shot {
   /** The part of the file name after the page and the width. */
@@ -25,6 +27,10 @@ export interface Shot {
   readonly position: number;
   /** The part of the page in the image, as a CSS selector. `page` is the full page. */
   readonly area: string;
+  /** Whether the image shows compare mode. The mode stays on, so this shot comes last. */
+  readonly compare?: boolean;
+  /** The widths of the image, when it does not have all of them. */
+  readonly widths?: readonly number[];
 }
 export interface VisualLesson {
   readonly id: string;
@@ -73,12 +79,27 @@ export function visualLessons(): VisualLesson[] {
         { name: 'first', position: 1, area: id === TOY ? 'page' : BENCH },
         { name: 'failure', position: failure + 1, area: BENCH },
         { name: 'last', position: toml.steps.length, area: BENCH },
+        ...(toml.id === COMPARE.id
+          ? [
+              {
+                name: 'compare',
+                position: failure + 1,
+                area: BENCH,
+                compare: true,
+                widths: COMPARE.widths,
+              },
+            ]
+          : []),
       ],
     };
   });
 }
 
 export const HOME_THEMES: readonly Theme[] = ['sheet', 'vault'];
+
+/** The shots of a lesson at one width. */
+export const shotsAt = (lesson: VisualLesson, width: number): readonly Shot[] =>
+  lesson.shots.filter((s) => s.widths?.includes(width) ?? true);
 
 export const homeFile = (width: number, theme: Theme): string =>
   `home-${String(width)}-${theme}.png`;
@@ -90,7 +111,9 @@ export function baselineFiles(): string[] {
   return WIDTHS.flatMap((width) => [
     ...HOME_THEMES.map((theme) => homeFile(width, theme)),
     ...visualLessons().flatMap((l) =>
-      l.themes.flatMap((theme) => l.shots.map((s) => lessonFile(l.short, width, theme, s.name))),
+      l.themes.flatMap((theme) =>
+        shotsAt(l, width).map((s) => lessonFile(l.short, width, theme, s.name)),
+      ),
     ),
   ]).sort();
 }

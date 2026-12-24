@@ -9,10 +9,11 @@ import {
   HOME_THEMES,
   homeFile,
   lessonFile,
+  shotsAt,
   visualLessons,
   WIDTHS,
 } from '../support/visual.ts';
-import { addRule, openHome, openLesson, showStep } from '../support/visual-page.ts';
+import { addRule, openHome, openLesson, showCompare, showStep } from '../support/visual-page.ts';
 
 // The browser draws the same pixels in each run. Text has no hinting, grey edges and one colour
 // space, whatever the font settings of the machine say. With partial raster, the browser draws only
@@ -50,8 +51,8 @@ for (const width of WIDTHS) {
     for (const theme of lesson.themes)
       test(`${lesson.id}, ${String(width)} px, ${theme}`, async ({ page }) => {
         await openLesson(page, lesson.id, width, theme);
-        for (const { name, position, area } of lesson.shots) {
-          await showStep(page, position);
+        for (const { name, position, area, compare } of shotsAt(lesson, width)) {
+          await (compare ? showCompare : showStep)(page, position);
           const file = lessonFile(lesson.short, width, theme, name);
           // Soft: one run shows each image that is different.
           if (area === 'page') await expect.soft(page).toHaveScreenshot(file, { fullPage: true });

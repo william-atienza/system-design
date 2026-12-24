@@ -71,6 +71,32 @@ export async function showStep(page: Page, position: number): Promise<void> {
   await settle(page);
 }
 
+/** Turn compare mode on, and show both runs after `position` steps, at rest. */
+export async function showCompare(page: Page, position: number): Promise<void> {
+  await page.evaluate(() => {
+    (
+      document.querySelector('sd-player') as unknown as {
+        compare: { toggle(on: boolean): boolean };
+      }
+    ).compare.toggle(true);
+  });
+  await showStep(page, position);
+  // Side B commits its step some frames after side A.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (
+            document.querySelector('sd-player') as unknown as {
+              compare: { side: { position: number } | null };
+            }
+          ).compare.side?.position,
+      ),
+    )
+    .toBe(position);
+  await settle(page);
+}
+
 /** Add one CSS rule to the page. A constructed style sheet keeps the page's CSP as it is served. */
 export async function addRule(page: Page, rule: string): Promise<void> {
   await page.evaluate((css) => {

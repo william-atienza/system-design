@@ -13,6 +13,7 @@ A screenshot baseline is an image of a page that a reviewer accepted. The `e2e` 
 - The widths are 1280, 768 and 375 px (RSP-10).
 - The failure step is the last step with a `failure` card. A lesson with no such card uses its last step in the part `alternatives`.
 - The player image does not contain the message list or the step text of a lesson. The full page of the toy lesson shows these parts.
+- Lesson B1 also has an image of compare mode, at 1280 and 375 px. It shows the failure step.
 - The images show reduced motion only. There is no image for simulated colour vision yet.
 
 The list comes from the lesson files. A lesson is in the list when its status is not `draft`. When you publish a lesson, only its images are new. Do not edit a list.
