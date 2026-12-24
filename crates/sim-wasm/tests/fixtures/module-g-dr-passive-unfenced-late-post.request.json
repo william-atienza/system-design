@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"dr-active-passive","scenario":"slow-region","seed":"42","params":{"variant":"unfenced"},"faults":[{"id":"slow","kind":"delay","target":"router-to-region-a","params":{"nth":{"qty":"2","unit":"messages"},"by":{"qty":"300","unit":"milliseconds"}}}]}
