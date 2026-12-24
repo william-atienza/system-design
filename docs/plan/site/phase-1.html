@@ -3752,7 +3752,7 @@ recorded.</label></li>
 <h4 id="p1-278--design-of-the-payload-inspector">P1-278 · Design of the
 payload inspector</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Figures:</strong> the figures of this task are the captures
 of the mock-up, not SVG files. The lead decided this on 2026-12-24.
 <code>docs/design/payload-inspector.md</code> lists the captures.</li>
@@ -3761,6 +3761,8 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 7.3</li>
 <li><strong>Depends on:</strong> P0-26, P0-28, P1-150, P1-152</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+design is merged (#383, which carries #377).</li>
 <li><strong>Goal:</strong> A design that a developer can build with no
 more questions: where the panel sits, what each part shows, and how each
 mark looks.</li>
@@ -3825,12 +3827,17 @@ default.</li>
 <h4 id="p1-279--lesson-schema-13-step-switch-and-field-notes">P1-279 ·
 Lesson schema 1.3: step switch and field notes</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5</li>
 <li><strong>Depends on:</strong> P0-83, P0-19</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. Slice
+1, the step switch, is merged (#378). Open: slice 2, the parser of the
+field notes (<code>## Fields</code>, lesson schema 1.4). The plan of
+batch 24 puts it in this task and not in a new one. It merges before
+P1-286.</li>
 <li><strong>Ruling (Solution Architect, #378):</strong> schema 1.3 is
 the step switch only. The field notes are lesson schema 1.4, in a later
 task of slice 2, before P1-286.</li>
@@ -3895,12 +3902,14 @@ updated.</label></li>
 <h4 id="p1-280--payload-inspector-slice-1-the-fields-of-today">P1-280 ·
 Payload inspector, slice 1: the fields of today</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.7</li>
 <li><strong>Depends on:</strong> P1-278, P1-279, P0-26, P0-96</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+panel is merged (#383), on ten steps of A1, A2 and B1.</li>
 <li><strong>Goal:</strong> On a marked step, a reader opens the panel
 and reads the message of the step: sender, receiver, operation,
 reference, key, amount, attempt and fault tags.</li>
@@ -3978,12 +3987,14 @@ line: stop with a draft pull request, <code>needs:lead</code>.</li>
 <h4 id="p1-281--payload-inspector-on-the-lesson-page">P1-281 · Payload
 inspector on the lesson page</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 7.8</li>
 <li><strong>Depends on:</strong> P1-280, P1-152</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+page part is merged (#383).</li>
 <li><strong>Goal:</strong> The panel has its place on the lesson page at
 each width, and a reader of the transcript can open the same
 fields.</li>
@@ -4322,6 +4333,8 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
 agent-hours (elapsed about the same); planned finish day 7.4</li>
 <li><strong>Depends on:</strong> P1-285, P1-279, P1-13</li>
+<li><strong>Status note (batches 21 to 23):</strong> Pending. It needs
+slice 2 of P1-279 (lesson schema 1.4), not only slice 1.</li>
 <li><strong>Goal:</strong> Each field that a reader must understand has
 a short note that says why it exists and who sets it.</li>
 <li><strong>Context:</strong>
@@ -6060,12 +6073,16 @@ id="p1-36--models-for-c1-c2-g3-and-g4-replication-consistency-and-disaster-recov
 · Models for C1, C2, G3 and G4: replication, consistency and disaster
 recovery</h4>
 <ul>
-<li><strong>Status:</strong> In progress</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
 agent-hours (elapsed about the same); planned finish day 8.9</li>
 <li><strong>Depends on:</strong> P1-35</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+models of G3 and G4 are merged (#374, which carries #373). #386 corrects
+when a failure ends in the G3 model. All four models are on
+<code>main</code>.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
 models of C1 and C2 are merged (#358, #359). The models of G3 and G4 are
 open.</li>
@@ -7002,12 +7019,17 @@ practice is uncertain: <code>needs:sme</code>, content stays
 </ul>
 <h4 id="p1-105--scripts-for-g2-to-g6">P1-105 · Scripts for G2 to G6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.4</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. The
+scripts of G3 (#379) and G4 (#381) are merged, with text corrections in
+#388. G2, G5 and G6 are open. #388 also adds the optional
+<code>## Designs</code> section, which gives a design its name. The
+Solution Architect ruled that it needs no new schema version.</li>
 <li><strong>Goal:</strong> Five operations scripts, written to the B1
 template, that tie each practice to money at risk and audit
 evidence.</li>
@@ -7327,12 +7349,15 @@ id="p1-107--scenes-and-motion-specifications-for-d2-d4-to-d6-e3-to-e5-and-g2-to-
 · Scenes and motion specifications for D2, D4 to D6, E3 to E5 and G2 to
 G6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.8</li>
 <li><strong>Depends on:</strong> P1-104, P1-105, P1-12</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. The
+scenes of G3 (#379) and G4 (#381) are merged, in
+<code>docs/design/scenes/</code>. The other ten are open.</li>
 <li><strong>Goal:</strong> Twelve scene layouts and motion
 specifications, derived from the B1 template, ready for wiring.</li>
 <li><strong>Context:</strong> "Graphics and animation design language"
@@ -7549,6 +7574,9 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. G3
+(#379) and G4 (#381) are published as <code>unreviewed</code>: 5 of 29
+lessons. D7 is not in this count; its task is P1-273.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. B7
 (#360), C1 and C2 (#366) are published: 3 of 29 lessons.</li>
 <li><strong>Goal:</strong> All 29 M3a lessons play end to end in the
@@ -8020,12 +8048,15 @@ re-exports composed models.</li>
 <h4 id="p1-270--model-for-d7-one-event-in-three-formats">P1-270 · Model
 for D7: one event in three formats</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Principal
 Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 9</li>
 <li><strong>Depends on:</strong> P1-05, P1-100</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. #375
+is merged, and #386 corrects two rules. The plan of batch 23 let it
+start before P1-100: the model has its own small log.</li>
 <li><strong>Goal:</strong> One model shows what each format does with
 the same event and the same schema change. It reproduces MF-132 to
 MF-134.</li>
@@ -8102,12 +8133,17 @@ bundle is larger than its budget: <code>needs:arch</code>.</li>
 id="p1-271--script-for-d7-and-catalogue-entries-mf-132-to-mf-134">P1-271
 · Script for D7 and catalogue entries MF-132 to MF-134</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 9.4</li>
 <li><strong>Depends on:</strong> P1-270, P1-104, P1-11, P0-58</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+script is merged (#381, which carries #380), with corrections in #388.
+The notes MF-132 to MF-134 are <code>draft</code>: a published note
+needs a typed link from a design, pattern or control note (SDC083), and
+D7 has none.</li>
 <li><strong>Goal:</strong> The D7 script helps a team to select JSON,
 Protobuf or Avro for one place, and to change an event with no
 break.</li>
@@ -8174,12 +8210,15 @@ record: <code>needs:lead</code>.</li>
 <h4 id="p1-272--scene-and-motion-specification-for-d7">P1-272 · Scene
 and motion specification for D7</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
 agent-hours (elapsed about the same); planned finish day 9.6</li>
 <li><strong>Depends on:</strong> P1-271, P1-12</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. The
+scene is merged (#381). D7 has no payload inspector; the field table is
+sufficient.</li>
 <li><strong>Goal:</strong> A D7 scene that shows the event field by
 field, and shows which reader gets which value.</li>
 <li><strong>Context:</strong>
@@ -8233,12 +8272,14 @@ default.</li>
 </ul>
 <h4 id="p1-273--wire-d7">P1-273 · Wire D7</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 9.8</li>
 <li><strong>Depends on:</strong> P1-270, P1-272</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. D7
+is published as <code>unreviewed</code> (#381).</li>
 <li><strong>Goal:</strong> D7 plays end to end in the site, with each
 step bound to a trace marker.</li>
 <li><strong>Context:</strong> "Trace contract"; "Golden trace and schema
@@ -8293,12 +8334,17 @@ after three attempts: <code>needs:arch</code>.</li>
 <h4 id="p1-274--property-tests-for-d7-and-mf-132-to-mf-134">P1-274 ·
 Property tests for D7 and MF-132 to MF-134</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 9.6</li>
 <li><strong>Depends on:</strong> P1-270, P1-271</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. The
+property tests are merged (#386). They use the seeded random source of
+the engine, not <code>proptest</code>, which is not a dependency. Open:
+no entry has the status <code>reproducible</code>, because the notes
+MF-132 to MF-134 are <code>draft</code> (see P1-271).</li>
 <li><strong>Goal:</strong> Prove in both directions, over 1,000 seeds,
 that the naive designs of D7 fail and the fixed designs hold.</li>
 <li><strong>Context:</strong> "Quality strategy" (models); Phase 1

@@ -1,5 +1,16 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Status of batches 21 to 23
+
+- Source: the merged pull requests #372, #374 to #376, #378, #379, #381 to #383, #385, #386 and #388; the plans of batches 21 to 23. Merged work is Under testing, because no human expert has reviewed a lesson. A task with an open part is In progress, with a note on that part.
+- Under testing: P1-36, P1-270 to P1-273, P1-278, P1-280 and P1-281. P0-84 and P0-96 do not change.
+- In progress: P1-105, P1-107, P1-110 (5 of 29 lessons), P1-274, P1-279, P0-41 and P0-97. P0-97 was Under testing, but its job is not in `ci-ok` yet.
+- P1-22 does not change. #382 adds rule K-31: a row with the value `failed` or `wrong` has a cross.
+- Correction of the frame figures. The entries of batches 14 to 20 below, and `docs/budgets.md`, say that the collector sweep of A2 at 1x is gone. That is not correct. The frame check stopped at the first predict question, so the rows of A1, A2 and B1 measured 2 to 4 of 16 to 18 step changes. #387 found this, and #250 is open again. The rows of the toy lesson and of B1 in compare mode were full plays.
+- The frame rows of batch 23 are not on `main`. #387 is a draft with three rows that fail. It also has the correction of `docs/budgets.md`. Batch 25 continues this work.
+- The parser of the field notes (lesson schema 1.4) is slice 2 of P1-279, as in the plan of batch 24. It needs no new task.
+- Hours of two milestones: M1 is 114 h (it was 103 h) and M3a is 489 h (it was 490 h). Each is the sum of the estimates in `tasks.json`. No estimate changes. The plan still has 506 tasks and 4,392 agent-hours.
+
 ## 2026-12-24: Lighthouse check in CI
 
 - Source: the plan of batch 23. New task P0-97 (E0.8, M2). The ID was unused. No existing ID changes.

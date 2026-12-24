@@ -4378,6 +4378,9 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 5.4</li>
 <li><strong>Depends on:</strong> P0-30, P1-24, P1-140</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing.
+Slice 3 (#376) took 1,222 B of script from each lesson page but the toy
+lesson, which lost 915 B.</li>
 <li><strong>Goal:</strong> Player JavaScript per page falls to what the
 page uses, so the companion features of batch 13 fit under the 60,000 B
 limit. Compare (P1-24, #254) left the home page at 59,966 B and each
@@ -4534,6 +4537,9 @@ Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
 agent-hours (elapsed about the same); planned finish day 5.6</li>
 <li><strong>Depends on:</strong> P0-41, P0-84</li>
+<li><strong>Status note (batches 21 to 23):</strong> Under testing. #372
+is merged. #383 adds the first script that only row 2 counts. A1, A2 and
+B1 then have 59,701 B in row 1 and 63,115 B in row 2.</li>
 <li><strong>Goal:</strong> A feature that the reader opens has a size
 limit of its own, and the first load of a page stays at 60,000 B or
 less.</li>
@@ -5922,14 +5928,26 @@ Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
-<li><strong>Status note (batches 14 to 20):</strong> In progress. The
-collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54
-to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare
-mode failed its ratchet on <code>main</code> after #365: 9.20 ms at 1x,
-then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in
-two hosted runs. #371 leaves time off the CPU out of a frame's work.
-Open: at 4x most rows are above the absolute 16 ms (#234), and only the
-toy lesson, A1, A2 and B1 have frame rows.</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. A
+correction: the 1x and 4x figures of A1, A2 and B1 in the older notes
+from batch 13 to batch 20 came from short plays. The frame check stopped
+at the first predict question (#274), after 2 to 4 of 16 to 18 step
+changes. The baselines are older and come from full plays. With full
+plays, the collector sweep is still there, and #250 is open again. #387
+has full plays and a row for each published lesson. It is a draft and is
+not on <code>main</code>, because three rows fail: A1 at 1x and at 4x,
+and B1 at 1x. In its six hosted runs, 13 lessons have a worst frame of
+13.75 to 23.18 ms at 1x. The limit is 8 ms. Batch 25 continues this
+work.</li>
+<li><strong>Status note (batches 14 to 20; see the correction
+above):</strong> In progress. The collector sweep of A2 at 1x (#250) is
+gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored
+baselines are the old ones. B1 in compare mode failed its ratchet on
+<code>main</code> after #365: 9.20 ms at 1x, then 41.74 ms at 4x. #370
+corrects the cause: 6.09 and 5.11 ms at 1x in two hosted runs. #371
+leaves time off the CPU out of a frame's work. Open: at 4x most rows are
+above the absolute 16 ms (#234), and only the toy lesson, A1, A2 and B1
+have frame rows.</li>
 <li><strong>Status note (batch 12):</strong> Under testing. No 1x frame
 row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the
 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are
@@ -6262,12 +6280,17 @@ change touches <code>.github/</code>.</label></li>
 </ul>
 <h4 id="p0-97--lighthouse-in-ci">P0-97 · Lighthouse in CI</h4>
 <ul>
-<li><strong>Status:</strong> Under testing</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M2 · <strong>Owner:</strong> Platform
 Engineer · <strong>Model:</strong> Sonnet 5.6 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5.5</li>
 <li><strong>Depends on:</strong> P0-39, P0-43</li>
+<li><strong>Status note (batches 21 to 23):</strong> In progress. #385
+is merged. The job was green on the three heads of #385. Medians: home
+100 in each category; B1 99, 99 and 100 for performance, and 100 for the
+other two. Open: the job is not in <code>ci-ok</code>. It enters after
+six green hosted runs.</li>
 <li><strong>Goal:</strong> One check guards the speed, the accessibility
 and the best practices of a whole page on a phone.</li>
 <li><strong>Context:</strong> <code>.github/workflows/ci.yml</code>;

@@ -59,6 +59,9 @@ Suggestions</a></li>
 id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
+<li><a href="#2026-12-24-status-of-batches-21-to-23"
+id="toc-2026-12-24-status-of-batches-21-to-23">2026-12-24: Status of
+batches 21 to 23</a></li>
 <li><a href="#2026-12-24-lighthouse-check-in-ci"
 id="toc-2026-12-24-lighthouse-check-in-ci">2026-12-24: Lighthouse check
 in CI</a></li>
@@ -1141,6 +1144,36 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2 id="2026-12-24-status-of-batches-21-to-23">2026-12-24: Status of
+batches 21 to 23</h2>
+<ul>
+<li>Source: the merged pull requests #372, #374 to #376, #378, #379,
+#381 to #383, #385, #386 and #388; the plans of batches 21 to 23. Merged
+work is Under testing, because no human expert has reviewed a lesson. A
+task with an open part is In progress, with a note on that part.</li>
+<li>Under testing: P1-36, P1-270 to P1-273, P1-278, P1-280 and P1-281.
+P0-84 and P0-96 do not change.</li>
+<li>In progress: P1-105, P1-107, P1-110 (5 of 29 lessons), P1-274,
+P1-279, P0-41 and P0-97. P0-97 was Under testing, but its job is not in
+<code>ci-ok</code> yet.</li>
+<li>P1-22 does not change. #382 adds rule K-31: a row with the value
+<code>failed</code> or <code>wrong</code> has a cross.</li>
+<li>Correction of the frame figures. The entries of batches 14 to 20
+below, and <code>docs/budgets.md</code>, say that the collector sweep of
+A2 at 1x is gone. That is not correct. The frame check stopped at the
+first predict question, so the rows of A1, A2 and B1 measured 2 to 4 of
+16 to 18 step changes. #387 found this, and #250 is open again. The rows
+of the toy lesson and of B1 in compare mode were full plays.</li>
+<li>The frame rows of batch 23 are not on <code>main</code>. #387 is a
+draft with three rows that fail. It also has the correction of
+<code>docs/budgets.md</code>. Batch 25 continues this work.</li>
+<li>The parser of the field notes (lesson schema 1.4) is slice 2 of
+P1-279, as in the plan of batch 24. It needs no new task.</li>
+<li>Hours of two milestones: M1 is 114 h (it was 103 h) and M3a is 489 h
+(it was 490 h). Each is the sum of the estimates in
+<code>tasks.json</code>. No estimate changes. The plan still has 506
+tasks and 4,392 agent-hours.</li>
+</ul>
 <h2 id="2026-12-24-lighthouse-check-in-ci">2026-12-24: Lighthouse check
 in CI</h2>
 <ul>
