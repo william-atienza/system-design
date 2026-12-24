@@ -174,3 +174,13 @@ fe6a215ce6007ead   5158 traces/g4/home-region.json
 2322ecadb2742afb   6249 traces/g4/two-debits.json
 # P1-105 changed the `lesson.json` lines of D7, G3 and G4 only: D7 and G3 name designs
 # (`design_names`), and the three have corrected card text. Each trace is the same.
+# P1-104.D2 added the lesson D2: its `lesson.json` and seven traces are the lines below, and no
+# other line changed.
+4f69223444901c57  26601 lessons/d2/lesson.json
+7c881e3ebeae9e93   9978 traces/d2/log-discard.json
+4ce9be8e28630779   6214 traces/d2/log-event-key-late.json
+7fda93f29d8dd9a8   6175 traces/d2/log-late.json
+bd84a19ef64a7533  10364 traces/d2/log-poison.json
+4a3f227ab0965429   7072 traces/d2/log-retry-late.json
+7a3b3f1d45b24280   6194 traces/d2/queue-good.json
+3cbdf6e548697928   6430 traces/d2/queue-late.json

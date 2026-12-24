@@ -62,11 +62,11 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
   const extra = { ...toy, id: 'z9', slug: 'extra' } as SiteLesson;
   assert.equal(gridRows([extra]).at(-1)?.kind, 'built');
   // A lesson after the ten R1 lessons has its place in the curriculum, not the last one.
-  const [b10, b7, d7] = ['b10', 'b7', 'd7'].map((id) => ({ ...toy, id, slug: id }));
-  assert.ok(b10 && b7 && d7);
+  const [b10, b7, d7, d2] = ['b10', 'b7', 'd7', 'd2'].map((id) => ({ ...toy, id, slug: id }));
+  assert.ok(b10 && b7 && d7 && d2);
   assert.deepEqual(
-    gridRows([d7, b10, b7]).map((r) => (r.kind === 'built' ? r.lesson.id : r.planned.id)),
-    ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'b10', 'd1', 'd3', 'd7', 'e1', 'e2', 'g1'],
+    gridRows([d7, b10, b7, d2]).map((r) => (r.kind === 'built' ? r.lesson.id : r.planned.id)),
+    ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'b10', 'd1', 'd2', 'd3', 'd7', 'e1', 'e2', 'g1'],
   );
 });
 
@@ -106,6 +106,9 @@ void test('the lesson path takes 8, 9 and 10 lessons from the data, in curriculu
   // A third lesson of a module has no partner: it is in the middle.
   const withD7 = [...R1, 'd7'].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
   assert.equal(pathOf(withD7)[2], 'D d1:left d3:right d7:mid');
+  // A fourth lesson makes 2 pairs.
+  const withD2 = [...withD7, 'd2'].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+  assert.equal(pathOf(withD2)[2], 'D d1:left d2:right d3:left d7:right');
   const cards = pathGroups(R1.map((id) => ({ lesson: { id } }))).flatMap((g) => g.items);
   assert.deepEqual(
     cards.map((i) => i.card),

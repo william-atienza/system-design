@@ -500,3 +500,23 @@ D7 plays the event format model (P1-270). It has five actors. Each row here is n
 - **RP-72** The rail between Fee service and the broker is 52 px long when the broker has 1 row. With more, the window at 375 px does not hold the two tables whole. So each run has 1 payment, and a step has 2 packets at most at rest on that rail.
 
 The [D7 scene](scenes/d7-data-formats.md) has the edges and the reason for each place.
+
+## Lessons on the queue and log model
+
+D2 plays the queue and log model (P1-100). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+
+| Actor id       | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
+| -------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
+| `payments`     | Payments service | `payments-service` | services | node               | 680, 64     | x 544 to 816, y 32 to 96    | D2      |
+| `worker-1`     | Worker 1         | `worker`           | data     | node               | 168, 264    | x 32 to 304, y 232 to 296   | D2      |
+| `broker`       | Message broker   | `message-broker`   | data     | table, 1 to 3 rows | 680, 264    | x 504 to 856, y 180 to 348  | D2      |
+| `worker-2`     | Worker 2         | `worker`           | data     | node               | 680, 600    | x 544 to 816, y 568 to 632  | D2      |
+| `ledger`       | Wallet ledger    | `ledger`           | data     | T-account, 4 lines | 200, 544    | x 24 to 376, y 448 to 640   | D2      |
+| `dead-letters` | Dead letters     | `database`         | data     | table, 1 row       | 880, 448    | x 704 to 1056, y 388 to 508 | D2      |
+
+- **RP-73** The event path is one column at x 680, as in D1 (RP-30): Payments service, the broker, worker 2. Worker 1 is in the row of the broker, at its left. So each of the 3 pairs of rails is straight.
+- **RP-74** The left edge of the broker is at x 504. At 375 px the home window is 474 px wide: it then has worker 1 whole and no part of the broker table.
+- **RP-75** Dead letters is at the right of the column and below the broker. The bend of its rail is at y 372, between the broker with 3 rows (y 348) and worker 2. At x 880 the tags of `DEAD` are in the scene, and the store is clear of the rail to worker 2.
+- **RP-76** The broker has 3 rows at most, and the ledger has 4 lines at most. So a run has 3 payments with no reversal, or 1 payment and its reversal.
+
+The [D2 scene](scenes/d2-queues-and-logs.md) has the edges and the reason for each place.

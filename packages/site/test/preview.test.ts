@@ -123,6 +123,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['c1-replication-and-rpo', 'sync-crash', 5, '120.00 EUR'],
   ['c2-consistency-for-balances', 'own-write-late', 4, '120.00 EUR'],
   ['d1-dual-writes-outbox-cdc', 'outbox-crash', 3, '120.00 EUR'],
+  ['d2-queues-and-logs', 'log-late', 5, '120.00 EUR'],
   ['d3-saga-for-transfers', 'saga-crash', 2, '120.00 EUR'],
   // No message of the event format lesson carries an amount, so its card shows none.
   ['d7-data-formats', 'avro-rename-checked', 4, ''],
@@ -179,6 +180,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'c1',
     'c2',
     'd1',
+    'd2',
     'd3',
     'd7',
     'e1',

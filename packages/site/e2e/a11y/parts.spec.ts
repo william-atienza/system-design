@@ -155,10 +155,10 @@ for (const url of pages) {
       expect(url).toContain('/toy-');
       return;
     }
-    // Only D7 has no trade-off panel: its table of pros and cons has 3 columns. A lesson with a
+    // Only D2 and D7 have no trade-off panel: the table of pros and cons has 3 columns. A lesson with a
     // plain table of 2 columns and no panel fails here.
     if (!panel) {
-      expect(url).toContain('/d7-');
+      expect(url).toMatch(/\/d[27]-/);
       expect(columns).toBe(3);
     }
     await page.evaluate((p) => {

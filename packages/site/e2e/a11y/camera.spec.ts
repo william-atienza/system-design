@@ -17,6 +17,7 @@ const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
+const D2 = '/en/lessons/d2-queues-and-logs/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
@@ -79,6 +80,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [D3]: [
     'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
+  ],
+  // The stills `costs`, `which` and `when-not` are null. The last run is `log-discard`.
+  // prettier-ignore
+  [D2]: [
+    'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
+    'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'broker', 'broker',
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore
