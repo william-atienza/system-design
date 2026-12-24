@@ -1,0 +1,339 @@
+# D2 Queues and logs (P1-104 slice D2, with the scene of P1-107 and the wiring of P1-110.D2;
+# batch 25 lanes N and W). It follows the B1 template (docs/authoring-guide.md, "Template notes
+# from B1") and the shape of D1.
+#
+# Status `unreviewed`: the Fintech SME review is open. The model, parameter, fault and marker
+# names are those of the queue and log model (P1-100, crates/sim-models/src/queue_log.rs,
+# docs/models/queue-log.md).
+# No step has a stage: the closed list has no stage for a publish (issue #307), and a lesson uses
+# stages on each playing step or on none (STG-6). No app view: the model has no app. No step has
+# the inspector switch.
+schema_version = "1.2"
+id = "d2"
+slug = "queues-and-logs"
+title = "Queues and logs"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["d1"]
+mitigates = ["mf-26", "mf-27"]
+supported_faults = ["delay"]
+
+# Scene: docs/design/scenes/d2-queues-and-logs.md. Positions: docs/design/r1-actor-positions.md,
+# "Lessons on the queue and log model". The layout is that of D1: the event path is one column
+# at x 648, and the space at its right is free for the tags of the packets. Payments service is
+# above the broker and worker 2 is below it. Worker 1 is at the left of the broker. So each pair
+# of rails is straight. The workers write the ledger in place, so it has no edge (ST-17).
+# Zones: the broker and the two workers are in Data, as the broker and the relay are in D1
+# (ST-10). A worker below the broker cannot be in Services (ID-10), and the lesson teaches no
+# zone boundary.
+[scene]
+actors = [
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 64 },
+  { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 184, y = 264 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 648, y = 264 },
+  { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 648, y = 600 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 248, y = 544 },
+  { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 840, y = 448 },
+]
+edges = [
+  { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
+  { id = "broker-to-payments", from = "broker", to = "payments", style = "async" },
+  { id = "broker-to-worker-1", from = "broker", to = "worker-1", style = "async" },
+  { id = "worker-1-to-broker", from = "worker-1", to = "broker", style = "async" },
+  { id = "broker-to-worker-2", from = "broker", to = "worker-2", style = "async" },
+  { id = "worker-2-to-broker", from = "worker-2", to = "broker", style = "async" },
+  { id = "broker-to-dead-letters", from = "broker", to = "dead-letters", style = "async" },
+]
+
+# One story, one seed: a customer pays 120.00 EUR, and the payments service reverses the payment.
+# The break, the fix and the two alternatives have the same fault: the payment is 200 ms late on
+# its way to worker 1. Only `design`, `key` and `early-reversal` change, so compare mode lines
+# the four runs up.
+#
+# The good day: the queue with no fault.
+[[scenarios]]
+id = "queue-good"
+model = "queue-log"
+seed = "42"
+params = { design = "queue" }
+
+# The break: worker 2 gets the reversal first and ignores it.
+[[scenarios]]
+id = "queue-late"
+model = "queue-log"
+seed = "42"
+params = { design = "queue" }
+faults = [{ id = "late", kind = "delay", target = "broker-to-worker-1", params = { by = { qty = "200", unit = "milliseconds" } } }]
+
+# The fix: a log with the account as its key. The two events are in one partition.
+[[scenarios]]
+id = "log-late"
+model = "queue-log"
+seed = "42"
+params = { design = "log" }
+faults = [{ id = "late", kind = "delay", target = "broker-to-worker-1", params = { by = { qty = "200", unit = "milliseconds" } } }]
+
+# The log with the event ID as its key: the two events are in two partitions, and the result is
+# that of the break. No part plays it. It is the third design of compare mode: the steps of the
+# alternatives part put it beside the log that delivers again.
+[[scenarios]]
+id = "log-event-key-late"
+model = "queue-log"
+seed = "42"
+params = { design = "log", key = "event" }
+faults = [{ id = "late", kind = "delay", target = "broker-to-worker-1", params = { by = { qty = "200", unit = "milliseconds" } } }]
+
+# The second alternative: the log with the event ID as its key, and a worker that does not
+# confirm an early reversal. The log delivers it again after `redeliver-after`, 500 ms. The
+# alternatives part plays it, so the scene shows the two partitions of the first alternative too.
+# A queue with `early-reversal` = `retry` has the same times.
+[[scenarios]]
+id = "log-retry-late"
+model = "queue-log"
+seed = "42"
+params = { design = "log", key = "event", early-reversal = "retry" }
+faults = [{ id = "late", kind = "delay", target = "broker-to-worker-1", params = { by = { qty = "200", unit = "milliseconds" } } }]
+
+# The cost of the fix: 3 payments of 3 accounts and no reversal. No worker can read the event of
+# payment 1. Payment 3 has its partition and waits until payment 1 is in the dead-letter store.
+[[scenarios]]
+id = "log-poison"
+model = "queue-log"
+seed = "42"
+params = { design = "log", reversal = "no", poison = "first", payments = { qty = "3", unit = "payments" } }
+
+# The evidence: the same 3 payments in a queue that discards an event at its limit and keeps no
+# dead letter (MF-26). Payment 3 does not wait here.
+[[scenarios]]
+id = "queue-discard"
+model = "queue-log"
+seed = "42"
+params = { design = "queue", reversal = "no", poison = "first", at-limit = "discard", payments = { qty = "3", unit = "payments" } }
+
+# The two invariants of the model. The first one is a count, the second one is money.
+[[invariants]]
+id = "account-order"
+label = "Postings of one account in the wrong order"
+
+[[invariants]]
+id = "event-money-counted"
+label = "Each published amount is counted"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "queue-good"
+
+[parts.naive]
+scenario = "queue-good"
+
+[parts.break]
+scenario = "queue-late"
+
+[parts.fix]
+scenario = "log-late"
+
+[parts.alternatives]
+scenario = "log-retry-late"
+designs = [
+  { id = "log-event-key", scenario = "log-event-key-late" },
+  { id = "log-retry", scenario = "log-retry-late" },
+]
+
+[parts.trade-offs]
+scenario = "log-poison"
+
+[parts.when-not]
+scenario = "log-late"
+
+[parts.compliance]
+scenario = "queue-discard"
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "refunds", options = ["more-workers", "one-worker", "log-account-key"], answer = "log-account-key" },
+  { id = "emails", options = ["queue", "log"], answer = "queue" },
+  { id = "stopped", options = ["no-limit", "go-past", "dead-letter-store"], answer = "dead-letter-store" },
+  { id = "dead-letters", options = ["delete", "send-again-now", "cause-first"], answer = "cause-first" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the next step's marker in the same run; the first step of a
+# run opens at the run's first event.
+#
+# Compare mode plays one run against each step in turn. `not-reversed` and `in-order` have the
+# marker `payment-posted`, and no later step has a later marker of the break, the fix or the log
+# with the event as its key. So each of these three designs is complete from step 5 on. The log
+# that delivers again is complete at `retry`, its last step.
+
+# 1. Stakes (queue-good): events 0 to 6.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "published"
+
+# 2. Naive design, on a good day (queue-good): events 7 to 34.
+[[steps]]
+id = "queue"
+part = "naive"
+card = "situation"
+marker = "delivered"
+
+# 3. Break it (queue-late): events 0 to 19, 20 to 28 and 29 to 35.
+[[steps]]
+id = "late"
+part = "break"
+card = "failure"
+marker = "published"
+predict = { options = ["ignores", "waits"], answer = "ignores", reveal = "ignored" }
+
+[[steps]]
+id = "ignored"
+part = "break"
+card = "failure"
+marker = "reversal-ignored"
+
+[[steps]]
+id = "not-reversed"
+part = "break"
+card = "failure"
+marker = "payment-posted"
+
+# 4. The fix (log-late): events 0 to 11, 12 to 17 and 18 to 34.
+[[steps]]
+id = "account-key"
+part = "fix"
+card = "mechanism"
+marker = "published"
+
+[[steps]]
+id = "waits"
+part = "fix"
+card = "mechanism"
+marker = "waits-behind"
+
+[[steps]]
+id = "in-order"
+part = "fix"
+card = "mechanism"
+marker = "payment-posted"
+
+# 5. Alternatives (log-retry-late): events 0 to 30 and 31 to 40.
+[[steps]]
+id = "event-key"
+part = "alternatives"
+card = "decision"
+marker = "published"
+
+[[steps]]
+id = "retry"
+part = "alternatives"
+card = "decision"
+marker = "redelivered"
+
+# 6. Trade-offs (log-poison): events 0 to 36, 37 to 50 and 51 to 63. `costs` is a still.
+[[steps]]
+id = "cannot-read"
+part = "trade-offs"
+card = "trade-off"
+marker = "read-failed"
+predict = { options = ["worker-2-now", "worker-1-later", "nobody"], answer = "worker-1-later", reveal = "dead-letter" }
+
+[[steps]]
+id = "blocked"
+part = "trade-offs"
+card = "trade-off"
+marker = "redelivered"
+
+[[steps]]
+id = "dead-letter"
+part = "trade-offs"
+card = "trade-off"
+marker = "dead-lettered"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "dead-lettered"
+
+# 7. When not to use. `which` and `when-not` show the last frame of the fix.
+[[steps]]
+id = "which"
+part = "when-not"
+card = "decision"
+marker = "payment-posted"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "payment-posted"
+
+# 8. Compliance notes (queue-discard): events 0 to 56 and 57 to 59. `audit` is a still.
+[[steps]]
+id = "no-store"
+part = "compliance"
+card = "evidence"
+marker = "read-failed"
+
+[[steps]]
+id = "deleted"
+part = "compliance"
+card = "evidence"
+marker = "discarded"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "discarded"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-refunds"
+part = "decide"
+card = "decision"
+marker = "payment-posted"
+
+[[steps]]
+id = "decide-emails"
+part = "decide"
+card = "decision"
+marker = "payment-posted"
+
+[[steps]]
+id = "decide-stopped"
+part = "decide"
+card = "decision"
+marker = "payment-posted"
+
+[[steps]]
+id = "decide-dead-letters"
+part = "decide"
+card = "decision"
+marker = "payment-posted"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-order-lost"
+step = "not-reversed"
+
+[[outcomes]]
+id = "describe-log-key"
+step = "in-order"
+
+[[outcomes]]
+id = "weigh-queue-log"
+step = "costs"
+
+[[outcomes]]
+id = "select-design"
+step = "which"
+
+[[outcomes]]
+id = "explain-dead-letters"
+step = "audit"

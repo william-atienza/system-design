@@ -52,6 +52,8 @@ pub mod outbox;
 // module A registers it as a model of its own.
 #[cfg(any(feature = "module-a", feature = "module-b"))]
 pub mod payment_path;
+#[cfg(feature = "module-d")]
+pub mod queue_log;
 #[cfg(feature = "module-g")]
 pub mod reconciliation;
 #[cfg(feature = "module-c")]
@@ -85,6 +87,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &saga::TransferSaga,
     #[cfg(feature = "module-d")]
     &formats::EventFormats,
+    #[cfg(feature = "module-d")]
+    &queue_log::QueueLog,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
