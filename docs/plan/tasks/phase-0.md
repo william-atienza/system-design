@@ -1801,6 +1801,34 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
   - [ ] Architecture and QA gates recorded.
 - **Escalate if:** a cut changes what a reader sees: leave it out. Less than 500 B come back: `needs:lead`.
 
+#### P0-96 · Script budget with two rows
+
+- **Status:** Under testing
+- **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 5.6
+- **Depends on:** P0-41, P0-84
+- **Goal:** A feature that the reader opens has a size limit of its own, and the first load of a page stays at 60,000 B or less.
+- **Context:** `docs/adr/ADR-014-two-row-script-budget.md`; `docs/budgets.md`; "Performance budget". The largest lesson pages had 59,991 B on 2026-12-24. The payload inspector (P1-278 to P1-288) needs about 4,000 B (an estimate).
+- **Scope:**
+  - In: ADR-014; the new limit in `tools/budget/budgets.json`; the two rows in the size check and its tests; a browser test of row 1; the size part of `docs/budgets.md`.
+  - Out: a feature script; a change of the limit of row 1 or of the page limit; the allowance for the inspector (P1-278); the open limit for pages that run the simulation again (P1-175).
+- **Deliverables:**
+  - `docs/adr/ADR-014-two-row-script-budget.md` and its line in the index.
+  - `tools/budget/` size files, with negative tests.
+  - `packages/site/e2e/a11y/script-rows.spec.ts`.
+- **Implementation notes:**
+  - Row 1 follows script tags, preload tags and static imports. Row 2 also follows each `import()` with a literal path.
+  - The page limit of 300,000 B counts the scripts of row 2.
+  - The size check cannot see when an `import()` runs. The browser test compares the scripts of the first load with row 1.
+- **Acceptance checks:**
+  - `node --test tools/budget/size.test.mjs`: a page over row 1 fails, a page over row 2 fails, and a feature script in the first load counts in row 1.
+  - `pnpm budget:size`: prints the two rows for each page, and all pass.
+  - `pnpm e2e`: each page loads the files of row 1 at the start, no more and no fewer.
+- **Definition of done:**
+  - [ ] Merged with ADR-014.
+  - [ ] Architecture and QA gates recorded; the lead reviewed the ADR.
+  - [ ] Two-key approval for `docs/adr/` and `docs/plan/`.
+- **Escalate if:** a page is over row 1 or row 2: `needs:arch`. A limit must change: `needs:lead`.
+
 ### E0.6 App shell
 
 Goal: a static Astro site with themes, routes, local progress, search and offline support, with no backend and no third-party origin. Accountable: Senior Front-End Developer. Label: `epic:E0.6`.

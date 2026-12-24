@@ -33,4 +33,5 @@ Each ADR records one decision that engineers build against. ADRs are short and d
 | [ADR-011](ADR-011-python-for-ai-lessons.md)               | Python for AI lessons                                       | Accepted | none   |
 | [ADR-012](ADR-012-financial-crime-detection-module.md)    | Financial crime detection module (module Q)                 | Accepted | none   |
 | [ADR-013](ADR-013-product-name.md)                        | Product name                                                | Accepted | P0-02  |
+| [ADR-014](ADR-014-two-row-script-budget.md)               | Script budget with two rows                                 | Accepted | P0-96  |
 | [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) | Cloud code for infrastructure parts                         | Accepted | none   |

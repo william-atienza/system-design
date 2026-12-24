@@ -988,6 +988,25 @@
   "Estimate": "4.3 agent-hours (elapsed about the same)"
  },
  {
+  "ID": "P0-96",
+  "Task": "Script budget with two rows (ADR-014): 60,000 B for the scripts of the first load, 75,000 B with the scripts that the page loads when the reader opens a feature.",
+  "Owner persona": "Principal Software Engineer",
+  "Model": "Opus 5.5",
+  "Effort": "medium",
+  "Depends on": "P0-41, P0-84",
+  "Milestone": "M2",
+  "Status": "Under testing",
+  "phase": "Phase 0: foundation",
+  "subphase": "Sub-phase 0d Player and shell",
+  "epic": "E0.5 Player.** Accountable: Senior Front-End Developer. Label: `epic:E0.5`.",
+  "Title": "Script budget with two rows",
+  "Estimate (agent-hours)": 4.3,
+  "Elapsed (hours)": 4.3,
+  "Planned start (day, 8 agents)": 5.4,
+  "Planned finish (day, 8 agents)": 5.6,
+  "Estimate": "4.3 agent-hours (elapsed about the same)"
+ },
+ {
   "ID": "P0-30",
   "Task": "Astro site: layout, theme switch, lesson route, catalogue route, i18n routing with English.",
   "Owner persona": "Senior Front-End Developer",

@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 504 tasks, 104 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 505 tasks, 104 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -476,7 +476,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>504</td>
+<td>505</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -484,7 +484,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,380 agent-hours, including 25% contingency</td>
+<td>4,384 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -503,7 +503,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>87</td>
+<td>88</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -527,12 +527,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>504</strong></td>
+<td><strong>505</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,379.75 hours), so rows may not add exactly.</p>
+rounded exact sum (4,384.0625 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -543,7 +543,7 @@ rounded exact sum (4,379.75 hours), so rows may not add exactly.</p>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>605</td>
+<td>609</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -567,11 +567,11 @@ rounded exact sum (4,379.75 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,380</strong></td>
+<td><strong>4,384</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 282 high, 166 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 282 high, 167 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -2964,37 +2964,44 @@ phones.</p>
 <td>Size check in CI</td>
 </tr>
 <tr class="odd">
-<td>Player JavaScript</td>
-<td>60 KB gzipped or less</td>
+<td>Script, first load</td>
+<td>60 KB gzipped or less for the scripts that the page loads at the
+start</td>
 <td>Size check in CI</td>
 </tr>
 <tr class="even">
+<td>Script, all</td>
+<td>75 KB gzipped or less for those scripts and the scripts that the
+page loads when the reader opens a feature (ADR-014)</td>
+<td>Size check in CI</td>
+</tr>
+<tr class="odd">
 <td>Simulation WASM</td>
 <td>150 KB gzipped or less for the WASM a single lesson loads; one
 bundle per module (module Q: three, if P0-85 and P0-89 confirm it)</td>
 <td>Size check in CI</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Lesson data</td>
 <td>20 KB gzipped or less per lesson</td>
 <td>Compiler</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>JS heap on a lesson page</td>
 <td>50 MB or less after ten replays</td>
 <td>Memory test in CI</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Scene complexity</td>
 <td>400 SVG elements or fewer; 12 or fewer animating at once</td>
 <td>Compiler and lint</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Simulation run</td>
 <td>50 ms or less per scenario in the browser</td>
 <td>Benchmark</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>First render</td>
 <td>Static first frame visible before WASM loads</td>
 <td>SVG prerendered at build time by the player's own renderer</td>
@@ -4879,7 +4886,7 @@ label.</li>
 <td>Phase 0: foundation</td>
 <td>6</td>
 <td>9</td>
-<td>87</td>
+<td>88</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
@@ -4915,7 +4922,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>504</strong></td>
+<td><strong>505</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4937,7 +4944,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M2</td>
-<td>67</td>
+<td>68</td>
 </tr>
 <tr class="even">
 <td>M3a</td>
@@ -4985,12 +4992,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>504</strong></td>
+<td><strong>505</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 282 high, 166 medium, 6 low. Models: 117
-Fable 5.2, 141 Opus 5.5, 240 Sonnet 5.5, 6 Haiku 5.5. The three
+<p>Effort: 3 max, 47 xhigh, 282 high, 167 medium, 6 low. Models: 117
+Fable 5.2, 142 Opus 5.5, 240 Sonnet 5.5, 6 Haiku 5.5. The three
 <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -5758,6 +5765,19 @@ with no change of function, text or drawing.</td>
 <td>Opus 5.5</td>
 <td>medium</td>
 <td>P0-84, P1-147</td>
+<td>M2</td>
+<td>4.3 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P0-96</td>
+<td>Script budget with two rows (ADR-014): 60,000 B for the scripts of
+the first load, 75,000 B with the scripts that the page loads when the
+reader opens a feature.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>P0-41, P0-84</td>
 <td>M2</td>
 <td>4.3 h</td>
 <td>Pending</td>
@@ -21150,7 +21170,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 504 tasks and 104 lessons</td>
+<td>The plan is large: 505 tasks and 104 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -21553,7 +21573,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,380 agent-hours</td>
+<td>4,384 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -21637,7 +21657,7 @@ digest; feedback becomes new tasks.</td>
 </tr>
 <tr class="odd">
 <td>M2 Release 1 (public)</td>
-<td>67</td>
+<td>68</td>
 <td>All ten R1 lessons, offline support, search, progress, failure
 catalogue with break-it mode, embeddable player, security notes,
 contributor docs.</td>
@@ -21646,7 +21666,7 @@ the catalogue and the embed. Performance budgets met. Threat model
 current. Scorecard target of 7 met. Signed release with SBOM. Disclosure
 policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or
 defaulted.</td>
-<td>516 h; days 0.5 to 7.8</td>
+<td>520 h; days 0.5 to 7.8</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
@@ -21745,7 +21765,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 504 tasks and 4,380
+The six expansion tasks add 68 h. That makes 505 tasks and 4,384
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

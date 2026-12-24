@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"dr-active-passive","scenario":"region-back","seed":"42","params":{"variant":"fenced"},"faults":[{"id":"crash","kind":"crash-before-commit","target":"region-a","params":{"nth":{"qty":"3","unit":"commits"},"restart-after":{"qty":"800","unit":"milliseconds"}}}]}

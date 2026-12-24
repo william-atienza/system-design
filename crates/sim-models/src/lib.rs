@@ -23,6 +23,10 @@ pub mod consistency;
 pub mod decimals;
 #[cfg(feature = "module-b")]
 pub mod decimals_naive_f64;
+#[cfg(feature = "module-g")]
+pub mod dr_active_active;
+#[cfg(feature = "module-g")]
+pub mod dr_active_passive;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
@@ -83,6 +87,10 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &breaker::CircuitBreaker,
     #[cfg(feature = "module-g")]
     &reconciliation::Reconciliation,
+    #[cfg(feature = "module-g")]
+    &dr_active_passive::DrActivePassive,
+    #[cfg(feature = "module-g")]
+    &dr_active_active::DrActiveActive,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.
