@@ -426,6 +426,29 @@ Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `sc
 
 The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.
 
+### Payload inspector
+
+Lesson schema 1.3 (P1-279) adds one switch to a step: `inspect = true`. The reader can then open a panel with the fields of each message of the step. It needs `schema_version = "1.3"`. The default is off, and most steps stay off. P1-280 builds the panel; until then the switch shows nothing.
+
+A step gets the switch only when the message teaches something. Ask three questions. One "yes" is sufficient.
+
+1. Does a system add, change or remove a field that the design depends on? Example: an idempotency key.
+2. Does the failure or the fix of the lesson show in the message? Example: a retry that must send the same key.
+3. Does the reader need the wire form of a value to make a decision? Example: money as an integer string.
+
+If each answer is "no", do not add the switch.
+
+```toml
+[[steps]]
+id = "key-sent"
+part = "fix"
+card = "mechanism"
+marker = "start"
+inspect = true
+```
+
+The step must send a message in the scenario that it plays (SDC111). Name each marked step and its question in the pull request.
+
 ### Which scenario a step plays
 
 Every step plays one scenario: the run its card is bound to, and the one its marker is checked against. By default a part plays the run that suits it. `naive`, `break` and `fix` name theirs, and every other part plays the fix scenario. Any part can name a scenario of its own with an optional `scenario` key. Use it when a part should show a different run, such as the stakes step showing the naive design on the happy path before anything goes wrong:

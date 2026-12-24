@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"event-formats","scenario":"protobuf-reused-number","seed":"42","params":{"format":"protobuf","change":"reuse-number","check":"none"},"faults":[]}

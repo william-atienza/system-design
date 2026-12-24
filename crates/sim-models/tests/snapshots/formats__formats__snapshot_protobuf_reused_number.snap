@@ -1,0 +1,37 @@
+---
+source: crates/sim-models/tests/formats.rs
+expression: "render(&run(PROTO_REUSE, &[]))"
+---
+   0     0ms invariant - Invariant(InvariantPayload { id: Slug("fee-posted-equals-fee-sent"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+   1     0ms invariant - Invariant(InvariantPayload { id: Slug("payment-posted-once"), status: Holds, measured: Quantity { qty: 0, unit: Slug("payments") }, expected: Quantity { qty: 0, unit: Slug("payments") }, discrepancy: Quantity { qty: 0, unit: Slug("payments") } })
+   2     0ms send payments via payments-to-broker [published] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("evt"), reference: Some(Text("pay-1")), key: Some(Text("p1")), amount: None, attempt: None, injected: false, duplicate_of: None })
+   3     0ms state payments State(StatePayload { from: Slug("idle"), to: Slug("sending"), caused_by_fault: false, reference: None, key: None })
+   4    20ms receive broker via payments-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   5    20ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p1"), row: Fields({Slug("size"): Quantity(Quantity { qty: 32, unit: Slug("bytes") }), Slug("status"): Text(Text("pending")), Slug("version"): Text(Text("v3"))}) })
+   6    20ms send broker via broker-to-fees Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("evt"), reference: Some(Text("pay-1")), key: Some(Text("p1")), amount: None, attempt: Some(1), injected: false, duplicate_of: None })
+   7    40ms receive fees via broker-to-fees Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
+   8    40ms row-insert fees [event-read] RowInsert(RowInsertPayload { table: Slug("event"), key: Text("1"), row: Fields({Slug("read"): Text(Text("9007199254740992")), Slug("read-as"): Text(Text("id")), Slug("sent"): Text(Text("9007199254740992")), Slug("sent-as"): Text(Text("id")), Slug("status"): Text(Text("delivered"))}) })
+   9    40ms row-insert fees RowInsert(RowInsertPayload { table: Slug("event"), key: Text("2"), row: Fields({Slug("read"): Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), Slug("read-as"): Text(Text("amount")), Slug("sent"): Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), Slug("sent-as"): Text(Text("amount")), Slug("status"): Text(Text("delivered"))}) })
+  10    40ms row-insert fees RowInsert(RowInsertPayload { table: Slug("event"), key: Text("4"), row: Fields({Slug("read"): Money(WireMoney { minor: 500, currency: CurrencyCode([69, 85, 82]) }), Slug("read-as"): Text(Text("fee")), Slug("sent"): Money(WireMoney { minor: 500, currency: CurrencyCode([69, 85, 82]) }), Slug("sent-as"): Text(Text("discount")), Slug("status"): Text(Text("failed"))}) })
+  11    40ms row-insert fees RowInsert(RowInsertPayload { table: Slug("event"), key: Text("5"), row: Fields({Slug("read"): Null, Slug("read-as"): Null, Slug("sent"): Money(WireMoney { minor: 150, currency: CurrencyCode([69, 85, 82]) }), Slug("sent-as"): Text(Text("fee")), Slug("status"): Text(Text("ignored"))}) })
+  12    40ms row-insert fee-records [wrong-fee] RowInsert(RowInsertPayload { table: Slug("fees"), key: Text("p1"), row: Fields({Slug("fee"): Money(WireMoney { minor: 500, currency: CurrencyCode([69, 85, 82]) }), Slug("status"): Text(Text("posted"))}) })
+  13    40ms state fees State(StatePayload { from: Slug("idle"), to: Slug("done"), caused_by_fault: false, reference: None, key: None })
+  14    40ms send fees via fees-to-broker Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("ack"), reference: Some(Text("pay-1")), key: Some(Text("p1")), amount: None, attempt: None, injected: false, duplicate_of: None })
+  15    40ms invariant - Invariant(InvariantPayload { id: Slug("fee-posted-equals-fee-sent"), status: Violated, measured: WireMoney { minor: 500, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 150, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 350, currency: CurrencyCode([69, 85, 82]) } })
+  16    60ms receive broker via fees-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false })
+  17    60ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("log"), key: Text("p1"), changes: [Change { field: Slug("status"), from: Text(Text("pending")), to: Text(Text("delivered")) }] })
+  18   400ms send payments via payments-to-broker Send(SendPayload { msg: MsgId(Slug("m4")), op: Slug("evt"), reference: Some(Text("pay-2")), key: Some(Text("p2")), amount: None, attempt: None, injected: false, duplicate_of: None })
+  19   400ms state payments State(StatePayload { from: Slug("sending"), to: Slug("done"), caused_by_fault: false, reference: None, key: None })
+  20   420ms receive broker via payments-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false })
+  21   420ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p2"), row: Fields({Slug("size"): Quantity(Quantity { qty: 32, unit: Slug("bytes") }), Slug("status"): Text(Text("pending")), Slug("version"): Text(Text("v3"))}) })
+  22   420ms send broker via broker-to-fees Send(SendPayload { msg: MsgId(Slug("m5")), op: Slug("evt"), reference: Some(Text("pay-2")), key: Some(Text("p2")), amount: None, attempt: Some(1), injected: false, duplicate_of: None })
+  23   440ms receive fees via broker-to-fees Receive(ReceivePayload { msg: MsgId(Slug("m5")), delayed_by: None, duplicate: false, reordered: false })
+  24   440ms row-update fees RowUpdate(RowUpdatePayload { table: Slug("event"), key: Text("1"), changes: [Change { field: Slug("sent"), from: Text(Text("9007199254740992")), to: Text(Text("9007199254740993")) }, Change { field: Slug("read"), from: Text(Text("9007199254740992")), to: Text(Text("9007199254740993")) }] })
+  25   440ms row-insert fee-records RowInsert(RowInsertPayload { table: Slug("fees"), key: Text("p2"), row: Fields({Slug("fee"): Money(WireMoney { minor: 500, currency: CurrencyCode([69, 85, 82]) }), Slug("status"): Text(Text("posted"))}) })
+  26   440ms send fees via fees-to-broker Send(SendPayload { msg: MsgId(Slug("m6")), op: Slug("ack"), reference: Some(Text("pay-2")), key: Some(Text("p2")), amount: None, attempt: None, injected: false, duplicate_of: None })
+  27   440ms invariant - Invariant(InvariantPayload { id: Slug("fee-posted-equals-fee-sent"), status: Violated, measured: WireMoney { minor: 1000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 300, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 700, currency: CurrencyCode([69, 85, 82]) } })
+  28   460ms receive broker via fees-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m6")), delayed_by: None, duplicate: false, reordered: false })
+  29   460ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("log"), key: Text("p2"), changes: [Change { field: Slug("status"), from: Text(Text("pending")), to: Text(Text("delivered")) }] })
+  30   460ms marker - [done] Marker
+p1: 32 bytes 0a103930303731393932353437343039393210e05d1a0345555220f403289601
+p2: 32 bytes 0a103930303731393932353437343039393310e05d1a0345555220f403289601

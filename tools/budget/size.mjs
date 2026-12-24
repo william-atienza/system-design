@@ -45,6 +45,9 @@ for (const p of pages) {
   for (const f of [p.html, ...p.js, ...p.css, ...p.assets, ...p.fonts]) {
     console.log(`     ${p.page}: ${f.file} ${String(f.bytes)} B`);
   }
+  for (const f of p.featureJs) {
+    console.log(`     ${p.page}: ${f.file} ${String(f.bytes)} B (row 2 only)`);
+  }
 }
 
 const summary = process.env.GITHUB_STEP_SUMMARY;

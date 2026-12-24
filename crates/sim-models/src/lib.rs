@@ -27,6 +27,8 @@ pub mod decimals_naive_f64;
 pub mod dr_active_active;
 #[cfg(feature = "module-g")]
 pub mod dr_active_passive;
+#[cfg(feature = "module-d")]
+pub mod formats;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
@@ -81,6 +83,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-d")]
     &saga::TransferSaga,
+    #[cfg(feature = "module-d")]
+    &formats::EventFormats,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]

@@ -4,38 +4,17 @@
 // the renderer replaces them anyway (U+FFFD). The same list is in tools/contracts/validate.mjs,
 // sim-core and lesson-schema; a test compares this copy with the Unicode properties.
 
-const FORBIDDEN: readonly (readonly [number, number])[] = [
-  [0x0, 0x1f],
-  [0x7f, 0x9f],
-  [0xad, 0xad],
-  [0x600, 0x605],
-  [0x61c, 0x61c],
-  [0x6dd, 0x6dd],
-  [0x70f, 0x70f],
-  [0x890, 0x891],
-  [0x8e2, 0x8e2],
-  [0x180e, 0x180e],
-  [0x200b, 0x200b],
-  [0x200e, 0x200f],
-  [0x2028, 0x202e],
-  [0x2060, 0x2064],
-  [0x2066, 0x206f],
-  [0xfdd0, 0xfdef],
-  [0xfeff, 0xfeff],
-  [0xfff9, 0xfffb],
-  [0x110bd, 0x110bd],
-  [0x110cd, 0x110cd],
-  [0x13430, 0x1343f],
-  [0x1bca0, 0x1bca3],
-  [0x1d173, 0x1d17a],
-  [0xe0001, 0xe0001],
-  [0xe0020, 0xe007f],
-];
+/**
+ * One forbidden character. The classes Cc, Cs (a lone surrogate), Zl (U+2028), Zp (U+2029) and the
+ * noncharacters are fixed for all Unicode versions, so they go by name. Cf grows with Unicode, and a
+ * browser has its own version, so its characters go by number.
+ */
+const FORBIDDEN =
+  /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Noncharacter_Code_Point}\xad\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\u{110bd}\u{110cd}\u{13430}-\u{1343f}\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0001}\u{e0020}-\u{e007f}]/u;
 
 /** Whether the code point may not appear in contract text. */
 export function isForbiddenCodePoint(cp: number): boolean {
-  if ((cp & 0xfffe) === 0xfffe) return true;
-  return FORBIDDEN.some(([lo, hi]) => cp >= lo && cp <= hi);
+  return FORBIDDEN.test(String.fromCodePoint(cp));
 }
 
 /**
@@ -43,18 +22,5 @@ export function isForbiddenCodePoint(cp: number): boolean {
  * surrogate is reported too (it cannot be written as UTF-8).
  */
 export function forbiddenCharIn(value: string): string | undefined {
-  for (let i = 0; i < value.length; i++) {
-    let cp = value.charCodeAt(i);
-    if (cp >= 0xd800 && cp <= 0xdbff) {
-      const next = value.charCodeAt(i + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00);
-        i++;
-      }
-    }
-    if ((cp >= 0xd800 && cp <= 0xdfff) || isForbiddenCodePoint(cp)) {
-      return cp.toString(16).toUpperCase().padStart(4, '0');
-    }
-  }
-  return undefined;
+  return FORBIDDEN.exec(value)?.[0].codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0');
 }

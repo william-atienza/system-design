@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,380 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,384 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -83,6 +83,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-77 | Guide route and page template | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 4.7 | Pending |
 | P0-84 | Player JavaScript split by page and feature | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 5.4 | Under testing |
 | P0-95 | Lesson page script at 58,200 B or less | M2 | Principal Software Engineer | Opus 5.5 | medium | 4.3 h | 7.6 | Under testing |
+| P0-96 | Script budget with two rows | M2 | Principal Software Engineer | Opus 5.5 | medium | 4.3 h | 5.6 | Under testing |
 
 ### Sub-phase 0e Knowledge pipeline
 

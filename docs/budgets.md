@@ -12,15 +12,22 @@ Run `cargo run -p sdc -- build && pnpm --filter site build && pnpm wasm:build &&
 
 **Method.** Every size is the gzip size at level 9 of the built file. One KB is 1000 bytes. The check reads `packages/site/dist` and `target/wasm`, never the source.
 
-| Artefact          | Limit  | What is counted                                                                                                       |
-| ----------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| Player JavaScript | 60 KB  | Every script a page with a player mount loads: its `<script>` and `modulepreload` tags, and the files those import    |
-| Page transfer     | 300 KB | That page's HTML, stylesheets, scripts and images. Fonts are left out                                                 |
-| WASM              | 150 KB | Each bundle in `target/wasm`, one per module                                                                          |
-| Lesson data       | 20 KB  | The data attributes of the player mount (lesson, traces, scenarios), gzipped together. The icon sprite is not counted |
-| Fonts             | 70 KB  | Font files the page's stylesheets name. Reported on their own, and not part of the page limit                         |
+| Artefact                  | Limit  | What is counted                                                                                                                        |
+| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Script, row 1, first load | 60 KB  | Each script a page with a player mount loads at the start: its `<script>` and `modulepreload` tags, and the files those import         |
+| Script, row 2, all        | 75 KB  | Row 1, plus each script the page loads when the reader opens a feature: the files that an `import()` names, and the files those import |
+| Page transfer             | 300 KB | That page's HTML, stylesheets, scripts of row 2 and images. Fonts are left out                                                         |
+| WASM                      | 150 KB | Each bundle in `target/wasm`, one per module                                                                                           |
+| Lesson data               | 20 KB  | The data attributes of the player mount (lesson, traces, scenarios), gzipped together. The icon sprite is not counted                  |
+| Fonts                     | 70 KB  | Font files the page's stylesheets name. Reported on their own, and not part of the page limit                                          |
 
 The check finds the player from the built page. It looks for the element with `data-player-mount` and follows what the page loads, so a renamed or split chunk is still counted. It does not read file names. Imports are followed when the specifier is a literal string, as `csp:check` requires. Scripts that the page shell loads (theme, offline indicator) are counted with the player, which makes the player figure a little larger than the player alone. That error is on the safe side.
+
+**The two script rows** ([ADR-014](adr/ADR-014-two-row-script-budget.md)). A static import counts in row 1. A file that only an `import()` reaches counts in row 2. A file that the page loads in the two ways counts in row 1. No page has a feature script yet, so the two rows of each page are equal. The room in row 2 is not a grant: the spec of each feature sets the ceiling of its script.
+
+The size check reads files, so it cannot see when an `import()` runs. The browser test `packages/site/e2e/a11y/script-rows.spec.ts` loads each page with a player and does nothing more. The scripts that the page asks for must be the files of row 1.
+
+**Negative tests of the rows** (`node --test tools/budget/size.test.mjs`). A page over row 1 fails. A page over row 2 fails. A feature script in the first load counts in row 1.
 
 WASM is measured by bundle and not through the page, because a lesson page does not name a module yet ([#145](https://github.com/william-atienza/system-design/issues/145)).
 
@@ -131,10 +138,11 @@ Ruling of the Solution Architect, 2026-12-24 (P0-41, the `needs:arch` path of Va
 
 ## Reading a report
 
-Each line shows the artefact, its size, its limit and the headroom, then `ok` or `OVER`. Below the table the check lists every file with its size, so the part that grew is easy to find. In CI the same table goes to the job summary.
+Each line shows the artefact, its size, its limit and the headroom, then `ok` or `OVER`. Below the table the check lists every file with its size, so the part that grew is easy to find. A file with `(row 2 only)` is a feature script. In CI the same table goes to the job summary.
 
 ```text
-ok   en/lessons/toy-request-response/index.html: player JavaScript (6 files)   42308 B  limit   60000 B  headroom   17692 B (17.7 KB)
+ok   en/lessons/toy-request-response/index.html: script, row 1, first load (7 files)   58154 B  limit   60000 B  headroom    1846 B (1.8 KB)
+ok   en/lessons/toy-request-response/index.html: script, row 2, all (7 files)          58154 B  limit   75000 B  headroom   16846 B (16.8 KB)
 ```
 
 When a line says `OVER`:
