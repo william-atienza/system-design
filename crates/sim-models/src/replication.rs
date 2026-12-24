@@ -437,8 +437,9 @@ pub struct State {
     /// The database that takes the payments.
     current: Node,
     role: Status,
-    /// The last `post` to the primary, and its time, until the payments service stops waiting.
-    asked: Option<(MsgId, Time)>,
+    /// The payment, the message and the time of each `post` to the primary with no `ok`, in order.
+    /// Empty from the time when the payments service stops waiting.
+    asked: Vec<(u32, MsgId, Time)>,
     /// The payments service stopped waiting, and got no `pay` since then.
     timed_out: bool,
     primary: Database,
@@ -468,6 +469,11 @@ impl State {
     #[must_use]
     pub const fn current(&self) -> Node {
         self.current
+    }
+
+    /// The payments for which the payments service waits for an `ok` of the primary, in order.
+    pub fn waits_for(&self) -> impl Iterator<Item = u32> + '_ {
+        self.asked.iter().map(|&(payment, _, _)| payment)
     }
 
     /// `true` if the app has the answer `paid` for `payment`.
@@ -578,7 +584,7 @@ impl LedgerReplication {
             late: BTreeSet::new(),
             current: Node::Primary,
             role: Status::new(ActorId::new(REPLICA)?, "standby")?,
-            asked: None,
+            asked: Vec::new(),
             timed_out: false,
             primary: Database::new(PRIMARY)?,
             replica: Database::new(REPLICA)?,
@@ -684,12 +690,13 @@ impl LedgerReplication {
         let data = Msg::Post { payment, node };
         let msg = ctx.send(Self::message(state, ("post", edge), payment, data)?)?;
         if node == Node::Primary {
-            state.asked = Some((msg, ctx.now()));
+            state.asked.push((payment, msg, ctx.now()));
         }
         Ok(())
     }
 
-    fn service_answer(state: &State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+    fn service_answer(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+        state.asked.retain(|&(p, _, _)| p != payment);
         let marker = ctx.marker("paid")?;
         let paid = Self::message(
             state,
@@ -710,7 +717,9 @@ impl LedgerReplication {
         }
         if ctx.is_up(&ActorId::new(REPLICA)?) {
             // The payments service stops waiting for the primary. That is why it changes to the replica.
-            if let Some((msg, at)) = state.asked.take() {
+            let last = state.asked.pop();
+            state.asked.clear();
+            if let Some((_, msg, at)) = last {
                 let marker = ctx.marker("primary-timeout")?;
                 let after = ctx.now().since(at)?;
                 ctx.timeout(&ActorId::new(SERVICE)?, &msg, after, marker)?;

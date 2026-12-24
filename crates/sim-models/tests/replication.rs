@@ -258,6 +258,24 @@ mod replication {
         assert!(!markers(&f).iter().any(|m| m.1 == "primary-timeout"));
     }
 
+    /// An `ok` ends the wait for its payment only. The service waits for a `post` with no `ok`.
+    #[test]
+    fn an_ok_ends_the_wait_of_the_service() {
+        for variant in ["async", "sync"] {
+            let f = run(variant, &[]);
+            assert_eq!(f.state.waits_for().count(), 0, "{variant}");
+        }
+        // `dependency-down` starts no failover, so the service waits for each `post` of `pay-2`.
+        let at = fault("dependency-down", "primary", &[("at", ms(100))]);
+        let f = run("async", &[at]);
+        let waits: BTreeSet<_> = f.state.waits_for().collect();
+        assert!(f.state.is_answered(1));
+        assert_eq!(waits, BTreeSet::from([2]));
+        // After a failover, it waits for no `ok` of the old primary.
+        let f = run("async", &[crash()]);
+        assert_eq!(f.state.waits_for().count(), 0);
+    }
+
     #[test]
     fn sync_keeps_each_payment_under_the_same_crash() {
         for kind in ["crash-before-commit", "crash-after-commit"] {
