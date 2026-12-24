@@ -426,7 +426,7 @@ impl Code {
                 "write one \"- <note-id>: <text>\" item per lens note in \"## Lens\", plain text of 50 words at most"
             }
             Self::ContentSecret => {
-                "in the model, write a made-up value, or a placeholder in round brackets such as `Bearer (token)`"
+                "in the model, write a made-up value, or a placeholder in round brackets such as `Bearer (token)`; put letters in a long reference"
             }
             Self::FieldNote => {
                 "write one \"- <field name>: <text>\" item per note in \"## Fields\", plain text of 30 words at most"
