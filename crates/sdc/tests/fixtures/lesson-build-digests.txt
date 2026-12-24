@@ -43,19 +43,19 @@ d3336b00f81c535a  32020 lessons/b2/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
 5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
-61c39738b48f5a25   4242 traces/a1/happy-path.json
-422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
-75c7ee1320ecaaf6   4505 traces/a1/slow-core-nested-timeouts.json
-ce403ec302f74a44   6182 traces/a2/blind-answer-lost.json
-1cf615fb3b364575   4536 traces/a2/give-up-answer-lost.json
-08a45dd2b0c81610   6553 traces/a2/long-timeout-answer-lost.json
-5c27dde480489be9   4243 traces/a2/naive-happy.json
-81c6fa596743a013   5243 traces/a2/unknown-aware-answer-lost.json
-ffad8663314dbb3a   5437 traces/b1/dedupe-window-reply-lost.json
-83b11ec7cc2fb445   5893 traces/b1/keyed-reply-lost.json
-39b0c370bf79996a   3995 traces/b1/naive-happy.json
-180a75a52902a35f   6841 traces/b1/naive-reply-lost.json
-6b3128b0ea476d52   5450 traces/b1/unique-reference-reply-lost.json
+ffdc66878f495624   5442 traces/a1/happy-path.json
+550572a49411a018   5823 traces/a1/slow-core-flat-timeouts.json
+7b9831ce04126ddb   5705 traces/a1/slow-core-nested-timeouts.json
+2b3c19d0dc010bf8   7717 traces/a2/blind-answer-lost.json
+4c54dc10cc776d39   5723 traces/a2/give-up-answer-lost.json
+448cf69ea0b2e60a   8088 traces/a2/long-timeout-answer-lost.json
+a355eb9dcc912a3a   5443 traces/a2/naive-happy.json
+3154272e121e136c   6646 traces/a2/unknown-aware-answer-lost.json
+75d9ea472c90e3d4   7452 traces/b1/dedupe-window-reply-lost.json
+fd7b1b25941eadfb   8194 traces/b1/keyed-reply-lost.json
+d913c6a82d3c7203   5195 traces/b1/naive-happy.json
+4bdc978487be8946   9243 traces/b1/naive-reply-lost.json
+7b506df127ec4bde   7465 traces/b1/unique-reference-reply-lost.json
 29039f48171013a5   2536 traces/b2/double-entry-crash.json
 fed770f1d90f3f3b   2111 traces/b2/double-entry-fee-leg-missing.json
 81d441d6093a8cf1   2446 traces/b2/one-transaction-crash.json
@@ -174,3 +174,5 @@ fe6a215ce6007ead   5158 traces/g4/home-region.json
 2322ecadb2742afb   6249 traces/g4/two-debits.json
 # P1-105 changed the `lesson.json` lines of D7, G3 and G4 only: D7 and G3 name designs
 # (`design_names`), and the three have corrected card text. Each trace is the same.
+# P1-285 changed the thirteen trace lines of A1, A2 and B1 only: each `send` has the content of its
+# message and its links (trace contract 1.3), so the traces say 1.3. No other byte of them changed.

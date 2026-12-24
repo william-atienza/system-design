@@ -101,6 +101,20 @@
 //! Core banking's answer to `debit` is `ok`, as in the payment path, so that the two packet
 //! labels differ (NEP-25).
 //!
+//! # Message content
+//!
+//! Each message carries its content and its links, as in the payment path. The rows here are the
+//! additions of this model.
+//!
+//! - Under `keyed`, each `pay` has the header `Idempotency-Key`, and so has each answer: the app
+//!   matches an answer by its key. A resend is made again with the same key, so its content is
+//!   that of the first `pay`.
+//! - `X-Customer-Id` is the client that scopes the key (`c-1`).
+//! - `in-progress` and `duplicate` answer `409`, and `mismatch` answers `422`.
+//! - A replayed answer has the content of the first one, with its `payment` (`p-1`). It has no
+//!   `made_from`: no message brought it. Under `naive`, the resend gets a second payment, `p-2`.
+//! - The requests of `concurrent-pair` come with no message, so their answers have no `reply_to`.
+//!
 //! # State words
 //!
 //! - `app`: `idle`, `waiting`, then `done`, `failed`, `pending`, `rejected` (`duplicate` or
@@ -216,14 +230,16 @@ use alloc::vec::Vec;
 use sim_core::engine::TimerId;
 use sim_core::fault::{LaneSpec, PairShape};
 use sim_core::invariant::{ChargedExactlyOnce, Payment, Payments};
-use sim_core::model::{Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor};
+use sim_core::model::{Ctx, Model, ParamKind, ParamSpec, Params, Status, Table, actor};
 use sim_core::trace::{Actor, Annotations, Edge, Fields, Payload, Value};
 use sim_core::{
-    ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Lane, Money, MsgId, Next, Outcome,
-    Slug, Step, Text, Time,
+    ActorId, Duration, Error, FaultKind, Invariant, Lane, Money, MsgId, Next, Outcome, Slug, Step,
+    Text, Time,
 };
 
-use crate::payment_path::{self, Answer, Msg, PaymentPath};
+use crate::payment_path::{
+    self, Answer, CUSTOMER as CLIENT, Msg, Pay, PaymentPath, Reply, Route, send_pay, send_reply,
+};
 
 pub use crate::payment_path::{
     AMOUNT, APP_LATENCY, APP_RETRIES, APP_TIMEOUT, BACKOFF, CORE_LATENCY, CORE_TIMEOUT, JITTER,
@@ -297,7 +313,6 @@ const KEYS: &str = "keys";
 const KEY_TABLE: &str = "idempotency-keys";
 const APP_TO_GATEWAY: &str = "app-to-gateway";
 const PAYMENTS_TO_GATEWAY: &str = "payments-to-gateway";
-const CLIENT: &str = "c-1";
 /// The key row's field for the request fingerprint.
 const REQUEST_HASH: &str = "request-hash";
 const PAIR_A: &str = "req-a";
@@ -480,6 +495,7 @@ struct Request {
     transfer: Text,
     amount: Money,
     key: Option<Text>,
+    route: Route,
 }
 
 /// What the front door decided about a request that may go on to the payment path.
@@ -743,24 +759,15 @@ impl Idempotency {
             return Ok(());
         };
         let attempt = p.attempt.checked_add(1).ok_or(Error::CounterOverflow)?;
-        let mut message = Message::new(
-            EdgeId::new(APP_TO_GATEWAY)?,
-            slug("pay")?,
-            Msg::Pay {
-                transfer: p.transfer.clone(),
-                amount: p.amount,
-                key: p.key.clone(),
-            },
-        )
-        .latency(latency)
-        .reference(p.transfer.clone())
-        .amount(p.amount)
-        .attempt(attempt)
-        .on_send(annotations);
-        if let Some(key) = &p.key {
-            message = message.key(key.clone());
-        }
-        let msg = ctx.send(message)?;
+        let pay = Pay {
+            transfer: p.transfer.clone(),
+            amount: p.amount,
+            key: p.key.clone(),
+            attempt: Some(attempt),
+            made_from: None,
+            annotations,
+        };
+        let msg = send_pay(ctx, APP_TO_GATEWAY, latency, pay)?;
         let timer = ctx.set_timer(id(APP)?, timeout, Msg::AppTimeout { attempt: seq })?;
         p.attempt = attempt;
         p.request = Some(msg);
@@ -914,38 +921,27 @@ impl Idempotency {
 
     /// The payments service answers a request itself (a replay, `in-progress`, `duplicate`
     /// or `mismatch`), or sends an answer the payment path decided.
-    fn reply(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        transfer: Text,
-        answer: Answer,
-        key: Option<Text>,
-        annotations: Annotations,
-    ) -> Result<(), Error> {
+    fn reply(state: &mut State, ctx: &mut Ctx<Msg>, reply: Reply) -> Result<(), Error> {
         // A refusal shows on the service itself, so the frame says who rejected the request.
-        if matches!(answer, Answer::Duplicate | Answer::Mismatch) {
+        if matches!(reply.answer, Answer::Duplicate | Answer::Mismatch) {
             state.front.set(ctx, "rejected", Annotations::NONE)?;
         }
         let latency = PaymentPath::latency(&state.path, ctx, state.service_latency)?;
-        let amount = state.path.amount_of(&transfer);
-        let mut message = Message::new(
-            EdgeId::new(PAYMENTS_TO_GATEWAY)?,
-            slug(answer.op())?,
-            Msg::Reply {
-                transfer: transfer.clone(),
-                answer,
-                key: key.clone(),
-            },
-        )
-        .latency(latency)
-        .reference(transfer)
-        .amount(amount)
-        .on_send(annotations);
-        if let Some(key) = key {
-            message = message.key(key);
+        let amount = state.path.amount_of(&reply.transfer);
+        send_reply(ctx, PAYMENTS_TO_GATEWAY, latency, amount, reply)
+    }
+
+    /// The refusal of `req` as a `duplicate`.
+    fn duplicate(req: &Request, annotations: Annotations) -> Reply {
+        Reply {
+            payment: None,
+            transfer: req.transfer.clone(),
+            answer: Answer::Duplicate,
+            key: req.key.clone(),
+            made_from: None,
+            route: req.route.clone(),
+            annotations,
         }
-        ctx.send(message)?;
-        Ok(())
     }
 
     fn row_index(state: &State, key: &Text) -> Option<usize> {
@@ -1066,14 +1062,7 @@ impl Idempotency {
                         .any(|p| p.transfer() == req.transfer.as_str());
                 if taken {
                     let marker = ctx.marker("duplicate-refused")?;
-                    Self::reply(
-                        state,
-                        ctx,
-                        req.transfer.clone(),
-                        Answer::Duplicate,
-                        req.key.clone(),
-                        marker,
-                    )?;
+                    Self::reply(state, ctx, Self::duplicate(req, marker))?;
                     return Ok(None);
                 }
                 // The unique rule takes the reference atomically.
@@ -1091,14 +1080,7 @@ impl Idempotency {
                 }
                 if seen {
                     let marker = ctx.marker("deduped")?;
-                    Self::reply(
-                        state,
-                        ctx,
-                        req.transfer.clone(),
-                        Answer::Duplicate,
-                        req.key.clone(),
-                        marker,
-                    )?;
+                    Self::reply(state, ctx, Self::duplicate(req, marker))?;
                     return Ok(None);
                 }
                 if split {
@@ -1131,18 +1113,31 @@ impl Idempotency {
                 let same = row.transfer == req.transfer && row.amount == req.amount;
                 // A replay returns the first request's stored result, under its reference and
                 // amount, whatever the new request asked for.
-                let (answer, marker, transfer) = if state.fingerprint && !same {
-                    (Answer::Mismatch, "key-mismatch", req.transfer.clone())
+                let (answer, marker, transfer, payment) = if state.fingerprint && !same {
+                    (Answer::Mismatch, "key-mismatch", req.transfer.clone(), None)
                 } else {
                     match row.status {
-                        KeyStatus::Completed(stored) => (stored, "replayed", row.transfer),
-                        KeyStatus::InProgress | KeyStatus::Expired => {
-                            (Answer::InProgress, "in-progress", req.transfer.clone())
+                        KeyStatus::Completed(stored) => {
+                            (stored, "replayed", row.transfer, row.payment)
                         }
+                        KeyStatus::InProgress | KeyStatus::Expired => (
+                            Answer::InProgress,
+                            "in-progress",
+                            req.transfer.clone(),
+                            row.payment,
+                        ),
                     }
                 };
-                let marker = ctx.marker(marker)?;
-                Self::reply(state, ctx, transfer, answer, Some(key), marker)?;
+                let reply = Reply {
+                    payment,
+                    transfer,
+                    answer,
+                    key: Some(key),
+                    made_from: None,
+                    route: req.route.clone(),
+                    annotations: ctx.marker(marker)?,
+                };
+                Self::reply(state, ctx, reply)?;
                 return Ok(None);
             }
         }
@@ -1170,7 +1165,13 @@ impl Idempotency {
         if go.remember {
             state.recent.push((req.amount, ctx.now()));
         }
-        PaymentPath::payments_pay(&mut state.path, ctx, req.transfer.clone(), req.amount)?;
+        PaymentPath::payments_pay(
+            &mut state.path,
+            ctx,
+            req.transfer.clone(),
+            req.amount,
+            req.route,
+        )?;
         let Some(payment) = state
             .path
             .payments
@@ -1208,6 +1209,8 @@ impl Idempotency {
             transfer: first.transfer.clone(),
             amount: first.amount,
             key: first.key.clone(),
+            // The fault puts the copies at the service: no message brought them.
+            route: Route::default(),
         };
         let slot = match step.lane {
             Lane::A => 0,
@@ -1231,11 +1234,11 @@ impl Idempotency {
     /// Sends the answers the payment path decided, storing each on its key row first.
     fn send_held(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         let held = core::mem::take(&mut state.path.held);
-        for h in held {
+        for mut h in held {
             let key = state
                 .payment_keys
                 .iter()
-                .find(|(p, _)| *p == h.payment)
+                .find(|(p, _)| Some(p) == h.payment.as_ref())
                 .and_then(|(_, k)| k.clone());
             let final_answer = matches!(h.answer, Answer::Paid | Answer::Failed);
             if final_answer
@@ -1243,7 +1246,7 @@ impl Idempotency {
                 && let Some(index) = Self::row_index(state, key)
                 && let Some(row) = state.key_rows.get(index)
                 && row.status == KeyStatus::InProgress
-                && row.payment.as_ref() == Some(&h.payment)
+                && row.payment == h.payment
             {
                 let status = KeyStatus::Completed(h.answer);
                 let marker = ctx.marker("key-completed")?;
@@ -1260,7 +1263,8 @@ impl Idempotency {
                     row.status = status;
                 }
             }
-            Self::reply(state, ctx, h.transfer, h.answer, key, h.annotations)?;
+            h.key = key;
+            Self::reply(state, ctx, h)?;
         }
         Ok(())
     }
@@ -1400,6 +1404,7 @@ impl Model for Idempotency {
                         transfer,
                         answer,
                         key,
+                        ..
                     },
                 ) => Self::app_answer(state, ctx, &transfer, key.as_ref(), answer)?,
                 (
@@ -1408,6 +1413,7 @@ impl Model for Idempotency {
                         transfer,
                         amount,
                         key,
+                        origin,
                     },
                 ) => Self::on_pay(
                     state,
@@ -1416,9 +1422,13 @@ impl Model for Idempotency {
                         transfer,
                         amount,
                         key,
+                        route: Route {
+                            request: Some(d.msg),
+                            origin,
+                        },
                     },
                 )?,
-                (to, data) => PaymentPath::delivered(&mut state.path, ctx, to, data)?,
+                (to, data) => PaymentPath::delivered(&mut state.path, ctx, to, d.msg, data)?,
             },
             Next::Woke(w) => match w.data {
                 Msg::AppTimeout { attempt } => Self::app_timeout(state, ctx, attempt)?,

@@ -65,3 +65,52 @@ pub(super) fn check(
         ));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lesson_schema::parse_lesson;
+
+    /// The codes and messages for notes of `names`, on lines 1, 2 and so on, in lesson B1.
+    fn b1(names: &[&str]) -> Vec<(usize, String)> {
+        let lesson = parse_lesson(include_str!(
+            "../../../../lessons/b1-idempotency-keys/lesson.toml"
+        ))
+        .unwrap();
+        let notes = names
+            .iter()
+            .zip(1..)
+            .map(|(name, line)| ((*name).to_owned(), ("A note.".to_owned(), line)))
+            .collect();
+        let mut out = Vec::new();
+        check("steps.en.md", &notes, &lesson, &mut out);
+        assert!(out.iter().all(|d| d.code == Code::FieldNoteUnknown));
+        out.into_iter().map(|d| (d.line, d.message)).collect()
+    }
+
+    #[test]
+    fn a_note_for_a_field_of_any_part_and_scenario_is_accepted() {
+        // `path` is in the line, `X-Customer-Id` in the headers and `payment` in the body. Only
+        // the keyed design sends `Idempotency-Key`.
+        let known = ["path", "X-Customer-Id", "payment", "Idempotency-Key"];
+        assert_eq!(b1(&known), []);
+    }
+
+    #[test]
+    fn a_note_for_a_field_of_no_message_fails() {
+        assert_eq!(
+            b1(&["payment", "Traceparent", "idempotency-key"]),
+            [
+                (
+                    2,
+                    "no message of the lesson has the field `Traceparent`".to_owned()
+                ),
+                (
+                    3,
+                    "no message of the lesson has the field `idempotency-key`: the trace spells it `Idempotency-Key`"
+                        .to_owned()
+                ),
+            ]
+        );
+    }
+}
