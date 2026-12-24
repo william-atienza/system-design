@@ -1,5 +1,13 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Script budget with two rows (ADR-014)
+
+- Source: the plan of batch 22 and ADR-014. The owner has a standing rule that Fable's recommendation decides such questions. The planning lead recommended this. The owner can change it.
+- New task P0-96 (E0.5, M2), Under testing. The ID was unused. No existing ID changes.
+- Row 1, the scripts of the first load: 60,000 B, no change. Row 2, with the scripts that the page loads when the reader opens a feature: 75,000 B, new. The page limit stays 300,000 B and counts row 2.
+- The open "two-row budget" of the Detection bench (P1-175) is a different point. It stays open.
+- Counts are now 505 tasks (Phase 0: 88; M2: 68) and 4,384 agent-hours (4,379.75 + 4.3125, all in Phase 0). M2 is 520 h (516 + 4). Effort split: 167 medium. Models: 142 Opus 5.5.
+
 ## 2026-12-24: Status of the screen fit, lessons C1 and C2, and the screenshot baselines
 
 - Source: the owner request of 2026-12-23 (each page and compare mode must fit the screen); pull requests #351, #365, #366, #369, #370 and #371. #365 carries #361 and #364, and the three merge as one squash.

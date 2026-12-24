@@ -1,0 +1,11 @@
+---
+// The motion accents (P1-148) and the scene camera (P1-147): one script for the two (PERF-8), with
+// the style sheet of the accents. No markup: LessonPlayer.astro and the home page render it, so a
+// page with no player does not load the code. A page has both or neither, and one file is about
+// 300 B smaller after gzip than two (P0-84).
+import '@sda/player/styles/accents.css';
+---
+
+<script>
+  import '../player/accents-camera.ts';
+</script>
