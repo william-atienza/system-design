@@ -3715,7 +3715,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** Pending
 - **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 10
 - **Depends on:** P1-09, P1-100, P1-129, P0-60
-- **Goal:** One model runs a reconciliation design as its parts: calendar, scheduler, file intake, matcher with a break queue, and file out. It reproduces MF-135 to MF-138 and applies MF-06.
+- **Goal:** One model runs a reconciliation design as its parts: calendar, scheduler, file intake, matcher with a break queue, and File out. It reproduces MF-135 to MF-138 and applies MF-06.
 - **Context:** `docs/plan/research/reconciliation-lesson.md` (read fully); "Coding standards per language" (Rust); "Compare mode"; "Scenarios and fault injection"; the reconciliation model (P1-09, `docs/models/reconciliation.md`); the business date of the D6 model (P1-100); the business calendar and the run ledger of the N3 model (P1-129); the `file-replay` fault (P0-60).
 - **Scope:** In: the model `recon-run` with one account at one bank, a second bank as a route, the week of the design record, 2 designs, 2 alternatives and 2 extra failures. Out: a parser of a bank file format; a file transfer protocol; a second calendar implementation; new break classes; a change to the G1, D6 or N3 models.
 - **Deliverables:**
@@ -3732,9 +3732,9 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - The three faults of the week: `drop` of statement 18 on `bank-b-to-intake`; `file-replay` of statement 17 one day later; `drop` of the receipt of the payment file for Thursday. The third fault selects the receipt by its file reference, because the message number differs between the designs.
   - The holiday is a row of the calendar, not a fault. A date with no row counts as a business day.
   - Fix, scheduler: one run for each account and bank business day, with a deadline. A day that the bank has closed gets `no-run` with a reason. After a time with no scheduler, each due run starts, the oldest first. Use the calendar type and the claim by insert of P1-129. Do not write a second calendar.
-  - Fix, intake: reject a file that is in the register (`duplicate`). Reject a file whose count, sum or closing balance does not agree with its lines (`partial`). Hold a file with a number that is not the next, or with an opening balance that is not the closing balance before it (`gap`). Release held files in order.
-  - Fix, matcher: use the match of P1-09 with zero tolerance. A break gets an owner. Its age counts business days of country A. After 2 days with no change, the owner is `lead-1`.
-  - Fix, file out: the file id is a function of the account, the business date and the kind of file. After a send, the state is `sent`. With no receipt at the deadline of 3 hours, the state is `unknown`, and the same file goes out again. Bank B keeps each file id and replies `dup` to a second copy.
+  - Fix, intake: reject a file that is in the register (`duplicate`). A file with an old number and other content goes to a person (`review`, unit test only). Reject a file whose count, sum or closing balance does not agree with its lines (`partial`). Hold a file with a number that is not the next, or with an opening balance that is not the closing balance before it (`gap`). Release held files in order.
+  - Fix, matcher: use the match of P1-09 with zero tolerance. A break gets an owner. Its age counts business days of country A from the booking date of the item. After 2 days with no change, the owner is `lead-1`.
+  - Fix, File out: the file id is a function of the account, the business date, the kind of file and the version. The version changes only after a rejection. After a send, the state is `sent`. With no receipt at the deadline of 3 hours, the state is `unknown`, and the same file goes out again. Bank B keeps each file id and replies `dup` to a second copy.
   - A person's action is a timer: after the `late` alert, Bank B sends statement 18 again on Friday at 09:00. In `timer`, no one asks.
   - Extra scenarios: a statement with 2 of 3 lines (`inject-message`), for MF-137; `route = default-bank-a`, for MF-138. Bank A sends no receipt.
   - Invariants: `run-or-alert`, `statement-chain`, `paid-once`, `break-owner`. The labels are in the design record.
@@ -3775,6 +3775,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - When not to use: 3 conditions of the design record. Decide: catch-up order, wait or pay at the deadline, the same id or a new id, a write-off by one person. Each answer has a reason with an amount or a rule.
   - Each claim about practice or regulation has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
   - Book insights: BK-16 and BK-17 belong to G1, and BK-37 to D6. Link and do not repeat them.
+  - Say in one line each: a match by hand needs 2 persons, as a write-off does (F10); the calendar is that of the bank and of the currency; the signature check comes before the register (F6).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for G7 and the four entries.
   - `cargo run -p sdc -- graph --check`: no broken link.
@@ -7000,7 +7001,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Customers read only neutral wording. The confidentiality rule and the start of a legal clock keep their flags.
   - Q13 has one compliance note on payer and payee information, with a link to module K.
   - The Philippine reporting threshold appears only in the compliance note, never as a setting (rule 19).
-  - Q13 links to Q4, Q14 and Q15 link to Q10 and Q11, and Q15 links to G1 for the match and to G7 for the control totals of a file.
+  - Q13 links to Q4, Q14 and Q15 link to Q10 and Q11, and Q15 links to G1 for the match and to G7 for the control totals of a statement file.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.

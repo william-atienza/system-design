@@ -310,7 +310,7 @@ Overlap rules, so no topic is taught twice:
 - Q4 is responsible for versioned rules and lists on one ordered stream. Q13 uses that mechanism again, through a link, for the sanctions list. It teaches only what Q4 does not. These topics are a new screen of stored customers after a list change, and the race between a check and a release.
 - Q10 is responsible for the alert queue and capacity. Q14 and Q15 use it again through a link and in the model.
 - Q11 is responsible for the shadow run. Through a link, Q14 applies it to match settings and Q15 applies it to scenario versions.
-- G1 is responsible for the match, and G7 for the control totals of a file. Q15 applies control totals to monitoring feeds through a link to G7.
+- G1 is responsible for the match, and G7 for the control totals of a statement file. I5 is responsible for those of a payment file. Q15 applies control totals to monitoring feeds through a link to G7.
 - F5 is responsible for data minimisation and F8 is responsible for zero trust. Q16 applies a restricted zone to case data through a link.
 - Module K is responsible for payment messages. One rule says that payer and payee information stays complete and unchanged along the chain. Q13 has this rule as a compliance note with a link to module K. It is not a module Q lesson.
 - F11 is responsible for the authentication of an existing customer: SCA, device binding and step-up. Q17 to Q22 and Q25 teach proof of identity before an account exists. A face check as a sign-in or step-up factor stays in F11. Q20 ends at the approved session and links to F11 for device binding.
