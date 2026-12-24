@@ -3963,6 +3963,589 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Status label and this file updated.
 - **Escalate if:** a finding needs a player API change: `needs:arch`.
 
+#### P1-302 · Design of the cloud view
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 7.8
+- **Depends on:** P1-150, P1-253
+- **Goal:** Each visible part of the cloud view is a rule with an identifier, and a developer can build it with no more questions.
+- **Context:** ADR-017; `docs/plan/research/cloud-provider-view.md` ("What the code permits", "Rules of the view"); `docs/design-language.md` (NEP-1 to NEP-12, HOME rules, LSN rules); `packages/player/src/render/svg/node.ts`; `docs/design/scene-template.md`.
+- **Scope:** In: rules in `docs/design-language.md`; one section in `docs/design/lesson-companions.md`; mock-ups of A1 at 375 and 1280 px. Out: player code; site code; new tokens, icons or colours; the data file.
+- **Deliverables:**
+  - The control: four links in the order General, AWS, Azure, Google Cloud. Its place on the home page and on the lesson page, at 375, 768 and 1280 px. The state of the current view. Each target is 44 by 44 px or more.
+  - The box with two lines: the baselines of the name and of the job in the 64 px name row. Give them for a node and for a store, at scale 1 and at scale 0.72. The type role of the job line.
+  - The three box forms: service name with job; job name with "Your code"; a kept name with no second line.
+  - The cloud table at the end of the page, with its columns and its form at 375 px and in print.
+  - The place of the card sentence of a claim, and the fixed sentence "This design is the same on each cloud."
+  - The line of service names on a home card: 3 names at most, then the count of the others.
+- **Implementation notes:**
+  - Use the tokens and the type roles that exist. The job line uses the 12 px role.
+  - A label has 20 characters at most (NEP-4). Show "Payment Cryptography" and "Azure SQL Database" in the mock-up.
+  - The name row of a store also holds the count of hidden rows (NEP-12). Show this case.
+  - No logo and no brand colour (ADR-017 rule 14).
+  - A General page must look as it looks today.
+  - Simplified Technical English. No text that the reader does not need.
+- **Acceptance checks:**
+  - `vale docs/ && lychee --offline docs/`: clean.
+  - Manual: the mock-up shows each of the three box forms, at scale 0.72 with no cut name.
+  - Manual: the contrast of the job line passes WCAG 2.2 AA in the two themes.
+- **Definition of done:**
+  - [ ] Rules and mock-ups merged. The mock-ups are in the project files.
+  - [ ] Design gate recorded. The change of the design language has the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** two lines do not fit the name row at scale 0.72 with a chip on the box: `needs:lead`.
+
+#### P1-303 · Cloud services file and its lint
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.8
+- **Depends on:** P0-18, P0-19
+- **Goal:** One file holds each service name and each claim, and `sdc check` refuses a row that breaks a rule of ADR-017.
+- **Context:** ADR-017 rules 7 to 10; `docs/plan/research/cloud-provider-view.md` ("The claim rule", "The data file"); `crates/lesson-schema/src/lib.rs`; `crates/sdc/src/check/`; `docs/lesson-format.md`; `docs/sdc-errors.md`.
+- **Scope:** In: the types and the JSON Schema of the file; the checks; the error codes; the format page; a file with the rows of one fixture lesson. Out: rows of real lessons (P1-307); `sdc build` (P1-304); a field in `lesson.toml`.
+- **Deliverables:**
+  - Types for a job, a service row for each cloud, the boxes of a lesson, a claim and a `plays` row.
+  - Checks, each with an error code, a file and a line: a label or a job longer than 20 characters; a source that is not `https`; a date that is not ISO 8601 or is in the future; an unknown lesson, actor, part or run; two rows for one key.
+  - Claim checks: a `differs` or `absent` claim has a sentence of 20 words or fewer and a source. A lesson with the treatment `names-only` has only `same` claims.
+  - A warning, not an error, for a check date older than 180 days. The warning names the row.
+  - A new section in `docs/lesson-format.md` and the codes in `docs/sdc-errors.md`.
+- **Implementation notes:**
+  - Cloud ids are `aws`, `azure` and `gcp`. The list is closed.
+  - The age of a check needs the date of today. Take it from one argument or one variable, so that a test can set it.
+  - A sentence is learner text. Apply the prose checks that a card gets.
+  - Refuse raw HTML in each text field (ADR-003 rule 4).
+  - The file is content of a stranger for the site. Bound each length and each count.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema -p sdc`: pass, with one failing fixture for each check.
+  - `cargo run -p sdc -- check`: no error on the repository.
+  - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Peer review by the Solution Architect on the types.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim needs a field that the design record does not have: `needs:lead`.
+
+#### P1-304 · Compiled lesson for each cloud in `sdc build`
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.2
+- **Depends on:** P1-303, P0-20
+- **Goal:** For each lesson and each cloud, the build gives one compiled lesson that the site and the player use with no cloud logic of their own.
+- **Context:** ADR-017 rules 2, 5, 8, 9 and 13; `docs/plan/research/cloud-provider-view.md`; `crates/sdc/src/` (build); `docs/lesson-format.md` (`lesson.json`, `steps[].scenario`); `docs/authoring-guide.md` ("Which scenario a step plays").
+- **Scope:** In: the build of the cloud files; the optional fields of the compiled lesson; the generated TypeScript types; tests with a fixture lesson. Out: site pages (P1-306); the second line in the player (P1-305); rows of real lessons.
+- **Deliverables:**
+  - One file for each cloud beside `lesson.json`, for each published lesson.
+  - In a cloud file: the actor `name` is the label, and the new optional field `job` is the General name. A "Your code" box keeps its name and gets `job = "Your code"`.
+  - The sentence of a claim, added to the card of the first step that plays the run.
+  - The table rows of the three clouds, in each cloud file.
+  - `plays`: a part of a cloud file plays the run that the row names. The marker check SDC071 runs against that run.
+  - The fall-back of ADR-017 rule 9: a row with no source, or with an old check, gives the General name and no job line.
+  - A lesson with no box row gives cloud files equal to General, with a flag for the fixed sentence.
+- **Implementation notes:**
+  - The General `lesson.json` must stay equal to today, byte for byte. Add a test.
+  - The Solution Architect rules on the version number of the compiled lesson. Record the ruling in ADR-017 as a dated line.
+  - A cloud file holds the names of one cloud only. Lesson data has a limit of 20,000 B.
+  - Do not copy a golden trace. A cloud file names the same traces.
+  - The build is deterministic: the same input and the same check day give the same bytes. The check day is an input of the build, not a read of the clock in a test.
+- **Acceptance checks:**
+  - `cargo test -p sdc`: pass, with the fixture lesson in the three treatments.
+  - `cargo run -p sdc -- build` two times: the output is equal.
+  - A test compares each General `lesson.json` with the one of `main`: no difference.
+  - `pnpm -r typecheck`: pass with the generated types.
+- **Definition of done:**
+  - [ ] Architecture gate passed: the optional fields and the version number.
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim sentence makes a card longer than its word limit: `needs:lead`.
+
+#### P1-305 · Second line of a box, and room in row 1
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8.7
+- **Depends on:** P1-302, P1-290, P0-96
+- **Goal:** A box with a `job` shows two lines, a box with none looks as it looks today, and row 1 has room for the cloud view.
+- **Context:** ADR-017 rule 6; ADR-014; `docs/plan/research/cloud-provider-view.md` ("What the code permits"); the rules of P1-302; `packages/player/src/render/svg/node.ts` (`nameText`, `nodeContent`, `nodeName`); `packages/player/src/scene/types.ts`; `docs/budgets.md`.
+- **Scope:** In: the optional `job` of a node in the scene types; the second line; the accessible name; unit tests; a saving of script in row 1. Out: a change of the look of a box with no `job`; a new feature script; a change of a limit.
+- **Deliverables:**
+  - The job line in the 12 px role, with the same fit rule as the name (WCAG 1.4.12).
+  - The accessible name of a box with a job: name, job, zone, state.
+  - The transcript and the timeline keep the one actor name.
+  - A saving in row 1. After this task and rule 3b, A1, A2 and B1 have 200 B or more free.
+  - A table in the pull request: row 1 of each lesson page before and after.
+- **Implementation notes:**
+  - Measured on `c7f20f6`: A1, A2 and B1 have 172 B free. Rule 3b takes 27 B. The step in the link (P1-306) needs 150 B.
+  - The ceiling of the second line is 120 B in row 1.
+  - Call `nameText` a second time. Do not write a second fit function.
+  - A saving must not move code that the first frame needs into an `import()` (ADR-014 rule 5).
+  - The job is plain text of the build. Set it as text content only.
+- **Acceptance checks:**
+  - `pnpm --filter player test`: pass.
+  - `node tools/budget/size.mjs`: each first-load row is below 60,000 B, and A1 has 200 B or more free.
+  - `node tools/budget/scene.mjs`: 400 SVG elements or fewer for each lesson.
+  - Visual snapshots of the published General lessons: no change.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Design review by the Motion and Visual Designer on a fixture scene with the three box forms.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the second line needs more than 120 B, or the saving of 200 B is not possible: `needs:arch`. The lead then decides if the control opens the first step.
+
+#### P1-306 · Cloud pages and the cloud control on the site
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.1
+- **Depends on:** P1-302, P1-304, P1-253, P1-252
+- **Goal:** A reader selects a cloud on the home page or beside a lesson title, and each later page shows that cloud.
+- **Context:** ADR-017 rules 2 to 5 and 12; `docs/plan/research/cloud-provider-view.md` ("Rules of the view"); the rules of P1-302; `packages/site/src/pages/[lang]/index.astro`; `packages/site/src/pages/[lang]/lessons/[id].astro`; `packages/site/src/lib/lessons.ts`, `home.ts` and `paths.ts`; `docs/url-state.md`.
+- **Scope:** In: the routes; the control; the links between lessons; the card line; the table; the fixed sentence; the stored selection; the step in the link; interface strings. Out: player code; a script that changes names in a page; the previews of the home cards.
+- **Deliverables:**
+  - Routes `/<lang>/lessons/<lesson>/<cloud>/` and `/<lang>/cloud/<cloud>/`, for `aws`, `azure` and `gcp`. The General URLs do not change.
+  - The control as a `nav` of four links with the label "Cloud". The current view has `aria-current="page"`.
+  - On a cloud page, each link to a lesson or to the lesson list goes to the page of the same cloud.
+  - The home card line of service names, and the cloud table at the end of a lesson page.
+  - The stored selection: the control writes it, and only the General home page reads it.
+  - The step: a link of the control gets `#step-<id>` of the step in view, and the player opens that step at load.
+  - A canonical link on each cloud page. A page that equals General names the General page.
+- **Implementation notes:**
+  - Script ceilings: 150 B in row 1 of a lesson page for the step, and 200 B on the home page for the stored selection.
+  - The stored value is one of four fixed words. Compare it with the list. Never write it into the page or into a URL as text.
+  - A fragment `#step-<id>` is not a run fragment. Do not change the grammar of `docs/url-state.md`.
+  - With no JavaScript, the control, the names and the table must work. Only the step is lost.
+  - Each new string goes through the string table. The trademark line of ADR-006 is on each cloud page.
+  - The print form of P1-254 gets the table.
+- **Acceptance checks:**
+  - `pnpm --filter site build && pnpm csp:check`: pass.
+  - `pnpm -r typecheck && pnpm -r lint && pnpm -r test`: pass.
+  - `node tools/budget/size.mjs`: each row passes. The General pages keep their sizes, but for the step code.
+  - `lychee --offline` on the built site: no broken link between cloud pages.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path. Technical Writer key recorded for the strings.
+  - [ ] Security review by the Application Security Engineer on the stored value and the fragment.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the step code does not fit its ceiling: `needs:lead`. A route collides with a page that exists: `needs:arch`.
+
+#### P1-307 · Pilot content: A1, B3 and E2 on the three clouds
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 3.2
+- **Depends on:** P1-303
+- **Goal:** A1, B3 and E2 show the services of each cloud, and each claim agrees with the documentation of the provider.
+- **Context:** ADR-017 rules 7 to 9; `docs/plan/research/cloud-provider-view.md` ("Pilot content", "Sources"); `lessons/a1-anatomy-of-a-payment-request/`, `lessons/b3-isolation-levels-and-balances/`, `lessons/e2-rate-limiting-open-banking/`; `docs/authoring-guide.md`.
+- **Scope:** In: rows in `lessons/clouds.toml` for the three lessons; a research note with each source. Out: `lesson.toml`, `steps.en.md` and goldens of the three lessons; a new run; other lessons.
+- **Deliverables:**
+  - A1, names only: the gateway and the payment records on each cloud. Proof that each gateway has a timeout setting for a hop.
+  - B3: the database name on the two boxes. A claim for each of the 7 runs on each cloud. The name of each isolation level on each product, in the table.
+  - B3 on Azure: the claim for the two serializable runs, with a source. One table line on Spanner.
+  - E2: the gateway name on the box. A claim for each of the 6 runs on each cloud, with the policy name and the needed setting.
+  - Each sentence of a `differs` or `absent` claim: 20 words or fewer.
+  - A note at `docs/plan/research/cloud-pilot-sources.md`: for each claim, the source, the check date and the words that support it.
+- **Implementation notes:**
+  - Open each source again. The design record has summaries, not quotations.
+  - The design record marks many cells "(not verified)". Verify each one, or leave the row out.
+  - Do not say that a gateway is an exact token bucket. API Gateway states that a usage plan limit is not a hard limit.
+  - Find the algorithm of API Management and of Apigee. With no source, write no claim for the run.
+  - State the engine of Cloud SQL in the `setting` field.
+  - Use only the public documentation of the provider as a source. A third party is not a source for a claim.
+  - If a lesson card is wrong for all clouds, file an issue. Do not change the card here.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error.
+  - `vale lessons/ docs/ && lychee docs/plan/research/cloud-pilot-sources.md`: clean.
+  - Manual: each row has a source that the note quotes.
+- **Definition of done:**
+  - [ ] Merged. Technical Writer key recorded for names and sentences.
+  - [ ] Peer review by the Fintech SME Reviewer on the note.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a cloud needs a behaviour that the lesson has no run for, and one sentence cannot say it: `needs:lead`.
+
+#### P1-308 · Tests of the cloud view on the pilot
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9
+- **Depends on:** P1-305, P1-306, P1-307, P0-43
+- **Goal:** A regression in the cloud view fails the build, and the General pages are proved not to change.
+- **Context:** ADR-017; `docs/plan/research/cloud-provider-view.md`; the end-to-end tests of the lesson page and of the home page; `docs/visual-testing.md`; `docs/budgets.md`; `packages/site/e2e/a11y/script-rows.spec.ts`.
+- **Scope:** In: tests and captures of the 4 home pages and of the 12 pages of A1, B3 and E2. Out: tests of the lint (P1-303) and of the build (P1-304); the manual accessibility pass (P1-309).
+- **Deliverables:**
+  - End-to-end tests: the control changes the page and keeps the step. The General home page goes to the stored cloud. A lesson URL with no cloud shows General with a stored cloud.
+  - A test with JavaScript off: the control, the names in the table and the fixed sentence work.
+  - Captures of each cloud page: the first frame and one step for each run, at 375 and 1280 px. The print form of one page.
+  - A test of the fall-back: a fixture row with an old check date gives the General name.
+  - A test that each box label on a page is in the cloud table of that page.
+  - A report: row 1, lesson data and SVG elements of each new page.
+- **Implementation notes:**
+  - Use the test helpers that exist. Test with full motion and with reduced motion.
+  - The browser test of the script rows must pass on each cloud page with no new script file.
+  - Do not add a capture of each step for each cloud. The General captures cover the motion.
+  - Check that a hostile stored value and a hostile fragment change nothing.
+- **Acceptance checks:**
+  - `pnpm e2e`: pass.
+  - `pnpm budget:size && pnpm budget:perf`: pass.
+  - Visual snapshots of the General pages: no change.
+- **Definition of done:**
+  - [ ] Tests merged and mandatory in CI.
+  - [ ] Captures in the project files, for the review pack of P1-311.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a capture shows a cut name or two lines that touch a chip: `needs:lead`.
+
+#### P1-309 · Accessibility pass on the cloud view
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 8.9
+- **Depends on:** P1-305, P1-306, P1-307
+- **Goal:** The cloud view meets WCAG 2.2 AA, by automated checks and a signed manual checklist.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; `docs/accessibility-checklist.md`; the rules of P1-302.
+- **Scope:** In: the 4 home pages and the 12 pages of A1, B3 and E2. Out: fixing defects; other lessons.
+- **Deliverables:**
+  - Findings filed as issues against P1-305 or P1-306.
+  - Signed checklist under `docs/reviews/a11y/m3a/`.
+- **Implementation notes:**
+  - The reviewer never builds what it reviews.
+  - A screen reader gives the control as a navigation with four links and the current one.
+  - A box gives its service name, its job, its zone and its state in one sentence.
+  - The table has header associations. A screen reader gives the job, the cloud and the service of a cell.
+  - The transcript uses the same name as the box.
+  - Check text spacing (WCAG 1.4.12) on the two lines at scale 0.72.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe, in both themes and reduced motion.
+  - Manual: keyboard-only run with no trap; screen-reader pass with the transcript only.
+  - Manual: 200% and 400% zoom and phone width.
+- **Definition of done:**
+  - [ ] Checklist signed.
+  - [ ] Blocking findings fixed and checked again.
+  - [ ] Accessibility gate passed on the task issue.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a finding needs a player API change: `needs:arch`.
+
+#### P1-310 · SME gate for the cloud claims of the pilot
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 3.4
+- **Depends on:** P1-307
+- **Goal:** Verify each cloud claim of the pilot, and say if a cloud needs a run that the lesson does not have.
+- **Context:** ADR-017 rules 7 to 9 and 15; "Review gates" (SME); the note `docs/plan/research/cloud-pilot-sources.md` (P1-307); `docs/plan/research/cloud-provider-view.md` ("Pilot content").
+- **Scope:** In: the rows of A1, B3 and E2; their sentences; the table lines. Out: rewriting; the General text of the lessons; accessibility.
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3a/cloud-pilot.md`.
+  - A ruling on B3: is one sentence enough for serializable on Azure, or is a run necessary?
+  - A ruling on E2: does each page avoid the claim of an exact limiter?
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open each source again. Check the date of the page and the product version.
+  - Check these claims first: the default isolation level of each database; the behaviour of each gateway above its limit; the count of a limit in more than one region or processor.
+  - A claim with no primary source is removed, not tagged. The page then shows the General name.
+  - Check that a "same" claim does not hide a needed setting.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after each correction.
+  - Manual: the pack lists a source for each claim.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** two pages of one provider disagree: `needs:sme` to the SME Verifier.
+
+#### P1-311 · Pilot review pack, and stop for the owner
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.2
+- **Depends on:** P1-308, P1-309, P1-310
+- **Goal:** The owner can judge the pilot in 10 minutes, and no rollout task starts before the owner's word.
+- **Context:** ADR-017 rule 16; the owner's choice of 2026-12-24 ("Then work stops for your review."); `docs/plan/research/cloud-provider-view.md` ("Open points", "Decisions"); the reports of P1-308, P1-309 and P1-310.
+- **Scope:** In: the pack; the update of the design record; the record of the owner's answer. Out: a rollout task; a change of the pilot content.
+- **Deliverables:**
+  - A pack at `docs/reviews/m3a/cloud-pilot-owner.md`: the 4 home pages and the 12 lesson pages as links, with 6 captures.
+  - The measured numbers: row 1, lesson data, page count, build time, and the agent-hours used against 65.9.
+  - What changed from the design record, and why.
+  - The decisions for the owner, each with a recommendation: the stored selection; the cloud pages of same-design lessons; B3 on Azure; the forwarder; the order of the rollout.
+  - A new estimate of the rollout tasks P1-312 to P1-320.
+  - One message to the owner in the project chat, with the link to the pack.
+- **Implementation notes:**
+  - The pack is for a reader with no engineering background. Each sentence has 20 words or fewer.
+  - Show one page where the three clouds differ, and one where they are the same.
+  - After the message, stop. P1-312 to P1-320 stay Pending.
+  - The task is Done only when the owner's answer is recorded in the pack, as a quotation with its date.
+  - If the owner changes a rule of ADR-017, a new ADR records it.
+- **Acceptance checks:**
+  - `vale docs/ && lychee --offline docs/`: clean.
+  - Manual: each link of the pack opens a page of the deployed site.
+- **Definition of done:**
+  - [ ] Pack merged with the two keys of a sensitive path.
+  - [ ] The owner's answer recorded. The design record and the rollout specs updated to it.
+  - [ ] Status label and this file updated.
+- **Escalate if:** no answer comes: label `needs:supervisor` and take a task outside the cloud view. Do not start the rollout on an adopted default.
+
+#### P1-312 · Cloud rollout: the names-only lessons and the same-design lessons
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.4
+- **Depends on:** P1-311
+- **Goal:** A2, B1, D7 and G1 show the services of each cloud, with only `same` claims that the documentation supports.
+- **Context:** ADR-017 rules 9 and 13; `docs/plan/research/cloud-provider-view.md` ("Three treatments", "Services, first reading"); the pack of P1-311 with the owner's answer; the four lesson folders.
+- **Scope:** In: rows in `lessons/clouds.toml` for A2, B1, D7 and G1; a source note; a check of B2, B7 and E1. Out: lesson files; a new run; a `differs` claim.
+- **Deliverables:**
+  - A2: the gateway and the payment records, as in A1.
+  - B1: the gateway, the payment records and the key table. Proof that a unique key gives the behaviour of each run on each database.
+  - D7: the broker and the fee records. A row for the schema registry on each cloud, or the job name with "Your code".
+  - G1: the ledger and the breaks table. The reconciler and the payment processor keep their names.
+  - B2, B7 and E1: a written check that no box is a cloud service.
+  - A note with each source, beside the pilot note.
+- **Implementation notes:**
+  - A names-only lesson accepts only `same`. If a claim is `differs`, stop and move the lesson to the treatment "existing runs" with the lead.
+  - D7 is the probable case: a queue service can have no schema check. Do not name a broker that cannot do the run.
+  - B1 has a run with a dedupe window. Check it against the database, not against a queue.
+  - Use only the public documentation of the provider.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error.
+  - `vale lessons/ docs/`: clean.
+  - Manual: each row has a source that the note quotes.
+- **Definition of done:**
+  - [ ] Merged. Technical Writer key recorded.
+  - [ ] Peer review by the Fintech SME Reviewer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a lesson needs a `differs` claim: `needs:lead`.
+
+#### P1-313 · Cloud rollout: C1 and C2 with their existing runs
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 9.6
+- **Depends on:** P1-311
+- **Goal:** C1 and C2 show, for each cloud, the replication and the read behaviour that its database has.
+- **Context:** ADR-017 rules 7, 8 and 13; `docs/plan/research/cloud-provider-view.md`; `lessons/c1-replication-and-rpo/` (model `ledger-replication`); `lessons/c2-consistency-for-balances/` (model `balance-consistency`); the pack of P1-311.
+- **Scope:** In: rows in `lessons/clouds.toml` for C1 and C2, with `claims` and `plays`; a source note. Out: model code; a new run; lesson text.
+- **Deliverables:**
+  - C1: the primary and the replica on each cloud. A claim for `async-good`, `async-crash`, `sync-crash` and `sync-replica-down`.
+  - C1: the setting that gives a synchronous copy on each service, or the claim `absent`.
+  - C2: a claim for `replica-good`, `replica-late`, `own-write-late`, `primary-late` and `primary-down`.
+  - C2: the setting that lets a reader see its own write on each service, or the claim `absent`.
+  - A `plays` row only where a cloud has another default than the lesson.
+- **Implementation notes:**
+  - State the engine and the deployment form in the `setting` field. One product name can have two replication modes.
+  - A copy in one region and a copy in a second region are different claims. C1 teaches the first. G3 teaches the second.
+  - A `plays` row must keep the story: naive, break, fix. If it cannot, write a sentence and no `plays` row.
+  - No number of a provider in a sentence, unless the source states it as a limit.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error. SDC071 passes for each `plays` row.
+  - `vale lessons/ docs/`: clean.
+  - Manual: each claim has a source that the note quotes.
+- **Definition of done:**
+  - [ ] Merged. Technical Writer key recorded.
+  - [ ] Peer review by the Fintech SME Reviewer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a cloud needs a run that the model cannot make with its parameters: `needs:lead`.
+
+#### P1-314 · Cloud parameters in the outbox and saga models
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 9.6
+- **Depends on:** P1-311
+- **Goal:** The two models can run the delivery rule of each cloud broker and the step rule of each cloud workflow service.
+- **Context:** ADR-017 rule 13; `docs/plan/research/cloud-provider-view.md` ("Sources": S1 to S3, S17 to S19); `crates/sim-models/src/` (the two models); `docs/models/`; `docs/golden-traces.md`.
+- **Scope:** In: new parameters of the two models; unit and property tests; the model pages. Out: lesson files and lesson goldens (P1-315); a change of a default; a new actor.
+- **Deliverables:**
+  - `transactional-outbox`: a parameter for the duplicate rule of the broker: none, a window of a set length, or once for a pull in one region.
+  - `transfer-saga`: a parameter for the step rule of the log: a step runs once, at least once, or at most once.
+  - Tests: each value of each parameter, with the invariants of the lesson.
+  - A test that the 13 goldens of D1 and D3 of today do not change.
+  - The model pages with the new parameters and what they simplify.
+- **Implementation notes:**
+  - Model the rule, not the product. A parameter has no cloud name.
+  - First reading of the rules: SQS FIFO removes a duplicate for 5 minutes. Service Bus has a window of 10 minutes by default. Pub/Sub gives exactly-once only to a pull in one region.
+  - First reading for the log: Step Functions Standard runs a step once. Durable Functions runs an activity at least once. Workflows makes an HTTP call at most once by default.
+  - P1-315 confirms each reading. Keep each parameter general, so that a correction needs no new code.
+  - Scale each time to the times of the lesson. A window of 5 minutes becomes a window in milliseconds.
+- **Acceptance checks:**
+  - `cargo test -p sim-core -p sim-models`: pass.
+  - `cargo insta test --workspace --check`: no golden of today changes.
+  - `pnpm wasm:build && pnpm budget:size`: each bundle is below 150,000 B.
+- **Definition of done:**
+  - [ ] Architecture gate passed on the parameters.
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a rule needs a new actor or a new message kind: `needs:arch`.
+
+#### P1-315 · Cloud rollout: D1 and D3 with a run for each cloud
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 10
+- **Depends on:** P1-314
+- **Goal:** D1 and D3 show what each cloud broker and each cloud workflow service does with a duplicate and with a retry.
+- **Context:** ADR-017 rules 8 and 13; `docs/plan/research/cloud-provider-view.md`; the parameters of P1-314; `lessons/d1-dual-writes-outbox-cdc/`; `lessons/d3-saga-for-transfers/`; `docs/authoring-guide.md` ("Which scenario a step plays").
+- **Scope:** In: new `[[scenarios]]` in the two `lesson.toml` files; their goldens; rows in `lessons/clouds.toml` with `claims` and `plays`; a source note. Out: model code; the General steps and their text; a new step.
+- **Deliverables:**
+  - D1: at most one new run for each cloud, for the fix part. The broker name on the box. The outbox and the relay are "Your code".
+  - D3: at most one new run for each cloud. The saga log name on the box, with the needed workflow type in `setting`.
+  - A claim and one sentence for each new run.
+  - The goldens of the new runs, recorded by the snapshot workflow.
+  - A note with each source.
+- **Implementation notes:**
+  - A new run must have each marker that the steps of its part bind to (SDC071).
+  - The General page plays the runs of today. A test proves that its `lesson.json` does not change.
+  - The message of each lesson stays: the consumer is idempotent, and each saga step is idempotent. A cloud does not remove this need.
+  - Confirm each first reading of P1-314 in the documentation. A wrong reading goes back to P1-314 as a defect.
+  - Lesson data has a limit of 20,000 B for each page.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error.
+  - `cargo insta test --workspace --check`: pass.
+  - `node tools/budget/size.mjs` and `node tools/budget/scene.mjs`: pass.
+  - `vale lessons/ docs/`: clean.
+- **Definition of done:**
+  - [ ] Merged. The new goldens are approved under the change policy of P0-42.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Fintech SME Reviewer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a cloud run needs a step that the lesson does not have: `needs:lead`.
+
+#### P1-316 · Cloud parameters in the two disaster recovery models
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 10.3
+- **Depends on:** P1-311, P1-293
+- **Goal:** The two models can run the copy rule, the fence rule and the conflict rule of each cloud database.
+- **Context:** ADR-017 rule 13; `docs/plan/research/cloud-provider-view.md` ("Open points" 1 and 2; "Sources": S7 to S13); `docs/plan/research/payment-router-parts.md`; the two models after P1-291; `docs/models/dr-active-passive.md` and `dr-active-active.md`.
+- **Scope:** In: new parameters of the two models; tests; the model pages; a written ruling on three box names. Out: lesson files and lesson goldens (P1-317); the parts of P1-291; a new actor.
+- **Deliverables:**
+  - `dr-active-passive`: parameters for the copy between regions and for the fence of the old primary: sure, or best effort.
+  - `dr-active-active`: a parameter for the write rule: one home region, a conflict at commit, a quorum, or last write wins.
+  - Tests of each value, with the invariants of G3 and G4.
+  - A test that the 11 goldens of G3 and G4 after P1-292 do not change.
+  - The ruling: for each cloud, is the forwarder, the failover controller and the lease store a service or "Your code"?
+- **Implementation notes:**
+  - First reading: Aurora Global Database has one write region, and its write fence is best effort. An Azure SQL failover group copies asynchronously, and a forced failover can lose data.
+  - First reading for G4: Aurora DSQL refuses a conflict at commit. Cosmos DB has no strong consistency with more than one write region. Spanner uses a quorum.
+  - The router record says that the team builds the forwarder. A DNS service sends no payment and knows no account. So "Your code" is the probable ruling for G4.
+  - A blob lease gives no epoch number. Check if a conditional write on a blob is the correct claim.
+  - Model the rule, not the product. A parameter has no cloud name.
+- **Acceptance checks:**
+  - `cargo test -p sim-core -p sim-models`: pass, with the outside test of P1-291.
+  - `cargo insta test --workspace --check`: no golden changes.
+  - `pnpm wasm:build && pnpm budget:size`: each bundle is below 150,000 B.
+- **Definition of done:**
+  - [ ] Architecture gate passed on the parameters.
+  - [ ] The ruling on the three names accepted by the Fable lead and added to the design record.
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a cloud rule breaks an invariant of G3 or G4 in each configuration: `needs:lead`. The lesson then says so.
+
+#### P1-317 · Cloud rollout: G3 and G4 with a run for each cloud
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 10.7
+- **Depends on:** P1-316
+- **Goal:** G3 and G4 show what a failover and a write in two regions do on each cloud, with each limit that the provider states.
+- **Context:** ADR-017 rules 8 and 13; `docs/plan/research/cloud-provider-view.md`; the parameters and the ruling of P1-316; `lessons/g3-active-passive-disaster-recovery/`; `lessons/g4-active-active-regions/`; `docs/plan/research/payment-router-parts.md`.
+- **Scope:** In: new `[[scenarios]]` in the two `lesson.toml` files; their goldens; rows in `lessons/clouds.toml`; a source note. Out: model code; the General steps and their text; the scene places.
+- **Deliverables:**
+  - G3: at most one new run for each cloud, for the fence part. The region boxes get the database name, with the region on line 2.
+  - G4: at most one new run for each cloud, for the fix part.
+  - The names of the forwarder, the failover controller and the lease store, by the ruling of P1-316.
+  - A claim and one sentence for each new run. The sentence states the limit of the provider.
+  - The goldens of the new runs, and a note with each source.
+- **Implementation notes:**
+  - State what the provider does not promise: a fence that is best effort, a forced failover that can lose data.
+  - Do not put a recovery time of a provider in a sentence, unless the source states it as a limit.
+  - The job line of a region box must keep "Region A" and "Region B". The cards use these names.
+  - G3 has 6 boxes after P1-292. Each label has 20 characters at most.
+  - The General page plays the runs of today. A test proves that its `lesson.json` does not change.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error.
+  - `cargo insta test --workspace --check`: pass.
+  - `node tools/budget/size.mjs` and `node tools/budget/scene.mjs`: pass. G3 has 7 runs today: check its lesson data.
+  - `vale lessons/ docs/`: clean.
+- **Definition of done:**
+  - [ ] Merged. The new goldens are approved under the change policy of P0-42.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Fintech SME Reviewer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the lesson data of a cloud page goes above 20,000 B: `needs:arch`.
+
+#### P1-318 · Tests and accessibility of the cloud rollout
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 11
+- **Depends on:** P1-312, P1-313, P1-315, P1-317
+- **Goal:** A regression in a cloud page of each published lesson fails the build.
+- **Context:** The tests of P1-308; `docs/visual-testing.md`; `docs/budgets.md`; `docs/accessibility-checklist.md`.
+- **Scope:** In: the cloud pages of A2, B1, B2, B7, C1, C2, D1, D3, D7, E1, G1, G3 and G4. Out: the pilot pages (P1-308); model tests.
+- **Deliverables:**
+  - The tests of P1-308 as one table-driven test for each published lesson and each cloud.
+  - Captures: the first frame and one step for each run, at 375 and 1280 px.
+  - End-to-end tests of each new run: its step shows the state that its claim sentence names.
+  - A test that a part with a `plays` row plays that run, in the scene and in Compare mode.
+  - The automated accessibility checks on each cloud page, and a manual pass on G3 with its 6 boxes.
+  - A report: row 1, lesson data and SVG elements of each page, and the build time of the site.
+- **Implementation notes:**
+  - Use the test helpers that exist. Test with full motion and with reduced motion.
+  - A new lesson must enter the table with no new test code.
+  - File each accessibility finding as an issue. The Accessibility Reviewer signs the manual pass of G3.
+- **Acceptance checks:**
+  - `pnpm e2e`: pass, including axe, in both themes.
+  - `pnpm budget:size && pnpm budget:perf`: pass.
+  - Visual snapshots of the General pages: no change.
+- **Definition of done:**
+  - [ ] Tests merged and mandatory in CI.
+  - [ ] Captures in the project files. Checklist of G3 signed under `docs/reviews/a11y/m3b/`.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the time of the end-to-end job grows by more than 25%: `needs:arch`.
+
+#### P1-319 · SME gate for the cloud claims of the rollout
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 11.1
+- **Depends on:** P1-312, P1-313, P1-315, P1-317
+- **Goal:** Verify each cloud claim of the rollout, and hand the pages to the SME Verifier.
+- **Context:** ADR-017 rules 7 to 9 and 15; "Review gates" (SME); "Independent verification in batches"; the source notes of P1-312, P1-313, P1-315 and P1-317; the pack of P1-310.
+- **Scope:** In: each row of `lessons/clouds.toml` outside the pilot; each new run of D1, D3, G3 and G4. Out: rewriting; the General text; accessibility.
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3b/cloud-rollout.md`.
+  - A list of each claim that a provider can change without a notice, for the 180-day check.
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open each source again. Check the date of the page and the product version.
+  - Check these claims first: the fence of Aurora Global Database; the data loss of a forced failover; the consistency of Cosmos DB with more than one write region; the delivery rule of each broker; the step rule of each workflow service.
+  - A new run must show the documented behaviour, not a better one.
+  - A claim with no primary source is removed. The page then shows the General name.
+  - The Payments Operations Reviewer co-signs the pack for G3 and G4.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after each correction.
+  - `cargo run -p sdc -- graph --check` passes.
+  - Manual: the pack lists a source for each claim.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier, with the co-sign for G3 and G4.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim has no primary source and the lesson needs it: `needs:sme` to the SME Verifier.
+
+#### P1-320 · Authoring rule: a new lesson includes the three clouds
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.4
+- **Depends on:** P1-311, P0-22
+- **Goal:** An author of a new lesson writes the cloud rows with the script, and nobody adds them later.
+- **Context:** ADR-017 rule 17; `docs/plan/research/cloud-provider-view.md`; the pack of P1-311 with the owner's answer; `docs/authoring-guide.md` ("Checklist", "Write for the scene"); `docs/lesson-format.md`; the pilot rows of P1-307.
+- **Scope:** In: a section in the authoring guide; one line in its checklist; one line in the definition of done of the lesson script template; a list of the open script tasks that need the line. Out: rows of a lesson; a change of a task spec (the lead does it); code.
+- **Deliverables:**
+  - The section "Cloud views": the three treatments, the claim rule, the three box forms and the 20-character limit.
+  - How to select the treatment: three questions with a "yes" or "no" answer.
+  - A worked example from the pilot: one `same` row, one `differs` row and one "Your code" box.
+  - The source rule: public documentation of the provider, opened by the author, with the check date.
+  - The 180-day check: who does it, and what the page shows until then.
+  - A list of each Pending script and wiring task, for the lead to add one line.
+- **Implementation notes:**
+  - Simplified Technical English. Each sentence has 20 words or fewer.
+  - The section must not repeat the format page. Link to it.
+  - Name lesson F4: Google Cloud has no own payment HSM in the one source found. That source is a third party.
+  - Say that the cloud code labs of ADR-015 stay AWS and Azure.
+- **Acceptance checks:**
+  - `vale docs/ && lychee --offline docs/`: clean.
+  - Manual: an author who did not see the pilot writes the rows of the fixture lesson from the section alone.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Review by the Product and Team Lead, who holds the Technical Writer key here.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the owner's answer of P1-311 changes a rule of the section: `needs:lead`.
+
 ## Sub-phase 1d Security curriculum
 
 Purpose: deliver the security notes, the Security playbook, lessons F7 to F13 and the threat overlay (notes in M2; lessons in M3b).
