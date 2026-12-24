@@ -85,6 +85,8 @@ The decoders read bytes that they do not trust. They return an error above a lim
 
 Protobuf is different: if a number occurs two times, the last value is correct. The model does the same.
 
+A Protobuf field with a known number and another wire type is an unknown field. The decoder skips it. The Python `protobuf` 7.36.1 library does the same and keeps it as an [unknown field](https://protobuf.dev/programming-guides/proto3/#unknowns). The reader then has no value for that field.
+
 ## Money in Protobuf and Avro
 
 The model writes each amount as integer minor units, with the currency in its own field.
