@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn no_uuid_and_no_trace_context_fails_by_chance() {
         let mut numbers = random(1);
-        for _ in 0..20_000 {
+        for draw in 0..20_000 {
             let (a, b) = (numbers.next().unwrap(), numbers.next().unwrap());
             let (a, b) = (format!("{a:016x}"), format!("{b:016x}"));
             let uuid = format!(
@@ -649,13 +649,17 @@ mod tests {
                 &b[4..]
             );
             let upper = uuid.to_ascii_uppercase();
-            for ok in [
+            for (form, ok) in [
                 format!("TXN-{uuid}"),
                 upper,
                 uuid,
                 format!("00-{a}{b}-{a}-01"),
-            ] {
-                assert_eq!(note(&ok), None, "{ok}");
+            ]
+            .iter()
+            .enumerate()
+            {
+                // The draws are the same in each run, so the two numbers find the value.
+                assert_eq!(note(ok), None, "draw {draw}, form {form}");
             }
         }
     }
