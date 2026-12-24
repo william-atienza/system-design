@@ -169,6 +169,7 @@ impl Lesson {
         self.check_step_text(&mut out);
         self.check_run_values(&mut out);
         self.check_companions(&mut out);
+        self.check_inspect(&mut out);
         if out.0.is_empty() { Ok(()) } else { Err(out.0) }
     }
 
@@ -667,6 +668,24 @@ impl Lesson {
         if v12 {
             self.check_predict_overlap(&index, out);
             self.check_stages(out);
+        }
+    }
+
+    /// Schema 1.3: `inspect = true` is allowed only from 1.3. Whether the step has a message is
+    /// checked by `sdc check`, which runs the scenario.
+    fn check_inspect(&self, out: &mut Out) {
+        if self.schema_version.has_inspect() {
+            return;
+        }
+        for (n, s) in self.steps.iter().enumerate().filter(|(_, s)| s.inspect) {
+            out.push(
+                Rule::SchemaVersion,
+                format!("steps[{n}].inspect"),
+                format!(
+                    "`inspect` on step `{}` needs schema_version = \"1.3\"",
+                    s.id
+                ),
+            );
         }
     }
 

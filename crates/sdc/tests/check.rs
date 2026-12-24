@@ -85,6 +85,8 @@ const CASES: &[(&str, &[Expected])] = &[
     // Schema 1.2 (P0-83): the toy lesson with every step companion, and the same lesson whose
     // audit notes name a control that has no note in kb/controls/.
     ("companions", &[]),
+    // Schema 1.3 (P1-279): the toy lesson with the payload inspector on for one step.
+    ("inspect", &[]),
     (
         "unknown-control",
         &[
