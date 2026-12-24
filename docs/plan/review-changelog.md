@@ -1,5 +1,15 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: Lesson G7, how to design reconciliation (owner request)
+
+- Source: the owner request of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/reconciliation-lesson.md` (the design record). The Fable lead decided the details under delegation.
+- New lesson G7 "How to design reconciliation: runs, files, breaks and routing" in module G, milestone M3c, after module N. G1 keeps the match and the break classes. G7 teaches the calendar, the scheduler, the file intake, the break queue and the file out. Four new catalogue entries, MF-135 to MF-138. MF-06 and MF-40 get G7 as a second lesson.
+- New tasks (10, all Pending): P1-294 to P1-301 (E1.5, M3c), P4-88 and P4-89 (E4.5, M5). All IDs were unused. P4-87 stays free. No existing ID changes.
+- P1-42 gains the dependency P1-297. P1-104, P1-131, P1-186 and P4-15 get one line each. Their estimates stay the same, and no planned day of an existing task moves.
+- The sub-phase 1f purpose line in the Phase 1 specs had an old count (78 lessons, 70 entries). It now agrees with the M3c gate (80 lessons, 77 entries).
+- Release 1, M3a, M3b and the running batches do not change. No new task starts until the owner says continue.
+- Counts are now 105 lessons, 136 live entries, 523 tasks (Phase 1: 279, Phase 4: 71; M3c: 52, M5: 65) and 4,501 agent-hours (4,441.625 + 59.0625: Phase 1 42.9375, Phase 4 16.125). Effort split: 292 high, 175 medium. Models: 122 Fable 5.2, 147 Opus 5.5, 247 Sonnet 5.5.
+
 ## 2026-12-24: The thundering herd in lesson C4 (owner request)
 
 - Source: the owner request of 2026-12-24 to add this topic to the plan.
