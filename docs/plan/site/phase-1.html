@@ -6183,6 +6183,10 @@ not separate models.</li>
 <li>C4: cache-aside balance read with TTL. The invariant is "no debit
 authorised from a cached balance". The fix reads the system of record
 for decisions.</li>
+<li>C4 also has a "thundering herd" scenario: many display keys expire
+at one time. The model counts the reads that reach the database. The
+fixed variant adds a random part from the seeded PRNG to each expiry
+time, and lets one request fill a hot key.</li>
 <li>C5: the read view is derived from postings; the invariant compares
 view balance with ledger balance and reports the lag as money.</li>
 <li>Reuse the ledger model from P1-03 for postings. Do not fork it.</li>
@@ -6892,6 +6896,11 @@ batch 3. C3 and C4 are batch 4.</li>
 repeat it.</li>
 <li>C4 states plainly what must never be cached: balances used for a
 debit decision, limits, idempotency results.</li>
+<li>C4 names the "thundering herd" (owner request, 2026-12-24). It shows
+the failure and two fixes: a random part in the expiry time, and one
+request that fills a hot key. Read "Thundering herd" in
+<code>docs/plan/research/book-insights.md</code>. The other causes go in
+the operations table. The main failure stays MF-31.</li>
 <li>C3 stays generic on hot keys; I8 applies it to merchant, fee and
 settlement accounts.</li>
 <li>Alternatives are compared one pair at a time, with at least two

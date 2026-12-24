@@ -1,5 +1,13 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: The thundering herd in lesson C4 (owner request)
+
+- Source: the owner request of 2026-12-24 to add this topic to the plan.
+- `docs/plan/research/book-insights.md` has a new section "Thundering herd" with four causes and their fixes. BK-28 points to it.
+- P1-38 gets one model scenario and P1-103 gets one script note. The main failure of C4 stays MF-31.
+- The record also has the review notes of #342: BK-01, BK-16, BK-39, BK-49, BK-50 and two rows of the money table.
+- No lesson, task, ID, dependency, estimate or status changes. Counts stay the same. No new task starts.
+
 ## 2026-12-24: The payment router as its parts (owner request)
 
 - Source: the owner requests of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/payment-router-parts.md` (the design record). The Fable lead decided the details under delegation.

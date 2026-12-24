@@ -2539,6 +2539,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Implementation notes:**
   - C3: account-key partitioning, a skewed key distribution from the seeded PRNG, and a hot merchant account. The fix options are parameters, not separate models.
   - C4: cache-aside balance read with TTL. The invariant is "no debit authorised from a cached balance". The fix reads the system of record for decisions.
+  - C4 also has a "thundering herd" scenario: many display keys expire at one time. The model counts the reads that reach the database. The fixed variant adds a random part from the seeded PRNG to each expiry time, and lets one request fill a hot key.
   - C5: the read view is derived from postings; the invariant compares view balance with ledger balance and reports the lag as money.
   - Reuse the ledger model from P1-03 for postings. Do not fork it.
   - Throughput and queue depth are counters in payloads; the player owns presentation.
@@ -2838,6 +2839,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - Write C1 and C2 first; they ship in batch 1 with B7. C5 and C6 are batch 3. C3 and C4 are batch 4.
   - C1 teaches RPO through replication mode. G3 teaches failover; do not repeat it.
   - C4 states plainly what must never be cached: balances used for a debit decision, limits, idempotency results.
+  - C4 names the "thundering herd" (owner request, 2026-12-24). It shows the failure and two fixes: a random part in the expiry time, and one request that fills a hot key. Read "Thundering herd" in `docs/plan/research/book-insights.md`. The other causes go in the operations table. The main failure stays MF-31.
   - C3 stays generic on hot keys; I8 applies it to merchant, fee and settlement accounts.
   - Alternatives are compared one pair at a time, with at least two alternatives per lesson.
   - Same prose, money and compliance-wording rules as P1-102.
