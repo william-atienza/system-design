@@ -1,0 +1,373 @@
+# D7 Data formats: JSON, Protobuf and Avro (P1-271, with the scene of P1-272; batch 23 lane B).
+# The owner asked for it on 2026-12-23: "add a lesson to show pros and cons of using json,
+# protobuf and avro". The design record is docs/plan/research/data-formats-lesson.md.
+#
+# Status `draft`: P1-273 adds the goldens, the page tests and the home entry, and publishes it.
+# The model, parameter, fault and marker names are those of the event format model (P1-270,
+# crates/sim-models/src/formats.rs, `formats::MARKERS`). Each number on a card is from a run of
+# that model: docs/design/scenes/d7-data-formats.md lists the run of each number.
+#
+# Sources, read again on 2026-12-24: RFC 8259, sections 4, 6 and 9 (`long-id`, `lost-digits`,
+# `limits`); Protocol Buffers documentation, "Language Guide (proto 3)", "ProtoJSON Format" and
+# "Proto Serialization Is Not Canonical" (`alt-protobuf`, `reused-number`, `limits`); Apache Avro
+# 1.11.1 specification, "Schema Resolution" and "Decimal" (`writer-schema`, `old-events`);
+# Confluent documentation, "Schema Evolution and Compatibility" (`conditions`). The words are ours.
+#
+# Word list: a "schema" is the list of the fields of a message. The "writer" is the service that
+# makes the bytes, and the "reader" is the service that reads them. The registry "rejects" a
+# change (the model says "refused"). A reader "holds" an event that it cannot read.
+#
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No
+# step has a stage: each run starts with a publish or with a schema change, and the closed list
+# has no stage for those (docs/design/lesson-companions.md, the notes under STG-9; issue #307).
+# A lesson uses stages on each playing step or on none (STG-6). No app view: the lesson has no
+# customer app. No lens notes: P1-145 has not run.
+schema_version = "1.2"
+id = "d7"
+slug = "data-formats"
+title = "Data formats: JSON, Protobuf and Avro"
+kind = "design"
+status = "draft"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["d1"]
+mitigates = ["mf-132", "mf-133", "mf-134"]
+supported_faults = ["dependency-down"]
+
+# Scene: docs/design/scenes/d7-data-formats.md (P1-272). The layout is that of D1, with one more
+# node. Payments service is at the left. The event path is one column at the right, with the
+# reader above the broker. Schema registry is above Payments service and left of Fee service, so
+# each of the 3 pairs of rails is straight (ST-15). A phone window holds Fee service, the broker
+# and the pair between them. The fee service writes Fee records in place, so that table has no
+# edge (ST-17). It is in the Data zone, below the rule. The edge order is part of the layout (ST-16).
+[scene]
+actors = [
+  { id = "registry", name = "Schema registry", icon = "database", zone = "services", x = 200, y = 128 },
+  { id = "fees", name = "Fee service", icon = "worker", zone = "services", x = 784, y = 128, columns = [{ table = "event", fields = ["read-as", "status"] }] },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 336 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "services", x = 784, y = 336, columns = [{ table = "log", fields = ["version", "size"] }] },
+  { id = "fee-records", name = "Fee records", icon = "database", zone = "data", x = 784, y = 520 },
+]
+edges = [
+  { id = "payments-to-registry", from = "payments", to = "registry", style = "sync" },
+  { id = "registry-to-payments", from = "registry", to = "payments", style = "sync" },
+  { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
+  { id = "broker-to-fees", from = "broker", to = "fees", style = "async" },
+  { id = "fees-to-broker", from = "fees", to = "broker", style = "async" },
+  { id = "fees-to-registry", from = "fees", to = "registry", style = "sync" },
+  { id = "registry-to-fees", from = "registry", to = "fees", style = "sync" },
+]
+
+# One story, one seed: a payment of 120.00 EUR with a fee of 1.50 EUR, the default amounts of the
+# model. Each run has 1 payment: with 2, a step has 3 or more packets at rest on the rail to Fee
+# service, and 2 is the most that the scene has room for. Only `json-long-id` has 2 payments. The
+# break, the fix and the 2 alternative designs have the same change (`rename-fee`) and the same
+# seed, so compare mode lines them up.
+#
+# The good day: JSON with no schema and no change.
+[[scenarios]]
+id = "json-good"
+model = "event-formats"
+seed = "42"
+params = { format = "json", change = "none", payments = { qty = "1", unit = "payments" } }
+
+# The break (MF-133): the writer renames `fee`. No check. The old reader uses 0.
+[[scenarios]]
+id = "json-rename"
+model = "event-formats"
+seed = "42"
+params = { format = "json", change = "rename-fee", check = "none", fee-default = "zero", payments = { qty = "1", unit = "payments" } }
+
+# The fix: Avro with a registry. The check of both directions rejects the rename.
+[[scenarios]]
+id = "avro-rename-checked"
+model = "event-formats"
+seed = "42"
+params = { format = "avro", change = "rename-fee", payments = { qty = "1", unit = "payments" } }
+
+# The first alternative, with the same rename and no check: the rename changes no byte.
+[[scenarios]]
+id = "protobuf-rename"
+model = "event-formats"
+seed = "42"
+params = { format = "protobuf", change = "rename-fee", check = "none", payments = { qty = "1", unit = "payments" } }
+
+# The second alternative: JSON with a schema. The same check rejects the rename.
+[[scenarios]]
+id = "json-rename-checked"
+model = "event-formats"
+seed = "42"
+params = { format = "json", change = "rename-fee", payments = { qty = "1", unit = "payments" } }
+
+# The failure of Protobuf (MF-132): a field number that a team uses again, and no check.
+[[scenarios]]
+id = "protobuf-reused-number"
+model = "event-formats"
+seed = "42"
+params = { format = "protobuf", change = "reuse-number", check = "none", payments = { qty = "1", unit = "payments" } }
+
+# The cost of Avro: the registry is down for 150 ms, from 50 ms. The reader waits for the second
+# delivery, at 260 ms. The change is `add-field`, which the check accepts.
+[[scenarios]]
+id = "avro-registry-down"
+model = "event-formats"
+seed = "42"
+params = { format = "avro", change = "add-field", payments = { qty = "1", unit = "payments" } }
+faults = [{ id = "down", kind = "dependency-down", target = "registry", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "150", unit = "milliseconds" } } }]
+
+# The failure of JSON numbers (MF-134): the payment ID is a number, and the reader keeps it as
+# double precision. 2 payments, 10 ms apart: the reader gets the second ID before the marker
+# `payment-skipped`, so the step `same-id` shows it.
+[[scenarios]]
+id = "json-long-id"
+model = "event-formats"
+seed = "42"
+params = { format = "json", change = "none", id-type = "number", gap = { qty = "10", unit = "milliseconds" } }
+
+# Where Avro is the first choice: a new reader reads the old events of the log.
+[[scenarios]]
+id = "avro-old-events"
+model = "event-formats"
+seed = "42"
+params = { format = "avro", change = "add-field", release = "reader-first", payments = { qty = "1", unit = "payments" } }
+
+# The two invariants of the model. The labels are the model's.
+[[invariants]]
+id = "fee-posted-equals-fee-sent"
+label = "The fee posted is the fee sent"
+
+[[invariants]]
+id = "payment-posted-once"
+label = "Each payment is posted once"
+
+[parts.stakes]
+amount = { minor = "150", currency = "EUR" }
+scenario = "json-good"
+
+[parts.naive]
+scenario = "json-good"
+
+[parts.break]
+scenario = "json-rename"
+
+[parts.fix]
+scenario = "avro-rename-checked"
+
+# The part plays the failure of Protobuf, so that each format has one run where it fails.
+# Compare mode pairs each design with the break or the fix, on the same rename:
+# - `protobuf`: the rename with no check. A number names the field, so no byte changes.
+# - `json-schema`: JSON with a schema and the check of the fix.
+[parts.alternatives]
+scenario = "protobuf-reused-number"
+designs = [
+  { id = "protobuf", scenario = "protobuf-rename" },
+  { id = "json-schema", scenario = "json-rename-checked" },
+]
+
+# The cost of the fix is shown: the reader needs the registry.
+[parts.trade-offs]
+scenario = "avro-registry-down"
+
+[parts.when-not]
+scenario = "json-long-id"
+
+# No control note exists for the retention of schemas yet.
+[parts.compliance]
+scenario = "avro-old-events"
+
+# The four questions of the P1-271 spec. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "webhook", options = ["json", "protobuf", "avro"], answer = "json" },
+  { id = "internal", options = ["json", "protobuf", "avro"], answer = "protobuf" },
+  { id = "log", options = ["json", "protobuf", "avro"], answer = "avro" },
+  { id = "long-id", options = ["number", "text"], answer = "text" },
+]
+
+# Steps, in part order. Each binds to a marker of `formats::MARKERS` in the run that its part
+# plays. A step holds the events from its marker up to the marker of the next step in the same
+# run. The first step of a run opens at the first event of the run.
+
+# 1. Stakes (json-good): the first event goes to the broker.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "published"
+
+# 2. Naive design, on a good day (json-good): the reader posts both fees.
+[[steps]]
+id = "json-event"
+part = "naive"
+card = "situation"
+marker = "event-read"
+
+# 3. Break it (json-rename). The question of `rename` comes before the reader gets the event.
+[[steps]]
+id = "rename"
+part = "break"
+card = "failure"
+marker = "published"
+predict = { options = ["error", "zero"], answer = "zero", reveal = "zero-fee" }
+
+[[steps]]
+id = "zero-fee"
+part = "break"
+card = "failure"
+marker = "event-read"
+
+# 4. The fix (avro-rename-checked). `check` holds the change and its rejection. `writer-schema`
+# holds the event and the schema that the reader gets. `fee-right` holds the fees. `conditions`
+# is a still.
+[[steps]]
+id = "check"
+part = "fix"
+card = "mechanism"
+marker = "change-sent"
+
+[[steps]]
+id = "writer-schema"
+part = "fix"
+card = "mechanism"
+marker = "published"
+
+[[steps]]
+id = "fee-right"
+part = "fix"
+card = "mechanism"
+marker = "event-read"
+
+[[steps]]
+id = "conditions"
+part = "fix"
+card = "mechanism"
+marker = "event-read"
+
+# 5. Alternatives (protobuf-reused-number). `alt-protobuf` asks before the reader gets the
+# event. The card `fee-right` names JSON with a schema: its run is `json-rename-checked`.
+[[steps]]
+id = "alt-protobuf"
+part = "alternatives"
+card = "decision"
+marker = "published"
+predict = { options = ["discount", "error"], answer = "discount", reveal = "reused-number" }
+
+[[steps]]
+id = "reused-number"
+part = "alternatives"
+card = "decision"
+marker = "event-read"
+
+# 6. Trade-offs (avro-registry-down). `registry-down` holds the change, the request for the
+# schema that gets no reply, and the second delivery. `late-not-lost` holds the schema and the
+# fee: it starts at `schema-read`, so that it has 1 packet on the short rail to the broker and
+# no packet covers a row of Fee service. `costs` is a still.
+[[steps]]
+id = "registry-down"
+part = "trade-offs"
+card = "trade-off"
+marker = "change-sent"
+
+[[steps]]
+id = "late-not-lost"
+part = "trade-offs"
+card = "trade-off"
+marker = "schema-read"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "schema-read"
+
+# 7. When not to use (json-long-id), the run with 2 payments. `long-id` holds the 2 events.
+# `same-id` holds the fee of payment 1 and the ID that the reader gets for payment 2.
+# `lost-digits` holds the payment that the reader skips. `places` and `limits` are stills.
+[[steps]]
+id = "long-id"
+part = "when-not"
+card = "decision"
+marker = "published"
+
+[[steps]]
+id = "same-id"
+part = "when-not"
+card = "decision"
+marker = "event-read"
+
+[[steps]]
+id = "lost-digits"
+part = "when-not"
+card = "decision"
+marker = "payment-skipped"
+
+[[steps]]
+id = "places"
+part = "when-not"
+card = "decision"
+marker = "payment-skipped"
+
+[[steps]]
+id = "limits"
+part = "when-not"
+card = "decision"
+marker = "payment-skipped"
+
+# 8. Compliance notes (avro-old-events). `old-events` plays the whole run. `audit` is a still.
+[[steps]]
+id = "old-events"
+part = "compliance"
+card = "evidence"
+marker = "change-sent"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "change-sent"
+
+# 9. Decide. The steps show the last frame of the fix (ST-29).
+[[steps]]
+id = "decide-webhook"
+part = "decide"
+card = "decision"
+marker = "event-read"
+
+[[steps]]
+id = "decide-internal"
+part = "decide"
+card = "decision"
+marker = "event-read"
+
+[[steps]]
+id = "decide-log"
+part = "decide"
+card = "decision"
+marker = "event-read"
+
+[[steps]]
+id = "decide-long-id"
+part = "decide"
+card = "decision"
+marker = "event-read"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-zero-fee"
+step = "zero-fee"
+
+[[outcomes]]
+id = "describe-check"
+step = "conditions"
+
+[[outcomes]]
+id = "explain-reused-number"
+step = "reused-number"
+
+[[outcomes]]
+id = "weigh-formats"
+step = "costs"
+
+[[outcomes]]
+id = "select-format"
+step = "places"

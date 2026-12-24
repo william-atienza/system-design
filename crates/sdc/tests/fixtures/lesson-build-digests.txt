@@ -138,3 +138,15 @@ fff557105f80d5d9  24708 lessons/c2/lesson.json
 3256690717f381e3   6058 traces/c2/primary-late.json
 babbeb15baa59ba1   5648 traces/c2/replica-good.json
 1642a84bfca41bdb   9741 traces/c2/replica-late.json
+# P1-271 added the draft lesson D7: its `lesson.json` and nine traces are the lines below, and no
+# other line changed.
+1e60ffa669bbeec5  32916 lessons/d7/lesson.json
+e818f9c48384e733   5167 traces/d7/avro-old-events.json
+148dbbe8a25755e4   6033 traces/d7/avro-registry-down.json
+a27d3fb603ab30d4   4985 traces/d7/avro-rename-checked.json
+5b2fa75334ffb629   3279 traces/d7/json-good.json
+7b198e483005cbbb   4934 traces/d7/json-long-id.json
+cf4978e69f7bf2db   4304 traces/d7/json-rename-checked.json
+d222ab161eb4baa7   3465 traces/d7/json-rename.json
+520ab38295ade776   3284 traces/d7/protobuf-rename.json
+b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
