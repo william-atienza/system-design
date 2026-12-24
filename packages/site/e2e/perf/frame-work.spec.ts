@@ -2,7 +2,9 @@
 // throttle). Each lesson of FRAME_LESSONS (the toy lesson and B1, issue #188; A1 and A2, batch 12
 // ruling 8) plays through at 1x speed under a Chromium trace of the `toplevel` category; the
 // renderer main thread's task durations give each frame's work (tools/budget/perf-lib.mjs,
-// frameWork). The first frame is
+// frameWork): the wall-clock time, but at most the thread CPU time plus OFF_CPU_MAX_MS, so time
+// that the kernel gave to another thread is not the page's work (docs/budgets.md, Time off the
+// CPU). Each run prints its wall-clock worst frame too. The first frame is
 // discarded, the worst of the rest is the figure, and the median of three runs is gated. Each run
 // uses a fresh browser context. Each step change is marked with a user-timing mark from the
 // player's `step-start`, which the commit frame emits, and each run reports whether its worst
@@ -24,6 +26,7 @@
 // above the gated figures.
 import { test, type Browser, type CDPSession } from '@playwright/test';
 import {
+  OFF_CPU_MAX_MS,
   PROFILE_CATEGORIES,
   PROFILE_REGION_CATEGORIES,
   REGIONS,
@@ -60,7 +63,7 @@ const STEP_MARK = 'sda-step-';
  * the report (batch 11 ruling 4).
  */
 function worstFrameLine(label: string, events: TraceEvent[]): string {
-  const { frames, worst } = frameWork(events);
+  const { frames, worst, wallWorst, offCpu, lost } = frameWork(events);
   const marks = markedFrames(events, STEP_MARK);
   const changes = new Map([...marks].map(([name, k]) => [k, name.slice(STEP_MARK.length)]));
   const gc = gcFrames(events);
@@ -82,7 +85,9 @@ function worstFrameLine(label: string, events: TraceEvent[]): string {
   return (
     `frame work: ${label}: worst ${worst.toFixed(2)} ms is ${where}${gcText}; ` +
     `worst other frame ${other.toFixed(2)} ms; ${String(marks.size)} step changes marked; ` +
-    `garbage collector tasks ${gcAll.toFixed(2)} ms in ${String(gc.size)} frame(s)`
+    `garbage collector tasks ${gcAll.toFixed(2)} ms in ${String(gc.size)} frame(s); ` +
+    `wall-clock worst ${wallWorst.toFixed(2)} ms, ${offCpu.toFixed(2)} ms of it off the CPU; ` +
+    `${String(lost)} frame(s) off the CPU for more than ${String(OFF_CPU_MAX_MS)} ms`
   );
 }
 
@@ -156,7 +161,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
   // Thirty gated runs and six profile runs play in real time: B1 alone plays for about 44 s,
   // A2 for about 30 s, B1 in compare mode for about 25 s.
   test.setTimeout(26 * 60_000);
-  type Rows = Record<string, { worst: number[]; p95: number[] }>;
+  type Rows = Record<string, { worst: number[]; p95: number[]; wall: number[] }>;
   const results: {
     frameWork1x: Rows;
     frameWork4x: Rows;
@@ -170,7 +175,11 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
   for (const [lesson, path, compare] of measured) {
     for (const rate of RATES) {
       const key = rate === 1 ? 'frameWork1x' : 'frameWork4x';
-      const row = (results[key][lesson] = { worst: [] as number[], p95: [] as number[] });
+      const row = (results[key][lesson] = {
+        worst: [] as number[],
+        p95: [] as number[],
+        wall: [] as number[],
+      });
       const shared: number[] = [];
       for (let run = 0; run < RUNS; run++) {
         const events = await traced(
@@ -181,12 +190,13 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
           undefined,
           compare,
         );
-        const { worst, p95 } = frameWork(events);
+        const { worst, p95, wallWorst } = frameWork(events);
         console.log(
           worstFrameLine(`${lesson} at ${String(rate)}x, run ${String(run + 1)}`, events),
         );
         row.worst.push(worst);
         row.p95.push(p95);
+        row.wall.push(wallWorst);
         if (compare) {
           // The per-step hold (#234): side B never commits in side A's frame.
           const both = sharedCommits(events, STEP_MARK, `${STEP_MARK}b`);

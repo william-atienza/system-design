@@ -27,25 +27,56 @@ export function spread(values) {
 }
 
 /**
+ * The most time off the CPU that one frame's work can hold, in ms (docs/budgets.md, Time off the
+ * CPU). A task's wall-clock duration holds the time the kernel ran another thread in its place.
+ * That time is not the page's work. A quiet machine loses less than this in a frame.
+ */
+export const OFF_CPU_MAX_MS = 1;
+
+/**
  * Main-thread work per frame, from the events of a Chromium trace taken with the `toplevel`
- * category. A frame is one 1/60 s window, counted from the first task. Its work is the sum of
- * the durations of the renderer main thread's tasks that start in it, in ms, so a task that runs
- * long counts whole in the frame where it starts (the safe side). Windows with no task are
- * frames with no work and stay in the list, so the 95th percentile is over all frames. The first
- * frame, which holds the load of the first step, is discarded (the spec: "after discarding the
- * first load frame").
+ * category. A frame is one 1/60 s window, counted from the first task. A task that runs long
+ * counts whole in the frame where it starts (the safe side). A frame has two sums over the
+ * renderer main thread's tasks that start in it: the wall-clock durations (`dur`) and the thread
+ * CPU time (`tdur`). Its work is the wall-clock sum, but at most the CPU sum plus OFF_CPU_MAX_MS.
+ * So the figure is the wall-clock figure on a quiet machine, and a frame that the kernel took off
+ * the CPU for longer does not count that time. A task with no `tdur` counts its `dur` as CPU time,
+ * which is the safe side: a trace with no thread time gives the wall-clock figure. Windows with no
+ * task are frames with no work and stay in the list, so the 95th percentile is over all frames.
+ * The first frame, which holds the load of the first step, is discarded (the spec: "after
+ * discarding the first load frame").
  *
- * Returns `{ frames, worst, p95 }` in ms. `frames` is the list after the discard.
+ * Returns `{ frames, worst, p95, wall, wallWorst, offCpu, lost }` in ms. `frames` is the work
+ * after the discard and `wall` the wall-clock sums of the same frames. `wallWorst` is the largest
+ * of `wall`, `offCpu` the wall-clock time minus the CPU time of that frame, and `lost` the number
+ * of frames that were off the CPU for more than OFF_CPU_MAX_MS. Only `worst` is gated.
  */
 export function frameWork(events) {
   const { tasks, start } = mainTasks(events);
   const end = Math.max(...tasks.map((t) => t.ts));
   const count = Math.floor((end - start) / FRAME_US) + 1;
-  const work = new Array(count).fill(0);
-  for (const t of tasks) work[Math.floor((t.ts - start) / FRAME_US)] += t.dur / 1000;
-  const frames = work.slice(1);
-  if (frames.length === 0) throw new Error('the trace is shorter than two frames');
-  return { frames, worst: Math.max(...frames), p95: percentile(frames, 0.95) };
+  const wallAll = new Array(count).fill(0);
+  const cpuAll = new Array(count).fill(0);
+  for (const t of tasks) {
+    const k = Math.floor((t.ts - start) / FRAME_US);
+    wallAll[k] += t.dur / 1000;
+    cpuAll[k] += (typeof t.tdur === 'number' ? Math.min(t.tdur, t.dur) : t.dur) / 1000;
+  }
+  const wall = wallAll.slice(1);
+  if (wall.length === 0) throw new Error('the trace is shorter than two frames');
+  const cpu = cpuAll.slice(1);
+  const frames = wall.map((w, k) => Math.min(w, cpu[k] + OFF_CPU_MAX_MS));
+  const wallWorst = Math.max(...wall);
+  const at = wall.indexOf(wallWorst);
+  return {
+    frames,
+    worst: Math.max(...frames),
+    p95: percentile(frames, 0.95),
+    wall,
+    wallWorst,
+    offCpu: wall[at] - cpu[at],
+    lost: wall.filter((w, k) => w - cpu[k] > OFF_CPU_MAX_MS).length,
+  };
 }
 
 /** The renderer main thread's tasks, and the start of the first: frame 0 of frameWork. */
@@ -161,7 +192,8 @@ export function idleProblems(seen) {
 
 /**
  * Rows of the report from the recorded results. `results` maps a metric to its runs: the frame
- * rows map each lesson to `{ worst: number[], p95: number[] }`, heap is `{ runs: number[] }`,
+ * rows map each lesson to `{ worst: number[], p95: number[], wall?: number[] }` (`wall` is the
+ * wall-clock worst frame of each run: printed, never gated), heap is `{ runs: number[] }`,
  * the simulation run maps each scenario to its runs, and idle maps each state to one list of
  * problems per run.
  * `budgets` is budgets.json and `baseline` frame-baseline.json (optional). Each row: `name`,
@@ -203,7 +235,8 @@ export function judge(results, budgets, baseline = undefined) {
         r.worst,
         limit,
         'ms',
-        `p95 ${median(r.p95).toFixed(2)} ms`,
+        `p95 ${median(r.p95).toFixed(2)} ms` +
+          (r.wall ? `, wall-clock ${median(r.wall).toFixed(2)} ms` : ''),
       );
       const base = baseline?.rows?.[key]?.[lesson];
       const row = rows[rows.length - 1];
