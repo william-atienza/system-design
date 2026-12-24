@@ -1,8 +1,8 @@
 /*
  * The lesson route (P1-252; LSN-14): two cards and the rail of the Release 1 lessons. Linked from
  * LessonRoute.astro, so only a lesson page carries it. Token variables only. 640 px is
- * BREAKPOINT_MEDIUM and 1200 px is SCENE_WIDTH (docs/design-language/tokens.md): from there each of
- * the ten stops has room for its longest word. `--route-dot` is the stop; the current stop is 1.5
+ * BREAKPOINT_MEDIUM and 1200 px is SCENE_WIDTH (docs/design-language/tokens.md): from there each
+ * stop has room for its longest word in one row. `--route-dot` is the stop; the current stop is 1.5
  * times larger, as on the route of the deck (LSN-5).
  */
 .lesson-route {
@@ -245,7 +245,7 @@
   }
 
   .route-rail {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: var(--ls-space-24);
   }
 
@@ -306,21 +306,39 @@
   }
 }
 
-/* Two rows of five: the line leaves the first row at its end. */
-@media (min-width: 640px) and (max-width: 1199px) {
-  .route-stop:nth-child(5n)::before,
-  .route-stop:nth-child(5n)::after,
-  .route-stop[data-lit]:nth-child(5n)::after,
+/* Rows of four, and of six from 800 px: the line leaves a row at its end. */
+@media (min-width: 640px) and (max-width: 799px) {
+  .route-stop:nth-child(4n)::before,
+  .route-stop:nth-child(4n)::after,
+  .route-stop[data-lit]:nth-child(4n)::after,
   .route-card[data-side='next']:is(:hover, :focus-visible)
     ~ .route-rail
-    [data-ahead]:nth-child(5n)::after {
+    [data-ahead]:nth-child(4n)::after {
     inset-inline-end: 0;
   }
 }
 
+@media (min-width: 800px) and (max-width: 1199px) {
+  .route-rail {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .route-stop:nth-child(6n)::before,
+  .route-stop:nth-child(6n)::after,
+  .route-stop[data-lit]:nth-child(6n)::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-ahead]:nth-child(6n)::after {
+    inset-inline-end: 0;
+  }
+}
+
+/* One row, for any number of lessons. */
 @media (min-width: 1200px) {
   .route-rail {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 
   .route-stop {

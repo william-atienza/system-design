@@ -10,6 +10,8 @@ export const DRAG_SLOP = 5;
 export const CAMERA_LIT_PADDING = 56;
 /** RSP-5: the space around what a window must show, in scene px. */
 export const CROP_PADDING = 16;
+/** CAM-12: the space above a node that the window of compare mode keeps for its chip, in scene px. */
+export const CHIP_SPACE = 24;
 /** HOME-3: the empty space at each side of the hero's scene, in scene px. */
 export const HERO_SPACE = 240;
 /** From the last tag of a slip past its order marker, in scene px at scale 0.72. */

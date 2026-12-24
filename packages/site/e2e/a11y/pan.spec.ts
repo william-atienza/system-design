@@ -459,13 +459,67 @@ test('a finger that rests on the scene costs no frame (MOT-7, PERF-5)', async ({
   expect(await quiet(), 'the finger is up').toEqual(still);
 });
 
-test('compare mode has no pan (CAM-12)', async ({ page }) => {
-  await open(page, B1, 375, 2);
-  await showButtons(page);
+test('compare mode: a pan moves the two scenes as one (CAM-12)', async ({ page }) => {
+  // At 1024 px a side is a window on its scene. From 1240 px it shows the whole scene (CMP-2).
+  await open(page, B1, 1024, 2);
   await pressCompare(page);
-  for (const name of ['Left', 'Up', 'Down', 'Right'])
-    await expect(button(page, name)).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.locator('sd-player [data-pan]')).toHaveCount(0);
+  await expect(page.locator('sd-player [data-pan]')).toHaveCount(2);
+  await rest(page);
+  const both = () =>
+    page
+      .locator('sd-player .ls-scene')
+      .evaluateAll((all) => all.map((scene) => new DOMMatrix(getComputedStyle(scene).transform).e));
+  const [start] = await both();
+  // A drag on the second scene.
+  const box = await page.locator('.ls-scene-scroll').nth(1).boundingBox();
+  if (!box) throw new Error('no second viewport');
+  const [x, y] = [box.x + box.width * 0.6, box.y + box.height * 0.5];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 30, y, { steps: 4 });
+  await page.mouse.move(x + 60, y, { steps: 4 });
+  await page.mouse.up();
+  const dragged = await both();
+  expect(dragged[0]).toBe(dragged[1]);
+  expect(dragged[0]).not.toBe(start);
+  await expect(follow(page)).toHaveAttribute('aria-pressed', 'false');
+  // The buttons, and Shift with an arrow key.
+  await showButtons(page);
+  const way = (dragged[0] ?? 0) > (start ?? 0) ? 'Right' : 'Left';
+  await button(page, way).click();
+  await rest(page);
+  const moved = await both();
+  expect(moved[0]).toBe(moved[1]);
+  expect(moved[0]).not.toBe(dragged[0]);
+  await next(page).focus();
+  await page.keyboard.press(`Shift+Arrow${way === 'Right' ? 'Left' : 'Right'}`);
+  await rest(page);
+  const back = await both();
+  expect(back[0]).toBe(back[1]);
+  expect(back[0]).not.toBe(moved[0]);
+  // Follow brings the window of the step back, for the two.
+  await follow(page).click();
+  await rest(page);
+  expect(await both()).toEqual([start, start]);
+});
+
+test('compare mode below 768 px: the camera goes with the design that shows (CAM-12)', async ({
+  page,
+}) => {
+  await open(page, B1, 375, 2);
+  const alone = await view(page);
+  await pressCompare(page);
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'tabs');
+  await rest(page);
+  // The first tab shows the naive design, which the page showed at this step.
+  expect(await view(page)).toEqual(alone);
+  await page.getByRole('button', { name: 'Fixed design', exact: true }).click();
+  await expect(page.locator('.ls-scene-scroll:visible')).toHaveCount(1);
+  const shown = await page.locator('.ls-scene-scroll:visible').evaluate((box) => ({
+    wide: box.scrollWidth > box.clientWidth && getComputedStyle(box).overflowX !== 'clip',
+    pan: box.hasAttribute('data-pan'),
+  }));
+  expect(shown).toEqual({ wide: false, pan: true });
 });
 
 test('the hero of the home page has no drag (HOME-3)', async ({ page }) => {
