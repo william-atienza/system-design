@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 506 tasks, 104 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 513 tasks, 104 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -476,7 +476,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>506</td>
+<td>513</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -484,7 +484,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,392 agent-hours, including 25% contingency</td>
+<td>4,442 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -507,7 +507,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>266</td>
+<td>271</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -519,7 +519,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>67</td>
+<td>69</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -527,12 +527,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>506</strong></td>
+<td><strong>513</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,391.5625 hours), so rows may not add exactly.</p>
+rounded exact sum (4,441.625 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -547,7 +547,7 @@ rounded exact sum (4,391.5625 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,506</td>
+<td>2,540</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -559,7 +559,7 @@ rounded exact sum (4,391.5625 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>591</td>
+<td>607</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -567,11 +567,11 @@ rounded exact sum (4,391.5625 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,392</strong></td>
+<td><strong>4,442</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 288 high, 169 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -909,6 +909,19 @@ matter", then "add in the main plan". The Fable lead decided the data
 source, the panel, the test for a step and the tasks under delegation.
 No decision number is new. The design record is <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payload-inspector.md"><code>docs/plan/research/payload-inspector.md</code></a>.</p>
+<p><strong>Payment router as its parts, the words of the owner.</strong>
+Verbatim, from the project chat on 2026-12-24: "In Active-passive
+disaster recovery and Active-active regions lesson, what is a payment
+router? Can it still be broken down to smaller parts? Do we have
+something in the plan where audience can see what inside those
+components and how to create those?", then "payment router is nice on a
+birds eye view level but audience will appreciate it better if they see
+what's inside so that they will know how to do it", then "no need for
+inside the component. better to just break it down". The Fable lead
+decided the parts, the scenes, the breakdown test and the tasks under
+delegation. No decision number is new. The design record is <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payment-router-parts.md"><code>docs/plan/research/payment-router-parts.md</code></a>.
+No task of this change starts before the owner says continue.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -1475,6 +1488,10 @@ contract on a database schema. D7 links to the two.</li>
 <li>B2 and B7 are responsible for the money type and rounding. D7 states
 only how each format carries an exact amount. K6 is responsible for bank
 message standards. F6 is responsible for signatures.</li>
+<li>G3 teaches the parts of the payment router and the order to build
+them. G4 uses the forwarder and the route table and links to G3. A4 is
+responsible for load balancing, and H4 for the router that selects an
+acquirer.</li>
 <li>Module I teaches how money moves between parties. Module N teaches
 the banking products built on those movements, and links back for rails,
 holds and races.</li>
@@ -2026,8 +2043,8 @@ implement it; the in-browser runner.</td>
 <tr class="even">
 <td>4d Expansion</td>
 <td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
-fitness-function, modernisation and financial-crime labs; the benchmark;
-then remaining R1 designs.</td>
+payment router, fitness-function, modernisation and financial-crime
+labs; the benchmark; then remaining R1 designs.</td>
 </tr>
 </tbody>
 </table>
@@ -2628,6 +2645,12 @@ badges.</li>
 scene. Larger systems are taught by zooming into sub-scenes. The Design
 Lab is the one exception: up to 14 blocks and 24 edges, under its own
 frame-work budget.</li>
+<li><strong>Breakdown test</strong>: a scene draws a box as its parts
+when the team builds the box, the box hides a decision that the lesson
+teaches, no other lesson teaches its inside, and the parts fit the scale
+limit. The first box is the payment router of G3 and G4. Tasks: P1-289
+to P1-293, and the lab P4-85 and P4-86. Design record: <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/payment-router-parts.md"><code>docs/plan/research/payment-router-parts.md</code></a>.</li>
 </ul>
 <h3 id="money-specific-glyphs">Money-specific glyphs</h3>
 <table>
@@ -4892,7 +4915,7 @@ label.</li>
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>266</td>
+<td>271</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -4910,7 +4933,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>67</td>
+<td>69</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -4922,7 +4945,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>506</strong></td>
+<td><strong>513</strong></td>
 </tr>
 </tbody>
 </table>
@@ -4948,7 +4971,7 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M3a</td>
-<td>42</td>
+<td>47</td>
 </tr>
 <tr class="odd">
 <td>M3b</td>
@@ -4976,7 +4999,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>61</td>
+<td>63</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -4992,12 +5015,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>506</strong></td>
+<td><strong>513</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 283 high, 167 medium, 6 low. Models: 117
-Fable 5.2, 142 Opus 5.5, 240 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 47 xhigh, 288 high, 169 medium, 6 low. Models: 119
+Fable 5.2, 144 Opus 5.5, 243 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -7789,6 +7812,71 @@ reduced motion.</td>
 <td>medium</td>
 <td>P1-273</td>
 <td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-289</td>
+<td>Scene and motion specification of the payment router as its parts in
+G3 and G4; NEP-18 rule 3b in the design language; the breakdown test in
+the authoring guide.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-150, P1-256</td>
+<td>M3a</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-290</td>
+<td>NEP-18 rule 3b in the player and in <code>sdc check</code>: an
+unpaired edge enters the side of a lower store when the top port of the
+store has a pair.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-289, P1-256, P0-19</td>
+<td>M3a</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-291</td>
+<td>Models <code>dr-active-passive</code> and
+<code>dr-active-active</code>: the forwarder, the failover controller
+and the lease store as actors, with a test that the app and the regions
+do not change.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-36, P0-42</td>
+<td>M3a</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-292</td>
+<td>Script and wiring of G3 and G4 with the parts: scenes, changed
+steps, the build table, golden traces, model pages and two
+corrections.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-289, P1-290, P1-291</td>
+<td>M3a</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-293</td>
+<td>Tests of G3 and G4 with the parts: end-to-end, captures at three
+widths and in Compare mode, accessibility, budgets.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-292</td>
+<td>M3a</td>
 <td>3.8 h</td>
 <td>Pending</td>
 </tr>
@@ -11549,6 +11637,32 @@ front-end labs for correctness under concurrency.</td>
 <td>P4-28 to P4-30, P4-32, P4-56 to P4-59</td>
 <td>M5</td>
 <td>17.2 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-85</td>
+<td>Payment router lab in the five lab languages, Java first: failing
+test for the late write without a fence, then the fence, route table,
+forwarder, lease store client and failover controller; parity with the
+G3 and G4 traces.</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-04, P4-11, P4-17, P1-291</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-86</td>
+<td>Expert review of the payment router lab for correctness under
+concurrency and for idiom.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-85</td>
+<td>M5</td>
+<td>8.6 h</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
@@ -21183,7 +21297,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 506 tasks and 104 lessons</td>
+<td>The plan is large: 513 tasks and 104 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -21588,7 +21702,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,392 agent-hours</td>
+<td>4,442 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -21685,13 +21799,14 @@ defaulted.</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
-<td>42</td>
+<td>47</td>
 <td>The rest of modules A to G: 29 lessons in four batches, starting
 with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02).
-The payload inspector (P1-278 to P1-288).</td>
+The payload inspector (P1-278 to P1-288). The payment router as its
+parts in G3 and G4 (P1-289 to P1-293).</td>
 <td>Each batch passes the same gates as R1. Golden traces unchanged by
 the extraction. Decisions 7, 9 and 12 closed or defaulted at entry.</td>
-<td>490 h; days 2.4 to 11.7</td>
+<td>524 h; days 2.4 to 11.7</td>
 </tr>
 <tr class="odd">
 <td>M3b Security, flows and systems</td>
@@ -21753,15 +21868,15 @@ accessibility gate. Scorecard target of 8 met.</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>61</td>
+<td>63</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
-infrastructure, cloud, fitness and modernisation labs; code viewer with
-step linking; in-browser runner; benchmark.</td>
+infrastructure, cloud, payment router, fitness and modernisation labs;
+code viewer with step linking; in-browser runner; benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
 pass. Expert and security reviews signed. Runner sandbox tests pass.
 Cloud labs keep the safety rules CS-1 to CS-14.</td>
-<td>523 h; days 4.5 to 22.4</td>
+<td>539 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -21780,7 +21895,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 506 tasks and 4,392
+The six expansion tasks add 68 h. That makes 513 tasks and 4,442
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

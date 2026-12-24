@@ -2875,6 +2875,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - D6 keeps rails generic. Philippine examples go in brackets and carry "(verify with SME)".
   - Same prose, money and compliance-wording rules as P1-102.
   - Book insights: read D2 BK-31, BK-32, BK-33; D4 BK-34; D5 BK-35, BK-36; D6 BK-37; E3 BK-38; E5 BK-39 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (D6).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the seven lessons.
   - `vale lessons/ && lychee --offline lessons/`: clean.
@@ -3044,6 +3045,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - E3 queue depth is a store node with at most four visible rows plus a counter.
   - G3 and G4 need two regions inside nine nodes; use a sub-scene zoom with the `scene` token if needed.
   - Same limits, tokens, colour rules and reduced-motion duties as P1-106.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (D6).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: scene sections validate; complexity limits pass.
   - `pnpm e2e` for these lessons, once wired: no visual defect in either theme or reduced motion.
@@ -3308,6 +3310,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - H1 includes a 3-D Secure sub-scene; H5 keeps fraud scoring inside the latency budget from A3.
   - Card scheme and rail rules stay generic and tagged "(verify with SME)". Vendor naming follows owner decision 3.
   - Book insights: read H1 BK-44 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the rail connector (H2).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: six lessons validate; every step binds.
   - `cargo insta test --workspace --check`: no existing golden differs.
@@ -3557,6 +3560,152 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Accessibility gate passed on the lesson issue.
   - [ ] Status label and this file updated.
 - **Escalate if:** a finding needs a player API change: `needs:arch`.
+
+#### P1-289 · Scene and motion specification of the router parts
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 8
+- **Depends on:** P1-150, P1-256
+- **Goal:** The scenes of G3 and G4 show the payment router as its parts, and each rule that the scenes need is in the design language.
+- **Context:** `docs/plan/research/payment-router-parts.md` ("The new scenes", "The breakdown test"); the mock-up captures `router-parts/g3-router-parts-1280.png`, `g3-router-parts-375.png` and `g4-router-parts-1280.png` in the project files; `docs/design/scenes/g3-active-passive-disaster-recovery.md` and the G4 page; `docs/design/scene-template.md`.
+- **Scope:** In: the two scene pages; NEP-18 rule 3b in `docs/design-language.md`; one line in ST-15 of the scene template; the breakdown test in `docs/authoring-guide.md`. Out: player code; lesson files; new tokens, icons or edge styles.
+- **Deliverables:**
+  - G3 scene page: 6 boxes and 11 edges, at the places of the design record, with the ready-to-paste `[scene]` block and the per-step table for 25 steps.
+  - G4 scene page: 4 boxes and 8 edges, at the G3 places, with its `[scene]` block.
+  - Rule 3b: the condition, the route and the corner radius. The entry is 24 scene px below the top of the store.
+  - The breakdown test: four questions, and the result for each box group of the published lessons.
+- **Implementation notes:**
+  - Request path: `sync`. Control path: `async`. Packet words: `FAIL`, `DENY`, `LEAD`.
+  - The lease store is a node. Its state words are `epoch-1` and `epoch-2`. Record its zone as a decision (ST-10).
+  - Record the decision that the new route and the lease write have no rail.
+  - Say which packets rest in a step with more than 4 messages (step 8 of G3).
+  - Simplified Technical English. No text that the reader does not need.
+- **Acceptance checks:**
+  - `vale docs/ && lychee --offline docs/`: clean.
+  - Manual: each number of the two `[scene]` blocks agrees with the design record.
+  - Manual: at 375 px, the end window of step 7 has `DENY` and the chip `FENCED`.
+- **Definition of done:**
+  - [ ] Scene pages, rule 3b and the breakdown test merged.
+  - [ ] Design gate recorded. The change of the design language has the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a rail goes through a chip or a zone label at a scale from 0.72 to 1, and no place of the boxes corrects it: `needs:lead`.
+
+#### P1-290 · NEP-18 rule 3b in the player and in `sdc check`
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.3
+- **Depends on:** P1-289, P1-256, P0-19
+- **Goal:** A control rail from a box enters the side of a lower store, clear of the pair at the top of the store and of its chip.
+- **Context:** NEP-18 rule 3b (P1-289); `packages/player/src/render/svg/edge-router.ts`; `crates/sdc/src/check/scene.rs` (SDC092, SDC094); `docs/budgets.md`.
+- **Scope:** In: the route in the player; the same route in the scene lint; tests; the place of a packet at rest and of the hop badge on the new route. Out: a change to rule 3a; new edge styles; scene data.
+- **Deliverables:**
+  - The route: from the bottom port of the upper box down, one bend, into the facing side of the store, 24 scene px below its top.
+  - The condition: the edge has no return edge; the `to` box is a store and is 48 px or more lower; its top port is the port of a pair; the `from` centre is 24 px or more past the facing side.
+  - The same route and condition in `sdc check`, so that SDC094 judges the drawn route.
+  - Unit tests in the player and in `sdc`, and one fixture scene.
+- **Implementation notes:**
+  - The route has one bend, as a bent pair has. Use the bend code that exists for the camera.
+  - The first-load script row of A1, A2 and B1 has 299 B free today. The prototype of the design record costs 27 B.
+  - Do not change a route that does not meet the condition.
+- **Acceptance checks:**
+  - `pnpm --filter player test` and `cargo test -p sdc`: pass.
+  - A test prints each route of the 17 published lessons before and after the change: no difference.
+  - `node tools/budget/size.mjs`: each first-load row is below 60,000 B.
+  - Visual snapshots of the published lessons: no change.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Design review by the Motion and Visual Designer on the fixture scene.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a published route changes, or the first-load script row goes above its limit: `needs:arch`.
+
+#### P1-291 · The router parts in the two disaster recovery models
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 9.3
+- **Depends on:** P1-36, P0-42
+- **Goal:** The two models run the payment router as its parts, and a test proves that the app and the regions get the same events at the same times as today.
+- **Context:** `docs/plan/research/payment-router-parts.md` ("Two paths", "Models and goldens"); `crates/sim-models/src/dr_active_passive.rs` and `dr_active_active.rs`; `docs/models/dr-active-passive.md` and `dr-active-active.md`; `docs/golden-traces.md`.
+- **Scope:** In: the two models; their unit tests; the outside test with its fixtures; one engine test for a hop of 0 ms. Out: lesson files and lesson goldens (P1-292); a change of a parameter, an invariant or a time.
+- **Deliverables:**
+  - `dr-active-passive`: actors `app`, `forwarder`, `controller`, `lease-store`, `region-a`, `region-b`. Table `routes` on the forwarder (`region`, `epoch`), one row `all`. State words `epoch-1` and `epoch-2` on the lease store. Edges `forwarder-to-controller`, `controller-to-region-a`, `controller-to-region-b`.
+  - `dr-active-active`: actors `app`, `forwarder`, `region-a`, `region-b`. Table `routes` (`region`): one row `all` in `nearest`, one row for each account in `home`.
+  - The outside test: a copy of the 11 goldens of G3 and G4 of today as fixtures, and the comparison of the design record.
+  - Correction 2 of the design record: the module documentation says that the late reply is `no`.
+  - An engine test: a message with a latency of 0 ms arrives at the time of its `send`, after the events that were in the queue for that time.
+- **Implementation notes:**
+  - Order at the timeout, all at the time of the timeout: `timeout`, `fail`, the state of the lease store, `deny`, `fenced`, `lead`, `primary`, the `routes` row. `unfenced` has no `deny`. The `send` of `lead` has the marker `lead-sent`.
+  - The controller sends `lead` only after region A has `deny`. Use a timer of 0 ms, not two sends in one handler.
+  - If region A is down, `deny` is lost. The controller sends it again at the look that finds region A up.
+  - The control messages have their own ids (`c1`, `c2`), so that no message id of today changes.
+  - The actor `lease-store` must draw as a node, not as a store with no row.
+  - Keep each marker of today on its event.
+- **Acceptance checks:**
+  - `cargo test -p sim-core -p sim-models`: pass, with the outside test for the 7 runs of G3 and the 4 runs of G4.
+  - A fixture with one time changed by 1 ms makes the outside test fail.
+  - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- **Definition of done:**
+  - [ ] Architecture gate passed: the hop of 0 ms, the message ids and the kind of the lease store.
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the outside test needs a change of an event of the app or of a region: `needs:lead`.
+
+#### P1-292 · Script and wiring of G3 and G4 with the router parts
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 9.7
+- **Depends on:** P1-289, P1-290, P1-291
+- **Goal:** G3 and G4 are published with the parts in the scene, and a reader can say what each part does and in which order to build the parts.
+- **Context:** `docs/plan/research/payment-router-parts.md` ("Changed steps", "Where the lessons simplify", "Findings in the existing lessons"); the scene pages of P1-289; `lessons/g3-active-passive-disaster-recovery/`; `lessons/g4-active-active-regions/`; `docs/authoring-guide.md`.
+- **Scope:** In: `lesson.toml`, `steps.en.md` and `golden/` of G3 and G4; the two model pages; the word list of the authoring guide. Out: model code; renderer code; a schema change; other lessons.
+- **Deliverables:**
+  - G3: the `[scene]` block of P1-289; 25 steps. Changed text in `two-regions`, `failover`, `fence`, `fence-first` and `refused`. New step `promote` (marker `lead-sent`). `refused` at the marker `write-refused`, with the retry. New still `build` with the build table of 5 rows. `retried` removed. The predict of `fence-first` reveals at `refused`.
+  - G3: "the forwarder" or "the controller", not "the router", in `alt-long-wait`, `lost`, `failover-test`, `test-result`, `decide-fence` and `decide-wait`.
+  - G4: the `[scene]` block; 20 steps. Changed text in `two-regions`, `home`, `sent-home`, `home-down` and `no-reply`. One sentence in `agree` that names step 10 of G3.
+  - The fault targets with the new edge ids, and the 11 golden traces recorded again by the snapshot workflow.
+  - Corrections 1 and 3 of the design record ("Findings in the existing lessons"), and the model pages with the new actors and the rows of "Where the lessons simplify".
+- **Implementation notes:**
+  - Keep the text that pull request #388 added: the forwarder does not send the "no" to the app, and the "Designs" section.
+  - The card of `two-regions` says that region A replies first, and that the copy leaves 300 ms after the row. The app does not wait for the copy.
+  - Each card has 60 words or fewer, and each sentence 20 words or fewer. The duration of G3 stays 10 minutes.
+  - Define "epoch" where it first appears, and add it to the word list.
+  - Each claim about real systems has a source from the design record or the tag "(verify with SME)".
+  - Link to A2 and B1 for the retry, to A4 for the entry service, to H4 for the acquirer router. Do not teach these topics.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: no error.
+  - `vale lessons/ docs/ && lychee --offline docs/`: clean.
+  - `cargo test -p sim-models`: the outside test of P1-291 passes against the new goldens.
+  - `node tools/budget/size.mjs` and `node tools/budget/scene.mjs`: pass.
+- **Definition of done:**
+  - [ ] Merged. The golden changes are approved under the change policy of P0-42.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Fintech SME Reviewer; each "(verify with SME)" line closed or kept with the tag.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a card needs more than 60 words to name the parts, or a step needs a field that the schema does not have: `needs:lead`.
+
+#### P1-293 · Tests of G3 and G4 with the router parts
+
+- **Status:** Pending
+- **Milestone:** M3a  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.9
+- **Depends on:** P1-292
+- **Goal:** A regression in the scenes of G3 and G4 fails the build.
+- **Context:** `docs/plan/research/payment-router-parts.md` ("Measured on the mock-up"); the end-to-end tests of the lesson page; `docs/visual-testing.md`; `docs/budgets.md`.
+- **Scope:** In: end-to-end tests, captures and accessibility checks of G3 and G4. Out: tests of the models (P1-291) and of the route (P1-290).
+- **Deliverables:**
+  - Captures of each step of G3 and G4 at 375, 768 and 1280 px, and of Compare mode at 768 and 1280 px.
+  - End-to-end tests: step 7 of G3 shows `DENY` and `FENCED`; step 10 shows the build table; step 7 of G4 shows one row for each account.
+  - A check that no rail goes through a box, a chip or a zone label in a capture.
+- **Implementation notes:**
+  - Use the test helpers that exist. Test with full motion and with reduced motion.
+  - Check the comments of the two `lesson.toml` files about the windows of Compare mode at 768 px. Report each one that is not correct now.
+- **Acceptance checks:**
+  - `pnpm e2e`: pass.
+  - The accessibility check: no violation on the two pages. Each new box has an accessible name with its zone and state.
+  - The budget checks: lesson data below 20,000 B and 400 SVG elements or fewer for the two lessons.
+- **Definition of done:**
+  - [ ] Tests merged and mandatory in CI.
+  - [ ] Captures in the project files.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a capture shows a rail through a chip, or a focal change outside the window at 375 px: `needs:lead`.
 
 ## Sub-phase 1d Security curriculum
 
@@ -4184,6 +4333,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
   - Postings and states cite the P1-127 notes. Never restate a posting that differs from the chart.
   - Rails are generic, with Philippine examples in brackets. Every rail-specific rule carries "(verify with SME)".
   - I5 compare mode shows one transfer on instant and batch rails. Sentences stay under 25 words; one card type per step.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the rail connector (I2 to I5).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the five lessons: schema, anatomy parts per kind, money format, word limits.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -4245,6 +4395,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
   - Budget: 400 SVG elements or fewer per scene; 12 or fewer animating at once.
   - Each motion has a reduced-motion equivalent: path highlight, order badge, 120 ms fade.
   - Compare scenes share node positions wherever actors match.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the rail connector (I2 to I5).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes, including the scene-complexity lint.
   - `pnpm --filter tokens test` passes; the sprite builds with the new glyphs.
@@ -5238,6 +5389,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - Link back to module I for rails, B5 for holds, B4 for races and B7 for rounding. Do not re-teach them. N2 links to I3 for wallet cash-out.
   - Every BSP, scheme, consumer-protection, mandate and lending rule carries "(verify with SME)". Nothing reads as legal or compliance advice.
   - `PENDING_AUTHORISATION` is a mandate state. State this once, so it is not confused with a transfer state.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (N3).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -5269,6 +5421,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - The waterfall shows one repayment flowing to fees, interest, then principal, with amounts in text.
   - `DISPENSE_UNKNOWN` must look different from `DISPENSED` and `REVERSED` without colour.
   - Every motion has a reduced-motion form. At most 12 elements animate at once.
+  - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (N3).
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes, including the scene-complexity lint.
   - `pnpm --filter tokens test` and `pnpm budget:size` pass.
