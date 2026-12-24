@@ -708,3 +708,105 @@ fn table_updates_record_only_changed_fields() {
         Some(&text("done"))
     );
 }
+
+// ---------------------------------------------------------------- a hop of 0 ms
+
+/// At 5 ms, `a` sets a timer of 0 ms and sends one control message and one message, each with no
+/// latency.
+struct NoDelay;
+
+const NO_DELAY_LOG: [&str; 4] = ["first", "queued", "control", "plain"];
+
+impl Model for NoDelay {
+    type State = Vec<(u64, &'static str)>;
+    type Msg = &'static str;
+
+    fn id(&self) -> &'static str {
+        "no-delay"
+    }
+    fn params(&self) -> &[ParamSpec] {
+        &[]
+    }
+    fn markers(&self) -> &[&str] {
+        &[]
+    }
+    fn supported_faults(&self) -> &[FaultKind] {
+        &[]
+    }
+    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
+        Ok(vec![actor("a", "service")?, actor("b", "service")?])
+    }
+    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
+        Ok(vec![edge("a-to-b", "a", "b")?])
+    }
+    fn invariants(&self, _: &Params) -> Result<Vec<Box<dyn Invariant<Self::State>>>, Error> {
+        Ok(vec![Box::new(Quiet(slug("quiet")))])
+    }
+    fn init(&self, _: &Params, ctx: &mut Ctx<Self::Msg>) -> Result<Self::State, Error> {
+        ctx.set_timer(slug("a").into(), Duration::from_millis(5)?, "first")?;
+        Ok(Vec::new())
+    }
+    fn handle(
+        &self,
+        state: &mut Self::State,
+        next: Next<Self::Msg>,
+        ctx: &mut Ctx<Self::Msg>,
+    ) -> Result<(), Error> {
+        let data = match next {
+            Next::Woke(w) => w.data,
+            Next::Delivered(d) => d.data,
+            _ => return Ok(()),
+        };
+        state.push((ctx.now().as_millis(), data));
+        if data == "first" {
+            ctx.set_timer(slug("a").into(), Duration::ZERO, "queued")?;
+            let message = |op, data| Message::new(EdgeId::new("a-to-b").unwrap(), slug(op), data);
+            ctx.send(message("control", "control").control())?;
+            ctx.send(message("plain", "plain"))?;
+        }
+        Ok(())
+    }
+}
+
+/// An invariant that always holds: a model must have one.
+struct Quiet(Slug);
+
+impl<S> Invariant<S> for Quiet {
+    fn id(&self) -> &Slug {
+        &self.0
+    }
+    fn check(&self, _: &S) -> Result<Outcome, Error> {
+        Outcome::quantity(0, 0, slug("faults"))
+    }
+}
+
+/// A message with a latency of 0 ms arrives at the time of its `send`, after what was in the queue
+/// for that time. A control message has an id of its own series.
+#[test]
+fn a_hop_of_no_time_arrives_after_what_was_queued() {
+    let done = model::run(&NoDelay, &Request::new(slug("test"), 7)).unwrap();
+    assert_eq!(done.state, NO_DELAY_LOG.map(|what| (5, what)));
+    let hops: Vec<(u64, Kind, String)> = done
+        .run
+        .trace
+        .events()
+        .iter()
+        .filter_map(|e| match &e.payload {
+            Payload::Send(p) => Some((e.t.as_millis(), Kind::Send, p.msg.as_str().to_owned())),
+            Payload::Receive(p) => {
+                Some((e.t.as_millis(), Kind::Receive, p.msg.as_str().to_owned()))
+            }
+            _ => None,
+        })
+        .collect();
+    let hop = |kind, id: &str| (5, kind, id.to_owned());
+    assert_eq!(
+        hops,
+        [
+            hop(Kind::Send, "c1"),
+            hop(Kind::Send, "m1"),
+            hop(Kind::Receive, "c1"),
+            hop(Kind::Receive, "m1"),
+        ]
+    );
+}

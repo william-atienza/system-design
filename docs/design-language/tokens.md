@@ -328,6 +328,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `RAIL_BED_WIDTH`, `RAIL_LIT_WIDTH`                             | 7, 3 px                     | **NEP-16**, **NEP-22** |
 | `EDGE_BEND_OFFSET`                                             | 16 scene px                 | **NEP-18**             |
 | `EDGE_BEND_ROOM`                                               | 96 scene px                 | **NEP-18**             |
+| `EDGE_ENTRY`                                                   | 24 scene px                 | **NEP-18**             |
 | `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`            | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
 | `DOUBLE_OUTLINE_GAP`                                           | 2 px                        | **PAL-15**             |
 | `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                          | 8, 9 px                     | **NEP-20**             |

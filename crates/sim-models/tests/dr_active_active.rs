@@ -72,7 +72,7 @@ mod dr_active_active {
         }
     }
 
-    /// The router and region B get no answer from region A.
+    /// The forwarder and region B get no answer from region A.
     fn region_a_down() -> FaultEcho {
         fault("dependency-down", "region-a", &[])
     }
@@ -310,7 +310,7 @@ mod dr_active_active {
     /// it counts one time in each region.
     #[test]
     fn one_payment_in_two_regions_counts_once() {
-        let mut lost = fault("drop", "region-a-to-router", &[]);
+        let mut lost = fault("drop", "region-a-to-forwarder", &[]);
         lost.id = slug("lost");
         let f = try_run(&[design("nearest"), payments(1)], &[lost, no_link()]).unwrap();
         assert_eq!(
@@ -326,7 +326,7 @@ mod dr_active_active {
     /// changes, and the customer still has the first answer.
     #[test]
     fn a_copy_changes_a_refused_row() {
-        let mut answer = fault("delay", "region-a-to-router", &[("by", ms(600))]);
+        let mut answer = fault("delay", "region-a-to-forwarder", &[("by", ms(600))]);
         answer.id = slug("answer");
         let copy = fault("delay", "region-a-to-region-b", &[("by", ms(500))]);
         let f = run("nearest", &[answer, copy]);
@@ -369,9 +369,9 @@ mod dr_active_active {
         assert!(matches!(try_run(&[], &[crash]), Err(Error::Fault(_))));
     }
 
-    /// The lessons G3 and G4 have one layout.
+    /// G3 has the same request path, and a control path that G4 does not have.
     #[test]
-    fn the_actors_and_the_edges_are_those_of_g3() {
+    fn the_actors_and_the_edges_are_those_of_the_request_path_of_g3() {
         let mut r = Request::new(slug("test"), 7);
         let g4 = model::run(&DrActiveActive, &r).unwrap().run.trace;
         r.seed = 8;
@@ -379,8 +379,46 @@ mod dr_active_active {
             .unwrap()
             .run
             .trace;
-        assert_eq!(g3.actors(), g4.actors());
-        assert_eq!(g3.edges(), g4.edges());
+        let is_control = |a: &str| matches!(a, "controller" | "lease-store");
+        let mut actors = g3.actors().to_vec();
+        actors.retain(|a| !is_control(a.id.as_str()));
+        assert_eq!(actors, g4.actors());
+        let mut edges = g3.edges().to_vec();
+        edges.retain(|e| !is_control(e.from.as_str()) && !is_control(e.to.as_str()));
+        assert_eq!(edges, g4.edges());
+        assert_eq!((g3.actors().len(), g3.edges().len()), (6, 11));
+    }
+
+    /// `(time, key, region)` of each new row of the forwarder. No row changes.
+    #[test]
+    fn the_forwarder_has_its_routes_from_the_start() {
+        let routes = |variant: &str| -> Vec<(u64, String, String)> {
+            run(variant, &[])
+                .run
+                .trace
+                .events()
+                .iter()
+                .filter(|e| e.actor.as_ref().is_some_and(|a| a.as_str() == "forwarder"))
+                .filter_map(|e| match &e.payload {
+                    Payload::RowInsert(p) => {
+                        assert_eq!(p.table.as_str(), "routes");
+                        let Some(Value::Text(region)) = p.row.get(&slug("region")) else {
+                            panic!("a route has a region");
+                        };
+                        let key = p.key.as_str().to_owned();
+                        Some((e.t.as_millis(), key, region.as_str().to_owned()))
+                    }
+                    Payload::RowUpdate(_) => panic!("a route does not change"),
+                    _ => None,
+                })
+                .collect()
+        };
+        let row = |key: &str, region: &str| (0, key.to_owned(), region.to_owned());
+        assert_eq!(routes("nearest"), [row("all", "nearest")]);
+        assert_eq!(
+            routes("home"),
+            [row("acc-1", "region-a"), row("acc-2", "region-b")]
+        );
     }
 
     #[test]

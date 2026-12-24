@@ -108,5 +108,93 @@
       [424, 192],
       [424, 296]
     ]
+  },
+  {
+    "name": "a single edge to a store with a pair on its top enters the side, from the right",
+    "from": [496, 388],
+    "to": [200, 552, 3],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [496, 420],
+      [496, 492],
+      [376, 492]
+    ]
+  },
+  {
+    "name": "a single edge to a store with a pair on its top enters the side, from the left",
+    "from": [496, 388],
+    "to": [944, 552, 3],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [496, 420],
+      [496, 492],
+      [768, 492]
+    ]
+  },
+  {
+    "name": "a side entry with just the place beside the store",
+    "from": [400, 388],
+    "to": [200, 552, 3],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [400, 420],
+      [400, 492],
+      [376, 492]
+    ]
+  },
+  {
+    "name": "a side entry with no place beside the store keeps its two bends",
+    "from": [392, 388],
+    "to": [200, 552, 3],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [392, 420],
+      [392, 452],
+      [200, 452],
+      [200, 468]
+    ]
+  },
+  {
+    "name": "a side entry less than 48 px below keeps its two bends",
+    "from": [496, 396],
+    "to": [200, 552, 3],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [496, 428],
+      [496, 452],
+      [200, 452],
+      [200, 468]
+    ]
+  },
+  {
+    "name": "a single edge to a node with a pair on its top keeps its two bends",
+    "from": [200, 264, 1],
+    "to": [496, 388],
+    "shift": 0,
+    "busy": true,
+    "points": [
+      [200, 324],
+      [200, 340],
+      [496, 340],
+      [496, 356]
+    ]
+  },
+  {
+    "name": "a side entry needs a pair on the top of the store",
+    "from": [496, 388],
+    "to": [200, 552, 3],
+    "shift": 0,
+    "busy": false,
+    "points": [
+      [496, 420],
+      [496, 452],
+      [200, 452],
+      [200, 468]
+    ]
   }
 ]

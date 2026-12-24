@@ -16,6 +16,23 @@ The owner asked on 2026-12-24: "In Active-passive disaster recovery and Active-a
 
 Mock-up, in the project files: `router-parts/g3-router-parts-1280.png`, `g3-router-parts-375.png`, `g4-router-parts-1280.png`. No build work starts until the owner says continue.
 
+## Changes in the build (2026-12-24)
+
+The build of P1-289 to P1-293 changed these points of the record. The scene pages have the final values.
+
+| Point | In this record | In the build | Reason |
+|---|---|---|---|
+| y of the controller and the lease store | 388 | 384 | 388 is not on the grid (SDC013) |
+| G3 length | 25 steps, `retried` removed | 27 steps: `retried` kept, `router-parts` added | The audience needs the job of each part in plain words. The stills and Compare mode need the marker `service-back` in the fix. Each step also has fewer messages |
+| x of Region B in G4 | 944, as in G3 | 800, as before | At 944, the phone window cuts the chip of Region A |
+| Step `test-result` of G3 | Starts at `region-crashed` | Starts at `router-timeout` | The phone window cut the lost `POST` |
+| Columns of the forwarder in G4 | `region` | None named | The schema needs two fields. The table has only one |
+| Place of the outside test | `sim-models` | `crates/sdc/tests/router_parts.rs` | It reads JSON, and `sim-models` has no JSON dependency |
+| Message ids `c1`, `c2` | In the models | `Message::control` in `sim-core` | The engine context gives the ids |
+| Lost `DENY`, region A down | `LEAD` goes out at once | `LEAD` goes out only after the lease of region A ended: 150 ms after region A went down. In the runs of G3 it ended before the timeout, so no time changes | The review found that `LEAD` right after a lost `DENY` contradicts the build table. The lab of P4-85 must do the same: with no fence, `LEAD` waits for the end of the lease, and a region with no lease refuses each write |
+| Source S7 | Patroni, DCS failsafe mode | Patroni, FAQ | The failsafe mode is the exception, not the rule |
+| Lost `DENY`, region A up | Not described | No `LEAD` goes out until region A has `DENY` | It is the rule of the build table |
+
 ## The parts
 
 The payment router is a small service in front of the regions. For each payment it selects the one region that posts the payment: "routing requests to the right cell, and only that" [S3]. It is not a global load balancer, which does not know the account [S10] (lesson A4). It is not a router for acquirers [S11] (lesson H4).
@@ -271,7 +288,7 @@ Read on 2026-12-24 through a fetch tool. Each other claim about real systems has
 - [S4] Builders' Library, [Leader election](https://builder.aws.com/content/3Ev0vH0hfkcUizISUWYTvHibtcp/leader-election-in-distributed-systems).
 - [S5] Builders' Library, [Health checks](https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks).
 - [S6] AWS, [Routing control in ARC](https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html).
-- [S7] Patroni, [DCS failsafe mode](https://patroni.readthedocs.io/en/master/dcs_failsafe_mode.html).
+- [S7] Patroni, [FAQ](https://patroni.readthedocs.io/en/latest/faq.html) (if the store that holds the leader lock does not answer, Patroni can demote the primary).
 - [S8] etcd, [API](https://etcd.io/docs/v3.5/learning/api/).
 - [S9] PostgreSQL 17, [Failover](https://www.postgresql.org/docs/17/warm-standby-failover.html).
 - [S10] Google SRE book, chapter 19, [Load balancing at the frontend](https://sre.google/sre-book/load-balancing-frontend/).

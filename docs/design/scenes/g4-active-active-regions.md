@@ -1,8 +1,8 @@
 # G4 Active-active regions: scene and motion specification
 
-Owner: P1-107 (Motion and Visual Designer). Status: built and published, `unreviewed` (P1-110.G4).
+Owner: P1-107, then P1-289 (Motion and Visual Designer). Status: built and published, `unreviewed` (P1-110.G4, P1-292).
 
-It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The actors, their names and icons are those of [G3](g3-active-passive-disaster-recovery.md). The places are those of G3 too, but Region B is 16 further right.
+It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The app, the forwarder and the regions are those of [G3](g3-active-passive-disaster-recovery.md), at the same places, but Region B is 144 nearer. At x 944, the window at 375 px cuts the chip of Region A when a `COPY` is lost (RSP-10). G4 has no failover controller and no lease store: its model moves no account.
 
 Sources:
 
@@ -11,18 +11,38 @@ Sources:
 
 ## Layout
 
-| Actor id   | Name on the node | Icon          | Zone     | Kind  | Centre x, y |
-| ---------- | ---------------- | ------------- | -------- | ----- | ----------- |
-| `app`      | Mobile app       | `mobile-app`  | customer | node  | 200, 64     |
-| `router`   | Payment router   | `api-gateway` | services | node  | 200, 232    |
-| `region-a` | Region A         | `database`    | data     | store | 200, 496    |
-| `region-b` | Region B         | `database`    | data     | store | 800, 496    |
+| Actor id    | Name on the node | Icon          | Zone     | Kind                    | Centre x, y |
+| ----------- | ---------------- | ------------- | -------- | ----------------------- | ----------- |
+| `app`       | Mobile app       | `mobile-app`  | customer | node                    | 200, 64     |
+| `forwarder` | Forwarder        | `api-gateway` | services | store, table `routes`   | 200, 264    |
+| `region-a`  | Region A         | `database`    | data     | store, table `payments` | 200, 552    |
+| `region-b`  | Region B         | `database`    | data     | store, table `payments` | 800, 552    |
 
-- The pair between Payment router and Region B has one bend (NEP-18 rule 3a). The other three pairs are straight.
+- The pair between Forwarder and Region B has one bend (NEP-18 rule 3a). The other three pairs are straight.
 - The two regions are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other six rails are `sync`.
-- Region B is at x 800, not 784. `COPY` to Region A and `ACK` to Region B then have a place on their rails at 1280 px (step 14). At x 832, the window at 768 px cuts Region B.
-- Each table shows `balance`, then `status`. A run has two rows at most in a region.
+- The table of Forwarder shows the rule of the run. The naive runs have one row: `all`, `nearest`. The fix has one row for each account: `acc-1` to `region-a`, `acc-2` to `region-b`. It has one field, so the scene names no columns.
+- Each table of a region shows `balance`, then `status`. A run has two rows at most in a region.
 - Each packet label has four letters or fewer: `PAY`, `POST`, `OK`, `NO`, `PAID`, `COPY`, `ACK`.
+
+```toml
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "forwarder", name = "Forwarder", icon = "api-gateway", zone = "services", x = 200, y = 264 },
+  { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 800, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+]
+edges = [
+  { id = "app-to-forwarder", from = "app", to = "forwarder", style = "sync" },
+  { id = "forwarder-to-app", from = "forwarder", to = "app", style = "sync" },
+  { id = "forwarder-to-region-a", from = "forwarder", to = "region-a", style = "sync" },
+  { id = "region-a-to-forwarder", from = "region-a", to = "forwarder", style = "sync" },
+  { id = "region-a-to-region-b", from = "region-a", to = "region-b", style = "replication" },
+  { id = "region-b-to-region-a", from = "region-b", to = "region-a", style = "replication" },
+  { id = "forwarder-to-region-b", from = "forwarder", to = "region-b", style = "sync" },
+  { id = "region-b-to-forwarder", from = "region-b", to = "forwarder", style = "sync" },
+]
+```
 
 ## State words
 
@@ -65,11 +85,9 @@ The last step of `home-down` ends with the app `unknown` and region A `up`: the 
 
 ## Known gaps
 
-- Step 5 has three packets between the two regions, and the space has room for two. One packet rests beside its rail (A11Y-33). At 768 px and in Compare mode, two do.
-- Step 14, at 768 px: `ACK` rests beside its rail.
 - In Compare mode, step 4 has the full run of the fix beside a part of the break. Step 5 has the two full runs.
 - In Compare mode, steps 13 to 15 are not in the two runs. The card says so. Steps 11 and 12 show the text of the run with the region down, beside the two runs of the break and the fix.
 
 ## Captures
 
-Each step at 375, 768 and 1280 px, and Compare mode at 1280 px: `/mnt/project-files/batch21/g4-final/` (reduced motion, the end of each step).
+Each step at 375, 768 and 1280 px, and Compare mode at 768 and 1280 px: `router-parts/built/` in the project files (reduced motion, the end of each step).
