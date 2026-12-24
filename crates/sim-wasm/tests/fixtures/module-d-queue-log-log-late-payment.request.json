@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"queue-log","scenario":"log-late-payment","seed":"42","params":{"design":"log"},"faults":[{"id":"late","kind":"delay","target":"broker-to-worker-1","params":{"by":{"qty":"200","unit":"milliseconds"}}}]}

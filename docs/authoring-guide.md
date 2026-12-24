@@ -313,6 +313,16 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | stop (of payments) | a time in which no payment completes                                 | outage, downtime                   |
 | RTO                | the longest stop that you accept                                     | recovery window                    |
 | home region        | the one region that posts the debits of an account                   | owner region, master region        |
+| queue              | a broker gives each event to one free worker                         | work queue, task queue             |
+| log                | a broker keeps the events in order for each reader                   | stream, topic, journal             |
+| partition          | one part of a log, with its own order and one worker                 | shard, bucket                      |
+| worker             | a service that takes events from the broker and posts them           | consumer, handler                  |
+| key (of an event)  | the value that selects the partition of an event                     | partition key, routing key         |
+| confirm (an event) | a worker tells the broker that it posted the event                   | acknowledge, ack                   |
+| deliver again      | the broker sends an event that no worker confirmed                   | redeliver, try again               |
+| poison message     | an event that no worker can read                                     | bad message, toxic message         |
+| dead-letter store  | the place for an event that got the limit of deliveries              | dead-letter queue, DLQ             |
+| go past (an event) | a worker leaves an event and reads the next one                      | skip, drop                         |
 
 Add a word in the same pull request as the first text that uses it.
 

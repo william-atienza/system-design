@@ -1,0 +1,88 @@
+# D2 Queues and logs: scene and motion specification
+
+Owner: P1-107 (Motion and Visual Designer). Status: built and published, `unreviewed` (P1-110.D2).
+
+It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The layout is that of [D1](d1-dual-writes-outbox-cdc.md): the event path is one column.
+
+Sources:
+
+- The script: [`lessons/d2-queues-and-logs/`](../../../lessons/d2-queues-and-logs/), with 23 steps and seven runs.
+- The model: [`queue-log`](../../models/queue-log.md).
+
+## Layout
+
+| Actor id       | Name on the node | Icon               | Zone     | Kind  | Centre x, y |
+| -------------- | ---------------- | ------------------ | -------- | ----- | ----------- |
+| `payments`     | Payments service | `payments-service` | services | node  | 648, 64     |
+| `worker-1`     | Worker 1         | `worker`           | data     | node  | 184, 264    |
+| `broker`       | Message broker   | `message-broker`   | data     | store | 648, 264    |
+| `worker-2`     | Worker 2         | `worker`           | data     | node  | 648, 600    |
+| `ledger`       | Wallet ledger    | `ledger`           | data     | store | 248, 544    |
+| `dead-letters` | Dead letters     | `database`         | data     | store | 840, 448    |
+
+- The column of Payments service, the broker and worker 2 is at x 648. Worker 1 is in the row of the broker. So each of the three pairs of rails is straight (SDC092).
+- The space at the right of the column is free. The tags of a packet on a vertical rail are at the right of the rail.
+- The rail to Dead letters has one bend, 16 px above the store. The bend is between the broker and worker 2, so the rail goes through no node (SDC094).
+- The workers write the ledger in place. The ledger has no edge (ST-17).
+- The broker and the two workers are in Data, as the broker and the relay are in D1 (ST-10). A worker below the broker cannot be in Services (ID-10).
+- The broker table shows `status`, then `sent` for a queue ("3 times") and `partition` for a log (K-7). The table cannot name its columns: a queue row and a log row have only `status` in common (SDC096).
+- With the account as the key, the key tag of a packet reads "k:w-a" for `wallet-a`.
+- Each packet label has four letters or fewer: `PAY`, `REV`, `ACK`, `COM`, `DEAD`.
+- No step has a stage: the closed list has no stage for a publish (#307).
+
+## State words
+
+`waiting`, `sent`, `done`, `dead-letter` and `discarded` are the words of a row. `working`, `idle` and `failed` are the words of a worker.
+
+## Runs
+
+| Scenario             | Played by             | Set                                                       | What it shows                                             |
+| -------------------- | --------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| `queue-good`         | stakes, naive         | queue                                                     | Payment at 80 ms, reversal at 140 ms                      |
+| `queue-late`         | break                 | queue; LATE                                               | Worker 2 ignores the reversal. 120.00 EUR counted         |
+| `log-late`           | fix, when-not, decide | log, key `account`; LATE                                  | Payment at 280 ms, reversal at 360 ms                     |
+| `log-event-key-late` | Compare mode only     | log, key `event`; LATE                                    | The result of the break                                   |
+| `log-poison`         | trade-offs            | log, 3 payments, `poison` `first`                         | Payment 3 waits to 1 180 ms. One dead letter              |
+| `log-retry-late`     | alternatives          | log, key `event`, `early-reversal` `retry`; LATE          | The reversal posts at 640 ms                              |
+| `queue-discard`      | compliance            | queue, 3 payments, `poison` `first`, `at-limit` `discard` | Payment 3 does not wait. 240.00 EUR of 360.00 EUR counted |
+
+LATE is a `delay` of 200 ms on `broker-to-worker-1`. Each run has seed 42.
+
+Compare mode puts `queue-late` beside `log-late`. At steps 9 and 10 it puts `log-event-key-late` beside `log-retry-late`: the part plays the second alternative. Steps 5 and 8 have the marker `payment-posted`, and no later step has a later marker of the break, the fix or `log-event-key-late`. So each of these runs is complete from step 5 on, and its numbers are those of the full run. `log-retry-late` is complete at step 10.
+
+## Per-step table
+
+A step that binds a marker that is already used is a still (ST-29).
+
+| #     | Step                | Scenario         | Marker             | Shows                                                                                              |
+| ----- | ------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| 1     | `stakes`            | `queue-good`     | `published`        | `PAY` to the broker, the row `p1`, `ACK`                                                           |
+| 2     | `queue`             | `queue-good`     | `delivered`        | `PAY` to worker 1, `REV` to worker 2, 4 ledger lines, 2 `ACK`                                      |
+| 3     | `late`              | `queue-late`     | `published`        | `PAY` is late; `REV` arrives at worker 2                                                           |
+| 4     | `ignored`           | `queue-late`     | `reversal-ignored` | `ACK` of worker 2, no ledger line; the two invariants are violated                                 |
+| 5     | `not-reversed`      | `queue-late`     | `payment-posted`   | 2 ledger lines, `ACK` of worker 1                                                                  |
+| 6     | `account-key`       | `log-late`       | `published`        | `PAY` and `REV` to the broker; `PAY` to worker 1                                                   |
+| 7     | `waits`             | `log-late`       | `waits-behind`     | The row `r1` is `waiting`                                                                          |
+| 8     | `in-order`          | `log-late`       | `payment-posted`   | 2 ledger lines, `COM`; `REV` to worker 1, 2 ledger lines, `COM`                                    |
+| 9     | `event-key`         | `log-retry-late` | `published`        | `REV` to worker 2, which has the chip `FAILED`; the payment posts                                  |
+| 10    | `retry`             | `log-retry-late` | `redelivered`      | `REV` a second time to worker 2, 2 ledger lines, `COM`                                             |
+| 11    | `cannot-read`       | `log-poison`     | `read-failed`      | `FAILED` on worker 1; worker 2 posts payment 2; the row `p3` is `waiting`                          |
+| 12    | `blocked`           | `log-poison`     | `redelivered`      | `PAY` 2 times to worker 1; `DEAD` to the broker and to Dead letters                                |
+| 13    | `dead-letter`       | `log-poison`     | `dead-lettered`    | The row in Dead letters; `PAY` of payment 3, 2 ledger lines, `COM`                                 |
+| 14    | `costs`             | `log-poison`     | `dead-lettered`    | Still                                                                                              |
+| 15-16 | `which`, `when-not` | `log-late`       | `payment-posted`   | Stills                                                                                             |
+| 17    | `no-store`          | `queue-discard`  | `read-failed`      | `FAILED` on worker 1; worker 2 posts payments 2 and 3; `p1` is sent 3 times; no Dead letters store |
+| 18    | `deleted`           | `queue-discard`  | `discarded`        | The row `p1` is `discarded`; the money invariant is violated                                       |
+| 19    | `audit`             | `queue-discard`  | `discarded`        | Still                                                                                              |
+| 20-23 | The decide steps    | `log-late`       | `payment-posted`   | Stills                                                                                             |
+
+## Known gaps
+
+- At 768 px, the window moves right at step 12 to show `DEAD` and Dead letters. Worker 1 and the name of the ledger are then cut at the left. No amount is cut.
+- At 768 px, the window cuts 20 scene px at the right of the Dead letters box at the other steps. All its text is in view.
+- At 375 px with reduced motion, a step shows each of its packets at rest, and the window is on the last node. The packets of an earlier event of the step can be out of the window. With motion, the window follows each packet (RSP-10).
+- In Compare mode, the steps that one of the two runs does not have say so in the card (steps 7 and 10 to 14, 17 to 19).
+
+## Captures
+
+Each step at 375, 768 and 1280 px, and Compare mode at 1280 px: `/mnt/project-files/batch25/d2-final/` (reduced motion, the end of each step).

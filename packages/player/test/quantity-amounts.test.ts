@@ -50,6 +50,7 @@ const goldenVersions = new Map<string, string>([
   ['c1-replication-and-rpo', '1.1'],
   ['c2-consistency-for-balances', '1.1'],
   ['d1-dual-writes-outbox-cdc', '1.1'],
+  ['d2-queues-and-logs', '1.1'],
   ['d3-saga-for-transfers', '1.1'],
   ['d7-data-formats', '1.1'],
   ['e2-rate-limiting-open-banking', '1.1'],
