@@ -97,7 +97,7 @@ test('A1: the gateway removes the token and adds the customer', async ({ page })
   await row(page, 'X-Customer-Id').click();
   const detail = page.locator('.inspect-detail:visible');
   await expect(detail.locator('p')).toHaveText(
-    'The gateway sets this after it checks the token. The payments service trusts it and never sees the token.',
+    'The gateway sets this after it checks the token. It must remove a value that comes from outside. The payments service trusts this header and never sees the token.',
   );
   await expect(detail).toContainText('Set byAPI gateway, step 2');
   // A field with no note has no empty line.
