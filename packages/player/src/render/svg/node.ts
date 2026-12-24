@@ -41,11 +41,11 @@ export const NAME_MAX = 20;
 export const NAME_LABEL_MAX = 256;
 
 /**
- * Conservative advance of one node-name character in px, plain and with WCAG 1.4.12 text spacing
+ * Advance of one node-name character in px: plain, near the mean of the font, and conservative with WCAG 1.4.12 text spacing
  * (letter spacing 0.12 em, word spacing 0.16 em), for the 14 px role and the 12 px compact role.
  */
-const NAME_CHAR = { plain: 8, spaced: 9.2 } as const;
-const NAME_CHAR_COMPACT = { plain: 7, spaced: 7.9 } as const;
+const NAME_CHAR = { plain: 7, spaced: 9.2 } as const;
+const NAME_CHAR_COMPACT = { plain: 6, spaced: 7.9 } as const;
 
 /**
  * The node name, fitted to its room. A name that text spacing could push past the room gets a

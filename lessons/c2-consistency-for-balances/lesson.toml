@@ -16,8 +16,8 @@
 # Word list: as C1 (primary, replica, lag). A "version" is the number of a write of one balance: the
 # column SEQ. An "old" balance is a balance that a later write replaced.
 #
-# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No step
-# has a stage, no app view and no lens notes, as D3.
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
+# playing step has a stage. No app view and no lens notes, as D3.
 schema_version = "1.2"
 id = "c2"
 slug = "consistency-for-balances"
@@ -39,7 +39,7 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 208 },
   { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 480, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 816, y = 480, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
+  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 784, y = 480, columns = [{ table = "wallets", fields = ["balance", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -154,18 +154,21 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
 
 [[steps]]
 id = "read-replica"
 part = "naive"
 card = "situation"
 marker = "posted"
+stage = "inquiry"
 
 [[steps]]
 id = "paid"
 part = "break"
 card = "failure"
 marker = "start"
+stage = "ledger-write"
 predict = { options = ["new", "old", "none"], answer = "old", reveal = "old-balance" }
 
 [[steps]]
@@ -173,12 +176,14 @@ id = "old-balance"
 part = "break"
 card = "failure"
 marker = "looked"
+stage = "inquiry"
 
 [[steps]]
 id = "pays-again"
 part = "break"
 card = "failure"
 marker = "paid-again"
+stage = "request"
 predict = { options = ["stops", "posts", "rejects"], answer = "posts", reveal = "double" }
 
 [[steps]]
@@ -186,24 +191,28 @@ id = "double"
 part = "break"
 card = "failure"
 marker = "paid-twice"
+stage = "ledger-write"
 
 [[steps]]
 id = "late-or-wrong"
 part = "break"
 card = "failure"
 marker = "copied"
+stage = "inquiry"
 
 [[steps]]
 id = "same-payment"
 part = "fix"
 card = "mechanism"
 marker = "start"
+stage = "ledger-write"
 
 [[steps]]
 id = "asks-version"
 part = "fix"
 card = "mechanism"
 marker = "looked"
+stage = "inquiry"
 predict = { options = ["old", "primary", "waits"], answer = "primary", reveal = "own-write" }
 
 [[steps]]
@@ -211,12 +220,14 @@ id = "own-write"
 part = "fix"
 card = "mechanism"
 marker = "replica-late"
+stage = "inquiry"
 
 [[steps]]
 id = "alt-primary"
 part = "alternatives"
 card = "decision"
 marker = "looked"
+stage = "inquiry"
 
 [[steps]]
 id = "alt-fixed-replica"
@@ -229,6 +240,7 @@ id = "primary-down"
 part = "trade-offs"
 card = "trade-off"
 marker = "looked"
+stage = "timeout"
 
 [[steps]]
 id = "costs"

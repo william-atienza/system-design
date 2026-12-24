@@ -36,7 +36,7 @@ Core banking replies 100 ms late, inside the service's 200 ms timeout. The app w
 
 ## alt-flat-timeouts: Alternative: the same timeout for every hop
 
-Core banking is 100 ms late again, but the app also waits only 200 ms. It tells the customer that the payment timed out. The 120.00 EUR left the account at 55 ms. "Paid" arrives 10 ms too late.
+Core banking is 100 ms late again, but the app also waits only 200 ms. It tells the customer that the payment timed out. The 120.00 EUR left the account at 55 ms. "Paid" arrives 10 ms too late. The scene still shows the run with no delay.
 
 ## costs: What one synchronous path costs
 

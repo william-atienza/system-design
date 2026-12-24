@@ -154,3 +154,30 @@ for (const url of PAGES) {
     }
   });
 }
+
+for (const [url, step] of [
+  ['/en/lessons/a2-timeouts-retries-unknown-outcome/', 5],
+  ['/en/lessons/b1-idempotency-keys/', 5],
+  ['/en/lessons/toy-request-response/', 3],
+] as const)
+  test(`${url} at 768 px: the failure step shows the whole ledger (RSP-3)`, async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    await page.evaluate((to) => {
+      (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(to);
+    }, step);
+    const cut = () =>
+      page.evaluate(() => {
+        const view = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
+        const ledger = [...document.querySelectorAll('.ls-scene .ls-node')]
+          .find((n) => n.querySelector('.ls-taccount__rule'))
+          ?.querySelector('.ls-node__box')
+          ?.getBoundingClientRect();
+        return view && ledger
+          ? Math.max(0, ledger.bottom - view.bottom, ledger.right - view.right)
+          : NaN;
+      });
+    await expect.poll(cut).toBe(0);
+  });

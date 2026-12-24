@@ -113,18 +113,20 @@ for (const width of WIDTHS) {
   }) => {
     await open(page, B1, width, 2);
     const start = await view(page);
-    expect(start.x, 'there is more scene at the left').toBeLessThan(-60);
+    // At 768 px the window starts at the left side of the scene, so the finger goes the other way.
+    const way = width === 768 ? -1 : 1;
+    if (way > 0) expect(start.x, 'there is more scene at the left').toBeLessThan(-60);
     const scroll = await page.evaluate(() => scrollY);
     const [x, y] = await point(page, 0.3, 0.5);
     // It starts sideways, so the finger then has both ways.
     await swipe(page, [
       [x, y],
-      [x + 60, y],
-      [x + 60, y + 20],
+      [x + 60 * way, y],
+      [x + 60 * way, y + 20],
     ]);
     const now = await view(page);
-    expect(now.x - start.x, 'the scene goes with the finger').toBeGreaterThan(35);
-    expect(now.x - start.x).toBeLessThanOrEqual(60);
+    expect((now.x - start.x) * way, 'the scene goes with the finger').toBeGreaterThan(35);
+    expect((now.x - start.x) * way).toBeLessThanOrEqual(60);
     expect(await page.evaluate(() => scrollY), 'the page stays').toBe(scroll);
     await expect(follow(page)).toHaveAttribute('aria-pressed', 'false');
     expect(await page.evaluate(() => localStorage.getItem('sda-follow')), 'not kept').toBeNull();
@@ -199,7 +201,10 @@ for (const width of WIDTHS) {
         far(scene.clientHeight, e.clientHeight),
       ] as const;
     });
-    expect(Math.min(across, down)).toBeGreaterThan(40);
+    expect(across).toBeGreaterThan(40);
+    // RSP-3: at 768 px the window has the full height of the scene.
+    if (width === 768) expect(down).toBeLessThanOrEqual(1);
+    else expect(down).toBeGreaterThan(40);
     await next(page).focus();
     await page.keyboard.press('Shift+ArrowRight');
     await rest(page);
@@ -240,11 +245,12 @@ for (const width of WIDTHS) {
       expect(box?.width, name).toBeGreaterThanOrEqual(44);
       expect(box?.height, name).toBeGreaterThanOrEqual(44);
     }
-    // The view is at the top left, so two of them do nothing now, and say so.
+    // The view is at the top left, so two of them do nothing now, and say so. At 768 px the window
+    // has the full height of the scene (RSP-3), so "Down" does nothing too.
     for (const [name, off] of [
       ['Left', 'true'],
       ['Up', 'true'],
-      ['Down', 'false'],
+      ['Down', String(width === 768)],
       ['Right', 'false'],
     ] as const)
       await expect(button(page, name), name).toHaveAttribute('aria-disabled', off);
@@ -397,7 +403,9 @@ for (const width of WIDTHS)
     await open(page, B1, width, 2);
     const start = await view(page);
     await next(page).focus();
-    await page.keyboard.press('Shift+ArrowLeft');
+    // At 768 px the window is at the left side of the scene (RSP-3), so it pans to the right.
+    const way = width === 768 ? -1 : 1;
+    await page.keyboard.press(way > 0 ? 'Shift+ArrowLeft' : 'Shift+ArrowRight');
     const running = await page.evaluate(
       () =>
         (document.querySelector('.ls-scene') as Element)
@@ -405,7 +413,7 @@ for (const width of WIDTHS)
           .filter((a) => a.playState === 'running').length,
     );
     expect(running).toBe(0);
-    expect((await view(page)).x).toBeGreaterThan(start.x + 50);
+    expect(((await view(page)).x - start.x) * way).toBeGreaterThan(50);
     // Follow does nothing in reduced motion, so its setting stays (CAM-10).
     await expect(follow(page)).toHaveAttribute('aria-pressed', 'true');
     const [x, y] = await point(page, 0.6, 0.5);
