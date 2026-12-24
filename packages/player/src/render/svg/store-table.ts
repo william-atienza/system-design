@@ -1,7 +1,7 @@
 // The store node's mini table (NEP-10 to NEP-15, K-7, K-8) and the ledger's T-account (MON-7,
 // MON-8, MON-15, MON-16, K-9). At most four body rows: the most recent, with a `+n` count of
 // the hidden ones.
-import { chipWord, words } from '../../scene/vocabulary.ts';
+import { chipWord, isFailedValue, words } from '../../scene/vocabulary.ts';
 import { formatAmount, formatWireAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import type { CellValue, EntryLine, NodeSpec, RowState } from '../../scene/types.ts';
@@ -349,16 +349,23 @@ const says = (row: RowState, field: string, word: string): boolean => {
 /** K-25: a row whose `status` is the word `unknown`. */
 export const isUnknownRow = (row: RowState): boolean => says(row, 'status', 'unknown');
 
+/** K-31: a row with a value `failed` or `wrong`. */
+const isFailedRow = (row: RowState): boolean =>
+  row.fields.some(([, v]) => isFailedValue(cellText(v)));
+
 /**
+ * K-31: a row with a value `failed` or `wrong` keeps the cross, because a tick looks like a success.
  * K-29: an open break keeps the hourglass, and a cleared break keeps the tick. K-30: a row that a
  * person must look at keeps the hourglass, because a tick looks like a success.
  */
 const rowGlyph = (row: RowState): GlyphName | null =>
-  says(row, 'resolution', 'open') || says(row, 'status', 'needs-repair')
-    ? 'hourglass'
-    : says(row, 'resolution', 'cleared')
-      ? 'tick'
-      : row.glyph;
+  isFailedRow(row)
+    ? 'cross'
+    : says(row, 'resolution', 'open') || says(row, 'status', 'needs-repair')
+      ? 'hourglass'
+      : says(row, 'resolution', 'cleared')
+        ? 'tick'
+        : row.glyph;
 
 /** MON-12: a money field named hold or held, or ending in -hold, is a hold marker. */
 function isHold(field: string): boolean {
@@ -417,6 +424,7 @@ export function storeRow(
     const cls = classes(
       'ls-table__cell',
       value.type === 'money' && 'ls-amount',
+      isFailedValue(text) && 'ls-failed',
       value.type === 'money' && isHold(column) && 'ls-hold',
     );
     const line = baseline(l, y);
@@ -437,7 +445,7 @@ export function storeRow(
   return h(
     'g',
     {
-      class: `ls-row${row.struck ? ' ls-row--struck' : ''}`,
+      class: `ls-row${row.struck ? ' ls-row--struck' : ''}${isFailedRow(row) ? ' ls-failed' : ''}`,
       'data-id': `${twin}${rowId(node, row)}`,
       role: 'group',
       'aria-label': full,

@@ -126,6 +126,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['d3-saga-for-transfers', 'saga-crash', 2, '120.00 EUR'],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
+  ['g3-active-passive-disaster-recovery', 'slow-fenced', 5, '120.00 EUR'],
   // No message of the rate limiting lesson carries an amount, so its card shows none.
   ['e2-rate-limiting-open-banking', 'token-bucket-burst', 5, ''],
 ] as const) {
@@ -165,7 +166,8 @@ void test('a label keeps an id on one line', () => {
 void test('every recorded run of every lesson has a preview', () => {
   const root = fileURLToPath(new URL('../../../lessons/', import.meta.url));
   const files = globSync('*/golden/*.snap.json', { cwd: root });
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1'])
+  // prettier-ignore
+  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1', 'g3'])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),
       id,

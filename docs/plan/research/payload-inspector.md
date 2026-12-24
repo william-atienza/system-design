@@ -76,7 +76,7 @@ The panel has four parts: a header, a route strip, a field table and a value det
 | Part | What it shows |
 |---|---|
 | Header | Sender and receiver, request or response, operation, simulated time, attempt number. Tags show what a fault did: Dropped, Delayed, Duplicate, Injected. |
-| Request and Response tabs | The two messages of one exchange. If no response arrived, the tab says "No response. The reply was lost at 33 ms." |
+| Request and Reply tabs | The two messages of one exchange. If no reply arrived, the tab says "No reply. The reply was lost at 33 ms." |
 | Route strip | One chip for each hop of the request. Each chip shows how many fields the hop added, changed and removed. |
 | Field table | One row for each field, in groups: Request line or Status line, Headers, Body. Columns: mark, field, value. |
 | Value detail | The selected field in full. |
@@ -124,7 +124,7 @@ A search box above the table filters the fields by name. Enter or Space opens a 
 
 The payload comes from the trace, because the trace is the only source that the scene, the step card and the transcript read (ADR-002 rule 1).
 
-**What the trace carries today.** A `send` event carries at most six business fields: `op`, `ref`, `key`, `amount`, `attempt`, and the flags `injected` and `duplicate_of`. It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
+**What the trace carries today.** A `send` event carries at most five business fields (`op`, `ref`, `key`, `amount` and `attempt`) and two flags (`injected` and `duplicate_of`). It has no request line, no headers and no body. It does not link a response to its request or a forwarded request to the request before it.
 
 **Three sources were compared.**
 
@@ -139,7 +139,7 @@ The payload comes from the trace, because the trace is the only source that the 
 | Field | Type | Meaning |
 |---|---|---|
 | `content` | Object | The message on the wire: `format`, `line`, `headers`, `body`. |
-| `reply_to` | Message id | This message is the response to that request. It makes the Request and Response tabs. |
+| `reply_to` | Message id | This message is the response to that request. It makes the Request and Reply tabs. |
 | `made_from` | Message id | This message forwards or continues that message. It makes the route strip and the default base of the comparison. |
 
 ```json
@@ -178,10 +178,10 @@ Rules of `content`:
 - A model writes `content` only for the messages where the payload matters. The lesson task names them. Other messages carry no `content`.
 - Content safety: each value is made up. A model never writes a real card number, token or secret. A secret shows as a placeholder, such as `Bearer (token)`. A lint rule in `sdc check` rejects a value that looks like a card number or a token.
 
-**Lesson schema 1.3 (additive, proposed).** Two additions.
+**Lesson schema 1.3 and 1.4 (additive).** The step switch is schema 1.3. The field notes are planned for schema 1.4 (Solution Architect, #378).
 
-- **Step switch.** One optional step field in `lesson.toml`: `inspect = true`. The default is off. `sdc check` reports a step with `inspect = true` that sends or receives no message. After slice 2, it also reports such a step when its message has no `content`. A lesson with no such step compiles to the same bytes as before.
-- **Field notes.** One section in each `steps.<lang>.md`, as plain text. A note belongs to the lesson, not to a step. A note has at most 30 words. `sdc check` reports a note for a field that no trace of the lesson carries. A note is not mandatory.
+- **Step switch.** One optional step field in `lesson.toml`: `inspect = true`. The default is off. `sdc check` reports a step with `inspect = true` that sends no message. A step that only receives a message has nothing to show, because the panel reads the `send` event. After slice 2, it also reports such a step when its message has no `content`. A lesson with no such step compiles to the same bytes as before.
+- **Field notes (schema 1.4).** One section in each `steps.<lang>.md`, as plain text. A note belongs to the lesson, not to a step. A note has at most 30 words. `sdc check` reports a note for a field that no trace of the lesson carries. A note is not mandatory.
 
 ```markdown
 ## Fields
@@ -212,7 +212,7 @@ Accessibility:
 | Task | Work | Slice | Estimate |
 |---|---|---|---|
 | P1-278 | Design of the panel | 1 | 9.4 h |
-| P1-279 | Lesson schema 1.3: step switch and field notes | 1 | 7.5 h |
+| P1-279 | Lesson schema 1.3: step switch (the field notes are schema 1.4) | 1 | 7.5 h |
 | P1-280 | Panel, slice 1: the fields of today in A1, A2 and B1 | 1 | 8.6 h |
 | P1-281 | Place on the lesson page, bottom sheet, transcript button | 1 | 3.8 h |
 | P1-282 | Decision record and trace contract 1.3 | 2 | 17.2 h |

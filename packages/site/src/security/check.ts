@@ -337,7 +337,8 @@ export function checkScript(js: string, file: string, manifest: Manifest, base: 
     }
     if (lenient && LENIENT.has(kind) && SAME_SITE.test(literal) && !/\.[a-z0-9]+$/i.test(literal))
       continue;
-    const url = new URL(literal, `${ORIGIN}/${file}`);
+    // A relative path starts at the script, and the script is under the base path of the site.
+    const url = new URL(literal, `${ORIGIN}${base.replace(/\/+$/, '')}/${file}`);
     const target = url.origin === ORIGIN ? distPathOf(url.pathname, base) : null;
     if (target === null || manifest.files[target] === undefined) {
       out.push(`${kind}(${literal}) loads something not in the manifest`);

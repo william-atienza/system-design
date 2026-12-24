@@ -1,0 +1,421 @@
+/*
+ * The payload inspector (P1-280; rules INS-1 to INS-36, design docs/design/payload-inspector.md).
+ * Linked from components/Inspect.astro, so only a lesson with a marked step carries it. Tokens only,
+ * and only transform and opacity move. The px values are BREAKPOINT_WIDE (1000), CONTENT_RISE (8)
+ * and the limits of INS-7: a sheet of 420 px at most, with contents of 640 px at most.
+ *
+ * 1000 px and wider: a pane in the rail, between the question and the customer-app pane.
+ * Below 1000 px: a sheet at the bottom of the window.
+ */
+
+/* The button in the step card (INS-2). The text after it says that the panel did not load. */
+.inspect-open {
+  display: grid;
+  justify-items: start;
+  margin-block-end: var(--ls-space-8);
+}
+
+.inspect-open[hidden],
+.inspect [hidden] {
+  display: none;
+}
+
+.inspect-open > p {
+  margin: 0;
+}
+
+/* The panel (INS-5). */
+.inspect {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  background: var(--ls-color-card);
+  color: var(--ls-color-ink);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+  font-family: var(--ls-font-sans);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.inspect-inner {
+  display: grid;
+  gap: var(--ls-space-8);
+  padding: var(--ls-space-8) 20px var(--ls-space-16);
+}
+
+.inspect :is(h2, p, dl, dd, dt, table, caption, th, td) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+}
+
+/* Row A: the name of the panel and Close. */
+.inspect-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  min-block-size: var(--ls-size-target);
+}
+
+.inspect-title,
+.inspect-count {
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: 16px;
+  letter-spacing: var(--ls-tracking-wide);
+  text-transform: uppercase;
+}
+
+.inspect-title:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.inspect .inspect-title {
+  margin-inline-end: auto;
+  letter-spacing: var(--ls-tracking-caps);
+  white-space: nowrap;
+}
+
+.inspect-note:empty {
+  display: none;
+}
+
+.inspect-close .ls-mark,
+.inspect-route .ls-mark {
+  stroke-width: 2.25;
+}
+
+.inspect-close {
+  margin-inline-end: -12px;
+  border-color: transparent;
+  background: none;
+}
+
+/* Row B: who sends to whom. */
+.inspect-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--ls-space-8);
+  font-weight: var(--ls-weight-strong);
+}
+
+.inspect-route > span {
+  overflow-wrap: anywhere;
+}
+
+/* Row C: kind, time and what a fault did. */
+.inspect-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-4) var(--ls-space-8);
+  color: var(--ls-color-muted);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: 16px;
+}
+
+/* A fault tag, as FLT-5 draws it: ink, never a state colour. */
+.inspect-tag {
+  padding: 0 var(--ls-space-4);
+  border: 1px dashed var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-ink);
+  letter-spacing: var(--ls-tracking-caps);
+  text-transform: uppercase;
+}
+
+.inspect-note {
+  color: var(--ls-color-muted);
+}
+
+/* Row D: the messages of the step, the side of compare mode, and the pin. */
+.inspect-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ls-space-8);
+}
+
+.inspect-step {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-4);
+  margin-inline-end: auto;
+}
+
+.inspect-count {
+  padding-inline: var(--ls-space-4);
+  white-space: nowrap;
+}
+
+.inspect-side {
+  display: flex;
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+.inspect-side .ls-button {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspect-side .ls-button:first-child {
+  border-start-start-radius: var(--ls-radius-control);
+  border-end-start-radius: var(--ls-radius-control);
+}
+
+.inspect-side .ls-button:last-child {
+  margin-inline-start: -1px;
+  border-start-end-radius: var(--ls-radius-control);
+  border-end-end-radius: var(--ls-radius-control);
+}
+
+/* The field table (INS-12 to INS-16). */
+.inspect table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.inspect caption {
+  padding-block: var(--ls-space-4);
+  color: var(--ls-color-muted);
+}
+
+.inspect tbody th {
+  inline-size: 44%;
+}
+
+.inspect tbody tr {
+  border-block-end: 1px solid var(--ls-color-rule);
+}
+
+.inspect tbody tr:last-child {
+  border-block-end: 0;
+}
+
+.inspect tbody th {
+  position: relative;
+  padding: 6px var(--ls-space-8) 6px 0;
+  font-weight: var(--ls-weight-regular);
+  vertical-align: top;
+}
+
+.inspect tbody td {
+  padding: 6px 0;
+  vertical-align: top;
+}
+
+/* A value is whole at every width: it goes to a new line at any character (INS-15). */
+.inspect-value,
+.inspect dd {
+  font-family: var(--ls-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.inspect-value {
+  display: block;
+  min-block-size: 20px;
+  padding-block: 6px;
+}
+
+/* A field that the message does not carry: its name starts where the other names start. */
+.inspect-absent {
+  display: block;
+  padding-block: 6px;
+  color: var(--ls-color-muted);
+}
+
+.inspect th > .inspect-absent {
+  padding-inline-start: 20px;
+}
+
+/* The row button opens the value detail. Its target is the whole row, 44 px high or more. */
+.inspect-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ls-space-8);
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.inspect tr:has(.inspect-row:not([hidden])) {
+  cursor: pointer;
+}
+
+.inspect-row::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  margin: 5px 2px 0;
+  border: solid currentcolor;
+  border-width: 0 var(--ls-stroke-line) var(--ls-stroke-line) 0;
+  transform: rotate(-45deg);
+}
+
+.inspect-row[aria-expanded='true']::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.inspect-row:focus-visible {
+  outline: 0;
+}
+
+/* The ring follows the row, not the cell, so the sheet and the pane never cut it (A11Y-25). */
+.inspect tr:has(.inspect-row:focus-visible) {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* The value detail, under its row (INS-17). */
+.inspect-detail > td {
+  padding: 0 0 var(--ls-space-8) 20px;
+}
+
+.inspect-detail dl {
+  display: grid;
+  grid-template-columns: minmax(96px, 40%) minmax(0, 1fr);
+  gap: var(--ls-space-4) var(--ls-space-8);
+  padding: var(--ls-space-8);
+  background: var(--ls-color-canvas);
+  border: 1px solid var(--ls-color-rule);
+  border-radius: var(--ls-radius-chip);
+}
+
+.inspect-detail dt {
+  color: var(--ls-color-muted);
+}
+
+/* The pane opens as a card changes: it fades in and rises 8 px (INS-30). */
+@keyframes inspect-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes inspect-slide {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes inspect-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.inspect {
+  animation: inspect-rise var(--ls-motion-quick) var(--ls-ease-arrive);
+}
+
+/* 1000 px and wider: the rail (INS-6). The pane takes the place of the customer-app pane, and the
+   customer-app pane goes one place down. */
+@media (min-width: 1000px) {
+  .bench[data-inspecting] {
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .bench[data-inspecting] .ls-stage {
+    grid-row: 1 / span 4;
+  }
+
+  .bench > .inspect {
+    grid-row: 3;
+    grid-column: 2;
+    align-self: start;
+    margin-block-start: var(--ls-space-24);
+  }
+
+  .bench[data-inspecting] > .app-pane {
+    grid-row: 4;
+  }
+
+  /* Compare mode: the step card, then the pane beside it, then the customer-app pane (INS-8). */
+  .bench[data-inspecting][data-comparing] {
+    grid-template-rows: none;
+  }
+
+  .bench[data-inspecting][data-comparing] .ls-stage {
+    grid-row: 1;
+  }
+
+  .bench[data-comparing] > .inspect {
+    grid-row: 2;
+  }
+
+  .bench[data-inspecting][data-comparing] > .app-pane {
+    grid-row: 3;
+  }
+}
+
+/* Below 1000 px: the sheet (INS-7). It is not a dialog, and it has no scrim. */
+@media (max-width: 999px) {
+  :root[data-inspecting] {
+    scroll-padding-block-end: min(50dvh, 420px);
+  }
+
+  :root[data-inspecting] body {
+    padding-block-end: min(50dvh, 420px);
+  }
+
+  .inspect {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    max-block-size: min(50dvh, 420px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* A row that takes the focus stops below the head, which stays in view (52 px). */
+    scroll-padding-block-start: 60px;
+    border-width: var(--ls-stroke-line) 0 0;
+    border-radius: var(--ls-radius-card) var(--ls-radius-card) 0 0;
+    animation-name: inspect-slide;
+  }
+
+  .inspect-inner {
+    box-sizing: border-box;
+    max-inline-size: 640px;
+    margin-inline: auto;
+    padding: 0 var(--ls-space-16) calc(var(--ls-space-16) + env(safe-area-inset-bottom));
+  }
+
+  .inspect-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block-start: var(--ls-space-8);
+    background: var(--ls-color-card);
+  }
+}
+
+/* Reduced motion: no slide and no rise. The panel only fades in (INS-34). The panel carries the
+   motion setting of the player, which includes the system setting. */
+.inspect[data-motion='reduce'] {
+  animation: inspect-fade var(--ls-motion-instant) var(--ls-ease-fade);
+}
+
+@media print {
+  .inspect,
+  .inspect-open {
+    display: none;
+  }
+}

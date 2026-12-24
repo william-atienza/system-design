@@ -232,7 +232,7 @@ These strings are text, never markup. Character references in the Markdown decod
 
 ## Schema 1.3: the inspector switch
 
-Schema 1.3 (P1-279) adds one optional field to a step. With `inspect = true`, the reader can open the payload inspector on that step ([design record](plan/research/payload-inspector.md)). The default is off. P1-280 builds the panel; until then the switch shows nothing.
+Schema 1.3 (P1-279) adds one optional field to a step. With `inspect = true`, the reader can open the payload inspector on that step ([design record](plan/research/payload-inspector.md)). The default is off. The panel is the message inspector ([player architecture](player-architecture.md#message-inspector)).
 
 ```toml
 schema_version = "1.3"
@@ -246,10 +246,10 @@ inspect = true
 ```
 
 - The step must send a message in the scenario that it plays. If it does not, `sdc check` reports SDC111. A step that only receives a message has no message to inspect, because the panel reads the `send` event.
-- The events of a step start at its marker and end at the marker of the next step. A step that shows the same moment as an earlier step has no events.
+- The events of a step start at its marker and end at the marker of the next step. The first step of a scenario starts at the first event of the run. A step that shows the same moment as an earlier step has no events.
 - `inspect = true` in a `1.0`, `1.1` or `1.2` lesson is an error (`schema-version`, SDC077).
 - `sdc build` writes `inspect: true` on the step in `lesson.json`. It writes nothing when the switch is off. So a lesson with no marked step has no new key.
-- The field notes of the design record (`## Fields`) are a part of slice 2. This version does not read them: a `## Fields` section is SDC031.
+- The field notes of the design record (`## Fields`) are planned for schema 1.4. This version does not read them: a `## Fields` section is SDC031.
 
 The [authoring guide](authoring-guide.md#payload-inspector) says when a step gets the switch.
 

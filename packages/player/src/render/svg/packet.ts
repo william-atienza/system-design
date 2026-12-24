@@ -166,23 +166,29 @@ export function stackResting(
   const short = 2 * (clear + PACKET_HEIGHT * k);
   /** Whether a packet may cover a chip when it has no other place. */
   let loose = false;
+  /** The text of the tables, set after the first placing: then no packet may cover any. */
+  let texts: readonly Box[] = [];
+  const boxes = (p: RestingPacket) => packetBoxes(ctx, p);
   /**
    * Place the packets in `order`; null when one has no place that covers no packet. With `near`,
    * a packet on a short route starts that far (scene px) toward the node and goes back from there.
-   * `least` is the least gap between two packets.
+   * `least` is the least gap between two packets. Once `texts` is set, `near` is for the rails that
+   * end sideways, and a packet may go over the free edge of a node.
    */
   const place = (
     order: readonly PacketState[],
     near = 0,
     least = 0,
-    taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p)),
+    taken: Box[] = fixed.flatMap(boxes),
   ): Map<PacketState, RestingPacket> | null => {
     const out = new Map<PacketState, RestingPacket>();
     for (const packet of order) {
       const r = ctx.routes.get(packet.edge);
       if (packet.place !== 'to' || !r) continue;
       const { ahead } = reach(ctx, packet, along(r.points, r.length).dir, r);
-      const tries: number[] = [r.length < short ? -near : 0];
+      const tries: number[] = [
+        (texts.length ? r.axis === 'horizontal' : r.length < short) ? -near : 0,
+      ];
       for (let d = step; d <= clear; d += step) tries.push(-d);
       for (let d = step; d <= r.length; d += step) tries.push(d);
       // Last resort: toward the node and over its side, as far as the route's end.
@@ -190,19 +196,21 @@ export function stackResting(
       const most = clear + (ahead + REST_PAST) * k;
       for (let d = clear + step; d < most; d += step) over.push(-d);
       over.push(-most);
-      const at = (rest: number) => packetBoxes(ctx, { ...packet, rest });
+      const all = [...tries, ...over];
+      const at = (rest: number) => boxes({ ...packet, rest });
       const edge = ctx.spec.edges.find((e) => e.id === packet.edge);
-      const chip = [...chipBox(ctx, edge?.from), ...chipBox(ctx, edge?.to)];
+      const chip = [...chipBox(ctx, edge?.from), ...chipBox(ctx, edge?.to), ...texts];
       const rest =
-        tries.find((t) => !crowds(at(t), taken, gap) && !crowds(at(t), chip, 0)) ??
+        (texts.length ? all : tries).find(
+          (t) => !crowds(at(t), taken, gap) && !crowds(at(t), chip, 0),
+        ) ??
         (loose
           ? (tries.find((t) => !crowds(at(t), taken, gap)) ??
-            tries.find((t) => !crowds(at(t), taken, least)) ??
-            over.find((t) => !crowds(at(t), taken, least)))
+            all.find((t) => !crowds(at(t), taken, least)))
           : undefined);
       if (rest === undefined) return null;
       const next: RestingPacket = { ...packet, rest };
-      taken.push(...packetBoxes(ctx, next));
+      taken.push(...boxes(next));
       out.set(packet, next);
     }
     return out;
@@ -214,15 +222,15 @@ export function stackResting(
    * take their usual places.
    */
   const row = (members: readonly PacketState[]): Map<PacketState, RestingPacket> => {
-    const taken: Box[] = fixed.flatMap((p) => packetBoxes(ctx, p));
+    const taken: Box[] = fixed.flatMap(boxes);
     const out = new Map<PacketState, RestingPacket>();
     for (const packet of members) {
       if (packet.place !== 'to') continue;
       const flat = packetPoint(ctx, packet, 'to')?.dir.x ?? 0;
       let next: RestingPacket = { ...packet, aside: 0 };
-      for (let n = 1; n < ROW_MAX && crowds(packetBoxes(ctx, next), taken, gap); n++)
+      for (let n = 1; n < ROW_MAX && crowds(boxes(next), taken, gap); n++)
         next = { ...packet, aside: flat ? -n * step : n * step };
-      taken.push(...packetBoxes(ctx, next));
+      taken.push(...boxes(next));
       const end = tagRowEnd(ctx, next);
       if (end) {
         const size = STAMP_SIZE * k;
@@ -248,6 +256,29 @@ export function stackResting(
   for (let near = step; !placed && near < short / 2; near += step)
     placed = place(packets, near, gap);
   placed ??= place(packets, short / 2) ?? row(packets);
+  // The text of each store with a row, from its name to the baseline of its last row.
+  loose = false;
+  texts = ctx.spec.nodes.flatMap((n) => {
+    const b = nodeBox(n);
+    return ctx.state.rows.get(n.id)?.length
+      ? { ...b, y: b.y + 21, width: b.width - CHIP_PADDING_X * k, height: b.height - 36 }
+      : [];
+  });
+  // A packet on the text of a table: the packets of a level rail share the free space at its two
+  // ends. A packet that still covers text goes beside its rail, to the nearer side,
+  // and its order badge takes a free slot.
+  for (const packet of packets) {
+    const covers = (p: RestingPacket) => crowds(boxes(p), texts, 0);
+    let next = placed.get(packet);
+    if (!next || !covers(next)) continue;
+    placed = place(packets, clear) ?? placed;
+    next = placed.get(packet) ?? next;
+    placed.delete(packet);
+    const taken = [...fixed, ...placed.values()].flatMap(boxes);
+    for (let n = 1; n < ROW_MAX && (covers(next) || crowds(boxes(next), taken, gap)); n++)
+      next = { ...packet, aside: n % 2 ? -n * step : n * step, rest: 0 };
+    placed.set(packet, next);
+  }
   return packets.map((p) => placed.get(p) ?? p);
 }
 

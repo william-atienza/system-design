@@ -30,6 +30,11 @@ export interface TranscriptOptions {
    * row's step: its events are those of the step's own scenario (#146).
    */
   readonly onSelect?: (seq: number, index: number) => void;
+  /**
+   * The payload inspector of the page, when it has one: a message row of a marked step gets an
+   * "Inspect" button, which goes to the step and opens the panel on that message (INS-31).
+   */
+  readonly inspector?: () => ((seq: number) => unknown) | null;
   /** The id prefix of the player (the renderer's default is `ls-`). */
   readonly prefix?: string;
   /**
@@ -116,6 +121,19 @@ export function createTranscript(options: TranscriptOptions): Transcript {
           dialog.close();
           options.onSelect?.(seq, step.index);
         });
+        const inspect =
+          e.kind === 'send' && player.lesson?.steps[step.index]?.inspect && options.inspector?.();
+        const actions = [show];
+        if (inspect) {
+          const label = `Inspect event ${String(seq + 1)}`;
+          const open = makeButton(doc, { 'aria-label': label }, 'Inspect');
+          open.addEventListener('click', () => {
+            dialog.close();
+            player.seek(step.index + 1);
+            inspect(seq);
+          });
+          actions.push(open);
+        }
         rows.push(
           make(doc, 'tr', { 'data-seq': String(seq) }, [
             make(doc, 'th', { scope: 'row' }, String(seq + 1)),
@@ -133,7 +151,7 @@ export function createTranscript(options: TranscriptOptions): Transcript {
               ),
             ),
             text(s.invariant),
-            make(doc, 'td', {}, [show]),
+            make(doc, 'td', {}, actions),
           ]),
         );
       }

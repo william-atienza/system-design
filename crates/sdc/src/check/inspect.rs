@@ -133,3 +133,100 @@ pub(super) fn check(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lesson_schema::parse_lesson;
+
+    /// The sends of steps that show `markers`, in the toy lesson's run
+    /// `fixed-reply-lost`: `start` 1, `charged` 5, `timeout` 11, `retry` 12, `replayed` 14 and
+    /// `done` 16, with a `send` at 1, 8, 12 and 14.
+    fn toy(markers: &[&str]) -> Vec<Sends> {
+        let lesson = parse_lesson(include_str!(
+            "../../../../lessons/toy-request-response/lesson.toml"
+        ))
+        .unwrap();
+        let steps: Vec<Step> = markers
+            .iter()
+            .map(|m| {
+                let mut step = lesson.steps.iter().next().unwrap().clone();
+                step.marker = serde_json::from_value((*m).into()).unwrap();
+                step
+            })
+            .collect();
+        played(
+            &lesson,
+            "fixed-reply-lost",
+            &steps.iter().collect::<Vec<_>>(),
+        )
+    }
+
+    fn played(lesson: &Lesson, scenario: &str, steps: &[&Step]) -> Vec<Sends> {
+        let scenario = lesson
+            .scenarios
+            .iter()
+            .find(|s| s.id.as_str() == scenario)
+            .unwrap();
+        sends(steps, &run::scenario(scenario).unwrap().trace)
+    }
+
+    #[test]
+    fn a_step_ends_at_the_next_marker() {
+        use Sends::Count;
+        assert_eq!(
+            toy(&["start", "charged", "retry", "replayed", "done"]),
+            [Count(1), Count(1), Count(1), Count(1), Count(0)]
+        );
+    }
+
+    #[test]
+    fn the_first_step_starts_at_the_first_event() {
+        // The send at `start` comes before the marker of the step.
+        assert_eq!(
+            toy(&["charged", "retry"]),
+            [Sends::Count(2), Sends::Count(2)]
+        );
+    }
+
+    #[test]
+    fn a_marker_that_comes_too_early_gives_no_events() {
+        assert_eq!(
+            toy(&["start", "retry", "charged", "replayed"]),
+            [
+                Sends::Count(2),
+                Sends::Count(1),
+                Sends::NoEvents,
+                Sends::Count(1)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_repeated_marker_gives_no_events() {
+        // The first step starts at event 0, so the place of its marker is still free: only the
+        // rule for a repeated marker refuses the second step.
+        assert_eq!(
+            toy(&["charged", "charged", "done"]),
+            [Sends::Count(4), Sends::NoEvents, Sends::Count(0)]
+        );
+    }
+
+    #[test]
+    fn a_step_that_only_receives_sends_nothing() {
+        let src = include_str!("../../../../lessons/g1-reconciliation/lesson.toml");
+        let lesson = parse_lesson(src).unwrap();
+        let id = "zero-tolerance-three-faults";
+        let steps: Vec<&Step> = lesson
+            .steps
+            .iter()
+            .filter(|s| bind::played_scenario(&lesson, s.part) == Some(id))
+            .collect();
+        let n = steps
+            .iter()
+            .position(|s| s.id.as_str() == "mismatch")
+            .unwrap();
+        // The step plays two `receive` events and no `send`.
+        assert_eq!(played(&lesson, id, &steps).get(n), Some(&Sends::Count(0)));
+    }
+}

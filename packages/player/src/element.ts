@@ -62,6 +62,11 @@ export interface SdPlayerElement extends HTMLElement {
   onFaultsKey: (() => boolean) | null;
   /** What the key `C` does, set by compare mode (P1-24): true when it turned it on or off. */
   onCompareKey: (() => boolean) | null;
+  /**
+   * What the key `I` does, set by the payload inspector (P1-280): true when it acted. The
+   * transcript gives the seq of the message to show (INS-31).
+   */
+  onInspectKey: ((at?: unknown) => boolean) | null;
   /** What `0`, `+`, `-` and Shift with an arrow do, set by the scene camera (P1-147): true when the view changed. */
   onCameraKey: ((key: CameraKey) => boolean) | null;
   /** Compare mode, once the page mounted it (`mountCompare`, P1-24). */
@@ -124,6 +129,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
     readonly settings = new PlayerSettings();
     onFaultsKey: (() => boolean) | null = null;
     onCompareKey: (() => boolean) | null = null;
+    onInspectKey: ((at?: unknown) => boolean) | null = null;
     onCameraKey: ((key: CameraKey) => boolean) | null = null;
     compare: Compare | null = null;
     timeline: Timeline | null = null;
@@ -209,6 +215,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           title: (index) => this.#titleOf(index),
           onFaults: () => this.onFaultsKey?.() ?? false,
           onCompare: () => this.onCompareKey?.() ?? false,
+          onInspect: () => this.onInspectKey?.() ?? false,
           onCamera: (key) => this.onCameraKey?.(key) ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
           ...(typeof this.requestFullscreen === 'function'
@@ -316,6 +323,7 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
         onSelect: (seq, index) => {
           this.#showEvent(seq, index);
         },
+        inspector: () => this.onInspectKey,
       });
     }
 
