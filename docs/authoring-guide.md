@@ -274,9 +274,15 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
 | version            | the number of a write of one balance                          | revision, sequence                 |
 | old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
+| schema             | the list of the fields of a message, with their types         | contract, definition               |
+| schema registry    | the service that keeps each version of a schema               | schema store, catalogue            |
+| field              | one value of a message, with its name or its number           | attribute, property, member        |
+| writer, reader     | the service that makes the bytes of an event, or reads them   | producer, consumer, sender         |
+| hold               | a reader posts nothing, and the event stays in the log        | park, block, quarantine            |
 | fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
 | stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
 | RTO                | the longest stop that you accept                              | recovery window                    |
+| home region        | the one region that posts the debits of an account            | owner region, master region        |
 
 Add a word in the same pull request as the first text that uses it.
 

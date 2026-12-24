@@ -1,5 +1,5 @@
 // Shared assertions for a published lesson page (P1-18), in real Chromium. The page specs of B3,
-// B7, C1, C2, D1, D3, E1, E2, G1 and G3 call `lessonPageTests` with their lesson's own expectations,
+// B7, C1, C2, D1, D3, D7, E1, E2, G1, G3 and G4 call `lessonPageTests` with their lesson's own expectations,
 // written out by hand, so a change to the lesson file that moves a step, a run, a stage or an invariant fails here.
 //
 // The page shows the `unreviewed` badge and makes no request. Each part plays its own run, and the

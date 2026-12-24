@@ -62,11 +62,11 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
   const extra = { ...toy, id: 'z9', slug: 'extra' } as SiteLesson;
   assert.equal(gridRows([extra]).at(-1)?.kind, 'built');
   // A lesson after the ten R1 lessons has its place in the curriculum, not the last one.
-  const [b10, b7] = ['b10', 'b7'].map((id) => ({ ...toy, id, slug: id }));
-  assert.ok(b10 && b7);
+  const [b10, b7, d7] = ['b10', 'b7', 'd7'].map((id) => ({ ...toy, id, slug: id }));
+  assert.ok(b10 && b7 && d7);
   assert.deepEqual(
-    gridRows([b10, b7]).map((r) => (r.kind === 'built' ? r.lesson.id : r.planned.id)),
-    ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'b10', 'd1', 'd3', 'e1', 'e2', 'g1'],
+    gridRows([d7, b10, b7]).map((r) => (r.kind === 'built' ? r.lesson.id : r.planned.id)),
+    ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'b10', 'd1', 'd3', 'd7', 'e1', 'e2', 'g1'],
   );
 });
 
@@ -103,6 +103,9 @@ void test('the lesson path takes 8, 9 and 10 lessons from the data, in curriculu
   const b = 'B b1:left b2:right b3:mid';
   assert.deepEqual(pathOf(without('d3')), ['A a1:wide a2:mid', b, 'D d1:mid', ...ends]);
   assert.deepEqual(pathOf(R1), ['A a1:wide a2:mid', b, 'D d1:left d3:right', ...ends]);
+  // A third lesson of a module has no partner: it is in the middle.
+  const withD7 = [...R1, 'd7'].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+  assert.equal(pathOf(withD7)[2], 'D d1:left d3:right d7:mid');
   const cards = pathGroups(R1.map((id) => ({ lesson: { id } }))).flatMap((g) => g.items);
   assert.deepEqual(
     cards.map((i) => i.card),

@@ -482,3 +482,21 @@ C1 and C2 play the replication and the consistency models (P1-36). The two model
 - **RP-60** In C1 the y places are 64, 232 and 496, and each one is at a limit. At 375 px one window holds Payments service and a database, and the top window holds no part of a database. In C2 they are 64, 208 and 480, so that the window at 375 px shows the badge "lost" of a message to Primary database.
 
 The [C1 scene](scenes/c1-replication-and-rpo.md) has the edges and the reason for each place.
+
+## Lessons on the event format model
+
+D7 plays the event format model (P1-270). It has five actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page. The rule numbers start at RP-70: the scenes of the same batch (G3, G4) take the numbers from RP-61.
+
+| Actor id      | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| ------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `registry`    | Schema registry  | `database`         | services | table, 2 rows      | 200, 128    | x 24 to 376, y 56 to 200   | D7      |
+| `fees`        | Fee service      | `worker`           | services | table, 3 or 4 rows | 752, 128    | x 576 to 928, y 32 to 224  | D7      |
+| `payments`    | Payments service | `payments-service` | services | node               | 200, 336    | x 64 to 336, y 304 to 368  | D7      |
+| `broker`      | Message broker   | `message-broker`   | services | table, 1 or 2 rows | 752, 336    | x 576 to 928, y 264 to 408 | D7      |
+| `fee-records` | Fee records      | `database`         | data     | table, 1 row       | 752, 520    | x 576 to 928, y 460 to 580 | D7      |
+
+- **RP-70** The layout is that of D1 (RP-30 to RP-32): Payments service is at the left, and the event path is one column at the right, with the reader above the broker. The column is at x 752. Fee service and the broker are tables. At 375 px the window on a lost `GET` is 474 px wide: it then has the chip of Payments service and the key of the log row whole.
+- **RP-71** Schema registry is above Payments service and left of Fee service. So each of the 3 pairs of rails is straight, and the rail from Payments service to the broker is one straight line.
+- **RP-72** The rail between Fee service and the broker is 52 px long when the broker has 1 row. With more, the window at 375 px does not hold the two tables whole. So each run has 1 payment, and a step has 2 packets at most at rest on that rail.
+
+The [D7 scene](scenes/d7-data-formats.md) has the edges and the reason for each place.

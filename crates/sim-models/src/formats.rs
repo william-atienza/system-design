@@ -132,7 +132,7 @@
 //! - `fee-posted-equals-fee-sent` ("The fee posted is the fee sent"): `measured` is the sum of
 //!   the posted fees; `expected` is the sum of the fees that the payments service wrote for the
 //!   same payments.
-//! - `payment-posted-once` ("Each payment is posted once"): `measured` is the number of payments
+//! - `payment-posted-once` ("Payments not posted once"): `measured` is the number of payments
 //!   whose event the fee service finished with no posting; `expected` is 0. A second posting for
 //!   one payment would also count. An event that is `pending` or `held` waits, and does not count.
 //!
@@ -210,7 +210,7 @@ pub const RETRY_AFTER: &str = "retry-after";
 
 /// The id of the "The fee posted is the fee sent" invariant.
 pub const FEE_EQUAL: &str = "fee-posted-equals-fee-sent";
-/// The id of the "Each payment is posted once" invariant.
+/// The id of the "Payments not posted once" invariant.
 pub const POSTED_ONCE: &str = "payment-posted-once";
 
 /// Every marker the model records, each at most once per run.
@@ -582,7 +582,7 @@ impl Invariant<State> for FeeEqual {
     }
 }
 
-/// "Each payment is posted once", as a count that should be zero.
+/// "Payments not posted once", as a count that should be zero.
 struct PostedOnce(Slug);
 
 impl Invariant<State> for PostedOnce {

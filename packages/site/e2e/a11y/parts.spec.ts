@@ -141,14 +141,20 @@ for (const url of pages) {
   }) => {
     await open(page, url);
     await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-    const at = await page
-      .locator('.step')
-      .evaluateAll((steps) => steps.findIndex((s) => s.querySelector('.trade-off') !== null));
+    const [at, columns] = await page.locator('.step').evaluateAll((steps): [number, number] => {
+      const panel = steps.findIndex((s) => s.querySelector('.trade-off') !== null);
+      if (panel >= 0) return [panel, 2];
+      // A table that does not have 2 columns is plain prose (LSN-13). The card gives it headers too.
+      const plain = steps.findIndex((s) => s.querySelector('table') !== null);
+      return [plain, steps[plain]?.querySelectorAll('thead th').length ?? 0];
+    });
     if (at < 0) {
-      // Only the toy lesson has no trade-off table.
+      // Only the toy lesson has no table.
       expect(url).toContain('/toy-');
       return;
     }
+    // Only D7 has a table of pros and cons, with 3 columns.
+    if (columns !== 2) expect(url).toContain('/d7-');
     await page.evaluate((p) => {
       (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(p);
     }, at + 1);
@@ -157,7 +163,7 @@ for (const url of pages) {
     const rows = await table.locator('tr').count();
     expect(rows).toBeGreaterThan(1);
     await expect(table.getByRole('rowheader')).toHaveCount(rows - 1);
-    await expect(table.getByRole('columnheader')).toHaveCount(2);
+    await expect(table.getByRole('columnheader')).toHaveCount(columns);
   });
 
   for (const width of [1280, 768, 375, 320]) {
