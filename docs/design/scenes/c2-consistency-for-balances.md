@@ -56,6 +56,8 @@ Step 9 ends before `LATE` leaves the replica. So the window at 375 px ends on Re
 
 The first step of each run also holds the events before its marker. So steps 11 and 13 hold the payment too.
 
+In step 13 no balance arrives after the payment. So O holds at 500.00 EUR, the balance before it, and the card says so.
+
 Each predict answer is on its reveal step: `paid` on `old-balance`, `pays-again` on `double`, `asks-version` on `own-write`.
 
 The version that `READ` carries is a rule of the model and is not in the trace. The card `asks-version` says it in words.

@@ -52,7 +52,7 @@ With 2 replicas, a balance can go back in time: 380.00 EUR, then 500.00 EUR. One
 
 ## primary-down: The primary is down
 
-Here each read goes to the primary, and the primary stops after pay-1. The app gets no balance: after 1 500 ms, the state is unknown. With the fix, the replica has version 2 and replies: 380.00 EUR.
+Here each read goes to the primary, and the primary stops after pay-1. The app gets no balance: after 1 500 ms, the state is unknown. So the bar still shows 500.00 EUR, from before the payment. With the fix, the replica has version 2 and replies: 380.00 EUR.
 
 ## costs: Own-write reads compared with replica reads
 

@@ -99,7 +99,7 @@ Each step shows its end state, with the packets at rest and the order badges (A1
 
 The built page gives these results at the end of each step:
 
-- **375 px:** no window cuts a table, and no packet is at rest on a box. With motion, no window cuts a packet, a tag or a chip (RSP-10). In reduced motion the window cuts an earlier message of some steps. These steps are in the list of **CAM-14**.
+- **375 px:** no window cuts a table, and no packet is at rest on a box. With motion, no window cuts a packet, a tag or a chip (RSP-10). In steps 2 and 7 it cuts the badge "20 ms" of the rail between the two databases, by 42 px. No places of the boxes prevent this: the rail needs the space for a packet with tags. In reduced motion the window cuts an earlier message of some steps. These steps are in the list of **CAM-14**.
 - **768 px:** the window ends 7 scene px above the lower edge of a table with two rows. This occurs in the stills and in steps 11 and 19. In steps 5 and 10 it cuts 18 px of the left side of Primary database, which is not lit. The text of each row is whole. A lower scene would break the limits of the layout table.
 - **1280 px:** no window cuts a box, a chip or a packet.
 

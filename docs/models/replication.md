@@ -35,7 +35,7 @@ With no fault, `sync` answers 40 ms later than `async`: one round trip to the re
 
 In the lost payment scenario, the app sends `pay-2` again. The new primary gives it number 1, which is the number of the lost `pay-1`. Do not use a database counter as an external payment reference.
 
-Just before the failover, the payments service records a `timeout`: it stops waiting for the `ok` of the last `post`. It is `up` again at the next `pay`.
+Just before the failover, the payments service records a `timeout`: it stops waiting for the last `post` that has no `ok`. It is `up` again at the next `pay`.
 
 A failover starts only after a crash (`crash-before-commit` or `crash-after-commit`). A `dependency-down` or `partition` fault on the primary starts no failover.
 
