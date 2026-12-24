@@ -457,6 +457,26 @@ mod dr_active_passive {
         }
     }
 
+    /// Region B is down, so no failover starts. The `ok` of `pay-2` left region A before the
+    /// crash, and it arrives after the crash. That `ok` does not end the failure.
+    #[test]
+    fn an_answer_from_before_the_crash_does_not_end_the_failure() {
+        let mut down = fault("dependency-down", "region-b", &[]);
+        down.id = slug("down");
+        let mut slow = fault(
+            "delay",
+            "region-a-to-router",
+            &[("nth", qty(2, "messages")), ("by", ms(300))],
+        );
+        slow.id = slug("slow");
+        let f = run("fenced", &[crash(), down, slow]);
+        assert_eq!(f.state.current(), Region::A);
+        assert!(f.state.is_answered(2));
+        // The failure starts at the `post` of `pay-2`, at 270 ms, and it continues to the end of
+        // the run. If the late `ok` ended it, the outage would start at the crash: 3,180 ms.
+        assert_eq!(f.state.outage().as_millis(), 3_450);
+    }
+
     /// The price of a short wait: with a longer one, the same slow message starts no failover.
     #[test]
     fn a_longer_wait_starts_no_failover_for_a_slow_message() {

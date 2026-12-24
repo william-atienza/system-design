@@ -24,7 +24,7 @@ A schema lists the fields of an event and their types. A schema registry keeps e
 
 ## writer-schema: The event names the schema of its writer
 
-The payments service keeps version 1. The event is Avro here: it has values and no field names. It has 31 bytes, and 5 of them name the schema of the writer. The fee service asks the registry for that schema.
+The payments service keeps version 1. The event is Avro here: it has values and no field names. It has 31 bytes. The first 5 name the schema of the writer: one common registry adds them, not Avro. The fee service asks the registry for that schema.
 
 ## fee-right: The fee service posts 1.50 EUR
 
@@ -42,7 +42,7 @@ In Protobuf, a number names each field in the bytes: `fee` is number 4. So a ren
 
 ## reused-number: The fee service posts the discount as the fee
 
-The old reader knows number 4 as `fee`. It posts the discount of 5.00 EUR as the fee, and not 1.50 EUR. No decoder error occurs (MF-132). Put the number of each removed field in the `reserved` list. The check rejects this change.
+The old reader knows number 4 as `fee`. It posts the discount of 5.00 EUR as the fee, and not 1.50 EUR. No decoder error occurs (MF-132). Put the number of each removed field in the `reserved` list. Then the Protobuf compiler rejects a second use of that number. Not each registry rejects this change.
 
 ## registry-down: The cost of Avro: the reader needs the registry
 
@@ -118,6 +118,13 @@ Your bank keeps payment events for 7 years (verify with SME), and the schema cha
 ## decide-long-id: Decide: a 64-bit payment ID in JSON
 
 A partner needs JSON, and your payment ID is a 64-bit integer. A JSON number, or text? Text. With double precision, 2 IDs above 9007199254740992 can become one. Then a payment looks like a duplicate.
+
+## Designs
+
+- protobuf-rename: Protobuf
+- protobuf-reused-number: Protobuf
+- json-rename-checked: JSON with a schema
+- json-long-id: the naive design
 
 ## Outcomes
 

@@ -43,14 +43,15 @@ lessonPageTests({
     ['decide-log', FIX, null],
     ['decide-long-id', FIX, null],
   ],
-  // The runs of `alt-protobuf` and `long-id` are not here. The player has no name for them: it
-  // says "the fixed design" (the scene file, known gap 4).
+  // The lesson names the runs of `alt-protobuf` and `long-id` (`## Designs` of the steps file).
   runs: [
-    ['rename', 'naive'],
-    ['check', 'fixed'],
-    ['registry-down', 'fixed'],
-    ['old-events', 'fixed'],
-    ['decide-webhook', 'fixed'],
+    ['rename', 'the naive design'],
+    ['check', 'the fixed design'],
+    ['alt-protobuf', 'Protobuf'],
+    ['registry-down', 'the fixed design'],
+    ['long-id', 'the naive design'],
+    ['old-events', 'the fixed design'],
+    ['decide-webhook', 'the fixed design'],
   ],
   // The first row is the fee, the second one is the count of the payments that are wrong.
   violated: {
@@ -64,8 +65,8 @@ lessonPageTests({
   compare: {
     naive: [['json-event', 'vh']],
     alternatives: {
-      'alt-protobuf': ['Protobuf design', 'hh'],
-      'reused-number': ['Json with a schema design', 'hh'],
+      'alt-protobuf': ['Protobuf', 'hh'],
+      'reused-number': ['JSON with a schema', 'hh'],
     },
     // The naive run has no schema change, no schema from the registry and one payment.
     missing: [

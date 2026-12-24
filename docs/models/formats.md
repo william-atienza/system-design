@@ -24,6 +24,8 @@ The payments service writes an event with a fee. The fee service reads the bytes
 | `latency`     | 20 ms          | 1 to 60,000. One way, on every edge                                                                           |
 | `retry-after` | 200 ms         | 1 to 60,000. The first wait before a resend. A message is sent 8 times at most                                |
 
+A `fee` that is not zero and is in another currency than `amount` ends the run with the error `CurrencyMismatch`. The `discount` does the same if the change adds that field (`reuse-number`, `add-field`). The defaults are in EUR. So a run in another currency must give the `fee`, and the `discount` if the change uses it.
+
 ## Scenarios that teach
 
 The other parameters keep their defaults. Each run has two payments.

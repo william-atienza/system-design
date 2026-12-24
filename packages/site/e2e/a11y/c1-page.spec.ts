@@ -37,12 +37,12 @@ lessonPageTests({
     ['decide-reference', FIX, null],
   ],
   runs: [
-    ['reply-first', 'naive'],
-    ['waits', 'fixed'],
-    ['replica-down', 'fixed'],
-    ['when-not', 'fixed'],
-    ['reference', 'naive'],
-    ['decide-ledger', 'fixed'],
+    ['reply-first', 'the naive design'],
+    ['waits', 'the fixed design'],
+    ['replica-down', 'the fixed design'],
+    ['when-not', 'the fixed design'],
+    ['reference', 'the naive design'],
+    ['decide-ledger', 'the fixed design'],
   ],
   // The first row is the paid payment, the second one is the reply on time.
   violated: {

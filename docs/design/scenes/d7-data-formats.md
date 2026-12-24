@@ -176,8 +176,8 @@ Example of the name of a row for assistive technology: "fee, read 0.00 EUR, read
 1. **Closed.** A new row with the word `failed` now has the cross, not the tick (#382).
 2. **`same-id`, reduced motion.** The `EVT` of payment 2 and the `ACK` of payment 1 are at rest on the 52 px rail. The `EVT` is 5 px on the last row of Fee service. No marker is between the two messages, so the script cannot divide the step.
 3. **`registry-down` and `old-events`, reduced motion.** A packet at rest is on the top line of the broker, and on no text.
-4. **Design names.** Compare mode makes the name from the id: "Json with a schema design". An id has no capital letter, and the player adds "design". The name "JSON with a schema" needs a string: `needs:lead`.
-5. **Run names.** The player names a run by its place: a run after the first fix step is "the fixed design". So the announcement of `alt-protobuf` and of `long-id` says "Now showing the fixed design". Only assistive technology gets this text. The right names need a string, as in gap 4: `needs:lead`.
+4. **Closed.** The lesson names its designs in the `## Designs` section of the steps file (P1-105). Compare mode says "JSON with a schema" and "Protobuf".
+5. **Closed.** The announcement of `alt-protobuf` says "Now showing Protobuf", and that of `long-id` says "Now showing the naive design" (P1-105).
 
 ## Phone and narrow screens
 
@@ -198,7 +198,7 @@ At 375 px the window is 474 by 403 scene px (RSP-5).
 
 - **P1-270 (model):** none that blocks. A short form of the payment ID in the `event` table would let the table show the values `sent` and `read`.
 - **P1-273 (wiring):** set the notes MF-132 to MF-134 to `unreviewed` when the lesson is published; a published note needs a link from a published lesson (SDC083).
-- **Lead:** known gaps 1 and 4.
+- **Lead:** none. Known gaps 1, 4 and 5 are closed.
 
 ## The `[scene]` block
 

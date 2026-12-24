@@ -39,15 +39,15 @@ lessonPageTests({
     ['decide-wait', FIX, null],
     ['decide-return', FIX, null],
   ],
-  // Each run after the break has the fence, so the announcement names the fixed design.
+  // Each run after the break has the fence. The lesson names the runs with the wait of 600 ms.
   runs: [
-    ['slow-link', 'naive'],
-    ['fence', 'fixed'],
-    ['alt-long-wait', 'fixed'],
-    ['before-crash', 'fixed'],
-    ['when-not', 'fixed'],
-    ['failover-test', 'fixed'],
-    ['decide-fence', 'fixed'],
+    ['slow-link', 'the naive design'],
+    ['fence', 'the fixed design'],
+    ['alt-long-wait', 'the longer wait'],
+    ['before-crash', 'the fixed design'],
+    ['when-not', 'the fixed design'],
+    ['failover-test', 'the longer wait'],
+    ['decide-fence', 'the fixed design'],
   ],
   // The first row is the paid payment, the second one is the RTO.
   violated: {
@@ -61,9 +61,9 @@ lessonPageTests({
   compare: {
     naive: [['two-primaries', 'vh']],
     alternatives: {
-      'alt-long-wait': ['Longer wait design', 'hh'],
-      'alt-no-failover': ['Longer wait design', 'hh'],
-      'alt-person': ['Longer wait design', 'hh'],
+      'alt-long-wait': ['Longer wait', 'hh'],
+      'alt-no-failover': ['Longer wait', 'hh'],
+      'alt-person': ['Longer wait', 'hh'],
     },
     missing: ['retried', 'lost', 'back', 'recovered', 'costs', 'test-result', 'audit'],
   },

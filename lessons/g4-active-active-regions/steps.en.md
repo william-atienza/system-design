@@ -40,7 +40,7 @@ Region A is the primary, and region B gets copies (lesson G3). No 2 regions debi
 
 ## alt-split-limit: Alternative: a part of the balance for each region
 
-Give each region a part of the balance, such as 250.00 EUR each. A region approves a payment only from its part. Each region decides alone, and the sum is safe. But a region can refuse a payment that the account can pay. The scene still shows the home regions.
+Give each region a part of the balance, such as 250.00 EUR each. A region approves a payment only from its part. Each region decides alone, and the sum is safe. But a region can reject a payment that the account can pay. The scene still shows the home regions.
 
 ## home-down: The home region is down
 
@@ -56,7 +56,7 @@ The app retries pay-1 and pay-2 with the same idempotency keys. The router sends
 
 ## unknown: The payments of acc-1 are unknown
 
-After 1 500 ms with no reply, the payments of acc-1 are unknown in the app (lesson A2). This breaks "Each payment has a reply on time". Region A is up again, and it gets the copy of pay-3. A new retry keeps its key, so region A posts the payment one time only.
+After 1 500 ms with no reply, the payments of acc-1 are unknown in the app (lesson A2). This breaks "Each payment has a reply on time". Region A is up again, and it gets the copy of pay-3. A new retry keeps its key, so region A posts the payment one time only.
 
 ## costs: The nearest region or the home region
 
@@ -102,6 +102,6 @@ The app shows the balance on a screen. No payment uses this number. Does the nea
 ## Predict
 
 - first-debit: pay-2 arrives at region B, which does not have pay-1. What does region B do?
-  - refuses: It refuses pay-2.
+  - rejects: It rejects pay-2.
   - posts: It posts pay-2.
   - Reason: Region B reads its own balance, 500.00 EUR. The copy of pay-1 is not there.

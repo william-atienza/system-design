@@ -57,7 +57,7 @@ There is one failover in a run. Region A does not become the primary again. The 
 | `loss-within-rpo`   | The time from the row of the oldest lost payment to the failure | At most `rpo`                          |
 | `back-within-rto`   | The time from the failure to the first new payment on region B  | At most `rto`                          |
 
-The failure is the crash of region A. With no crash, it is the `post` that got no answer.
+The failure is the crash of region A. With no crash, it is the `post` that got no answer. The failure ends at the first new payment on region B. Before a failover, it also ends when the router gets an answer of region A while region A is up. An answer that left region A before a crash does not end it.
 
 ## Markers
 

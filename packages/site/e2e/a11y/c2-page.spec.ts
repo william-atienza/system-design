@@ -34,10 +34,10 @@ lessonPageTests({
     ['decide-two-devices', FIX, null],
   ],
   runs: [
-    ['paid', 'naive'],
-    ['same-payment', 'fixed'],
-    ['alt-primary', 'primary reads'],
-    ['when-not', 'fixed'],
+    ['paid', 'the naive design'],
+    ['same-payment', 'the fixed design'],
+    ['alt-primary', 'the primary reads design'],
+    ['when-not', 'the fixed design'],
   ],
   // The first row is the rent paid one time, the second one is the balance with the own payment.
   violated: {

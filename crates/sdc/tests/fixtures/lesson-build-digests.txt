@@ -145,7 +145,7 @@ babbeb15baa59ba1   5648 traces/c2/replica-good.json
 # P1-273 published D7: its `lesson.json` line has the status, the corrected text, the step
 # `sent-again`, the label of the second invariant and the design id `json-with-a-schema`. In
 # `avro-registry-down` the registry is down for 220 ms, not 150 ms. No other trace changed.
-525e126442a98918  33711 lessons/d7/lesson.json
+3228f8d40154a72f  34038 lessons/d7/lesson.json
 e818f9c48384e733   5167 traces/d7/avro-old-events.json
 1468ac3a1c656b75   6033 traces/d7/avro-registry-down.json
 a27d3fb603ab30d4   4985 traces/d7/avro-rename-checked.json
@@ -157,7 +157,7 @@ d222ab161eb4baa7   3465 traces/d7/json-rename.json
 b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
 # P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-dc3a4425b17bdc63  27976 lessons/g3/lesson.json
+2e1de94ff0956334  28192 lessons/g3/lesson.json
 795546809cabea04   4001 traces/g3/good.json
 bcbcddc26460d12d   4181 traces/g3/long-wait-one.json
 f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
@@ -167,8 +167,10 @@ f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
 a50e6e73ecbcffb6   8206 traces/g3/slow-unfenced.json
 # P1-105.G4 added the lesson G4: its `lesson.json` and four traces are the lines below, and no
 # other line changed.
-b1c1cf374650eaed  22272 lessons/g4/lesson.json
+f5dd8e780fa248be  22274 lessons/g4/lesson.json
 2706f24d32522305   3765 traces/g4/good.json
 690398a5b20f913e   7086 traces/g4/home-down.json
 fe6a215ce6007ead   5158 traces/g4/home-region.json
 2322ecadb2742afb   6249 traces/g4/two-debits.json
+# P1-105 changed the `lesson.json` lines of D7, G3 and G4 only: D7 and G3 name designs
+# (`design_names`), and the three have corrected card text. Each trace is the same.

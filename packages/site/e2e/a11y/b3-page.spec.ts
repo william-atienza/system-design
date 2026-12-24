@@ -45,9 +45,9 @@ lessonPageTests({
     ['decide-level-name', FIX, null],
   ],
   runs: [
-    ['both-read', 'naive'],
-    ['snapshot', 'fixed'],
-    ['alt-row-lock', 'row lock'],
+    ['both-read', 'the naive design'],
+    ['snapshot', 'the fixed design'],
+    ['alt-row-lock', 'the row lock design'],
   ],
   rows: 'hu',
   violated: {
