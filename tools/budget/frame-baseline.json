@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson as rows of its own (`<lesson>-full`); they name run 51627735896.",
+  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson as rows of its own (`<lesson>-full`); they name run 51627735896, and D3 at 4x names a seventh run also.",
   "tolerance": 0.2,
   "runs": [
     {
@@ -1341,9 +1341,9 @@
         ]
       },
       "d3-saga-for-transfers-full": {
-        "baseline": 34.09,
-        "medians": [32.4, 29.65, 34.09, 33.99, 30.58, 21.13],
-        "owner": "#234; full play, first record (P0-41 slice 6): six hosted runs at b8d14b2, run 51627735896 attempts 1 to 6, highest median",
+        "baseline": 57.57,
+        "medians": [32.4, 29.65, 34.09, 33.99, 30.58, 21.13, 57.57],
+        "owner": "#234; full play, first record (P0-41 slice 6), from seven hosted runs by the lead ruling on #387: the six at b8d14b2 (run 51627735896 attempts 1 to 6) and the CI run of the PR at 30b8e19, which failed the first record of 34.09 ms; highest median. main never measured this row",
         "runs": [
           {
             "sha": "b8d14b2",
@@ -1380,6 +1380,12 @@
             "run": 51627735896,
             "attempt": 6,
             "job": 159626187190
+          },
+          {
+            "sha": "30b8e19",
+            "run": 51645832163,
+            "attempt": 1,
+            "job": 159639536473
           }
         ]
       },

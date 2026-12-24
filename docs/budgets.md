@@ -92,42 +92,44 @@ Batch 10 ruling 1 on [#198](https://github.com/william-atienza/system-design/pul
 | B1 compare at 1x | 4.93, 6.25, 5.80, 7.52, 5.83, 7.65              | 7.65         | 9.18            | within 8 ms; first record; #226                              |
 | B1 compare at 4x | 20.99, 24.51, 24.96, 31.50, 22.89, 33.73        | 33.73        | 40.48           | over 16 ms; first record; #226                               |
 
-P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)) added the full plays as new rows. No row above changed. The figures are the first record: the highest of six hosted medians at b8d14b2, run 51627735896 attempts 1 to 6. The player code there is that of `main` at 2ceecf2. A pass on the ratchet is not a pass on the limit: `OVER` means that the row is over its limit.
+P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)) added the full plays as new rows. No row above changed. The figures are the first record: the highest of six hosted medians at b8d14b2, run 51627735896 attempts 1 to 6. One row, D3 at 4x, has a seventh run (see below the table). The player code there is that of `main` at 2ceecf2. A pass on the ratchet is not a pass on the limit: `OVER` means that the row is over its limit.
 
-| Row           | Hosted medians, ms                       | Baseline, ms | Fails above, ms | Absolute verdict, owner |
-| ------------- | ---------------------------------------- | ------------ | --------------- | ----------------------- |
-| A1 full at 1x | 6.88, 7.25, 6.00, 4.67, 6.57, 5.35       | 7.25         | 8.70            | within 8 ms; #234       |
-| A2 full at 1x | 15.97, 13.03, 16.73, 14.89, 13.66, 15.26 | 16.73        | 20.08           | OVER 8 ms; #250         |
-| B1 full at 1x | 14.34, 14.99, 13.60, 12.74, 14.64, 18.43 | 18.43        | 22.12           | OVER 8 ms; #250         |
-| B2 full at 1x | 4.95, 6.84, 5.43, 5.71, 6.60, 6.86       | 6.86         | 8.23            | within 8 ms; #234       |
-| B3 full at 1x | 16.27, 21.26, 17.72, 14.76, 15.67, 16.70 | 21.26        | 25.51           | OVER 8 ms; #250         |
-| B7 full at 1x | 14.69, 20.02, 15.68, 18.98, 15.69, 15.26 | 20.02        | 24.02           | OVER 8 ms; #250         |
-| C1 full at 1x | 16.09, 16.77, 16.01, 15.34, 16.45, 17.07 | 17.07        | 20.48           | OVER 8 ms; #250         |
-| C2 full at 1x | 18.87, 16.34, 17.53, 15.56, 17.42, 16.28 | 18.87        | 22.64           | OVER 8 ms; #250         |
-| D1 full at 1x | 16.76, 15.21, 13.10, 12.36, 15.84, 14.48 | 16.76        | 20.11           | OVER 8 ms; #250         |
-| D3 full at 1x | 16.72, 23.20, 17.98, 21.87, 16.37, 11.97 | 23.20        | 27.84           | OVER 8 ms; #250         |
-| D7 full at 1x | 15.37, 16.74, 15.96, 15.17, 16.36, 14.14 | 16.74        | 20.09           | OVER 8 ms; #250         |
-| E1 full at 1x | 15.81, 18.05, 16.88, 16.72, 16.95, 18.30 | 18.30        | 21.96           | OVER 8 ms; #250         |
-| E2 full at 1x | 16.56, 15.75, 14.81, 14.34, 14.97, 13.32 | 16.56        | 19.87           | OVER 8 ms; #250         |
-| G1 full at 1x | 16.60, 16.03, 17.55, 15.36, 15.43, 16.61 | 17.55        | 21.06           | OVER 8 ms; #250         |
-| G3 full at 1x | 14.06, 15.81, 14.93, 14.80, 15.43, 16.76 | 16.76        | 20.11           | OVER 8 ms; #250         |
-| G4 full at 1x | 14.00, 16.51, 16.97, 16.39, 16.68, 15.81 | 16.97        | 20.36           | OVER 8 ms; #250         |
-| A1 full at 4x | 28.43, 33.61, 25.05, 18.07, 27.66, 22.09 | 33.61        | 40.33           | OVER 16 ms; #234        |
-| A2 full at 4x | 37.87, 29.66, 37.37, 38.81, 39.19, 22.87 | 39.19        | 47.03           | OVER 16 ms; #234        |
-| B1 full at 4x | 26.96, 30.26, 34.35, 33.77, 26.32, 39.23 | 39.23        | 47.08           | OVER 16 ms; #234        |
-| B2 full at 4x | 19.75, 27.19, 23.29, 21.65, 28.65, 33.44 | 33.44        | 40.13           | OVER 16 ms; #234        |
-| B3 full at 4x | 49.77, 39.96, 32.31, 36.16, 31.13, 48.33 | 49.77        | 59.72           | OVER 16 ms; #234        |
-| B7 full at 4x | 32.47, 29.23, 21.87, 22.38, 39.13, 27.93 | 39.13        | 46.96           | OVER 16 ms; #234        |
-| C1 full at 4x | 24.32, 39.71, 20.46, 21.22, 25.06, 26.28 | 39.71        | 47.65           | OVER 16 ms; #234        |
-| C2 full at 4x | 26.11, 34.08, 31.43, 21.76, 30.84, 22.14 | 34.08        | 40.90           | OVER 16 ms; #234        |
-| D1 full at 4x | 29.67, 30.90, 23.59, 20.20, 29.06, 24.53 | 30.90        | 37.08           | OVER 16 ms; #234        |
-| D3 full at 4x | 32.40, 29.65, 34.09, 33.99, 30.58, 21.13 | 34.09        | 40.91           | OVER 16 ms; #234        |
-| D7 full at 4x | 23.15, 20.62, 33.65, 42.62, 25.86, 36.66 | 42.62        | 51.14           | OVER 16 ms; #234        |
-| E1 full at 4x | 23.66, 29.51, 27.07, 26.23, 30.06, 31.97 | 31.97        | 38.36           | OVER 16 ms; #234        |
-| E2 full at 4x | 28.29, 51.49, 25.86, 25.07, 23.36, 27.24 | 51.49        | 61.79           | OVER 16 ms; #234        |
-| G1 full at 4x | 30.67, 30.48, 22.09, 23.20, 25.09, 27.81 | 30.67        | 36.80           | OVER 16 ms; #234        |
-| G3 full at 4x | 27.99, 43.52, 23.35, 22.81, 22.62, 27.02 | 43.52        | 52.22           | OVER 16 ms; #234        |
-| G4 full at 4x | 28.01, 27.68, 29.11, 25.30, 27.73, 24.63 | 29.11        | 34.93           | OVER 16 ms; #234        |
+**D3 at 4x names seven runs.** Its first record of six runs gave 34.09 ms. The next CI run, at 30b8e19 (run 51645832163, attempt 1), failed it with 57.57 ms. The player code did not change. In that run the sweep came in one block in two of three plays. By the lead ruling on #387, the first record of this row has all seven runs, highest median, as for A1 at 4x. It is not a rise against `main`, which never measured this row. But the new baseline is 69% higher than the first one, so the row now catches less. Lower it when #250 is corrected.
+
+| Row           | Hosted medians, ms                              | Baseline, ms | Fails above, ms | Absolute verdict, owner                      |
+| ------------- | ----------------------------------------------- | ------------ | --------------- | -------------------------------------------- |
+| A1 full at 1x | 6.88, 7.25, 6.00, 4.67, 6.57, 5.35              | 7.25         | 8.70            | within 8 ms; #234                            |
+| A2 full at 1x | 15.97, 13.03, 16.73, 14.89, 13.66, 15.26        | 16.73        | 20.08           | OVER 8 ms; #250                              |
+| B1 full at 1x | 14.34, 14.99, 13.60, 12.74, 14.64, 18.43        | 18.43        | 22.12           | OVER 8 ms; #250                              |
+| B2 full at 1x | 4.95, 6.84, 5.43, 5.71, 6.60, 6.86              | 6.86         | 8.23            | within 8 ms; #234                            |
+| B3 full at 1x | 16.27, 21.26, 17.72, 14.76, 15.67, 16.70        | 21.26        | 25.51           | OVER 8 ms; #250                              |
+| B7 full at 1x | 14.69, 20.02, 15.68, 18.98, 15.69, 15.26        | 20.02        | 24.02           | OVER 8 ms; #250                              |
+| C1 full at 1x | 16.09, 16.77, 16.01, 15.34, 16.45, 17.07        | 17.07        | 20.48           | OVER 8 ms; #250                              |
+| C2 full at 1x | 18.87, 16.34, 17.53, 15.56, 17.42, 16.28        | 18.87        | 22.64           | OVER 8 ms; #250                              |
+| D1 full at 1x | 16.76, 15.21, 13.10, 12.36, 15.84, 14.48        | 16.76        | 20.11           | OVER 8 ms; #250                              |
+| D3 full at 1x | 16.72, 23.20, 17.98, 21.87, 16.37, 11.97        | 23.20        | 27.84           | OVER 8 ms; #250                              |
+| D7 full at 1x | 15.37, 16.74, 15.96, 15.17, 16.36, 14.14        | 16.74        | 20.09           | OVER 8 ms; #250                              |
+| E1 full at 1x | 15.81, 18.05, 16.88, 16.72, 16.95, 18.30        | 18.30        | 21.96           | OVER 8 ms; #250                              |
+| E2 full at 1x | 16.56, 15.75, 14.81, 14.34, 14.97, 13.32        | 16.56        | 19.87           | OVER 8 ms; #250                              |
+| G1 full at 1x | 16.60, 16.03, 17.55, 15.36, 15.43, 16.61        | 17.55        | 21.06           | OVER 8 ms; #250                              |
+| G3 full at 1x | 14.06, 15.81, 14.93, 14.80, 15.43, 16.76        | 16.76        | 20.11           | OVER 8 ms; #250                              |
+| G4 full at 1x | 14.00, 16.51, 16.97, 16.39, 16.68, 15.81        | 16.97        | 20.36           | OVER 8 ms; #250                              |
+| A1 full at 4x | 28.43, 33.61, 25.05, 18.07, 27.66, 22.09        | 33.61        | 40.33           | OVER 16 ms; #234                             |
+| A2 full at 4x | 37.87, 29.66, 37.37, 38.81, 39.19, 22.87        | 39.19        | 47.03           | OVER 16 ms; #234                             |
+| B1 full at 4x | 26.96, 30.26, 34.35, 33.77, 26.32, 39.23        | 39.23        | 47.08           | OVER 16 ms; #234                             |
+| B2 full at 4x | 19.75, 27.19, 23.29, 21.65, 28.65, 33.44        | 33.44        | 40.13           | OVER 16 ms; #234                             |
+| B3 full at 4x | 49.77, 39.96, 32.31, 36.16, 31.13, 48.33        | 49.77        | 59.72           | OVER 16 ms; #234                             |
+| B7 full at 4x | 32.47, 29.23, 21.87, 22.38, 39.13, 27.93        | 39.13        | 46.96           | OVER 16 ms; #234                             |
+| C1 full at 4x | 24.32, 39.71, 20.46, 21.22, 25.06, 26.28        | 39.71        | 47.65           | OVER 16 ms; #234                             |
+| C2 full at 4x | 26.11, 34.08, 31.43, 21.76, 30.84, 22.14        | 34.08        | 40.90           | OVER 16 ms; #234                             |
+| D1 full at 4x | 29.67, 30.90, 23.59, 20.20, 29.06, 24.53        | 30.90        | 37.08           | OVER 16 ms; #234                             |
+| D3 full at 4x | 32.40, 29.65, 34.09, 33.99, 30.58, 21.13, 57.57 | 57.57        | 69.08           | OVER 16 ms; first record of seven runs; #234 |
+| D7 full at 4x | 23.15, 20.62, 33.65, 42.62, 25.86, 36.66        | 42.62        | 51.14           | OVER 16 ms; #234                             |
+| E1 full at 4x | 23.66, 29.51, 27.07, 26.23, 30.06, 31.97        | 31.97        | 38.36           | OVER 16 ms; #234                             |
+| E2 full at 4x | 28.29, 51.49, 25.86, 25.07, 23.36, 27.24        | 51.49        | 61.79           | OVER 16 ms; #234                             |
+| G1 full at 4x | 30.67, 30.48, 22.09, 23.20, 25.09, 27.81        | 30.67        | 36.80           | OVER 16 ms; #234                             |
+| G3 full at 4x | 27.99, 43.52, 23.35, 22.81, 22.62, 27.02        | 43.52        | 52.22           | OVER 16 ms; #234                             |
+| G4 full at 4x | 28.01, 27.68, 29.11, 25.30, 27.73, 24.63        | 29.11        | 34.93           | OVER 16 ms; #234                             |
 
 - **The rule.** A ratchet row fails when its median is more than 20% worse than its baseline. A frame row not in the file is judged absolutely: its limit, with the spread rule of Variance.
 - **The absolute verdict stays.** Each ratchet row prints `ok` or `OVER` against its limit in budgets.json, then a `ratchet` line with the change on the baseline and the owner of an over-limit row. The job summary shows both.
