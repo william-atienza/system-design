@@ -6985,6 +6985,8 @@ it helps the learner to decide.</li>
 <li>Apply the breakdown test of <code>docs/authoring-guide.md</code>
 (P1-289) to each box. Draw a box that passes as its parts in the lesson
 scene. Probable box: the payment scheduler (D6).</li>
+<li>D6 is responsible for the business date and the cut-off. G7 applies
+the calendar to a reconciliation run and links to D6.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -8887,6 +8889,622 @@ updated.</label></li>
 <li><strong>Escalate if:</strong> a capture shows a rail through a chip,
 or a focal change outside the window at 375 px:
 <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-294--model-for-g7-the-reconciliation-run">P1-294 · Model for
+G7: the reconciliation run</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 10</li>
+<li><strong>Depends on:</strong> P1-09, P1-100, P1-129, P0-60</li>
+<li><strong>Goal:</strong> One model runs a reconciliation design as its
+parts: calendar, scheduler, file intake, matcher with a break queue, and
+file out. It reproduces MF-135 to MF-138 and applies MF-06.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/reconciliation-lesson.md</code> (read fully);
+"Coding standards per language" (Rust); "Compare mode"; "Scenarios and
+fault injection"; the reconciliation model (P1-09,
+<code>docs/models/reconciliation.md</code>); the business date of the D6
+model (P1-100); the business calendar and the run ledger of the N3 model
+(P1-129); the <code>file-replay</code> fault (P0-60).</li>
+<li><strong>Scope:</strong> In: the model <code>recon-run</code> with
+one account at one bank, a second bank as a route, the week of the
+design record, 2 designs, 2 alternatives and 2 extra failures. Out: a
+parser of a bank file format; a file transfer protocol; a second
+calendar implementation; new break classes; a change to the G1, D6 or N3
+models.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>crates/sim-models/src/recon_run.rs</code> in the
+<code>module-g</code> bundle.</li>
+<li><code>docs/models/recon-run.md</code>: parameters, actors, tables,
+markers, invariants, and the rows of "Where the lesson simplifies".</li>
+<li>Unit tests and snapshot traces for each scenario of the
+implementation notes.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Actors: <code>calendar</code>, <code>scheduler</code>,
+<code>intake</code>, <code>matcher</code>, <code>file-out</code>,
+<code>bank-b</code>, <code>bank-a</code>. Give <code>calendar</code>,
+<code>scheduler</code>, <code>intake</code> and <code>matcher</code> the
+trace kind <code>store</code> in each design (ST-6).
+<code>file-out</code> and the banks are nodes.</li>
+<li>Tables: <code>days</code> on <code>calendar</code>
+(<code>country-a</code>, <code>country-b</code>); <code>runs</code> on
+<code>scheduler</code> (<code>status</code>); <code>files</code> on
+<code>intake</code> (<code>status</code>, <code>closing</code>);
+<code>breaks</code> on <code>matcher</code> (<code>owner</code>,
+<code>discrepancy</code>, <code>age</code>, <code>status</code>). Row
+words are in the design record.</li>
+<li>Edges and <code>op</code> words: <code>scheduler-to-intake</code>
+(<code>run</code>), <code>bank-b-to-intake</code> (<code>stmt</code>,
+<code>ack</code>, <code>dup</code>, <code>rpt</code>),
+<code>intake-to-matcher</code> (<code>line</code>),
+<code>matcher-to-file-out</code> (<code>pay</code>),
+<code>file-out-to-bank-b</code> and <code>file-out-to-bank-a</code>
+(<code>file</code>). No two words give the same packet label
+(NEP-25).</li>
+<li>Clock: 1 day is 1 000 ms, and Monday 3 starts at 0 ms. Use the times
+and the amounts of the design record. Amounts are integer minor units.
+Permit no float and no wall time.</li>
+<li>Parameter <code>design</code>: <code>timer</code> (the naive job,
+each day at 06:00, with no calendar, no register and a new file id for
+each send) or <code>runs</code> (the fix).</li>
+<li>Parameters of the alternatives: <code>report</code>
+(<code>none</code> or <code>each-6-hours</code>) and <code>pay</code>
+(<code>on-match</code> or <code>at-deadline</code>). Parameter
+<code>route</code>: <code>by-account</code> or
+<code>default-bank-a</code>.</li>
+<li>The three faults of the week: <code>drop</code> of statement 18 on
+<code>bank-b-to-intake</code>; <code>file-replay</code> of statement 17
+one day later; <code>drop</code> of the receipt of the payment file for
+Thursday. The third fault selects the receipt by its file reference,
+because the message number differs between the designs.</li>
+<li>The holiday is a row of the calendar, not a fault. A date with no
+row counts as a business day.</li>
+<li>Fix, scheduler: one run for each account and bank business day, with
+a deadline. A day that the bank has closed gets <code>no-run</code> with
+a reason. After a time with no scheduler, each due run starts, the
+oldest first. Use the calendar type and the claim by insert of P1-129.
+Do not write a second calendar.</li>
+<li>Fix, intake: reject a file that is in the register
+(<code>duplicate</code>). Reject a file whose count, sum or closing
+balance does not agree with its lines (<code>partial</code>). Hold a
+file with a number that is not the next, or with an opening balance that
+is not the closing balance before it (<code>gap</code>). Release held
+files in order.</li>
+<li>Fix, matcher: use the match of P1-09 with zero tolerance. A break
+gets an owner. Its age counts business days of country A. After 2 days
+with no change, the owner is <code>lead-1</code>.</li>
+<li>Fix, file out: the file id is a function of the account, the
+business date and the kind of file. After a send, the state is
+<code>sent</code>. With no receipt at the deadline of 3 hours, the state
+is <code>unknown</code>, and the same file goes out again. Bank B keeps
+each file id and replies <code>dup</code> to a second copy.</li>
+<li>A person's action is a timer: after the <code>late</code> alert,
+Bank B sends statement 18 again on Friday at 09:00. In
+<code>timer</code>, no one asks.</li>
+<li>Extra scenarios: a statement with 2 of 3 lines
+(<code>inject-message</code>), for MF-137;
+<code>route = default-bank-a</code>, for MF-138. Bank A sends no
+receipt.</li>
+<li>Invariants: <code>run-or-alert</code>, <code>statement-chain</code>,
+<code>paid-once</code>, <code>break-owner</code>. The labels are in the
+design record.</li>
+<li>Markers: one for each step of the design record that plays events.
+Publish the list in <code>docs/models/recon-run.md</code>.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p sim-models</code> passes. A test checks each
+amount and each time of the design record: 1 250.00 EUR, 40 000.00 EUR,
+31 400.00 EUR twice in <code>timer</code> and one time in
+<code>runs</code>, the alert at 2 500 ms, 63 hours.</li>
+<li><code>cargo insta test --workspace --check</code>: no existing
+golden differs.</li>
+<li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
+is clean.</li>
+<li><code>pnpm wasm:build &amp;&amp; pnpm budget:size</code>
+passes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />MF-135 to MF-138 each have a naive
+scenario, a fixed variant and a seed. MF-06 has the lost
+receipt.</label></li>
+<li><label><input type="checkbox" />Each alternative has one run where
+it is the better choice and one cost that the trace shows.</label></li>
+<li><label><input type="checkbox" />Native and WASM traces match byte
+for byte.</label></li>
+<li><label><input type="checkbox" />QA gate passed; peer review approved
+by the Solution Architect.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the calendar of P1-129 cannot serve a
+run that waits for a file, or a fault cannot select a message by its
+reference: <code>needs:arch</code>. The model needs its own calendar:
+<code>needs:lead</code>, because the effort becomes xhigh.</li>
+</ul>
+<h4
+id="p1-295--script-for-g7-and-catalogue-entries-mf-135-to-mf-138">P1-295
+· Script for G7 and catalogue entries MF-135 to MF-138</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
+agent-hours (elapsed about the same); planned finish day 10.4</li>
+<li><strong>Depends on:</strong> P1-294, P1-104, P1-289, P1-11,
+P0-58</li>
+<li><strong>Goal:</strong> The G7 script helps a team to name the parts
+of a reconciliation design, to say what each part records, and to build
+the parts in an order.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/reconciliation-lesson.md</code> (read fully);
+"Lesson anatomy"; the overlap rules for G7;
+<code>lessons/g1-reconciliation/</code>;
+<code>docs/authoring-guide.md</code> ("Simplified Technical English",
+the breakdown test). Catalogue: MF-135 to MF-138, MF-06, MF-40, MF-41,
+MF-63, MF-64.</li>
+<li><strong>Scope:</strong> In: the G7 script, all nine parts; the
+trade-off table; the build table; four decide questions; three predict
+questions; <code>failure-mode</code> notes MF-135 to MF-138; new words
+in the word list. Out: scene (P1-296), wiring (P1-297), the lab (P4-88),
+fit notes, a change to G1 or to another published lesson.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>lessons/g7-how-to-design-reconciliation/steps.en.md</code> and
+<code>lesson.toml</code>. Review state <code>draft</code>. Prerequisites
+<code>g1</code> and <code>d6</code>.</li>
+<li><code>kb/failure-modes/mf-135.md</code> to <code>mf-138.md</code>
+with <code>status: planned</code>, and links to G7.</li>
+<li>The word list of the authoring guide: run, business day, sequence
+number, control total, receipt, payment file, owner (of a break), age
+(of a break), write-off, route. Change the meaning of "statement" to
+include the record of a bank.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Use the 27 steps, the step ids and the first card text of the design
+record. Change a text only to make it shorter or more correct.</li>
+<li>Define each term where it first appears: break (link to G1), cut-off
+(link to D6), control total, sequence number, receipt.</li>
+<li>Do not teach again: matching, tolerance and break classes (G1); the
+business date and the cut-off (D6); the run ledger and catch-up (N3);
+the batch file (I5); message standards (K6); maker-checker (F10);
+signatures (F6); the inquiry (A2, I9). Give one line and a link.</li>
+<li>Name camt.053, MT940, pain.001 and pain.002 one time each, as
+examples. Use no real bank, no real holiday and no real date.</li>
+<li>The step <code>build</code> is a still with the build table of 6
+rows. The step <code>four-parts</code> names the 4 parts before the run
+plays.</li>
+<li>One sentence says that a statement file for a partner follows the
+rules that the intake checks.</li>
+<li>Trade-off table: the fix and the 2 alternatives, 5 rows. It must fit
+a phone width. It has the tag "Indicative (verify with SME)".</li>
+<li>When not to use: 3 conditions of the design record. Decide: catch-up
+order, wait or pay at the deadline, the same id or a new id, a write-off
+by one person. Each answer has a reason with an amount or a rule.</li>
+<li>Each claim about practice or regulation has a source from the design
+record or the tag "(verify with SME)". Open each source again. Record
+the read date.</li>
+<li>Book insights: BK-16 and BK-17 belong to G1, and BK-37 to D6. Link
+and do not repeat them.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code>: no error for G7 and the four
+entries.</li>
+<li><code>cargo run -p sdc -- graph --check</code>: no broken link.</li>
+<li><code>vale lessons/ kb/ docs/ &amp;&amp; lychee --offline lessons/ kb/</code>:
+clean.</li>
+<li>Manual: each number equals the output of P1-294.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />G7 script merged with all nine parts
+and catalogue links.</label></li>
+<li><label><input type="checkbox" />Four entries merged with all eight
+columns.</label></li>
+<li><label><input type="checkbox" />Technical Writer key
+recorded.</label></li>
+<li><label><input type="checkbox" />Peer review by the Motion and Visual
+Designer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a card needs more than 60 words to
+name the parts, or the scope grows past the design record:
+<code>needs:lead</code>. A claim does not agree with its source:
+<code>needs:sme</code>.</li>
+</ul>
+<h4 id="p1-296--scene-and-motion-specification-for-g7">P1-296 · Scene
+and motion specification for G7</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Motion and
+Visual Designer · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
+agent-hours (elapsed about the same); planned finish day 10.6</li>
+<li><strong>Depends on:</strong> P1-295, P1-12</li>
+<li><strong>Goal:</strong> A G7 scene that shows the 4 parts as boxes,
+and shows in each table what the part expects and what came.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/reconciliation-lesson.md</code> ("The scene: 7
+boxes, 6 edges", "Steps and first card text");
+<code>docs/design/scene-template.md</code>;
+<code>docs/design-language/kind-to-visual.md</code>; "Compare mode";
+"Responsive behaviour"; the G1 scene page.</li>
+<li><strong>Scope:</strong> In: the G7 scene page with its
+<code>[scene]</code> block, the per-step table for 27 steps, the compare
+layout, the reduced-motion variant, the phone windows. Out: new tokens,
+icons, glyphs or route rules; player code; wiring (P1-297).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>docs/design/scenes/g7-how-to-design-reconciliation.md</code>,
+with the sections of ST-2.</li>
+<li>The <code>[scene]</code> section of
+<code>lessons/g7-how-to-design-reconciliation/lesson.toml</code>: 7
+actors and 6 edges, at the places of the design record.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Start from the places of the design record: Calendar 200, 120;
+Scheduler 600, 120; File intake 200, 344; Matcher 1000, 344; File out
+600, 496; Bank B 200, 616; Bank A 1000, 616.</li>
+<li>Record these decisions on the scene page: one bank in the run; File
+out as a node with a chip; the receipt with no rail to File out; the
+calendar in the services zone (ST-10).</li>
+<li>Check on the renderer the 16 px that <code>file-out-to-bank-b</code>
+and <code>bank-b-to-intake</code> share at the top of Bank B. If a
+reader cannot tell the 2 rails apart, move Bank B and record the new
+place.</li>
+<li>Measure the tag room of <code>LINE</code>, <code>PAY</code> and
+<code>FILE</code> with the largest amount, 48 600.00 EUR, at scale 0.72
+(ST-18, ST-19).</li>
+<li>The words <code>late</code>, <code>no-run</code>, <code>gap</code>,
+<code>duplicate</code> and <code>partial</code> select no palette role
+today. Request each word that a step teaches through K-13, or record
+that an ink chip is sufficient. Show each state with a word, not with
+colour alone.</li>
+<li>Name the two columns of each table (<code>columns</code>). The
+<code>files</code> table shows <code>status</code> and
+<code>closing</code>. The <code>breaks</code> table shows
+<code>owner</code> and <code>discrepancy</code>.</li>
+<li>Say which packets rest in a step with more than 4 messages.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code>: the G7 scene validates; no
+SDC090 to SDC096; complexity limits pass.</li>
+<li><code>pnpm e2e</code> for G7, when it is wired: both themes and
+reduced motion pass.</li>
+<li>Manual: design-language checklist signed in the pull request.
+Captures of ST-40 in the project files.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />G7 scene and motion specification
+merged.</label></li>
+<li><label><input type="checkbox" />Peer review by the Fintech SME
+Reviewer for meaning.</label></li>
+<li><label><input type="checkbox" />Design gate recorded by the Product
+and Team Lead.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no place of the boxes keeps each rail
+clear of a box, a chip and a zone label, or the phone window cannot show
+a file row with its status: <code>needs:lead</code>, propose a
+default.</li>
+</ul>
+<h4 id="p1-297--wire-g7">P1-297 · Wire G7</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Product
+Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 10.8</li>
+<li><strong>Depends on:</strong> P1-294, P1-296</li>
+<li><strong>Goal:</strong> G7 plays end to end in the site, with each
+step bound to a trace marker.</li>
+<li><strong>Context:</strong> "Trace contract"; "Golden trace and schema
+policy"; "Scenarios and fault injection"; "Performance budget"; "Content
+status"; the P1-110 spec (the same rules); the G7 scene page
+(P1-296).</li>
+<li><strong>Scope:</strong> In: step bindings, scenarios, supported
+faults, seeds, golden traces, catalogue bindings, page specs, home and
+route entries for G7. Out: model logic, script prose, scene design, a
+change to G1.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Completed
+<code>lessons/g7-how-to-design-reconciliation/lesson.toml</code> and
+<code>golden/*.json</code>.</li>
+<li>Scenarios: the good day, the week with 3 faults for
+<code>timer</code> and for <code>runs</code>, the 2 alternatives, and
+the 2 extra failures in both designs. 9 scenarios, with one seed.</li>
+<li>MF-135 to MF-138 bound to G7 with scenario, fault and seed. G7 added
+to the lesson list of MF-06 and MF-40.</li>
+<li>Review state raised from <code>draft</code> to
+<code>unreviewed</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The break, the fix and the 2 alternatives use the same seed and the
+same 3 faults, so that Compare mode lines them up.</li>
+<li>The steps <code>four-parts</code>, <code>build</code>,
+<code>costs</code>, <code>when-not</code>, <code>evidence</code>,
+<code>rules</code> and the decide steps are stills (ST-29).</li>
+<li>Commit only new goldens.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> and
+<code>cargo run -p sdc -- build</code>: each scenario runs; each step
+binds.</li>
+<li><code>cargo insta test --workspace --check</code>: committed goldens
+match.</li>
+<li><code>pnpm budget:size &amp;&amp; pnpm budget:perf</code>: all
+budgets pass. The compiled lesson data is below 20 KB.</li>
+<li><code>pnpm e2e</code> passes in both themes and reduced motion.</li>
+<li><code>cargo run -p sdc -- graph --check</code> passes.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Golden traces committed for each
+authored scenario.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer.</label></li>
+<li><label><input type="checkbox" />QA gate and design gate passed;
+Technical Writer key recorded.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a marker is missing, or a budget fails
+after three attempts: <code>needs:arch</code>. The lesson data is above
+20 KB with 9 scenarios: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p1-298--property-tests-for-g7-and-mf-135-to-mf-138">P1-298 ·
+Property tests for G7 and MF-135 to MF-138</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> QA and QE
+Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
+same); planned finish day 10.6</li>
+<li><strong>Depends on:</strong> P1-294, P1-295</li>
+<li><strong>Goal:</strong> Prove in both directions, over 1,000 seeds,
+that the naive design of G7 fails and the fixed design holds.</li>
+<li><strong>Context:</strong> "Quality strategy" (models); Phase 1
+definition of done, item 2; the P1-294 marker list; MF-135 to MF-138,
+MF-06.</li>
+<li><strong>Scope:</strong> In: <code>proptest</code> suites for the
+<code>recon-run</code> model and the four entries. Out: fixing defects;
+end-to-end tests.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>crates/sim-models/tests/prop_recon_run.rs</code>.</li>
+<li>Status change to <code>reproducible</code> for each entry, when its
+test and its lesson binding exist.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The seed selects the calendar, the lost statement, the copy, the
+line that stops a file early, the lost receipt and the time with no
+scheduler.</li>
+<li><code>runs</code>: each bank business day has a complete run or a
+<code>late</code> alert. A day that the bank has closed has
+<code>no-run</code> and no alert.</li>
+<li><code>runs</code>: the matcher gets each statement one time, in the
+order of the numbers. The sum of the lines that it gets equals the last
+closing balance less the first opening balance.</li>
+<li><code>runs</code>: for each lost receipt, Bank B pays the file one
+time. <code>timer</code>: with a lost receipt, Bank B pays two
+times.</li>
+<li><code>runs</code>: each break has an owner. No file goes to a bank
+that is not the route of its account.</li>
+<li>Calendar: a holiday of country A only moves no run and adds no day
+to the age of a break. A half day moves the deadline. A new calendar
+version changes no run that started.</li>
+<li>Catch-up: after n days with no scheduler, n runs start, the oldest
+first.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p sim-models --test prop_recon_run</code>
+passes.</li>
+<li><code>cargo test --workspace</code> passes within the CI time
+budget.</li>
+<li>Manual: a fix that is broken on purpose makes at least one property
+fail. Do this for the sequence check and for the file id.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Each of MF-135 to MF-138 has one
+property pair.</label></li>
+<li><label><input type="checkbox" />Defects filed against
+P1-294.</label></li>
+<li><label><input type="checkbox" />Peer review approved by the
+Principal Software Engineer; QA gate recorded by a lead.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a fixed variant fails for any seed:
+file a bug and label <code>needs:arch</code>.</li>
+</ul>
+<h4 id="p1-299--sme-gate-for-g7">P1-299 · SME gate for G7</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Fintech
+SME Reviewer · <strong>Model:</strong> Fable 5.2 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
+agent-hours (elapsed about the same); planned finish day 11</li>
+<li><strong>Depends on:</strong> P1-297, P1-298</li>
+<li><strong>Goal:</strong> Verify each claim in G7 and MF-135 to MF-138,
+and hand the lesson to the SME Verifier and the Payments Operations
+Reviewer.</li>
+<li><strong>Context:</strong> "Review gates" (SME); "Content status";
+"Independent verification in batches"; owner decision 14; the sources in
+<code>docs/plan/research/reconciliation-lesson.md</code>.</li>
+<li><strong>Scope:</strong> In: claims, sources, numbers, the "(verify
+with SME)" tags, the overlap with G1, D6, N3 and I5. Out: rewriting;
+compliance wording (P1-300); accessibility (P1-301).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Findings filed as issues.</li>
+<li>Sign-off pack at <code>docs/reviews/m3c/g7.md</code>.</li>
+<li>Metadata update to <code>sme-reviewed</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The reviewer never reviews content that it authored.</li>
+<li>Open each source again. The design record has summaries, not
+quotations.</li>
+<li>Check these claims first: a statement of the day stays the control
+against an intraday report; the opening balance equals the closing
+balance before it; a bank rejects a second file with the same id; a
+receipt reports validation and not execution.</li>
+<li>Find a primary source for the MT940 claims, or keep the tag.</li>
+<li>Check each amount against the goldens: the 3 statements, 1 250.00
+EUR, 40 000.00 EUR, 31 400.00 EUR, 48 600.00 EUR, 6 hours and 63
+hours.</li>
+<li>Check that no card teaches again what G1, D6, N3 or I5 teaches.</li>
+<li>The Payments Operations Reviewer co-signs the pack: the calendar
+rules, the deadline, the break ageing and the write-off.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check</code> passes after the metadata
+update.</li>
+<li><code>cargo run -p sdc -- graph --check</code> passes.</li>
+<li>Manual: the pack lists a source or a tag for each claim.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Findings closed or accepted by the
+Fable lead.</label></li>
+<li><label><input type="checkbox" />Pack delivered to the SME Verifier,
+with the co-sign of the Payments Operations Reviewer.</label></li>
+<li><label><input type="checkbox" />Task stays Under testing until the
+verification sign-off is recorded.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a claim has no primary source:
+<code>needs:sme</code> to the SME Verifier.</li>
+</ul>
+<h4 id="p1-300--compliance-wording-review-of-g7">P1-300 · Compliance
+wording review of G7</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong> Security
+and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 11.2</li>
+<li><strong>Depends on:</strong> P1-299</li>
+<li><strong>Goal:</strong> G7 makes no unsupported claim on
+safeguarding, evidence, retention, approval or personal data.</li>
+<li><strong>Context:</strong> "Lesson anatomy" (part 8); "Review gates";
+the P1-299 pack; the <code>rules</code> and <code>evidence</code> cards
+of G1.</li>
+<li><strong>Scope:</strong> In: the <code>evidence</code> and
+<code>rules</code> cards of G7, the sentences on write-off, retention of
+files and a file at a wrong bank. Out: other claims (P1-299);
+rewriting.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Review record at
+<code>docs/reviews/m3c/g7-compliance.md</code>.</li>
+<li>Findings filed as issues.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Each claim about a rule or a retention time has a source, or the tag
+"(verify with SME)".</li>
+<li>The lesson gives no legal advice and does not use the word that the
+prose lint rejects.</li>
+<li>The line on a write-off agrees with F10. The line on a file with
+payee data agrees with F5. The line on unchanged files agrees with
+F3.</li>
+<li>G7 does not repeat the safeguarding sentence of G1. It links to
+G1.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale lessons/</code>: clean.</li>
+<li>Manual: each compliance note has a source or a tag.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Findings closed or accepted by the
+Fable lead.</label></li>
+<li><label><input type="checkbox" />Compliance gate
+recorded.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a rule differs between jurisdictions:
+<code>needs:sme</code>.</li>
+</ul>
+<h4 id="p1-301--accessibility-pass-on-g7">P1-301 · Accessibility pass on
+G7</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3c · <strong>Owner:</strong>
+Accessibility Reviewer · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
+agent-hours (elapsed about the same); planned finish day 11</li>
+<li><strong>Depends on:</strong> P1-297</li>
+<li><strong>Goal:</strong> G7 meets WCAG 2.2 AA, by automated checks and
+a signed manual checklist.</li>
+<li><strong>Context:</strong> "Reduced motion, keyboard and screen
+readers"; "Responsive behaviour"; "Quality strategy";
+<code>docs/accessibility-checklist.md</code>.</li>
+<li><strong>Scope:</strong> In: one lesson with its compare view. Out:
+fixing defects; other lessons.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Findings filed as issues against P1-296 or P1-297.</li>
+<li>Signed checklist under <code>docs/reviews/a11y/m3c/</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The reviewer never builds what it reviews.</li>
+<li>Each of the 4 tables has header associations. A screen reader gives
+the key, the status and the amount of a row in one sentence.</li>
+<li>The states <code>late</code>, <code>no-run</code>, <code>gap</code>,
+<code>duplicate</code> and <code>unknown</code> have a text in the scene
+and in the transcript.</li>
+<li>The transcript gives the order of the statements: 17, 19 held, 18,
+then 19.</li>
+<li>With reduced motion, each step still shows the same state change.
+The build table is a real table.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>pnpm e2e</code> passes, including axe, in both themes and
+reduced motion.</li>
+<li>Manual: keyboard-only run with no trap; screen-reader pass with the
+transcript only.</li>
+<li>Manual: 200% and 400% zoom and phone width.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Checklist signed.</label></li>
+<li><label><input type="checkbox" />Blocking findings fixed and checked
+again.</label></li>
+<li><label><input type="checkbox" />Accessibility gate passed on the
+lesson issue.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a finding needs a player API change:
+<code>needs:arch</code>.</li>
 </ul>
 <h2 id="sub-phase-1d-security-curriculum">Sub-phase 1d Security
 curriculum</h2>
@@ -10941,7 +11559,7 @@ the vocabulary: <code>needs:arch</code>.</li>
 id="sub-phase-1f-extension-modules-and-curriculum-completion">Sub-phase
 1f Extension modules and curriculum completion</h2>
 <p>Purpose: ship napkin math, modules J, K and N, cheat sheets and
-translation, completing all 78 lessons and 70 catalogue entries for
+translation, completing all 80 lessons and 77 catalogue entries for
 M3c.</p>
 <h3 id="e19-napkin-math">E1.9 Napkin math</h3>
 <p>Goal: a small integer-arithmetic crate powers a six-sheet calculator,
@@ -12574,6 +13192,9 @@ once, so it is not confused with a transfer state.</li>
 <li>Apply the breakdown test of <code>docs/authoring-guide.md</code>
 (P1-289) to each box. Draw a box that passes as its parts in the lesson
 scene. Probable box: the payment scheduler (N3).</li>
+<li>N3 is responsible for the run ledger and the catch-up (MF-63,
+MF-64). G7 applies them to a reconciliation run and links to N3. Do not
+teach a run that waits for a file.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -13138,7 +13759,7 @@ Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 12.1</li>
 <li><strong>Depends on:</strong> P1-41, P1-67, P1-89, P1-97, P1-110,
-P1-117, P1-133, P1-273</li>
+P1-117, P1-133, P1-273, P1-297</li>
 <li><strong>Goal:</strong> One printable page per module, generated from
 the lessons' trade-off tables.</li>
 <li><strong>Context:</strong> "Lesson anatomy" (part 6 and part 7);
@@ -15667,7 +16288,7 @@ link to module K.</li>
 <li>The Philippine reporting threshold appears only in the compliance
 note, never as a setting (rule 19).</li>
 <li>Q13 links to Q4, Q14 and Q15 link to Q10 and Q11, and Q15 links to
-G1.</li>
+G1 for the match and to G7 for the control totals of a file.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -20517,7 +21138,7 @@ link or orphan.</li>
 <li><code>vale . &amp;&amp; lychee --offline .</code> reports no
 error-level finding.</li>
 <li>Manual: the overview table is in one note only.</li>
-<li>Manual: the full catalogue has 132 live entries if every other
+<li>Manual: the full catalogue has 136 live entries if every other
 module Q entry is merged.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
