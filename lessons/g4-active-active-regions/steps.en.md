@@ -8,7 +8,7 @@ Each region saw only its own payment.
 
 ## two-regions: The naive design: the nearest region posts
 
-Each region takes payments. The forwarder sends each payment to a region. Its route table has one row for all accounts: the nearest region. The region posts the payment and replies. It sends a copy to the other region 150 ms later.
+Each region takes payments. The forwarder is the part of the payment router that sends each payment to a region. Its route table has one row for all accounts: the nearest region. The region posts the payment and replies. It sends a copy to the other region 150 ms later.
 
 ## first-debit: Region A posts the first payment
 

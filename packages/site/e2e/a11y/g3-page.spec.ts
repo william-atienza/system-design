@@ -23,7 +23,7 @@ lessonPageTests({
     ['two-primaries', BREAK, 'Ledger write'],
     ['fence', FIX, 'Request'],
     ['fence-first', FIX, 'Timeout'],
-    ['promote', FIX, 'Ledger write'],
+    ['promote', FIX, 'Request'],
     ['refused', FIX, 'Reply'],
     ['retried', FIX, 'Retry'],
     ['build', FIX, null],

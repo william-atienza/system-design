@@ -38,8 +38,8 @@
 //! 2. With no answer, it records a `timeout` and sends `fail` to the controller. If region B is
 //!    down, no failover can start: the forwarder waits again, at most [`MAX_LOOKS`] times.
 //! 3. The controller sets epoch 2 in the lease store. In `fenced`, it sends `deny` to region A.
-//! 4. The controller sends `lead` to region B when region A has `deny`, or when region A is down.
-//!    Region B is the primary, and the forwarder has the new row in `routes`.
+//! 4. The controller sends `lead` to region B when region A cannot write: region A has `deny`, or its
+//!    lease ended. Region B is the primary, and the forwarder has the new row in `routes`.
 //! 5. The controller looks at the two regions each `failover-after`, at most [`MAX_LOOKS`] times.
 //!    It sends a lost `lead` again, and a lost `deny` when region A is up. Then region A sends each
 //!    row with no `ack` as a `late` copy. Region B has one row for each reference, so a second copy
@@ -48,12 +48,16 @@
 //! The control messages take 0 ms, so with no fault the failover is complete at the time of the
 //! timeout. The fence is an epoch check in region A: a late `post` has the old epoch, and the late
 //! reply is `no`. The fenced forwarder ignores an `ok` that comes from region A after the failover,
-//! and the app sends that payment again. A region that was down in the failover takes no write until
-//! it gets `deny`.
+//! and the app sends that payment again.
 //!
-//! What the model leaves out: a real controller waits for the reply to `deny`, or for the end of the
-//! lease of a region that is down. The new route and the write to the lease store are network calls.
-//! The model shows them in place.
+//! The lease is the right of region A to be the primary. Region A renews it all the time while it is
+//! up. It ends [`LEASE_MS`] after region A goes down, and the lease store gives no new lease for
+//! epoch 1 after the failover starts. So a region A that is up again with no lease takes no write.
+//! In `fenced`, a `lead` with no `deny` waits for that end. In the scenarios of the lesson, the lease
+//! ends before the timeout, so the wait is 0.
+//!
+//! What the model leaves out: a real controller waits for the reply to `deny`. The new route, the
+//! renewals and the write to the lease store are network calls. The model shows no message for them.
 //!
 //! There is one failover in a run. Region A does not become the primary again.
 //!
@@ -233,6 +237,9 @@ pub const BACK_WITHIN_RTO: &str = "back-within-rto";
 
 /// The most sends of one `pay`, and of one copy without a new reason to send it.
 pub const MAX_SENDS: u16 = 4;
+/// How long the lease of region A continues after its last renewal, in ms. It is shorter than the
+/// default `failover-after`.
+pub const LEASE_MS: u64 = 150;
 /// How often the forwarder or the controller looks at a region that is down.
 pub const MAX_LOOKS: u16 = 10;
 
@@ -579,6 +586,17 @@ struct Asked {
     at: Time,
 }
 
+/// Why region A takes no write after the failover started.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stop {
+    /// Nothing stops it.
+    Open,
+    /// Its lease ended, and it gets no new one.
+    NoLease,
+    /// It has `deny`.
+    Denied,
+}
+
 /// Everything the actors know.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct State {
@@ -603,8 +621,10 @@ pub struct State {
     routes: Table,
     /// The epoch in the lease store.
     lease: Status,
-    /// Region A has `deny`.
-    is_denied: bool,
+    /// Why region A takes no write, if it takes none.
+    stop: Stop,
+    /// The controller found region A down at this time, and it was not up since then.
+    down_since: Option<Time>,
     role: Status,
     /// Each `post` to region A with no answer, in order. Empty after the failover.
     asked: Vec<Asked>,
@@ -712,9 +732,9 @@ impl State {
         self.lease.is(EPOCH_2)
     }
 
-    /// Region A takes no write. A region that was down in the failover waits for `deny`.
+    /// Region A takes no write: it has `deny`, or it has no lease.
     const fn is_fenced(&self) -> bool {
-        self.is_denied || (self.is_failed_over() && matches!(self.variant, Variant::Fenced))
+        !matches!(self.stop, Stop::Open)
     }
 
     /// Measures the time with no payments, up to now.
@@ -843,7 +863,8 @@ impl DrActivePassive {
             current: Region::A,
             routes: Table::new(ActorId::new(FORWARDER)?, ROUTES)?,
             lease: Status::new(ActorId::new(LEASE_STORE)?, "empty")?,
-            is_denied: false,
+            stop: Stop::Open,
+            down_since: None,
             role: Status::new(ActorId::new(REGION_B)?, "standby")?,
             asked: Vec::new(),
             asks: 0,
@@ -1054,7 +1075,7 @@ impl DrActivePassive {
 
     /// Fences region A, if it is not fenced. Then `lead` can go out.
     fn deny_due(state: &State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
-        let is_open = state.variant == Variant::Fenced && !state.is_denied;
+        let is_open = state.variant == Variant::Fenced && state.stop != Stop::Denied;
         if state.is_failed_over() && !is_open {
             return Ok(());
         }
@@ -1069,11 +1090,35 @@ impl DrActivePassive {
             .map(|_| ())
     }
 
-    /// Promotes region B. A region A that is up must have `deny` first.
-    fn lead_due(state: &State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
-        let is_safe = state.variant == Variant::Unfenced
-            || state.is_denied
-            || !ctx.is_up(&ActorId::new(REGION_A)?);
+    /// How long the lease of region A continues. `None` while region A is up: it renews the lease.
+    fn lease_left(state: &mut State, ctx: &Ctx<Msg>) -> Result<Option<Duration>, Error> {
+        let region = ActorId::new(REGION_A)?;
+        if ctx.is_up(&region) {
+            state.down_since = None;
+            return Ok(None);
+        }
+        // The time of a crash is known. For another fault, the first look that finds it counts.
+        let crash = state.crashed_at.filter(|_| ctx.is_crashed(&region));
+        let since = crash.or(state.down_since).unwrap_or(ctx.now());
+        state.down_since = Some(since);
+        let gone = ctx.now().since(since)?.as_millis();
+        Duration::from_millis(LEASE_MS.saturating_sub(gone)).map(Some)
+    }
+
+    /// Promotes region B when region A cannot write: it has `deny`, or its lease ended.
+    fn lead_due(state: &mut State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
+        if state.variant == Variant::Fenced
+            && !state.is_fenced()
+            && let Some(left) = Self::lease_left(state, ctx)?
+        {
+            if left > Duration::ZERO {
+                let data = Msg::LeadDue { look };
+                ctx.set_timer(ActorId::new(CONTROLLER)?, left, data)?;
+                return Ok(());
+            }
+            state.stop = Stop::NoLease;
+        }
+        let is_safe = state.variant == Variant::Unfenced || state.is_fenced();
         if is_safe && !state.is_failed_over() {
             let marker = ctx.marker("lead-sent")?;
             let lead = Self::control(("lead", CONTROLLER_TO_REGION_B), EPOCH_2, Msg::Lead)?;
@@ -1090,10 +1135,10 @@ impl DrActivePassive {
 
     /// Region A gets `deny`. It refuses each write from now on, and sends its last rows.
     fn deny(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        if state.is_denied {
+        if state.stop == Stop::Denied {
             return Ok(());
         }
-        state.is_denied = true;
+        state.stop = Stop::Denied;
         let marker = ctx.marker("fenced")?;
         ctx.state(&ActorId::new(REGION_A)?, "up", "fenced", marker)?;
         Self::start_copies(state, ctx, Duration::ZERO)

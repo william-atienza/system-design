@@ -26,8 +26,9 @@ mod dr_active_passive {
     };
     use sim_core::{Error, FaultKind, Money, Slug, Text};
     use sim_models::dr_active_passive::{
-        AMOUNT, ANSWER_LIMIT, BACK_WITHIN_RTO, COPY_LAG, DrActivePassive, FAILOVER_AFTER,
-        LOSS_WITHIN_RPO, MARKERS, MAX_SENDS, OPENING, PAID_PAYMENT_KEPT, Region, State, VARIANT,
+        AMOUNT, ANSWER_LIMIT, BACK_WITHIN_RTO, COPY_LAG, DrActivePassive, FAILOVER_AFTER, LEASE_MS,
+        LOSS_WITHIN_RPO, MARKERS, MAX_SENDS, OPENING, PAID_PAYMENT_KEPT, PAYMENTS, Region, State,
+        VARIANT,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -578,6 +579,42 @@ mod dr_active_passive {
                 "1520 region-a: fenced",
             ]
         );
+    }
+
+    /// Region A is down and `deny` is lost. A short timeout starts the failover before the lease of
+    /// region A ends, so `lead` waits for that end.
+    #[test]
+    fn with_no_deny_the_lead_waits_for_the_end_of_the_lease() {
+        let params = [design("fenced"), (FAILOVER_AFTER, ms(50))];
+        let f = try_run(&params, &[crash_and_back()]).unwrap();
+        let (down, end) = (at(&f, "region-crashed"), at(&f, "lead-sent"));
+        assert!(at(&f, "router-timeout") < end);
+        assert_eq!(end, down + LEASE_MS);
+        assert_eq!(f.state.second_primary_rows(), [] as [u32; 0]);
+        // The naive design does not wait.
+        let params = [design("unfenced"), (FAILOVER_AFTER, ms(50))];
+        let f = try_run(&params, &[crash_and_back()]).unwrap();
+        assert_eq!(at(&f, "lead-sent"), at(&f, "router-timeout"));
+    }
+
+    /// The `lead` is lost, and region A is up again before the next one. Its lease ended, so it takes
+    /// no write in that time.
+    #[test]
+    fn a_region_with_no_lease_takes_no_write() {
+        let back = fault(
+            "crash-before-commit",
+            "region-a",
+            &[("nth", qty(3, "commits")), ("restart-after", ms(190))],
+        );
+        let mut drop = fault("drop", "controller-to-region-b", &[]);
+        drop.id = slug("drop");
+        // `pay-4` arrives at region A at 790 ms, between the two `lead`s.
+        let params = [design("fenced"), (PAYMENTS, qty(4, "payments"))];
+        let f = try_run(&params, &[back, drop]).unwrap();
+        assert_eq!((at(&f, "lead-sent"), at(&f, "promoted")), (720, 920));
+        assert_eq!(at(&f, "write-refused"), 790);
+        assert_eq!(books(&f, Region::A).0, [1, 2]);
+        assert_eq!(books(&f, Region::B).1, 2_000);
     }
 
     /// Region A is up and `deny` is lost: no `lead` goes out before region A has the next `deny`.

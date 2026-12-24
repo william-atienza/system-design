@@ -242,7 +242,7 @@ id = "promote"
 part = "fix"
 card = "mechanism"
 marker = "lead-sent"
-stage = "ledger-write"
+stage = "request"
 
 [[steps]]
 id = "refused"

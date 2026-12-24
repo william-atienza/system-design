@@ -15,20 +15,21 @@ The [replication model](replication.md) shows how the copy mode sets the loss. T
 | ------------- | ---------------------------------------------------------------------------------------- |
 | `forwarder`   | Sends each payment to the region in its table `routes`. After a timeout, it sends `fail` |
 | `controller`  | Does the failover: a new epoch, then `deny` to region A, then `lead` to region B         |
-| `lease-store` | Keeps the epoch. Its state is `epoch-1`, then `epoch-2`                                  |
+| `lease-store` | Keeps the lease and the epoch. Its state is `epoch-1`, then `epoch-2`                    |
 | The fence     | An epoch check in region A. After `deny`, region A answers `no` to each `post`           |
 
-The controller sends `lead` only when region A has `deny`, or when region A is down. The control messages take 0 ms. They have ids of their own (`c1`, `c2`).
+In `fenced`, the controller sends `lead` only when region A cannot write. That is when region A has `deny`, or when its lease ended. A region that is down cannot renew its lease. If the lease has not ended, `lead` waits. When region A is up again, it gets no new lease for epoch 1, so it takes no write. The control messages take 0 ms. They have ids of their own (`c1`, `c2`).
 
-| In the model                                                                                        | In a real system                                                                                                                               |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| One timeout of 200 ms starts the failover                                                           | A controller counts failures from more than one forwarder, and from its own checks                                                             |
-| The control path takes 0 ms                                                                         | A failover takes seconds or more (verify with SME)                                                                                             |
-| `deny` and `lead` have no reply                                                                     | `lead` goes out only after the reply to `deny`                                                                                                 |
-| Region A is down: `deny` is lost, and `lead` goes out. Region A takes no write until it gets `deny` | The controller waits for the end of the lease of the old primary (verify with SME). In the lab of P4-85, no `lead` goes out if the fence fails |
-| The lease write and the new route have no message                                                   | Each is a network call. A forwarder also reads the lease store at an interval                                                                  |
-| A `post` does not show its epoch                                                                    | Each `post` has the epoch of its route                                                                                                         |
-| The control path has no access control                                                              | The regions authenticate the controller, and the lease store has access control                                                                |
+| In the model                                                                              | In a real system                                                                                                     |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| One timeout of 200 ms starts the failover                                                 | A controller counts failures from more than one forwarder, and from its own checks                                   |
+| The control path takes 0 ms                                                               | A failover takes seconds or more (verify with SME)                                                                   |
+| `deny` and `lead` have no reply                                                           | `lead` goes out only after the reply to `deny`                                                                       |
+| Region A renews its lease with no message. The lease ends 150 ms after region A goes down | A renewal is a network call to the lease store. The primary uses its own clock and stops before the end of the lease |
+| The wait for the end of the lease is 0 ms in the scenarios below: the timeout is longer   | The lease and the timeout are seconds or more (verify with SME)                                                      |
+| The lease write and the new route have no message                                         | Each is a network call. A forwarder also reads the lease store at an interval                                        |
+| A `post` does not show its epoch                                                          | Each `post` has the epoch of its route                                                                               |
+| The control path has no access control                                                    | The regions authenticate the controller, and the lease store has access control                                      |
 
 A control path that is down stops no payment: the forwarder continues with its last route, and no failover starts.
 

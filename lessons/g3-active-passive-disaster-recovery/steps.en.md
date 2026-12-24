@@ -10,15 +10,15 @@ The old primary was slow, not down.
 
 Region A is the primary: the region that takes payments. It posts a payment and replies. The copy goes to region B 300 ms later: the app does not wait for it.
 
-## router-parts: The router has 3 parts
+## router-parts: The payment router has 3 parts
 
-The router sends payments to the primary. Each part has one job.
+The lease is the right to be the primary. It ends if the region does not renew it. The epoch is a number that goes up at each failover.
 
-| Part                | Job                                                      |
-| ------------------- | -------------------------------------------------------- |
-| Forwarder           | Sends each payment to the region in its table            |
-| Failover controller | Makes the other region the primary if one does not reply |
-| Lease store         | Keeps the epoch: a number that goes up at each failover  |
+| Part                | Job                                                |
+| ------------------- | -------------------------------------------------- |
+| Forwarder           | Sends each payment to the region in its table      |
+| Failover controller | If the primary does not reply, changes the primary |
+| Lease store         | Keeps the lease and the epoch                      |
 
 ## slow-link: A slow link to region A
 
@@ -38,7 +38,7 @@ The controller can fence a region. A fenced region refuses each write from an ol
 
 ## fence-first: The controller fences region A first
 
-No reply comes for pay-2 in 200 ms. The forwarder reports this to the controller. The controller sets epoch 2 in the lease store. Then it sends DENY to region A. Region A is fenced: it refuses each write from epoch 1.
+No reply comes for pay-2 in 200 ms. The forwarder reports this to the controller. The controller sets epoch 2 in the lease store. Then it sends DENY to region A. Here, a control message takes 0 ms. Region A is fenced: it refuses each write from epoch 1.
 
 ## promote: Then region B becomes the primary
 
@@ -54,15 +54,15 @@ The forwarder does not send the "no" to the app. The app gets no reply for pay-2
 
 ## build: Build it in this order
 
-Each part has one test. The fence is first.
+Build the fence first.
 
-| Part                | Test                                          |
-| ------------------- | --------------------------------------------- |
-| Fence               | A late POST with epoch 1 gets "no"            |
-| Route table         | A lower epoch does not replace the route      |
-| Forwarder           | After a timeout, it sends nothing to region B |
-| Lease store client  | 2 controllers set epoch 2: one gets "ok"      |
-| Failover controller | If DENY fails, it sends no LEAD               |
+| Part                | Test                                              |
+| ------------------- | ------------------------------------------------- |
+| Fence               | A late POST with epoch 1 gets "no"                |
+| Route table         | A lower epoch does not replace the route          |
+| Forwarder           | After a timeout, it sends nothing to region B     |
+| Lease store client  | 2 controllers set epoch 2: one gets "ok"          |
+| Failover controller | With no DENY, LEAD waits for the end of the lease |
 
 ## alt-long-wait: Alternative: a longer wait
 
@@ -82,11 +82,11 @@ Region A posts pay-1 and pay-2, and the app shows "Paid" for them. Region A cras
 
 ## lost: The failover loses a paid payment
 
-After 200 ms with no reply, the controller makes region B the primary. Region B does not have pay-2. This breaks "Each paid payment is in the primary". A fence does not prevent this loss. The lost data is 250 ms, and the RPO is 400 ms here (lesson C1). A retry of pay-2 would post it again.
+DENY is lost. But region A is down: its lease ended. So LEAD is safe: region B becomes the primary. Region B does not have pay-2. This breaks "Each paid payment is in the primary". A fence does not prevent this. The lost data is 250 ms (RPO: 400 ms, lesson C1). A retry of pay-2 would post it again.
 
 ## back: Payments start again: the RTO
 
-The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here. Region A is up again. It takes no write, and the controller sends DENY to it again.
+The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here. Region A is up again. It has no lease, so it takes no write. The controller sends DENY again.
 
 ## recovered: Region A is up again
 
@@ -116,7 +116,7 @@ This is a failover test. The forwarder waits 600 ms for a reply. Region A posts 
 
 ## test-result: The test result: the stop is too long
 
-The failover starts after 600 ms. Payments stop for 1 200 ms: 700 ms more than the RTO. This breaks "Payments are back within the RTO". The failover loses pay-2 here too.
+The failover starts after 600 ms. The lease of region A ended, so LEAD is safe. Payments stop for 1 200 ms: 700 ms more than the RTO. This breaks "Payments are back within the RTO". The failover loses pay-2 here too.
 
 ## audit: What an auditor can check
 

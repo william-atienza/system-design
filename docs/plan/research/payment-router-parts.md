@@ -29,7 +29,8 @@ The build of P1-289 to P1-293 changed these points of the record. The scene page
 | Columns of the forwarder in G4 | `region` | None named | The schema needs two fields. The table has only one |
 | Place of the outside test | `sim-models` | `crates/sdc/tests/router_parts.rs` | It reads JSON, and `sim-models` has no JSON dependency |
 | Message ids `c1`, `c2` | In the models | `Message::control` in `sim-core` | The engine context gives the ids |
-| Lost `DENY`, region A down | Not described as a limit | The model sends `LEAD`. The lab of P4-85 must not: with no fence, no `LEAD` | Region A takes no write until it gets `DENY`. A real region A can be up behind a cut link |
+| Lost `DENY`, region A down | `LEAD` goes out at once | `LEAD` goes out only after the lease of region A ended: 150 ms after region A went down. In the runs of G3 it ended before the timeout, so no time changes | The review found that `LEAD` right after a lost `DENY` contradicts the build table. The lab of P4-85 must do the same: with no fence, `LEAD` waits for the end of the lease, and a region with no lease refuses each write |
+| Source S7 | Patroni, DCS failsafe mode | Patroni, FAQ | The failsafe mode is the exception, not the rule |
 | Lost `DENY`, region A up | Not described | No `LEAD` goes out until region A has `DENY` | It is the rule of the build table |
 
 ## The parts
