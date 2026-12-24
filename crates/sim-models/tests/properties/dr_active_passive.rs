@@ -64,7 +64,7 @@ fn a_fenced_region_takes_no_write_under_every_declared_fault() {
     assert!(failovers > 0);
 }
 
-/// The router waits longer than one round trip, so there is no failover.
+/// The forwarder waits longer than one round trip, so there is no failover.
 #[test]
 fn each_design_holds_with_no_fault() {
     for variant in ["unfenced", "fenced"] {
@@ -99,7 +99,7 @@ fn an_unfenced_region_takes_a_late_write() {
     let late = fault(
         "f",
         "delay",
-        "router-to-region-a",
+        "forwarder-to-region-a",
         &[("nth", qty(2, "messages")), ("by", ms(300))],
     );
     assert_breaks(

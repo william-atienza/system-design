@@ -8,7 +8,7 @@ Each region saw only its own payment.
 
 ## two-regions: The naive design: the nearest region posts
 
-Each region takes payments, and the router sends a payment to the nearest region. The region posts it and replies. It sends a copy to the other region 150 ms later.
+Each region takes payments. The forwarder is the part of the payment router that sends each payment to a region. Its route table has one row for all accounts: the nearest region. The region posts the payment and replies. It sends a copy to the other region 150 ms later.
 
 ## first-debit: Region A posts the first payment
 
@@ -24,15 +24,15 @@ Region A gets the copy of pay-2. Each region now shows −100.00 EUR. No fault o
 
 ## home: The fix: one home region for each account
 
-Each account has one home region. Only the home region posts its debits. The home region of acc-1 is region A, and region A posts pay-1.
+Each account has one home region. Only the home region posts its debits. The route table of the forwarder has one row for each account. The home region of acc-1 is region A, and region A posts pay-1.
 
 ## sent-home: The home region rejects pay-2
 
-pay-2 comes nearest to region B. The router sends it to region A, the home region of acc-1. Region A has pay-1, so the balance is 200.00 EUR. It rejects pay-2, and the app gets "no".
+pay-2 comes nearest to region B. The forwarder reads the row of acc-1 and sends pay-2 to region A. Region A has pay-1, so the balance is 200.00 EUR. It rejects pay-2, and the app gets "no".
 
 ## agree: The 2 regions agree
 
-Region B has the copy of pay-1, so each region shows 200.00 EUR. The price is time: the customer of pay-2 waited 160 ms. The nearest region needs 80 ms.
+Region B has the copy of pay-1, so each region shows 200.00 EUR. The price is time: the customer of pay-2 waited 160 ms. The nearest region needs 80 ms. Lesson G3 shows how to build the parts of the router.
 
 ## alt-one-writer: Alternative: one region takes all payments
 
@@ -44,7 +44,7 @@ Give each region a part of the balance, such as 250.00 EUR each. A region approv
 
 ## home-down: The home region is down
 
-Here region A is down, and each payment is 200.00 EUR. The router sends pay-1 and pay-2 to region A, the home region of acc-1. No reply comes.
+Here region A is down, and each payment is 200.00 EUR. The forwarder sends pay-1 and pay-2 to region A, the home region of acc-1. No reply comes.
 
 ## other-home: Region B continues for its own accounts
 
@@ -52,7 +52,7 @@ Region B is the home region of acc-2. It posts pay-3 for acc-2, and the app show
 
 ## no-reply: The app retries, and no reply comes
 
-The app retries pay-1 and pay-2 with the same idempotency keys. The router sends them to region A again, and no reply comes. The router does not send them to region B: region B can lack a payment of acc-1. To move acc-1 to region B, do a failover with a fence (lesson G3).
+The app retries pay-1 and pay-2 with the same idempotency keys. The forwarder sends them to region A again, and no reply comes. It does not send them to region B: region B can lack a payment of acc-1. To move acc-1 to region B, do a failover with a fence (lesson G3).
 
 ## unknown: The payments of acc-1 are unknown
 

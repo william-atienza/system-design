@@ -10,8 +10,10 @@
 # the rows.
 #
 # Sources of the sentences that the model does not show:
-# - `fence-first`: the fence is a control outside region A. An assumption of the model, with the
-#   tag "(verify with SME)".
+# - `fence`, `fence-first`: the fence is an epoch check in region A. Martin Kleppmann, "How to do
+#   distributed locking", 2016 (the fencing token). The words are ours.
+# - `build`: docs/plan/research/payment-router-parts.md. The order is ours: the fence prevents the
+#   money error, so it is first.
 # - `alt-no-failover`, `decide-wait`: BK-42 of docs/plan/research/book-insights.md: Martin
 #   Kleppmann, "Designing Data-Intensive Applications", chapter 5. The words are ours.
 # - `back`: NIST SP 800-34 Rev. 1, "Contingency Planning Guide for Federal Information Systems",
@@ -20,15 +22,20 @@
 #   the plans) and Article 12 (recovery time and recovery point objectives).
 #
 # Word list (added to docs/authoring-guide.md): to "fence" a region is to make it refuse each
-# write. A "stop" is a time with no payments. The "RTO" is the longest stop that you accept.
+# write. The "epoch" is a number that goes up by 1 at each failover. A "stop" is a time with no
+# payments. The "RTO" is the longest stop that you accept.
+#
+# The payment router is drawn as its parts (P1-292): the forwarder with its route table, the failover
+# controller and the lease store. The fence is in each region. Lesson A2 has the retry, B1 the
+# idempotency key, A4 the entry service and H4 the router for acquirers.
 #
 # C1 teaches the RPO. G3 teaches the failover, and gives the RPO and the RTO as numbers of the
-# model. G4 has the same four actors at the same places.
+# model. G4 has the same app, forwarder and regions at the same places.
 #
 # Each first step of a run starts at `start`, so that no step plays a whole run. The stills of
 # `when-not` and `decide` show the end of the fix: the fix and the break have `service-back`, so
-# Compare mode has the two scenes at each of these steps. `retried` is before `back` and has the
-# same marker, `pay-retried`: so Compare mode plays the retry of the fix in the fix part.
+# Compare mode has the two scenes at each of these steps, and at `build`. `retried` is before `back`
+# and has the same marker, `pay-retried`: so Compare mode plays the retry of the fix in the fix part.
 schema_version = "1.2"
 id = "g3"
 slug = "active-passive-disaster-recovery"
@@ -40,25 +47,31 @@ difficulty = "intermediate"
 prerequisites = ["c1"]
 supported_faults = ["delay", "crash-before-commit"]
 
-# Scene: docs/design/scenes/g3-active-passive-disaster-recovery.md (P1-107 slice G3). The places
-# are those of C1: three boxes with three pairs, and one bent pair (router and region B, NEP-18
-# rule 3a). The table shows `balance` before `status`: the balance is the value that the cards use.
+# Scene: docs/design/scenes/g3-active-passive-disaster-recovery.md (P1-289). The request path is
+# `sync`, and the control path is `async`. The pair of the forwarder and region B has one bend (NEP-18
+# rule 3a). `DENY` and `LEAD` enter the side of a region (rule 3b). The table of a region shows
+# `balance` before `status`: the balance is the value that the cards use.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
-  { id = "router", name = "Payment router", icon = "api-gateway", zone = "services", x = 200, y = 232 },
-  { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
-  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "forwarder", name = "Forwarder", icon = "api-gateway", zone = "services", x = 200, y = 264, columns = [{ table = "routes", fields = ["region", "epoch"] }] },
+  { id = "controller", name = "Failover controller", icon = "worker", zone = "services", x = 496, y = 384 },
+  { id = "lease-store", name = "Lease store", icon = "database", zone = "services", x = 784, y = 384 },
+  { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 944, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
 ]
 edges = [
-  { id = "app-to-router", from = "app", to = "router", style = "sync" },
-  { id = "router-to-app", from = "router", to = "app", style = "sync" },
-  { id = "router-to-region-a", from = "router", to = "region-a", style = "sync" },
-  { id = "region-a-to-router", from = "region-a", to = "router", style = "sync" },
+  { id = "app-to-forwarder", from = "app", to = "forwarder", style = "sync" },
+  { id = "forwarder-to-app", from = "forwarder", to = "app", style = "sync" },
+  { id = "forwarder-to-region-a", from = "forwarder", to = "region-a", style = "sync" },
+  { id = "region-a-to-forwarder", from = "region-a", to = "forwarder", style = "sync" },
   { id = "region-a-to-region-b", from = "region-a", to = "region-b", style = "replication" },
   { id = "region-b-to-region-a", from = "region-b", to = "region-a", style = "replication" },
-  { id = "router-to-region-b", from = "router", to = "region-b", style = "sync" },
-  { id = "region-b-to-router", from = "region-b", to = "router", style = "sync" },
+  { id = "forwarder-to-region-b", from = "forwarder", to = "region-b", style = "sync" },
+  { id = "region-b-to-forwarder", from = "region-b", to = "forwarder", style = "sync" },
+  { id = "forwarder-to-controller", from = "forwarder", to = "controller", style = "async" },
+  { id = "controller-to-region-a", from = "controller", to = "region-a", style = "async" },
+  { id = "controller-to-region-b", from = "controller", to = "region-b", style = "async" },
 ]
 
 # One story, one seed: 3 payments of 120.00 EUR, 250 ms apart, from a balance of 500.00 EUR.
@@ -75,7 +88,7 @@ id = "slow-unfenced"
 model = "dr-active-passive"
 seed = "42"
 params = { variant = "unfenced" }
-faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
+faults = [{ id = "slow", kind = "delay", target = "forwarder-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
 
 # The fix: the same message is late. Only `variant` changes.
 [[scenarios]]
@@ -83,25 +96,25 @@ id = "slow-fenced"
 model = "dr-active-passive"
 seed = "42"
 params = { variant = "fenced" }
-faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
+faults = [{ id = "slow", kind = "delay", target = "forwarder-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
 
-# The first alternative: the router waits 600 ms, so the late message starts no failover.
+# The first alternative: the forwarder waits 600 ms, so the late message starts no failover.
 [[scenarios]]
 id = "long-wait-slow"
 model = "dr-active-passive"
 seed = "42"
 params = { variant = "fenced", failover-after = { qty = "600", unit = "milliseconds" } }
-faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
+faults = [{ id = "slow", kind = "delay", target = "forwarder-to-region-a", params = { nth = { qty = "2", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
 
 # The run that the alternatives part plays: one payment, and its message to region A is 300 ms
-# late. The router waits 600 ms, so no failover starts. Compare mode keeps `long-wait-slow`, which
+# late. The forwarder waits 600 ms, so no failover starts. Compare mode keeps `long-wait-slow`, which
 # has the three payments of the fix.
 [[scenarios]]
 id = "long-wait-one"
 model = "dr-active-passive"
 seed = "42"
 params = { variant = "fenced", payments = { qty = "1", unit = "payments" }, failover-after = { qty = "600", unit = "milliseconds" } }
-faults = [{ id = "slow", kind = "delay", target = "router-to-region-a", params = { nth = { qty = "1", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
+faults = [{ id = "slow", kind = "delay", target = "forwarder-to-region-a", params = { nth = { qty = "1", unit = "messages" }, by = { qty = "300", unit = "milliseconds" } } }]
 
 # The price of the long wait: region A crashes, and payments stop for 1,200 ms.
 [[scenarios]]
@@ -144,7 +157,7 @@ scenario = "slow-unfenced"
 scenario = "slow-fenced"
 
 # `person-starts` has no run in the model: its card is a still of the longer wait. The part plays
-# `long-wait-one`, so that each packet of step 11 rests on its rail.
+# `long-wait-one`, so that each packet of `alt-no-failover` rests on its rail.
 [parts.alternatives]
 scenario = "long-wait-one"
 designs = [
@@ -180,6 +193,12 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "reply"
+
+[[steps]]
+id = "router-parts"
+part = "naive"
+card = "mechanism"
+marker = "posted"
 
 [[steps]]
 id = "slow-link"
@@ -219,6 +238,13 @@ stage = "timeout"
 predict = { options = ["posted-twice", "lost", "retried"], answer = "retried", reveal = "retried" }
 
 [[steps]]
+id = "promote"
+part = "fix"
+card = "mechanism"
+marker = "lead-sent"
+stage = "request"
+
+[[steps]]
 id = "refused"
 part = "fix"
 card = "mechanism"
@@ -231,6 +257,12 @@ part = "fix"
 card = "mechanism"
 marker = "pay-retried"
 stage = "retry"
+
+[[steps]]
+id = "build"
+part = "fix"
+card = "mechanism"
+marker = "service-back"
 
 [[steps]]
 id = "alt-long-wait"
@@ -303,14 +335,14 @@ stage = "ledger-write"
 id = "test-result"
 part = "compliance"
 card = "evidence"
-marker = "region-crashed"
+marker = "router-timeout"
 stage = "timeout"
 
 [[steps]]
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "region-crashed"
+marker = "router-timeout"
 
 [[steps]]
 id = "decide-fence"
