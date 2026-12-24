@@ -35,8 +35,8 @@ lessonPageTests({
     ['decide-probe-count', FIX, null],
   ],
   runs: [
-    ['slow-core', 'naive'],
-    ['own-pools', 'fixed'],
+    ['slow-core', 'the naive design'],
+    ['own-pools', 'the fixed design'],
   ],
   violated: { 'deadline-missed': 'vh', 'paid-late': 'vh' },
   discrepancy: ['deadline-missed', 0, 'Violated · 1 payment, expected 0 payments (+1 payment)'],

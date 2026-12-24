@@ -36,7 +36,7 @@ Region B posts pay-3. Then the late pay-2 arrives at region A, which replies "no
 
 ## retried: Region B posts the payment
 
-The app gets no reply for pay-2, so it retries. Region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
+The router does not send the "no" to the app. The app gets no reply for pay-2, so it retries. Region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
 
 ## alt-long-wait: Alternative: a longer wait
 
@@ -106,7 +106,13 @@ Your RTO is 500 ms, and you fence the old primary. Does the router wait 200 ms o
 
 ## decide-return: Decide: the old primary is up again
 
-After the failover, region A is up again. It has a paid payment that region B does not have. Make region A the primary again, or keep it fenced? Keep it fenced. First send its late payments to region B, with their idempotency keys. Then reconcile the 2 regions (lesson G1).
+After a failover, region A is up again. It can have a paid payment that region B does not have. Make region A the primary again, or keep it fenced? Keep it fenced. First send its late payments to region B, with their idempotency keys. Then reconcile the 2 regions (lesson G1).
+
+## Designs
+
+- long-wait-one: the longer wait
+- long-wait-slow: the longer wait
+- long-wait: the longer wait
 
 ## Outcomes
 

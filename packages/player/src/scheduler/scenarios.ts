@@ -6,6 +6,7 @@
 // the traces) and the player (which plays them) cannot disagree with the build that checked each
 // step's marker against that trace. See docs/player-architecture.md, "Part scenarios".
 import { words } from '../scene/vocabulary.ts';
+import type { LessonJson } from '../generated/lesson-v1.ts';
 import type { Lesson } from '../types/index.ts';
 
 /** A step as `sdc build` writes it: the lesson's step, plus the scenario its part plays. */
@@ -35,8 +36,16 @@ export function stepScenarios(
  * The rule looks at the place only: a second run of the fix that a step plays before the first fix
  * step would be called the naive design. No lesson does that.
  * A scenario that no step plays, and a lesson with no fix part, keep "the naive design".
+ *
+ * A lesson can give a scenario its own name (P1-105): `design_names.en.<scenario>` of lesson.json,
+ * from the `## Designs` section of the steps file. That name replaces the rule above. The player's
+ * own sentences are English, so it reads the English names.
  */
 export function designName(lesson: Lesson | undefined, scenario: string): string {
+  const own = (lesson as Pick<LessonJson, 'design_names'> | undefined)?.design_names?.en?.[
+    scenario
+  ];
+  if (own) return own;
   if (lesson?.parts.fix?.scenario === scenario) return 'the fixed design';
   const fix = lesson?.steps.findIndex((s) => s.part === 'fix') ?? -1;
   const at = stepScenarios(lesson).indexOf(scenario);
@@ -48,8 +57,11 @@ export function designName(lesson: Lesson | undefined, scenario: string): string
   return 'the naive design';
 }
 
-/** A design's name as a heading or a side of compare mode (P1-24): "Fixed design". */
+/**
+ * A design's name as a heading or a side of compare mode (P1-24): "Fixed design". It is the name
+ * with no "the " at its start, and with a capital: "JSON with a schema", "Longer wait".
+ */
 export function sideName(lesson: Lesson | undefined, scenario: string): string {
-  const name = designName(lesson, scenario).slice(4);
+  const name = designName(lesson, scenario).replace(/^the /, '');
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

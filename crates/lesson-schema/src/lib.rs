@@ -220,6 +220,9 @@ pub mod limits {
     /// Longest lens note text, in characters: a backstop that bounds the compiled text; the
     /// authoring limit is [`MAX_LENS_NOTE_WORDS`].
     pub const MAX_LENS_NOTE_LEN: usize = 400;
+    /// Longest name of a design, in characters (P1-105): one line of a compare mode list at
+    /// 375 px.
+    pub const MAX_DESIGN_NAME_LEN: usize = 40;
     /// Most run values one lesson declares (P0-82, #173).
     pub const MAX_RUN_VALUES: usize = 8;
     /// Fewest characters in a run value literal: a shorter one would match ordinary words.

@@ -78,13 +78,71 @@
   text-align: start;
   vertical-align: top;
   border-block-end: 1px solid var(--ls-color-rule);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
-/* Only the Detail column may cut a word: the others keep "Show" and "Invariant" whole. */
+/* Only the Detail column of the events may cut a word to stay narrow: the others keep "Show" and
+   "Invariant" whole. */
 @media (min-width: 768px) {
-  .ls-transcript tr > :not(:nth-child(5)) {
-    overflow-wrap: normal;
+  .ls-transcript-steps > li > table > tr > :nth-child(5) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Below 768 px, 7 columns do not fit, so an event is 3 lines: the number, time, actor and event,
+   then the detail, then the invariant at the start and the buttons at the end. A word is cut only
+   if it is longer than its line. The column names stay for assistive technology. The table of a
+   card keeps its form. */
+@media (max-width: 767.98px) {
+  .ls-transcript-steps > li > table,
+  .ls-transcript-steps > li > table > caption {
+    display: block;
+  }
+
+  .ls-transcript-steps > li > table > tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: var(--ls-space-4) var(--ls-space-8);
+    align-items: start;
+    padding-block: var(--ls-space-8);
+    border-block-end: 1px solid var(--ls-color-rule);
+  }
+
+  .ls-transcript-steps > li > table > tr:not([data-seq]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .ls-transcript-steps > li > table > tr > * {
+    padding: 0;
+    overflow-wrap: break-word;
+    border: 0;
+  }
+
+  .ls-transcript-steps > li > table > tr > :nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .ls-transcript-steps > li > table > tr > :nth-child(n + 6) {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    align-self: center;
+  }
+
+  .ls-transcript-steps > li > table > tr > :nth-child(7) {
+    justify-self: end;
+  }
+
+  .ls-transcript-steps > li > table > tr > td > button + button {
+    display: inline-block;
+    margin-block-start: 0;
+    margin-inline-start: var(--ls-space-8);
   }
 }
 

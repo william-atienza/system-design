@@ -40,8 +40,8 @@ lessonPageTests({
     ['decide-deadline', FIX, null],
   ],
   runs: [
-    ['debit-crash', 'naive'],
-    ['saga-log', 'fixed'],
+    ['debit-crash', 'the naive design'],
+    ['saga-log', 'the fixed design'],
   ],
   violated: { partial: 'vv' },
   discrepancy: ['partial', 1, 'Violated · 120.00 EUR, expected 0.00 EUR (+120.00 EUR)'],

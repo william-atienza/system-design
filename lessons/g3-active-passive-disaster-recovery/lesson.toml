@@ -144,7 +144,7 @@ scenario = "slow-unfenced"
 scenario = "slow-fenced"
 
 # `person-starts` has no run in the model: its card is a still of the longer wait. The part plays
-# `long-wait-one`, so that each packet of step 10 rests on its rail.
+# `long-wait-one`, so that each packet of step 11 rests on its rail.
 [parts.alternatives]
 scenario = "long-wait-one"
 designs = [

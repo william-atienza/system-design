@@ -26,7 +26,7 @@ export interface LessonPage extends Omit<Companions, 'steps'> {
   title: string;
   /** Each step in order: its id, the run its part plays, and its stage. */
   steps: readonly (readonly [id: string, scenario: string, stage: string | null])[];
-  /** Each step that starts another run, and the design that the announcement names. */
+  /** Each step that starts another run, and the name after "Now showing": "the naive design". */
   runs: readonly (readonly [step: string, design: string])[];
   /** The rows of each step that `violated` does not name. Without it, both rows hold. */
   rows?: Rows;
@@ -149,7 +149,7 @@ export function lessonPageTests(c: LessonPage): void {
       await seek(page, at(id) - 1);
       await page.locator('sd-player [data-control="next"]').click();
       await expect(page.locator('sd-player [aria-live="polite"]')).toContainText(
-        `Now showing the ${name} design. Step ${String(at(id))} of ${String(total)}.`,
+        `Now showing ${name}. Step ${String(at(id))} of ${String(total)}.`,
       );
     }
   });
