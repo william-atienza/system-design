@@ -941,6 +941,142 @@ fn a_1_2_addition_in_a_1_1_lesson_is_refused() {
     assert!(!text.contains("SDC031"), "{text}");
 }
 
+/// `lesson.json` of the toy lesson after `edit`.
+fn toy_json(case: &str, edit: impl Fn(&str, &str) -> (String, String)) -> String {
+    let root = root(case, edit);
+    let out = root.join("out");
+    let result = build(&root, &out);
+    assert_eq!(result.status.code(), Some(0), "{case}: {}", stdout(&result));
+    std::fs::read_to_string(out.join("lessons/toy/lesson.json")).unwrap()
+}
+
+/// The toy lesson as schema 1.3, with `inspect = <value>` on `step`.
+fn inspected(toml: &str, step: &str, value: &str) -> String {
+    let id = format!("[[steps]]\nid = \"{step}\"\n");
+    assert!(toml.contains(&id), "{step}");
+    toml.replace("schema_version = \"1.1\"", "schema_version = \"1.3\"")
+        .replacen(&id, &format!("{id}inspect = {value}\n"), 1)
+}
+
+#[test]
+fn schema_1_3_adds_only_the_inspect_switch() {
+    let as_version = |v: &'static str| {
+        move |t: &str, s: &str| {
+            (
+                t.replace(
+                    "schema_version = \"1.1\"",
+                    &format!("schema_version = \"{v}\""),
+                ),
+                s.to_owned(),
+            )
+        }
+    };
+    let v12 = toy_json("v1-2-plain", as_version("1.2"));
+    let v13 = toy_json("v1-3-plain", as_version("1.3"));
+    let as_1_3 = v12.replacen(
+        "\"schema_version\": \"1.2\"",
+        "\"schema_version\": \"1.3\"",
+        1,
+    );
+    assert_ne!(v12, as_1_3);
+    assert_eq!(v13, as_1_3, "a 1.3 lesson with no switch");
+    let off = toy_json("v1-3-off", |t, s| {
+        (inspected(t, "key-found", "false"), s.to_owned())
+    });
+    assert_eq!(off, v13, "inspect = false is the default");
+
+    let on = toy_json("v1-3-on", |t, s| {
+        (inspected(t, "key-found", "true"), s.to_owned())
+    });
+    let mut doc: serde_json::Value = serde_json::from_str(&on).unwrap();
+    assert_eq!(doc["steps"][3]["id"], "key-found");
+    let step = doc["steps"][3].as_object_mut().unwrap();
+    assert_eq!(step.remove("inspect"), Some(serde_json::json!(true)));
+    let plain: serde_json::Value = serde_json::from_str(&v13).unwrap();
+    assert_eq!(doc, plain, "the switch is the only change");
+}
+
+#[test]
+fn a_1_3_addition_in_a_1_2_lesson_is_refused() {
+    let text = fails("v1-2-inspect", |t, s| {
+        let t = inspected(t, "key-found", "true");
+        (
+            t.replace("schema_version = \"1.3\"", "schema_version = \"1.2\""),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC077]"), "{text}");
+    assert!(
+        text.contains(
+            "steps[3].inspect: `inspect` on step `key-found` needs schema_version = \"1.3\""
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_marked_step_needs_a_message() {
+    // `decide` shows the last marker again, so it plays nothing.
+    let text = fails("inspect-no-events", |t, s| {
+        (inspected(t, "decide", "true"), s.to_owned())
+    });
+    assert!(text.contains("error[SDC111]"), "{text}");
+    assert!(
+        text.contains(
+            "steps[8].inspect: step `decide` has `inspect = true`, but it plays no events of its own"
+        ),
+        "{text}"
+    );
+    // `compare` starts at the last event of the run, which sends nothing.
+    let text = fails("inspect-no-send", |t, s| {
+        (inspected(t, "compare", "true"), s.to_owned())
+    });
+    assert!(text.contains("error[SDC111]"), "{text}");
+    assert!(
+        text.contains("but it sends no message in scenario `fixed-reply-lost`"),
+        "{text}"
+    );
+    // The place is the switch, on the line after the step id.
+    let toml = std::fs::read_to_string(
+        Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join("sdc-build/inspect-no-send")
+            .join(TOY)
+            .join("lesson.toml"),
+    )
+    .unwrap();
+    let line = toml.lines().position(|l| l == "inspect = true").unwrap();
+    let at = format!("lesson.toml:{}:11: ", line.saturating_add(1));
+    assert!(text.contains(&at), "{at}: {text}");
+}
+
+#[test]
+fn a_missing_marker_is_reported_as_such_on_a_marked_step() {
+    let text = fails("inspect-no-marker", |t, s| {
+        (
+            inspected(t, "compare", "true").replace(
+                "card = \"decision\"\nmarker = \"done\"",
+                "card = \"decision\"\nmarker = \"nowhere\"",
+            ),
+            s.to_owned(),
+        )
+    });
+    assert!(text.contains("error[SDC071]"), "{text}");
+    assert!(!text.contains("SDC111"), "{text}");
+}
+
+/// Field notes are a part of slice 2 of the payload inspector (P1-286). Until then a `## Fields`
+/// section is one that matches no step.
+#[test]
+fn a_fields_section_is_not_in_schema_1_3() {
+    let text = fails("v1-3-fields", |t, s| {
+        (
+            inspected(t, "key-found", "true"),
+            format!("{s}\n## Fields\n\n- key: The app makes this key one time.\n"),
+        )
+    });
+    assert!(text.contains("error[SDC031]"), "{text}");
+}
+
 #[test]
 fn companion_rules_have_their_codes() {
     let case = |name: &str, from: &str, to: &str, code: &str| {
