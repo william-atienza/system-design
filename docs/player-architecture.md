@@ -331,11 +331,13 @@ Owner: P1-280 (Senior Front-End Developer). Design: rules INS-1 to INS-36. A les
 
 - **`src/inspect/view.ts`** is a pure function. `stepMessages(timeline, index)` gives the messages of a step from the `send` events of the trace. It uses the names and the formatters of the transcript, and the scene decides if a message is a request or a reply. So the panel, the scene and the transcript agree.
 - **`src/inspect/panel.ts`** makes the panel. `mountInspector(host, words, onClose)` returns the element, its title and `destroy()`. The panel follows the step events. Its keys go to the player, so the arrows step while the focus is in the panel. Each value goes in as text.
-- **`packages/site/src/player/inspect.ts`** is the hook, a script of the first load. It puts the button in the step card, shows it on marked steps and sets `onInspectKey`. At the first press it loads `inspect-panel.ts` with `import()`. A closed panel adds no node and no listener. If the script does not load, the step card says so.
+- **`packages/site/src/player/inspect.ts`** is the hook, a script of the first load. It puts the button in the step card, shows it on marked steps that have a message and sets `onInspectKey`. At the first press it loads `inspect-panel.ts` with `import()`. A closed panel adds no node and no listener. If the script does not load, the step card says so.
 - **`packages/site/src/player/inspect-panel.ts`** puts the panel in the page, scrolls and moves the focus. From 1000 px the panel is a pane beside the scene. Below 1000 px it is a sheet at the bottom of the window.
 - **`packages/site/src/lib/plain-import.ts`** is a build plugin. Vite puts a preload helper around each `import()`. The helper adds about 800 B to the first load, and `pnpm csp:check` refuses it. The plugin replaces it with a plain call. `test/split.test.ts` has the list of files that can use `import()`.
 
-In compare mode the panel shows one design at a time. Each design plays its one run from the first step, so a step after the end of that run sends no message. The panel then says "This step has no message to inspect."
+In compare mode the panel shows one design at a time. Each design plays its one run from the first step, so a step after the end of that run sends no message. If neither design has a message, the button does not show. An open panel stays and says "This step has no message to inspect."
+
+In the transcript, each message row of a marked step has an "Inspect" button. It closes the transcript, goes to the step and opens the panel on that message. The text of the button is in the player, as the other texts of the transcript are.
 
 The marks "Added", "Changed" and "Removed" are not in the panel yet (P1-284).
 

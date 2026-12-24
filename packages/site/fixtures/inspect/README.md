@@ -1,7 +1,7 @@
 # The payload inspector fixture
 
-A toy lesson with `inspect = true` on the steps that send a message (P1-280). The published lessons
-get their marked steps in a later change, so the browser tests of the inspector use this page.
+A toy lesson with `inspect = true` on the steps that send a message (P1-280). Most browser
+tests of the inspector use this page, because its text does not change with a published lesson.
 `tools/preview/build-site.sh` builds it to `/_fixtures/inspect/`. It is never part of the production
 site.
 

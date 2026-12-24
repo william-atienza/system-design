@@ -1,6 +1,7 @@
-// Browser test of the message inspector (P1-280; INS-1 to INS-36) on the fixture lesson `insp`
-// (packages/site/fixtures/inspect), because no published lesson has a marked step yet. The marked
-// steps are 2, 5, 6 and 7. Step 6 sends a reply that is lost and then the retry.
+// Browser test of the message inspector (P1-280, P1-281; INS-1 to INS-36). Most tests use the
+// fixture lesson `insp` (packages/site/fixtures/inspect), whose text does not change. Its marked
+// steps are 2, 5, 6 and 7. Step 6 sends a reply that is lost and then the retry. The last tests use
+// the published lessons A1, A2 and B1.
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
@@ -13,6 +14,7 @@ const SIZES = [
   [768, 1024],
   [1280, 720],
   [2560, 1440],
+  [3840, 2160],
 ] as const;
 
 type Host = HTMLElement & {
@@ -53,7 +55,7 @@ const spoken = (page: Page): Locator => page.locator('.inspect [role="status"]')
 const row = (page: Page, name: string): Locator =>
   page.locator('.inspect tbody tr:not(.inspect-detail)').filter({ hasText: name });
 
-test('the button is on the marked steps only, and a published lesson has nothing of it', async ({
+test('the button is on the marked steps only, and a lesson with none has nothing of it', async ({
   page,
 }) => {
   await open(page);
@@ -67,7 +69,7 @@ test('the button is on the marked steps only, and a published lesson has nothing
     await seek(page, n);
     await expect(opener(page)).toHaveCount(marked ? 1 : 0);
   }
-  await open(page, { path: '/en/lessons/a1-anatomy-of-a-payment-request/' });
+  await open(page, { path: '/en/lessons/b2-money-types-double-entry-ledger/' });
   await expect(page.locator('[data-inspect]')).toHaveCount(0);
   await expect(page.locator('link[href*="inspect"], script[src*="nspect"]')).toHaveCount(0);
 });
@@ -308,6 +310,57 @@ test('compare mode shows one design at a time', async ({ page }) => {
   await expect(page.locator('.inspect-meta')).toContainText('Fixed design · Request');
 });
 
+test('compare mode: no button on a step with no message, and an open panel says so', async ({
+  page,
+}) => {
+  await open(page);
+  await compare(page);
+  await seek(page, 6);
+  await expect(opener(page)).toHaveCount(0);
+  await page.locator('[data-control="play"]').focus();
+  await page.keyboard.press('i');
+  await expect(page.locator('.inspect')).toHaveCount(0);
+
+  await seek(page, 5);
+  await opener(page).click();
+  await expect(count(page)).toBeVisible();
+  await seek(page, 6);
+  await expect(opener(page)).toHaveCount(0);
+  await expect(panel(page)).toContainText('This step has no message to inspect.');
+
+  // One design again: the step has its messages, and the button is back.
+  await compare(page);
+  await expect(opener(page)).toBeVisible();
+  await expect(count(page)).toHaveText('Message 1 of 2');
+});
+
+test('a message row of the transcript opens the panel on that message', async ({ page }) => {
+  await open(page);
+  await page.locator('sd-player [data-control="play"]').focus();
+  await page.keyboard.press('t');
+  const list = page.locator('.ls-transcript');
+  const rows = (step: number): Locator =>
+    list.locator(`li[data-step="${String(step - 1)}"]`).getByRole('button', { name: /^Inspect/ });
+  // Only the messages of the marked steps have the button.
+  await expect(rows(6)).toHaveCount(2);
+  await expect(rows(4)).toHaveCount(0);
+  await rows(6).nth(1).click();
+  await expect(list).toBeHidden();
+  await expect(count(page)).toHaveText('Message 2 of 2');
+  await expect(title(page)).toBeFocused();
+  expect(await position(page)).toBe(6);
+
+  // The panel is open and pinned: the button shows the other message, and ends the pin.
+  await page.getByRole('button', { name: 'Pin' }).click();
+  await page.locator('.inspect-title').focus();
+  await page.keyboard.press('t');
+  await rows(2).first().click();
+  await expect(page.getByRole('button', { name: 'Pin' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(count(page)).toContainText('Message 1 of');
+  await expect(title(page)).toBeFocused();
+  expect(await position(page)).toBe(2);
+});
+
 for (const mode of ['one design', 'compare'] as const) {
   for (const [width, height] of SIZES) {
     test(`the layout at ${String(width)} px, ${mode}`, async ({ page }) => {
@@ -423,4 +476,83 @@ for (const theme of ['sheet', 'vault'] as const) {
       expect(result.violations).toEqual([]);
     });
   }
+}
+
+// P1-281: the published lessons. The messages of each marked step are those of its golden trace.
+const PUBLISHED = {
+  'a1-anatomy-of-a-payment-request': { 2: 1, 4: 1, 6: 2 },
+  'a2-timeouts-retries-unknown-outcome': { 5: 4, 7: 1, 8: 3 },
+  'b1-idempotency-keys': { 5: 6, 6: 2, 8: 4, 9: 4 },
+} as const;
+
+for (const [slug, marked] of Object.entries(PUBLISHED)) {
+  const path = `/en/lessons/${slug}/`;
+  const steps = Object.entries(marked).map(([n, total]) => [Number(n), total] as const);
+
+  test(`${slug}: the button is on the marked steps, and each one has its messages`, async ({
+    page,
+  }) => {
+    await open(page, { path });
+    const all = await page.evaluate(
+      () =>
+        document.querySelector<Host & { player: { stepCount: number } }>('sd-player')?.player
+          .stepCount,
+    );
+    const found: number[] = [];
+    for (let n = 1; n <= (all ?? 0); n++) {
+      await seek(page, n);
+      if ((await opener(page).count()) > 0) found.push(n);
+    }
+    expect(found).toEqual(steps.map(([n]) => n));
+    await seek(page, found[0] ?? 0);
+    await opener(page).click();
+    for (const [n, total] of steps) {
+      await seek(page, n);
+      await expect(count(page)).toHaveText(`Message 1 of ${String(total)}`);
+    }
+  });
+
+  test(`${slug}: each field is whole at each width, in one design and in compare mode`, async ({
+    page,
+  }) => {
+    await open(page, { path, reduce: true });
+    for (const mode of ['one design', 'compare'] as const) {
+      if (mode === 'compare') await compare(page);
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        for (const [n] of steps) {
+          await seek(page, n);
+          if ((await page.locator('.inspect').count()) === 0) {
+            if ((await opener(page).count()) === 0) continue;
+            await opener(page).click();
+            for (const button of await page.locator('.inspect-row:visible').all())
+              await button.click();
+          }
+          const cut = await page.evaluate(() => {
+            const root = document.documentElement;
+            const box = document.querySelector('.inspect')?.getBoundingClientRect();
+            const texts = [
+              ...document.querySelectorAll<HTMLElement>(
+                '.inspect :is(p, span, button, dt, dd, h2)',
+              ),
+            ].filter((e) => e.offsetParent !== null && !e.closest('.ls-sr-only'));
+            return [
+              ...(root.scrollWidth > root.clientWidth ? ['the page'] : []),
+              ...texts
+                .filter((e) => {
+                  const r = e.getBoundingClientRect();
+                  return (
+                    e.scrollWidth > Math.ceil(r.width) + 1 ||
+                    r.left < (box?.left ?? 0) - 0.5 ||
+                    r.right > (box?.right ?? 0) + 0.5
+                  );
+                })
+                .map((e) => e.textContent),
+            ];
+          });
+          expect(cut, `step ${String(n)}, ${String(width)} px, ${mode}`).toEqual([]);
+        }
+      }
+    }
+  });
 }

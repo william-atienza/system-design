@@ -49,6 +49,8 @@ export interface Inspector {
   readonly element: HTMLElement;
   /** Takes the focus when the panel opens (INS-28). */
   readonly title: HTMLElement;
+  /** Shows the message of the `send` event `seq` of the page's own run (INS-31), and ends a pin. */
+  show(seq: number): void;
   destroy(): void;
 }
 
@@ -225,16 +227,21 @@ export function mountInspector(
     const mode = host.getAttribute('data-compare');
     const lines = [p, mode && host.compare?.side].flatMap((q) => (q && q.timelineAt(step)) || []);
     const own = stepScenarios(lesson)[step];
+    const marked = lesson?.steps[step]?.inspect;
+    const lists = lines.map((l) => (marked ? stepMessages(l, step) : []));
+    // Before the reader chooses: the design that the step plays, or the other one when only that
+    // one has a message.
+    const mine = Math.max(
+      0,
+      lines.findIndex((l) => l.checked.trace.scenario === own),
+    );
+    const first = !lists[mine]?.length && lists[1 - mine]?.length ? 1 - mine : mine;
     const k =
       lines.length < 2
         ? 0
         : mode === 'tabs'
           ? Number(!host.querySelector<HTMLElement>('[data-side="b"]')?.hidden)
-          : (chosen ??
-            Math.max(
-              0,
-              lines.findIndex((l) => l.checked.trace.scenario === own),
-            ));
+          : (chosen ?? first);
     const name = (i: number): string => {
       const line = lines[i];
       return line ? sideName(lesson, line.checked.trace.scenario) : '';
@@ -245,8 +252,7 @@ export function mountInspector(
       button.setAttribute('aria-pressed', String(i === k));
     }
 
-    const line = lines[k];
-    const list = line && lesson?.steps[step]?.inspect ? stepMessages(line, step) : [];
+    const list = lists[k] ?? [];
     count = list.length;
     at = Math.max(0, Math.min(at, count - 1));
     const m = list[at];
@@ -362,6 +368,17 @@ export function mountInspector(
   return {
     element,
     title,
+    show(seq) {
+      pinned = false;
+      // The transcript lists the run of the page's own player, which is the first design.
+      chosen = 0;
+      if (host.getAttribute('data-compare') === 'tabs')
+        host.querySelector<HTMLElement>('.ls-cmp-tab')?.click();
+      draw();
+      const line = p.timelineAt(step);
+      at = line ? stepMessages(line, step).findIndex((m) => m.seq === seq) : 0;
+      draw();
+    },
     destroy() {
       off.abort();
       layout.disconnect();

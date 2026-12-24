@@ -14,9 +14,15 @@ let taken = false;
 
 /**
  * Opens the panel, and takes the button and the `I` key over from the hook: after this they open a
- * closed panel and close an open one.
+ * closed panel and close an open one. `at` is the seq of a message when the transcript opens the
+ * panel (INS-31). It is an event or nothing after a press of the button or the key.
  */
-export function inspector(el: SdPlayerElement, box: HTMLElement, button: HTMLElement): void {
+export function inspector(
+  el: SdPlayerElement,
+  box: HTMLElement,
+  button: HTMLElement,
+  at?: unknown,
+): void {
   if (taken) return;
   taken = true;
   let panel: Inspector | undefined;
@@ -49,8 +55,12 @@ export function inspector(el: SdPlayerElement, box: HTMLElement, button: HTMLEle
     } else element.scrollIntoView({ block: 'nearest' });
     title.focus({ preventScroll: true });
   };
-  const toggle = (): boolean => {
-    if (panel) close();
+  const toggle = (at?: unknown): boolean => {
+    if (typeof at === 'number') {
+      if (!panel) open();
+      panel?.show(at);
+      panel?.title.focus({ preventScroll: true });
+    } else if (panel) close();
     else if (!box.hidden) {
       // Full screen shows the player only, so the panel leaves it.
       if (document.fullscreenElement) void document.exitFullscreen().then(open);
@@ -59,5 +69,5 @@ export function inspector(el: SdPlayerElement, box: HTMLElement, button: HTMLEle
     return true;
   };
   button.onclick = el.onInspectKey = toggle;
-  toggle();
+  toggle(at);
 }

@@ -146,47 +146,46 @@ The other steps have no button. B2, B3, D3, E1, G1 and the toy lesson have no in
 
 P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. A name in braces is a value that the page puts in. In `inspect.status`, `{op}` is the operation with a capital first letter.
 
-| Key                      | Text                                                 |
-| ------------------------ | ---------------------------------------------------- |
-| `inspect.open`           | Inspect message                                      |
-| `inspect.title`          | Message inspector                                    |
-| `inspect.close`          | Close the message inspector                          |
-| `inspect.pin`            | Pin                                                  |
-| `inspect.pinned`         | Pinned at step {step}. The panel keeps this message. |
-| `inspect.route`          | From {from} to {to}                                  |
-| `inspect.kind.request`   | Request                                              |
-| `inspect.kind.reply`     | Reply                                                |
-| `inspect.sent`           | sent at {time}                                       |
-| `inspect.tag.injected`   | Injected                                             |
-| `inspect.tag.duplicate`  | Duplicate                                            |
-| `inspect.tag.lost`       | Lost                                                 |
-| `inspect.note.injected`  | A fault put this message into the run.               |
-| `inspect.note.duplicate` | A fault sent this message again.                     |
-| `inspect.note.lost`      | This message did not arrive.                         |
-| `inspect.side`           | Design                                               |
-| `inspect.prev`           | Previous message                                     |
-| `inspect.next`           | Next message                                         |
-| `inspect.count`          | Message {n} of {total}                               |
-| `inspect.empty`          | This step has no message to inspect.                 |
-| `inspect.caption`        | Fields of the message                                |
-| `inspect.col.field`      | Field                                                |
-| `inspect.col.value`      | Value                                                |
-| `inspect.field.op`       | Operation                                            |
-| `inspect.field.ref`      | Reference                                            |
-| `inspect.field.key`      | Idempotency key                                      |
-| `inspect.field.amount`   | Amount                                               |
-| `inspect.field.attempt`  | Attempt                                              |
-| `inspect.absent`         | Not in this message                                  |
-| `inspect.detail.type`    | Type                                                 |
-| `inspect.detail.shown`   | Shown as                                             |
-| `inspect.detail.wire`    | Sent as                                              |
-| `inspect.detail.name`    | Name in the trace                                    |
-| `inspect.type.text`      | Text                                                 |
-| `inspect.type.number`    | Whole number                                         |
-| `inspect.type.money`     | Money                                                |
-| `inspect.status`         | Message {n} of {total}. {op}, from {from} to {to}.   |
-| `inspect.transcript`     | Inspect                                              |
-| `inspect.keys`           | Open or close the message inspector                  |
+| Key                      | Text                                                     |
+| ------------------------ | -------------------------------------------------------- |
+| `inspect.open`           | Inspect message                                          |
+| `inspect.title`          | Message inspector                                        |
+| `inspect.close`          | Close the message inspector                              |
+| `inspect.pin`            | Pin                                                      |
+| `inspect.pinned`         | Pinned at step {step}. The panel keeps this message.     |
+| `inspect.route`          | From {from} to {to}                                      |
+| `inspect.kind.request`   | Request                                                  |
+| `inspect.kind.reply`     | Reply                                                    |
+| `inspect.sent`           | sent at {time}                                           |
+| `inspect.tag.injected`   | Injected                                                 |
+| `inspect.tag.duplicate`  | Duplicate                                                |
+| `inspect.tag.lost`       | Lost                                                     |
+| `inspect.note.injected`  | A fault put this message into the run.                   |
+| `inspect.note.duplicate` | A fault sent this message again.                         |
+| `inspect.note.lost`      | This message did not arrive.                             |
+| `inspect.side`           | Design                                                   |
+| `inspect.prev`           | Previous message                                         |
+| `inspect.next`           | Next message                                             |
+| `inspect.count`          | Message {n} of {total}                                   |
+| `inspect.empty`          | This step has no message to inspect.                     |
+| `inspect.caption`        | Fields of the message                                    |
+| `inspect.col.field`      | Field                                                    |
+| `inspect.col.value`      | Value                                                    |
+| `inspect.field.op`       | Operation                                                |
+| `inspect.field.ref`      | Reference                                                |
+| `inspect.field.key`      | Idempotency key                                          |
+| `inspect.field.amount`   | Amount                                                   |
+| `inspect.field.attempt`  | Attempt                                                  |
+| `inspect.absent`         | Not in this message                                      |
+| `inspect.detail.type`    | Type                                                     |
+| `inspect.detail.shown`   | Shown as                                                 |
+| `inspect.detail.wire`    | Sent as                                                  |
+| `inspect.detail.name`    | Name in the trace                                        |
+| `inspect.type.text`      | Text                                                     |
+| `inspect.type.number`    | Whole number                                             |
+| `inspect.type.money`     | Money                                                    |
+| `inspect.status`         | Message {n} of {total}. {op}, from {from} to {to}.       |
+| `inspect.failed`         | The message inspector did not load. Load the page again. |
 
 Texts for P1-284, not for slice 1: "Added", "Changed", "Removed", "Before: {value}" and "Compared with the message before it. Added: {a}. Changed: {c}. Removed: {r}." The totals have no plural form, so a translation needs no plural rule.
 
@@ -197,12 +196,12 @@ Sizes are gzip at level 9, as the size check counts them.
 | Part                                   | Estimate | Proposed ceiling | Counts in                        |
 | -------------------------------------- | -------- | ---------------- | -------------------------------- |
 | Panel script, loaded at the first open | 3,600 B  | 4,200 B          | All script (row 2 of ADR-014)    |
-| Hook: button, `I` key and the import   | 200 B    | 250 B            | First frame (row 1)              |
+| Hook: button, `I` key and the import   | 200 B    | 500 B            | First frame (row 1)              |
 | Style sheet of the panel               | 2,000 B  | 2,200 B          | The page limit of 300,000 B only |
 
 - The estimate comes from the mock-up: its panel script is 3,536 B with spaces removed and names not shortened. It has no `messageView`, and a minifier shortens names. The two about cancel.
 - The hook counts in the first frame, where the largest lesson page is near its limit of 60,000 B. P0-84 slice 3 frees the room, as the batch plan says.
-- A lead rules on the ceilings before P1-280 starts.
+- The lead set the hook ceiling to 500 B on 2026-12-24. The load, the marked steps, the focus and the failure text are all in it. The limit of row 1 still binds.
 
 ## The design record, part by part
 

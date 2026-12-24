@@ -3831,9 +3831,12 @@ Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5</li>
 <li><strong>Depends on:</strong> P0-83, P0-19</li>
+<li><strong>Ruling (Solution Architect, #378):</strong> schema 1.3 is
+the step switch only. The field notes are lesson schema 1.4, in a later
+task of slice 2, before P1-286.</li>
 <li><strong>Goal:</strong> An author can turn the inspector on for a
-step and write a note for a field. A lesson that uses neither compiles
-to the same bytes as before.</li>
+step. A lesson that does not use it compiles to the same bytes as
+before.</li>
 <li><strong>Context:</strong>
 <code>docs/plan/research/payload-inspector.md</code> ("Data model");
 <code>docs/lesson-format.md</code> ("Schema 1.2: step companions",
@@ -3845,28 +3848,22 @@ to the same bytes as before.</li>
 Out: player and site code; any lesson content; the trace contract.</li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>Step field <code>inspect</code> (Boolean, default off) and the
-<code>## Fields</code> section parser.</li>
-<li><code>lesson.json</code> output: <code>inspect</code> on the step,
-and <code>field_texts.&lt;lang&gt;.&lt;field&gt;</code> as plain
-strings.</li>
+<li>Step field <code>inspect</code> (Boolean, default off).</li>
+<li><code>lesson.json</code> output: <code>inspect</code> on the
+step.</li>
 <li>New <code>sdc</code> error codes with tests, and the identity test
 extended to schema 1.3.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>A 1.0, 1.1 or 1.2 lesson that uses <code>inspect</code> or
-<code>## Fields</code> is an error.</li>
+<li>A 1.0, 1.1 or 1.2 lesson that uses <code>inspect</code> is an
+error.</li>
 <li><code>sdc check</code> reports a step with
-<code>inspect = true</code> that sends or receives no message in the
-scenario that it plays.</li>
-<li>A note has at most 30 words. A note is not mandatory.</li>
-<li>A note for a field that no trace of the lesson carries is an error.
-Until P1-283 lands, the fields are the five fields of today:
-<code>op</code>, <code>ref</code>, <code>key</code>, <code>amount</code>
-and <code>attempt</code>.</li>
-<li>Field notes are text, never markup, as for predict and lens
-texts.</li>
+<code>inspect = true</code> that sends no message in the scenario that
+it plays. A step that only receives a message is an error too.</li>
+<li>Field notes (schema 1.4) are not in this task: a
+<code>## Fields</code> section stays SDC031. Their rules are in the
+design record.</li>
 <li>Add the test with three questions to the authoring guide: when a
 step gets the inspector.</li>
 </ul></li>

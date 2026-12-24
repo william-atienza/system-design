@@ -14,7 +14,17 @@ if (box && el) {
   const button = box.firstElementChild as HTMLElement;
   const inFrame = el.cardFrame();
   const show = (): void => {
-    const marked = el.player.lesson?.steps[Math.max(0, el.player.shownStep)]?.inspect;
+    const i = Math.max(0, el.player.shownStep);
+    // In compare mode the run of a design can end before this step: then no message, no button.
+    const marked =
+      el.player.lesson?.steps[i]?.inspect &&
+      [el.player, el.compare?.side].some((p) => {
+        const line = p?.timelineAt(i);
+        const step = line?.steps[i];
+        return line?.checked.trace.events
+          .slice(step?.first, step?.end)
+          .some((e) => e.kind === 'send');
+      });
     // A button that goes away gives its focus to the deck, so the keys still work.
     if (!marked && button.matches(':focus'))
       el.querySelector<HTMLElement>('[data-control="play"]')?.focus();
@@ -25,11 +35,12 @@ if (box && el) {
     el.addEventListener(`sd-${type}`, () => {
       inFrame(show);
     });
-  button.onclick = el.onInspectKey = () => {
+  // The transcript gives the message to show, after it went to the step (INS-31).
+  button.onclick = el.onInspectKey = (at) => {
     if (!box.hidden)
       import('./inspect-panel.ts').then(
         (m) => {
-          m.inspector(el, box, button);
+          m.inspector(el, box, button, at);
         },
         () => {
           (box.lastElementChild as HTMLElement).textContent = box.dataset['failed'] ?? '';

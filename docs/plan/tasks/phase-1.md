@@ -1503,19 +1503,18 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Pending
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-83, P0-19
-- **Goal:** An author can turn the inspector on for a step and write a note for a field. A lesson that uses neither compiles to the same bytes as before.
+- **Ruling (Solution Architect, #378):** schema 1.3 is the step switch only. The field notes are lesson schema 1.4, in a later task of slice 2, before P1-286.
+- **Goal:** An author can turn the inspector on for a step. A lesson that does not use it compiles to the same bytes as before.
 - **Context:** `docs/plan/research/payload-inspector.md` ("Data model"); `docs/lesson-format.md` ("Schema 1.2: step companions", "Versioning"); `docs/sdc-errors.md`; ADR-003.
 - **Scope:** In: `crates/lesson-schema`, `crates/sdc`, the JSON Schema, `docs/lesson-format.md`, `docs/sdc-errors.md`, `docs/authoring-guide.md` (the test with three questions). Out: player and site code; any lesson content; the trace contract.
 - **Deliverables:**
-  - Step field `inspect` (Boolean, default off) and the `## Fields` section parser.
-  - `lesson.json` output: `inspect` on the step, and `field_texts.<lang>.<field>` as plain strings.
+  - Step field `inspect` (Boolean, default off).
+  - `lesson.json` output: `inspect` on the step.
   - New `sdc` error codes with tests, and the identity test extended to schema 1.3.
 - **Implementation notes:**
-  - A 1.0, 1.1 or 1.2 lesson that uses `inspect` or `## Fields` is an error.
-  - `sdc check` reports a step with `inspect = true` that sends or receives no message in the scenario that it plays.
-  - A note has at most 30 words. A note is not mandatory.
-  - A note for a field that no trace of the lesson carries is an error. Until P1-283 lands, the fields are the five fields of today: `op`, `ref`, `key`, `amount` and `attempt`.
-  - Field notes are text, never markup, as for predict and lens texts.
+  - A 1.0, 1.1 or 1.2 lesson that uses `inspect` is an error.
+  - `sdc check` reports a step with `inspect = true` that sends no message in the scenario that it plays. A step that only receives a message is an error too.
+  - Field notes (schema 1.4) are not in this task: a `## Fields` section stays SDC031. Their rules are in the design record.
   - Add the test with three questions to the authoring guide: when a step gets the inspector.
 - **Acceptance checks:**
   - `cargo test -p lesson-schema -p sdc` passes.

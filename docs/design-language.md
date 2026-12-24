@@ -681,7 +681,7 @@ The [motion table](#motion-table) gives the same forms row by row.
 | F                  | Open or close the fault deck                         | Player focused              |
 | C                  | Turn compare mode on or off                          | Player focused              |
 | T                  | Open or close the transcript                         | Player focused              |
-| I                  | Open or close the message inspector                  | Player or panel, marked step|
+| I                  | Open or close the message inspector                  | Player focused              |
 | 0                  | Fit view                                             | Player focused              |
 | + or =             | Zoom in one level                                    | Player focused              |
 | -                  | Zoom out one level                                   | Player focused              |
@@ -817,7 +817,7 @@ The panel shows one message of the current step. In slice 1 a message has five f
 ### Where it shows
 
 - **INS-1** The inspector must show only in a lesson that has a step with `inspect = true`. A lesson with no such step must have no button, no panel, no sheet and no inspector script.
-- **INS-2** The step card must show the "Inspect message" button only on a marked step. The button is under "What changed". It is an outline button, 44 px high, with its glyph and its words. It has `aria-expanded` and names the panel with `aria-controls`.
+- **INS-2** The step card must show the "Inspect message" button only on a marked step. In compare mode it must not show on a step where neither design has a message. An open panel stays there and says so (**INS-16**). The button is under "What changed". It is an outline button, 44 px high, with its glyph and its words. It has `aria-expanded` and names the panel with `aria-controls`.
 - **INS-3** The panel must not be a modal dialog. It has no scrim and no focus trap. The reader can play, pause and step while it is open.
 - **INS-4** The page must build the panel at the first open. A closed panel must add no node, no listener and no timer.
 
@@ -837,7 +837,7 @@ The panel shows one message of the current step. In slice 1 a message has five f
 - **INS-13** **Route line.** The names of the sender and the receiver, with the arrow glyph between them, in the node-name type role. The text for a screen reader is "From (sender) to (receiver)". A long name goes to a second line.
 - **INS-14** **Meta line.** "Request" or "Reply", then the simulated send time, in the data type role and `--ls-color-muted`. A flag or a lost message adds a fault tag in the form of **FLT-5**: `INJECTED`, `DUPLICATE` or `LOST`, in ink, never in a state colour. One sentence under the line says what the tag means.
 - **INS-15** **Tools row.** Two buttons, "Previous message" and "Next message", with the count "Message 1 of 2" between them. They move through the messages of the step in trace order. After the last message of a step, "Next message" goes to the next step. Before the first one, "Previous message" goes to the step before. At the first message of the first step, "Previous message" is disabled. At the last message of the last step, "Next message" is disabled. A disabled button has `aria-disabled`, stays in its place and keeps the focus. So a reader of the sheet can step with the deck out of view.
-- **INS-16** **Follow and pin.** The panel must show the first message of the current step, and it must change when the step changes. While Pin is pressed, the panel keeps its message, the two buttons of **INS-15** are disabled, and a status line says "Pinned at step 6. The panel keeps this message." On a step that is not marked, an open panel says "This step has no message to inspect." in place of the route line, the meta line and the field table. The tools row stays, with no count. "Previous message" goes to the step before and "Next message" goes to the next step, with the limits of **INS-15**. Pin is disabled there, because the panel has no message to keep.
+- **INS-16** **Follow and pin.** The panel must show the first message of the current step, and it must change when the step changes. While Pin is pressed, the panel keeps its message, the two buttons of **INS-15** are disabled, and a status line says "Pinned at step 6. The panel keeps this message." On a step with no button, an open panel says "This step has no message to inspect." in place of the route line, the meta line and the field table. The tools row stays, with no count. "Previous message" goes to the step before and "Next message" goes to the next step, with the limits of **INS-15**. Pin is disabled there, because the panel has no message to keep.
 - **INS-17** **Field table.** A real table with a caption and two column headers. The caption and the headers are for a screen reader only. Slice 1 has five rows in this order: Operation, Reference, Idempotency key, Amount, Attempt. A field that the message does not carry keeps its row and says "Not in this message" in `--ls-color-muted`. So the panel has the same height for each message. The name of a field is in the control type role. A value is in the amount type role.
 - **INS-18** **Long values.** A value must show whole at each width. It goes to a new line at any character. The panel must never cut a value, never end it with an ellipsis and never scroll it sideways.
 - **INS-19** **Value detail.** The name of a field that the message carries is a button with `aria-expanded`. Its pointer target is the whole row. The detail opens under the row and shows the type (Text, Whole number or Money) and the name of the field in the trace. For money it also shows the display form and the wire form. More than one detail can be open. The amount comes from `formatAmount`.
@@ -871,7 +871,7 @@ P1-284 builds the marks. Slice 1 shows none.
 
 ### Size
 
-- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 4,200 B, and the ceiling of its hook in the script of the first frame is 250 B. The style sheet of the panel is linked only on a lesson with a marked step.
+- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 4,200 B, and the ceiling of its hook in the script of the first frame is 500 B. The limit of the first frame still binds. The style sheet of the panel is linked only on a lesson with a marked step.
 
 ## Performance budget
 
