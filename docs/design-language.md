@@ -846,7 +846,7 @@ The panel shows one message of the current step. In slice 1 a message has five f
 
 ### Marks
 
-P1-284 builds the marks. Slice 1 shows none.
+P1-284 builds the marks. They need a message with content (trace contract 1.3). A message without it shows none.
 
 - **INS-21** A changed field must show a mark: a sign on an ink tile, and a word in the chip type role. Added is the plus sign and "Added". Changed is the tilde and "Changed". Removed is the minus sign (U+2212) and "Removed".
 - **INS-22** A mark must never use colour only. The three marks have the same colours. The sign and the word carry the mark (**A11Y-31**).

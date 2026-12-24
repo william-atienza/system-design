@@ -104,6 +104,21 @@ P1-284 builds the marks. The mock-up shows them on step 8 of B1, where the Payme
 - The three marks have the same colours. The sign and the word carry the mark (**INS-22**). So no reader takes green as good or red as bad.
 - The chip has the `--ls-color-mark` fill of a marked fact. A marked row has an ink bar at its start (**INS-23**).
 
+## What slice 2 adds
+
+P1-284 builds this part. It applies to a message with content (trace contract 1.3). A message with no content keeps the five rows of slice 1.
+
+- **Table.** The rows are the fields on the wire, in three groups: the request line or status line, the headers and the body. A message on a queue or in a file has "Location" as its first group. The names are the names on the wire. A removed field keeps its place in the order of the names.
+- **Meta line.** It adds the attempt, because the attempt is not a field on the wire.
+- **Request and Reply.** Two buttons show the two messages of one exchange. When the other message is in another step, the count shows that step. A request with no reply says so. A lost reply has the tag `LOST` and the time.
+- **Changes only.** It hides the fields with no mark. It is disabled when there is no message to compare with.
+- **Compare with.** "Message before" is the default. "Attempt before" shows only on a retry and on the messages that come from it. The choice stays when the message changes.
+- **Value detail.** It adds "Set by": the system that added or changed the value, and the step.
+
+The new controls are between the tools row and the table. Their tab order is the visual order. They are buttons with `aria-pressed`, not ARIA tabs, because the arrow keys step the lesson (**INS-27**).
+
+Not built: the Raw view, the search box, the history, the route strip, the field notes, and the choice to compare with nothing.
+
 ## Keyboard, focus and screen reader
 
 | Key            | Action                                               |
@@ -187,7 +202,37 @@ P1-281 adds these keys to `en.json`. Each text is Simplified Technical English. 
 | `inspect.status`         | Message {n} of {total}. {op}, from {from} to {to}.       |
 | `inspect.failed`         | The message inspector did not load. Load the page again. |
 
-Texts for P1-284, not for slice 1: "Added", "Changed", "Removed", "Before: {value}" and "Compared with the message before it. Added: {a}. Changed: {c}. Removed: {r}." The totals have no plural form, so a translation needs no plural rule.
+P1-284 adds these keys. The totals have no plural form, so a translation needs no plural rule.
+
+| Key                     | Text                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `inspect.type.rate`     | Rate                                                                         |
+| `inspect.type.quantity` | Quantity                                                                     |
+| `inspect.type.flag`     | True or false                                                                |
+| `inspect.type.empty`    | No value                                                                     |
+| `inspect.detail.set`    | Set by                                                                       |
+| `inspect.detail.at`     | {actor}, step {step}                                                         |
+| `inspect.exchange`      | Request and reply                                                            |
+| `inspect.exchange.none` | This run has no reply to this request.                                       |
+| `inspect.lost.at`       | It was lost at {time}.                                                       |
+| `inspect.elsewhere`     | Step {step}                                                                  |
+| `inspect.attempt`       | attempt {n}                                                                  |
+| `inspect.changes`       | Changes only                                                                 |
+| `inspect.base`          | Compare with                                                                 |
+| `inspect.base.hop`      | Message before                                                               |
+| `inspect.base.attempt`  | Attempt before                                                               |
+| `inspect.sum.hop`       | Compared with the message before it. Added: {a}. Changed: {c}. Removed: {r}. |
+| `inspect.sum.attempt`   | Compared with the attempt before it. Added: {a}. Changed: {c}. Removed: {r}. |
+| `inspect.sum.none`      | {from} made this message. No message comes before it.                        |
+| `inspect.mark.added`    | Added                                                                        |
+| `inspect.mark.changed`  | Changed                                                                      |
+| `inspect.mark.removed`  | Removed                                                                      |
+| `inspect.before`        | Before: {value}                                                              |
+| `inspect.part.request`  | Request line                                                                 |
+| `inspect.part.status`   | Status line                                                                  |
+| `inspect.part.place`    | Location                                                                     |
+| `inspect.part.headers`  | Headers                                                                      |
+| `inspect.part.body`     | Body                                                                         |
 
 ## Size allowance
 

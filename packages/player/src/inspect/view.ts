@@ -3,23 +3,23 @@
 // it uses their names and their formatters, so the three cannot disagree. Every value is a plain
 // string that the panel sets as text (INS-20).
 //
-// Slice 1 shows the five fields and the two flags that a `send` event carries today. The marks
-// need a base message, and the trace has no link to it yet (P1-283, P1-284).
+// A message with no `content` shows the five fields and the two flags of its `send` event. The
+// fields of a message with `content`, and their marks, are in content.ts (P1-284).
 import { specNames } from '../card/state-diff.ts';
 import { formatMs } from '../format-ms.ts';
-import { formatWireAmount } from '../money.ts';
 import { applyEvent, thaw } from '../scene/reducer.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
+import { fieldView } from './content.ts';
 
 /** The fields in the order of the table (INS-17). Each is its own name in the trace. */
 export const FIELDS = ['op', 'ref', 'key', 'amount', 'attempt'] as const;
 export type FieldId = (typeof FIELDS)[number];
 
 export interface FieldView {
-  readonly type: 'text' | 'number' | 'money';
+  readonly type: 'text' | 'number' | 'money' | 'rate' | 'quantity' | 'flag' | 'empty';
   /** The value in full, as the reader sees it. */
   readonly text: string;
-  /** Money only: the value as the trace carries it. */
+  /** The value as the trace carries it, when it is not the text that the reader sees. */
   readonly wire?: string;
 }
 
@@ -36,6 +36,8 @@ export interface MessageView {
   /** The simulated send time, such as `2 000 ms`. */
   readonly at: string;
   readonly tags: readonly FaultTag[];
+  /** When a lost message was lost. */
+  readonly lostAt: string;
   /** The fields that the message carries. The panel says that the others are not in it. */
   readonly fields: Readonly<Partial<Record<FieldId, FieldView>>>;
 }
@@ -58,7 +60,7 @@ export function stepMessages(timeline: Timeline, index: number): MessageView[] {
     if (e.kind !== 'send' || unknown[seq]) continue;
     const { msg, op, ref, key, amount, attempt, injected, duplicate_of } = e.payload;
     const shape = scene.messages.get(msg)?.shape;
-    const text = (value: string): FieldView => ({ type: 'text', text: value });
+    const { endKind, endT } = messages.get(msg) ?? {};
     out.push({
       seq,
       from: name(e.actor),
@@ -68,15 +70,14 @@ export function stepMessages(timeline: Timeline, index: number): MessageView[] {
       tags: [
         ...(injected ? (['injected'] as const) : []),
         ...(duplicate_of === undefined ? [] : (['duplicate'] as const)),
-        ...(messages.get(msg)?.endKind === 'drop' ? (['lost'] as const) : []),
+        ...(endKind === 'drop' ? (['lost'] as const) : []),
       ],
+      lostAt: formatMs(endT ?? 0),
       fields: {
-        op: text(op),
-        ...(ref === undefined ? {} : { ref: text(ref) }),
-        ...(key === undefined ? {} : { key: text(key) }),
-        ...(amount && {
-          amount: { type: 'money', text: formatWireAmount(amount), wire: JSON.stringify(amount) },
-        }),
+        op: fieldView(op),
+        ...(ref === undefined ? {} : { ref: fieldView(ref) }),
+        ...(key === undefined ? {} : { key: fieldView(key) }),
+        ...(amount && { amount: fieldView(amount) }),
         ...(attempt === undefined ? {} : { attempt: { type: 'number', text: String(attempt) } }),
       },
     });

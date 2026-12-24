@@ -218,7 +218,7 @@ The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-
 
 ## M. Payload inspector
 
-Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 waits for P1-284.
+Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 is in force with P1-284.
 
 | #   | Check                                                                                                                                                                     | Rules                          | Method |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------ |

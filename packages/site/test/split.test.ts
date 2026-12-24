@@ -318,6 +318,7 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
   const panel = shared.find((c) => c.name === 'inspect-panel');
   assert.ok(panel !== undefined);
   assert.deepEqual(ids(panel), [
+    'packages/player/src/inspect/content.ts',
     'packages/player/src/inspect/panel.ts',
     'packages/player/src/inspect/view.ts',
     'packages/site/src/player/inspect-panel.ts',

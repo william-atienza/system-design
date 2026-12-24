@@ -339,7 +339,13 @@ In compare mode the panel shows one design at a time. Each design plays its one 
 
 In the transcript, each message row of a marked step has an "Inspect" button. It closes the transcript, goes to the step and opens the panel on that message. The text of the button is in the player, as the other texts of the transcript are.
 
-The marks "Added", "Changed" and "Removed" are not in the panel yet (P1-284).
+**`src/inspect/content.ts`** (P1-284) reads the message content of trace contract 1.3. It has pure functions, and no list of changes is authored.
+
+- `baseOf(timeline, seq, base)` gives the message to compare with. `hop` is the message in `made_from`. `attempt` is the same message of the attempt before: the last earlier message with the same operation on the same edge, for the same payment. The trace has no link for it, so the function follows `made_from` and `reply_to` back to the first request. Two requests are of one payment when they have the same `ref` or the same `key`.
+- `contentView(timeline, seq, base)` gives the rows of the line, the headers and the body, each with its mark, and the system and step that set the value. Header names compare without case.
+- `exchangeOf(timeline, seq)` gives the request and the reply for the two tabs.
+
+A message with no content shows the five fields of its `send` event, with no marks. The fields in the transcript, the route strip, the history, the search and the raw view are not built.
 
 ## Predict hold
 
