@@ -418,13 +418,13 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
   );
 });
 
-test('the planned lessons are a list with no link', async ({ page }) => {
+test('no lesson is planned: the ten R1 lessons, B7, C1 and C2 are built', async ({ page }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
-  // Nine of the ten R1 lessons are built (P1-18). D3 is still planned.
-  await expect(planned).toHaveCount(1);
-  await expect(planned.locator('a')).toHaveCount(0);
-  for (const id of ['a1', 'a2', 'b1', 'b2', 'b3', 'd1', 'e1', 'e2', 'g1']) {
+  await expect(planned).toHaveCount(0);
+  // prettier-ignore
+  const ids = ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd3', 'e1', 'e2', 'g1'];
+  for (const id of ids) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
 });
@@ -436,7 +436,16 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
   ['b3', 'Isolation levels and balances', 'b3-isolation-levels-and-balances'],
+  [
+    'b7',
+    'Decimals and rounding in ledgers',
+    'b7-decimals-and-rounding-in-ledgers',
+    '8\u202f000.00 EUR',
+  ],
+  ['c1', 'Replication and RPO', 'c1-replication-and-rpo'],
+  ['c2', 'Consistency for balances', 'c2-consistency-for-balances', '240.00 EUR'],
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
+  ['d3', 'Saga for transfers', 'd3-saga-for-transfers'],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
   ['g1', 'Reconciliation', 'g1-reconciliation'],

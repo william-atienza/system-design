@@ -327,6 +327,7 @@ These are not CSS custom properties. The player and the content compiler use the
 | `REF_BASELINE`                                                 | 0.91 of the name row        | **NEP-7a**             |
 | `RAIL_BED_WIDTH`, `RAIL_LIT_WIDTH`                             | 7, 3 px                     | **NEP-16**, **NEP-22** |
 | `EDGE_BEND_OFFSET`                                             | 16 scene px                 | **NEP-18**             |
+| `EDGE_BEND_ROOM`                                               | 96 scene px                 | **NEP-18**             |
 | `CHIP_PADDING_X`, `CHIP_GLYPH_GAP`, `CHIP_WORD_MAX`            | 6 px, 4 px, 14 characters   | **NEP-7**, **NEP-8**   |
 | `DOUBLE_OUTLINE_GAP`                                           | 2 px                        | **PAL-15**             |
 | `ARROWHEAD_LENGTH`, `ARROWHEAD_WIDTH`                          | 8, 9 px                     | **NEP-20**             |
@@ -353,17 +354,24 @@ These are not CSS custom properties. The player and the content compiler use the
 | `DIAMOND_SIZE`, `PENNANT_SIZE`, `STATE_TICK_HEIGHT`            | 12, 12, 8 px                | **TL-5**, **TL-6**     |
 | `TIMELINE_TARGET_MIN`                                          | 24 px                       | **TL-11**              |
 | `CARD_ACCENT_WIDTH`, `STATE_DIFF_LINES_MAX`                    | 2 px, 6                     | **CARD-3**, **CARD-6** |
-| `SHELL_WIDTH_MAX`, `SHELL_PADDING`                             | 1264, 24 px                 | **LSN-2**              |
-| `RAIL_COLUMN`, `BENCH_GAP`                                     | 320, 24 px                  | **LSN-2**              |
+| `SHELL_PADDING`                                                | 24 px                       | **LSN-2**              |
+| `SCENE_WIDTH_WHOLE`, `SCENE_WIDTH_MAX`                         | 864, 1920 px                | **RSP-2**              |
+| `BENCH_CHROME`, `BENCH_CHROME_LOW`, `BENCH_CHROME_FULL`        | 340, 284, 256 px            | **RSP-2**              |
+| `HOME_SHELL_MIN`, `HOME_SHELL_MAX`, `HOME_CHROME`              | 1232, 1920, 440 px          | **RSP-2**              |
+| `STEP_COLUMNS_MIN`                                             | 1428 px                     | **RSP-11**             |
+| `RAIL_COLUMN`, `RAIL_COLUMN_MAX`, `BENCH_GAP`                  | 320, 480, 24 px             | **LSN-2**              |
 | `GAUGE_WIDTH`                                                  | 240 px                      | **INV-12**             |
 | `ROUTE_STOP_WIDTH`, `ROUTE_STOP_HEIGHT`, `ROUTE_CURRENT_SCALE` | 28, 24 px, 1.5              | **LSN-5**              |
+| `ROUTE_STOP_WIDTH_WIDE` (from 640 px)                          | 24 px                       | **LSN-5**              |
 | `PLAY_BUTTON_WIDTH`                                            | 112 px                      | **LSN-6**              |
 | `PHONE_WIDTH`, `PHONE_HEIGHT_MIN`, `PHONE_AMOUNT_CHARS`        | 112, 172 px, 13 characters  | **PANE-1**, **PANE-6** |
 | `CONTENT_RISE`                                                 | 8 px                        | **CARD-5**             |
 | `CROP_PADDING`                                                 | 16 scene px                 | **RSP-5**              |
+| `CHIP_SPACE`                                                   | 24 scene px                 | **CAM-12**             |
 | `CAMERA_AUTO_LEVELS`                                           | 1.3, 1.15, 1                | **CAM-2**              |
 | `CAMERA_MANUAL_LEVELS`                                         | 1, 1.25, 1.5                | **CAM-2**              |
 | `CAMERA_LIT_PADDING`                                           | 56 px                       | **CAM-5**              |
+| `DRAG_SLOP`                                                    | 5 px                        | **CAM-15**             |
 | `HERO_SPACE`, `HERO_MARKER`, `HERO_BADGE`                      | 240, 21, 66 scene px        | **HOME-3**             |
 | `REDUCED_STEP_HOLD_MIN`                                        | 2000 ms                     | **A11Y-6**             |
 | `HERO_SCENE_WIDTH`, `HERO_SCENE_HEIGHT`                        | 1248, 504 scene px          | **HOME-3**             |

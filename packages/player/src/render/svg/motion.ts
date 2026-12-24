@@ -14,7 +14,7 @@ import { along, ease } from './edge-router.ts';
 import { chipId, nodeChip } from './node.ts';
 import { placeOf } from './packet.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
-import { rowId, storeRow, tableColumns, visibleRows } from './store-table.ts';
+import { groupColumns, rowId, storeRow, tableGroups, type TableGroup } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import { num, type VNode } from './vtree.ts';
 
@@ -55,18 +55,23 @@ function finalPlace(
   return place;
 }
 
-/** The row a `row:` target updates: its store, its old state and its index among the shown rows. */
+/** The row a `row:` target updates: its store, its old state, its table as shown and its line. */
 function updatedRow(
+  ctx: DrawContext,
   target: string,
   before: SceneState,
   after: SceneState,
-): { node: string; row: RowState; index: number } | null {
+): { node: string; row: RowState; group: TableGroup; line: number } | null {
   const [node = '', table = '', ...rest] = target.slice('row:'.length).split('/');
   const key = rest.join('/');
-  const shown = visibleRows(after.rows.get(node) ?? []).rows;
-  const index = shown.findIndex((r) => r.table === table && r.key === key);
-  const row = (before.rows.get(node) ?? []).find((r) => r.table === table && r.key === key);
-  return row && index >= 0 ? { node, row, index } : null;
+  const is = (r: RowState) => r.table === table && r.key === key;
+  const row = (before.rows.get(node) ?? []).find(is);
+  if (row)
+    for (const group of tableGroups(after.rows.get(node) ?? [], ctx.nodes.get(node)?.columns)) {
+      const index = group.rows.findIndex(is);
+      if (index >= 0) return { node, row, group, line: group.line + index };
+    }
+  return null;
 }
 
 /** The staged scene of a transition: what the step shows at its start, twins included. */
@@ -123,7 +128,7 @@ export function stageTree(
   const twinRows = new Map<string, RowState[]>();
   for (const i of step.intents) {
     if (i.seq < 0 || i.kind !== 'row-update') continue;
-    const old = updatedRow(i.target, before, after);
+    const old = updatedRow(ctx, i.target, before, after);
     if (old) twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
   }
   step.intents.forEach((i, n) => {
@@ -188,9 +193,9 @@ export function stageTree(
         fade(i.target, n, i, 0, 1);
         return;
       case 'row-update': {
-        const found = updatedRow(i.target, before, after);
+        const found = updatedRow(ctx, i.target, before, after);
         if (found) {
-          const { node, row: old, index } = found;
+          const { node, row: old, group, line } = found;
           const beforeCtx = makeContext(
             tr.timeline.spec,
             { ...before, lit: after.lit },
@@ -205,8 +210,8 @@ export function stageTree(
               beforeCtx,
               node,
               old,
-              tableColumns(beforeCtx, after.rows.get(node) ?? [], twinRows.get(node)),
-              index,
+              groupColumns(beforeCtx, group, twinRows.get(node)),
+              line,
               'old:',
             ),
           });
@@ -289,14 +294,23 @@ export function motionKeyframes(
           if (!r) continue;
           const d0 = placeOf(ctx, r, s.packet, s.from);
           const d1 = placeOf(ctx, r, s.packet, s.to);
-          for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
-            const u = n / TRAVEL_SAMPLES;
-            const p = along(r.points, d0 + (d1 - d0) * ease(s.easing, u)).p;
+          const show = (u: number, d: number): void => {
+            const { p } = along(r.points, d);
             const scalePart = k === 1 ? '' : ` scale(${String(k)})`;
             push({
               offset: at(s.start + s.duration * u),
               transform: `translate(${num(p.x)}px, ${num(p.y)}px)${scalePart}`,
             });
+          };
+          // NEP-18 rule 3a: a packet turns at the bend of its route, so one more frame is there.
+          let before = d0;
+          for (let n = 0; n <= TRAVEL_SAMPLES; n++) {
+            const u = n / TRAVEL_SAMPLES;
+            const d = d0 + (d1 - d0) * ease(s.easing, u);
+            if (before < r.bend && r.bend < d)
+              show(u - (d - r.bend) / (d - before) / TRAVEL_SAMPLES, r.bend);
+            show(u, d);
+            before = d;
           }
         }
       }

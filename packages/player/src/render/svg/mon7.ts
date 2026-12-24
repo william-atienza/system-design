@@ -54,9 +54,9 @@ export const SIDE_LABEL_WIDTH = dataWidth('Dr') + 8;
 /**
  * The T-account's columns (MON-7). In the classic T, a side is at least as wide as its widest
  * amount, which is never cut (TYP-10, ruling on #86), and the account column gives way first.
- * When the widest amount needs more than half the table, the two sides cannot both hold it: the
- * table switches to journal form, one line per leg with a narrow Dr or Cr label and one amount
- * column across the rest of the table.
+ * When the widest amount (`widest`) makes that column too narrow for the longest account name
+ * (`name`), or needs more than half the table, the table switches to journal form: one line per
+ * leg with a narrow Dr or Cr label and one amount column across the rest of the table.
  */
 export type TLayout =
   | {
@@ -74,21 +74,21 @@ export type TLayout =
       readonly widest: number;
     };
 
-/** The widest amount of the legs shown, with its 8 px pad, in px. */
-export function widestAmount(amounts: readonly string[]): number {
-  return amounts.reduce((w, a) => Math.max(w, dataWidth(a) + 8), 0);
+/** The widest of these texts (amounts or account names), with its 8 px pad, in px. */
+export function widestText(texts: readonly string[]): number {
+  return texts.reduce((w, t) => Math.max(w, dataWidth(t) + 8), 0);
 }
 
-export function monLayout(width: number, gutter: number, widest: number): TLayout {
+export function monLayout(width: number, gutter: number, widest: number, name: number): TLayout {
   const inner = width - gutter;
-  if (widest > inner / 2)
-    return { journal: true, label: SIDE_LABEL_WIDTH, column: inner - SIDE_LABEL_WIDTH, widest };
-  const side = Math.max(
+  const usual = Math.max(
     SIDE_WIDTH_MIN,
-    widest,
     (inner - (ACCOUNT_WIDTH * inner) / (STORE_WIDTH - gutter)) / 2,
   );
+  const side = Math.max(usual, widest);
   const account = inner - 2 * side;
+  if (widest > usual && account < name)
+    return { journal: true, label: SIDE_LABEL_WIDTH, column: inner - SIDE_LABEL_WIDTH, widest };
   const dr = gutter + account;
   return { journal: false, side, dr, cr: dr + side, account, widest };
 }

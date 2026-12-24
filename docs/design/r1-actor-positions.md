@@ -366,7 +366,7 @@ y 64 [ Mobile app ]
             |                                      rule y = 152
             ^--------------+----------------+
 y216                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
-y288 [ Wallet database ]
+y304 [ Wallet database ]
 y504                        [ Wallet ledger ]
 ```
 
@@ -375,7 +375,7 @@ y504                        [ Wallet ledger ]
 | `app`      | Mobile app       | `mobile-app`       | customer | node                | 168, 64     | 32 to 304, 32 to 96     | B3      |
 | `tx-1`     | Withdrawal w-1   | `payments-service` | data     | node                | 600, 216    | 464 to 736, 184 to 248  | B3      |
 | `tx-2`     | Withdrawal w-2   | `payments-service` | data     | node                | 992, 216    | 856 to 1128, 184 to 248 | B3      |
-| `accounts` | Wallet database  | `database`         | data     | store, up to 4 rows | 200, 288    | 24 to 376, 192 to 384   | B3      |
+| `accounts` | Wallet database  | `database`         | data     | store, up to 4 rows | 200, 304    | 24 to 376, 196 to 412   | B3      |
 | `ledger`   | Wallet ledger    | `ledger`           | data     | T-account, 4 lines  | 800, 504    | 624 to 976, 408 to 600  | B3      |
 
 | Order | Edge id       | From, to                     | Route (scene px)                                       | Latency in P1-04 |
@@ -383,12 +383,102 @@ y504                        [ Wallet ledger ]
 | 1     | `tx-1-to-app` | Withdrawal w-1 to Mobile app | x 600 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
 | 2     | `tx-2-to-app` | Withdrawal w-2 to Mobile app | x 992 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
 
-- **RP-42** A scene on the isolation model keeps Mobile app at 168, 64 (RP-1). "Wallet database" is under it, at 200, 288. One phone window then holds the app and the four rows. This is an exception to ST-17: the zone rule and the two rails are between the app and the table.
+- **RP-42** A scene on the isolation model keeps Mobile app at 168, 64 (RP-1). "Wallet database" is under it, at 200, 304. One phone window then holds the app and the four rows. The node also has the header of its second table (NEP-11). This is an exception to ST-17: the zone rule and the two rails are between the app and the table.
 - **RP-43** The two transactions are at 600, 216 and 992, 216. Two messages at rest then fit on the rail under Mobile app. They are in the Data zone, because each is one database transaction and the lesson does not teach the Services boundary (ST-10).
 - **RP-44** "Wallet ledger" is at 800, 504. It starts under the phone window on Mobile app. The transactions write both tables in place, so the tables have no edge (ST-17).
 - **RP-45** Row budget: 4 rows in Wallet database and 4 lines in Wallet ledger. The Data rule is at y 152. The Services and External parties zones are not drawn.
-- **RP-46** A later lesson on the isolation model keeps these five actors in these places. A new actor goes left of x 600 and below y 408, which is free in each run of B3.
+- **RP-46** A later lesson on the isolation model keeps these five actors in these places. A new actor goes left of x 600 and below y 416, which is free in each run of B3.
 
 At 375 px the window is 474 by 403 scene px (RSP-5). No window holds both transactions.
 
 The source is the B3 scene ([`scenes/b3-isolation-levels-and-balances.md`](scenes/b3-isolation-levels-and-balances.md)), which gives the reasons and the measured results in full.
+
+## Lessons on the saga model
+
+D3 plays the saga model (P1-06), not the payment path model. That model has six actors: the app, the transfers service, two wallet services and two tables. Each row and each rule here is new; no row or rule above changes. The places are measured on a local build of the D3 page, with the model of P1-06 slice 2.
+
+```text
+x:   0  24      376         648    784    920          1200
+y 64                          [ Mobile app ]
+                                  |  ^                 rule y = 116
+y208 [ Sender wallet ] <====== [ Transfers service ]
+                    ======>       |  ^
+y344                          [ Receiver wallet ]
+                                                       rule y = 424
+y552 [ Wallet ledger ]
+y560                          [ Saga log ]
+```
+
+| Actor id    | Name on the node  | Icon               | Zone     | Kind                        | Centre x, y | Box at its tallest         | Used by |
+| ----------- | ----------------- | ------------------ | -------- | --------------------------- | ----------- | -------------------------- | ------- |
+| `app`       | Mobile app        | `mobile-app`       | customer | node                        | 784, 64     | x 648 to 920, y 32 to 96   | D3      |
+| `transfers` | Transfers service | `payments-service` | services | node                        | 784, 208    | x 648 to 920, y 176 to 240 | D3      |
+| `sender`    | Sender wallet     | `payments-service` | services | table, 1 row                | 200, 208    | x 24 to 376, y 148 to 268  | D3      |
+| `receiver`  | Receiver wallet   | `payments-service` | services | table, 1 row; a node with 0 | 784, 344    | x 608 to 960, y 284 to 404 | D3      |
+| `saga-log`  | Saga log          | `database`         | data     | store, 1 row                | 784, 560    | x 608 to 960, y 500 to 620 | D3      |
+| `ledger`    | Wallet ledger     | `ledger`           | data     | T-account, 4 lines          | 200, 552    | x 24 to 376, y 456 to 648  | D3      |
+
+| Order | Edge id                 | From, to                             | Route (scene px)    | Latency in P1-06 | Travel time (MOT-2) |
+| ----- | ----------------------- | ------------------------------------ | ------------------- | ---------------- | ------------------- |
+| 1     | `app-to-transfers`      | Mobile app to Transfers service      | x 776, y 96 to 176  | 20 ms            | 360 ms              |
+| 2     | `transfers-to-app`      | Transfers service to Mobile app      | x 792, y 176 to 96  | 20 ms            | 360 ms              |
+| 3     | `transfers-to-sender`   | Transfers service to Sender wallet   | y 200, x 648 to 376 | 20 ms            | 360 ms              |
+| 4     | `sender-to-transfers`   | Sender wallet to Transfers service   | y 216, x 376 to 648 | 20 ms            | 360 ms              |
+| 5     | `transfers-to-receiver` | Transfers service to Receiver wallet | x 776, y 240 to 284 | 20 ms            | 360 ms              |
+| 6     | `receiver-to-transfers` | Receiver wallet to Transfers service | x 792, y 284 to 240 | 20 ms            | 360 ms              |
+
+The rule numbers start at RP-50. The B3 scene uses RP-42 to RP-46.
+
+- **RP-50** A scene on the saga model puts Mobile app at 784, 64 and Transfers service at 784, 208. This is an exception to RP-1 and RP-13. The transfers service has three pairs of rails, and each pair needs one x or one y (ST-15). So one wallet is beside the service and one is below it. The rail to the wallet below is 44 px long (RP-52). Its two packets at rest are side by side, and they need the free space right of the column. With the column at x 200, the renderer put a packet on a table and on the `CRASHED` chip. With the column at x 760, the phone window cut a latency label (RSP-10).
+- **RP-51** Sender wallet is at 200, 208, left of Transfers service, with a rail of 272 px. Its `CRASHED` chip is far from each packet at rest. Receiver wallet is at 784, 344, below Transfers service: it has no chip in D3.
+- **RP-52** The vertical budget is full (ST-8): 32 + 64 + 48 + 256 + 48 + 192 = 640 of 651. Sender wallet is a table, so its top is 28 px above the top of Transfers service. Thus Transfers service is at y 208, not at 184, and the rail to Receiver wallet has 44 px. On the 8 px grid, no longer rail fits above a ledger of four lines.
+- **RP-53** "Wallet ledger" is at 200, 552, below Sender wallet, and "Saga log" is at 784, 560, below Receiver wallet. The services write both in place, so neither has an edge (ST-17). At 768 px the window ends at y 561: the saga log at y 560 shows its name whole there.
+- **RP-54** Row budget: 1 row in each of Sender wallet, Receiver wallet and Saga log, and 4 lines in Wallet ledger. So each run has one transfer. The rules follow ID-11 and are not measured: the Services rule is at y 116 when Sender wallet has its row, and the Data rule is at y 424 when the ledger has four lines. The External parties zone is not drawn.
+- **RP-55** A later scene on the saga model keeps these six actors in these places. The packets at rest of the two rails of the column go as far as x 1178, between y 114 and y 304 (measured). So the free regions are: right of x 984 below y 320, and x 400 to 584 from y 292 to y 404. A new actor goes there, and this page records it (RP-10). The broker of the choreographed form (P1-06 slice 2) has no place in this scene. The [D3 scene](scenes/d3-saga-for-transfers.md#the-choreographed-run) says why.
+
+Phone windows of the saga model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
+
+| Window | Top-left (scene px) | Shows whole                                          | First used by |
+| ------ | ------------------- | ---------------------------------------------------- | ------------- |
+| SA     | 563, 0              | Mobile app, Transfers service, Receiver wallet       | D3            |
+| SB     | 547, 89             | Transfers service, Receiver wallet, the pair between | D3            |
+| SC     | 547, 268            | Receiver wallet, Saga log                            | D3            |
+| SD     | 0, 0                | Sender wallet. Each still step ends here             | D3            |
+
+The source is the D3 scene ([`scenes/d3-saga-for-transfers.md`](scenes/d3-saga-for-transfers.md)), which gives the reasons in full.
+
+## Lessons on the decimals model
+
+B7 plays the decimals model (P1-73). That model has four actors: the calculator, the payments service, the ledger and the control. Each row here is new; no row or rule above changes. The places are measured on a local build of the B7 page.
+
+| Actor id     | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest         | Used by |
+| ------------ | ---------------- | ------------------ | ---- | ------------------ | ----------- | -------------------------- | ------- |
+| `control`    | Reconciler       | `worker`           | data | node               | 744, 472    | x 608 to 880, y 440 to 504 | B7      |
+| `payments`   | Payments service | `payments-service` | data | node               | 216, 80     | x 80 to 352, y 48 to 112   | B7      |
+| `calculator` | Fee service      | `database`         | data | table, 4 rows      | 216, 272    | x 40 to 392, y 176 to 368  | B7      |
+| `ledger`     | Fee ledger       | `ledger`           | data | T-account, 4 lines | 744, 272    | x 568 to 920, y 176 to 368 | B7      |
+
+- **RP-56** The four boxes are 880 by 456 scene px. So they fit, with their messages at rest, in the window at 768 px (997 by 561).
+- **RP-57** The control is straight below the ledger, and the payments service is straight above the fee service. So each rail is one straight line. At 375 px one window holds the ledger and the control, and one window holds the other two.
+- **RP-58** All four actors are in the zone Data, because the lesson does not teach a zone boundary (ST-10). With the services in their own zone, a box of Services is beside a box of Data, and ID-10 refuses that.
+
+The [B7 scene](scenes/b7-decimals-and-rounding-in-ledgers.md) has the edges and the reason for each place.
+
+## Lessons on two databases
+
+C1 and C2 play the replication and the consistency models (P1-36). The two models have the same four actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the two pages.
+
+| Actor id   | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| ---------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `app`      | Mobile app       | `mobile-app`       | customer | node               | 200, 64     | x 64 to 336, y 32 to 96    | C1, C2  |
+| `payments` | Payments service | `payments-service` | services | node               | 200, 232    | x 64 to 336, y 200 to 264  | C1      |
+| `payments` | Payments service | `payments-service` | services | node               | 200, 208    | x 64 to 336, y 176 to 240  | C2      |
+| `primary`  | Primary database | `database`         | data     | table, 1 to 2 rows | 200, 496    | x 24 to 376, y 424 to 568  | C1      |
+| `primary`  | Primary database | `database`         | data     | table, 1 row       | 200, 480    | x 24 to 376, y 420 to 540  | C2      |
+| `replica`  | Replica database | `database`         | data     | table, 0 to 2 rows | 816, 496    | x 640 to 992, y 424 to 568 | C1      |
+| `replica`  | Replica database | `database`         | data     | table, 1 row       | 816, 480    | x 640 to 992, y 420 to 540 | C2      |
+
+- **RP-59** Payments service and the two databases have an edge pair between each two of them. The pair to Replica database has one bend (NEP-18 rule 3a). The other pairs are straight.
+- **RP-60** In C1 the y places are 64, 232 and 496, and each one is at a limit. At 375 px one window holds Payments service and a database, and the top window holds no part of a database. In C2 they are 64, 208 and 480, so that the window at 375 px shows the badge "lost" of a message to Primary database.
+
+The [C1 scene](scenes/c1-replication-and-rpo.md) has the edges and the reason for each place.

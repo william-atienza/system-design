@@ -1,10 +1,10 @@
 // The store node's mini table (NEP-10 to NEP-15, K-7, K-8) and the ledger's T-account (MON-7,
 // MON-8, MON-15, MON-16, K-9). At most four body rows: the most recent, with a `+n` count of
 // the hidden ones.
-import { chipWord } from '../../scene/vocabulary.ts';
+import { chipWord, words } from '../../scene/vocabulary.ts';
 import { formatAmount, formatWireAmount } from '../../money.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
-import type { CellValue, EntryLine, RowState } from '../../scene/types.ts';
+import type { CellValue, EntryLine, NodeSpec, RowState } from '../../scene/types.ts';
 import {
   GLYPH_SIZE,
   KEY_HASH_LENGTH,
@@ -27,7 +27,7 @@ import {
   monHeads,
   monLayout,
   monLegCells,
-  widestAmount,
+  widestText,
   type TLayout,
 } from './mon7.ts';
 import { codePoints, cut, h, type VNode } from './vtree.ts';
@@ -63,18 +63,61 @@ export interface TableColumns {
   readonly width: readonly number[];
   /** Amount fields left out whole because the amounts alone do not fit (`+n` in the header). */
   readonly dropped: readonly string[];
+  /** K-7: the last column of a named table: its header and its cells end at one edge. */
+  readonly end: boolean;
 }
 
-const NONE: CellValue = { type: 'text', text: '' };
+/** The rows of one table in a store, and the line of its header (0 is the first line). */
+export interface TableGroup {
+  readonly line: number;
+  readonly rows: readonly RowState[];
+  readonly fields?: readonly string[] | undefined;
+}
+
+/**
+ * K-7: the tables of a store. In a store whose columns the lesson names, the rows of each table
+ * are together under a header of their own, in the order that the lesson gives. Any other store
+ * is one table.
+ */
+export function tableGroups(
+  rows: readonly RowState[],
+  named: NodeSpec['columns'],
+): readonly TableGroup[] {
+  const shown = visibleRows(rows).rows;
+  if (!named) return [{ line: 0, rows: shown }];
+  const out: TableGroup[] = [];
+  let line = 0;
+  for (const table of new Set([...named, ...shown].map((x) => x.table))) {
+    const own = shown.filter((r) => r.table === table);
+    // An empty store shows the header of its first table.
+    if (own.length === 0 && (shown.length > 0 || line > 0)) continue;
+    out.push({ line, rows: own, fields: named.find((n) => n.table === table)?.fields });
+    line += own.length + 1;
+  }
+  return out;
+}
+
+/** The space from the text of a named last column to the table's right edge, in px. */
+const END_PAD = 8;
+
+/** A row's text in a column: its field, and the field after a `+` beside it (`500.00 EUR v1`). */
+function columnText(row: RowState, column: string): { value: CellValue | undefined; text: string } {
+  const values = column.split('+').map((f) => row.fields.find(([g]) => g === f));
+  const text = values.flatMap((c) =>
+    c ? [c[1].type === 'money' && isHold(c[0]) ? holdText(c[1]) : cellText(c[1])] : [],
+  );
+  return { value: values[0]?.[1], text: text.join(' ') };
+}
+
+/** The heading of a column: the word of its first field. */
+const heading = (column: string): string => chipWord(column.split('+')[0] ?? '');
 
 /** The width an amount column needs: its widest amount (a hold in brackets) and an 8 px pad. */
-function amountNeed(field: string | undefined, rows: readonly RowState[]): number {
+function amountNeed(field: string, rows: readonly RowState[]): number {
   let need = 0;
-  if (field === undefined) return need;
   for (const r of rows) {
-    const v = r.fields.find(([g]) => g === field)?.[1];
-    if (v?.type === 'money')
-      need = Math.max(need, dataWidth(isHold(field) ? holdText(v) : cellText(v)) + 8);
+    const { value, text } = columnText(r, field);
+    if (value?.type === 'money') need = Math.max(need, dataWidth(text) + 8);
   }
   return need;
 }
@@ -93,12 +136,15 @@ function amountNeed(field: string | undefined, rows: readonly RowState[]): numbe
  * 5. If that cuts a header or a text and the table can hold each column whole, the key column and
  *    the last column get what they need, and the column between them gets the rest (NEP-13).
  *
+ * `named` are the columns that the lesson names (K-7); without it `storeColumns` picks them. A
+ * named last column keeps END_PAD to the edge.
  * `twins` are old rows a stage crossfades out: their amounts are measured too (QA #86).
  */
 export function tableColumns(
   ctx: DrawContext,
   rows: readonly RowState[],
   twins: readonly RowState[] = [],
+  named?: readonly string[],
 ): TableColumns {
   const inner = layout(ctx).width - STORE_GUTTER_WIDTH;
   // A stage sizes the columns over the old rows its crossfade twins show, too.
@@ -106,9 +152,14 @@ export function tableColumns(
   const slots = STORE_COLUMNS_MAX - 1;
   const keyShare = Math.max(inner / STORE_COLUMNS_MAX, KEY_COLUMN_MIN);
   const even = (inner - keyShare) / slots;
-  let fields = storeColumns(rows);
+  let fields = named ?? storeColumns(rows);
   const dropped: string[] = [];
-  let need = fields.map((f) => amountNeed(f, shown));
+  const end = !!named;
+  const tail = (i: number) => (end && i === fields.length - 1 ? END_PAD - 4 : 0);
+  let need = fields.map((f, i) => {
+    const n = amountNeed(f, shown);
+    return n && n + tail(i);
+  });
   while (need.reduce((a, n) => a + n, 0) > inner) {
     const last = need.findLastIndex((n) => n > 0);
     dropped.unshift(fields[last] ?? '');
@@ -135,12 +186,14 @@ export function tableColumns(
       ...shown.map((r) => (ctx.keys.has(r.key) ? KEY_COLUMN_MIN : dataWidth(r.key) + 8)),
       3 * HEAD_CHAR_WIDTH + 8,
     ),
-    ...fields.map((f) =>
-      Math.max(
-        codePoints(f).length * HEAD_CHAR_WIDTH + 8,
-        amountNeed(f, shown),
-        ...shown.map((r) => dataWidth(cellText(r.fields.find(([g]) => g === f)?.[1] ?? NONE)) + 8),
-      ),
+    ...fields.map(
+      (f, i) =>
+        Math.max(
+          codePoints(heading(f)).length * HEAD_CHAR_WIDTH,
+          ...shown.map((r) => dataWidth(columnText(r, f).text)),
+        ) +
+        8 +
+        tail(i),
     ),
   ];
   let all = [key, ...width];
@@ -153,7 +206,7 @@ export function tableColumns(
     x.push(at);
     at += w;
   }
-  return { fields, x, width: all, dropped };
+  return { fields, x, width: all, dropped, end: end && dropped.length === 0 };
 }
 
 /** The top of body row `i` (0 is the first row under the header). */
@@ -186,7 +239,7 @@ export function cellText(value: CellValue): string {
   }
 }
 
-/** K-7: the key, then `status` if a row has it, then the first money field; gaps take the next field. */
+/** K-7, when the lesson names no columns: the key, then `status` if a row has it, then the first money field; gaps take the next field. */
 export function storeColumns(rows: readonly RowState[]): string[] {
   // One pass over every field: first-seen order and the fields that hold money somewhere.
   const order = new Set<string>();
@@ -210,14 +263,17 @@ export function storeColumns(rows: readonly RowState[]): string[] {
   return [...picks];
 }
 
-function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode[] {
+function header(l: Layout, cols: TableColumns, line: number): VNode[] {
+  const labels = ['KEY', ...cols.fields.map(heading)];
+  const y = baseline(l, l.headerY + l.row * line);
   const more = cols.dropped.length > 0 ? `+${String(cols.dropped.length)}` : '';
   // The `+n` marker sits at the right end of the header; every header keeps 4 px clear of it.
   const marker = more ? codePoints(more).length * HEAD_CHAR_WIDTH + 4 : 0;
   const heads = labels.map((label, i) => {
     const x = cols.x[i] ?? 0;
     const room = more ? Math.min(cols.width[i] ?? 0, l.width - x - marker) : (cols.width[i] ?? 0);
-    return headText(x + 4, baseline(l, l.headerY), label, room);
+    if (cols.end && i === labels.length - 1) return endText('ls-table__head', l, y, label);
+    return headText(x + 4, y, label, room);
   });
   if (more) {
     const n = cols.dropped.length;
@@ -233,7 +289,7 @@ function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode
           {
             class: 'ls-table__head',
             x: l.width - 4,
-            y: baseline(l, l.headerY),
+            y,
             'text-anchor': 'end',
             'aria-hidden': 'true',
           },
@@ -243,7 +299,21 @@ function header(l: Layout, cols: TableColumns, labels: readonly string[]): VNode
       ),
     );
   }
+  // A rule in ink separates two tables of one store.
+  if (line > 0) {
+    const top = l.headerY + l.row * line;
+    heads.push(h('line', { class: 'ls-node__rule', x1: 0, y1: top, x2: l.width, y2: top }));
+  }
   return heads;
+}
+
+/** The header or a cell of a named last column: whole, and END_PAD from the table's edge. */
+function endText(cls: string, l: Layout, y: number, text: string): VNode {
+  return dataText(
+    { class: cls, x: l.width - END_PAD, y, 'text-anchor': 'end' },
+    text,
+    cls === 'ls-table__head' ? HEAD_CHAR_WIDTH : undefined,
+  );
 }
 
 function gutter(
@@ -279,9 +349,12 @@ const says = (row: RowState, field: string, word: string): boolean => {
 /** K-25: a row whose `status` is the word `unknown`. */
 export const isUnknownRow = (row: RowState): boolean => says(row, 'status', 'unknown');
 
-/** K-29: an open break keeps the hourglass, and a cleared break keeps the tick. */
+/**
+ * K-29: an open break keeps the hourglass, and a cleared break keeps the tick. K-30: a row that a
+ * person must look at keeps the hourglass, because a tick looks like a success.
+ */
 const rowGlyph = (row: RowState): GlyphName | null =>
-  says(row, 'resolution', 'open')
+  says(row, 'resolution', 'open') || says(row, 'status', 'needs-repair')
     ? 'hourglass'
     : says(row, 'resolution', 'cleared')
       ? 'tick'
@@ -297,7 +370,7 @@ export function rowId(node: string, row: { table: string; key: string }): string
 }
 
 /**
- * One store row at body index `i`. `twin` prefixes the id of a crossfade twin (`old:`): a prefix,
+ * One store row at line `i` under the first header. `twin` prefixes the id of a crossfade twin (`old:`): a prefix,
  * not a suffix, because a key is free text and `k/old` is a valid key, while no primary id starts
  * with `old:`.
  */
@@ -331,40 +404,35 @@ export function storeRow(
         cols.width[0] ?? 0,
       ),
     );
-  cols.fields.forEach((f, c) => {
-    const value = row.fields.find(([g]) => g === f)?.[1];
+  cols.fields.forEach((column, c) => {
+    const { value, text } = columnText(row, column);
     if (!value) return;
     const x = cols.x[c + 1] ?? 0;
     // K-28: the sequence number of a row is a stamp (MON-9).
-    if (f === 'seq' && value.type === 'text' && /^\d+$/.test(value.text)) {
+    if (column === 'seq' && value.type === 'text' && /^\d+$/.test(value.text)) {
       const n = Number(value.text);
       cells.push(stamp(n, x + 4 + stampWidth(n) / 2, y + l.row / 2));
       return;
     }
-    const hold = value.type === 'money' && isHold(f);
-    const text = hold ? holdText(value) : cellText(value);
+    const cls = classes(
+      'ls-table__cell',
+      value.type === 'money' && 'ls-amount',
+      value.type === 'money' && isHold(column) && 'ls-hold',
+    );
+    const line = baseline(l, y);
     cells.push(
-      cell(
-        {
-          class: classes(
-            'ls-table__cell',
-            value.type === 'money' && 'ls-amount',
-            hold && 'ls-hold',
-          ),
-          x: x + 4,
-          y: baseline(l, y),
-        },
-        text,
-        cols.width[c + 1] ?? 0,
-      ),
+      cols.end && c === cols.fields.length - 1
+        ? endText(cls, l, line, text)
+        : cell({ class: cls, x: x + 4, y: line }, text, cols.width[c + 1] ?? 0),
     );
   });
   // A dropped amount is always in the accessible name (ruling on #86): it is kept outside the
   // ROW_LABEL_MAX cap, after the rest. At most two fields can be dropped.
   const named = (fs: readonly (readonly [string, CellValue])[]) =>
     fs.map(([f, v]) => `${f} ${cellText(v)}`);
-  const kept = row.fields.filter(([f]) => !cols.dropped.includes(f));
-  const out = row.fields.filter(([f]) => cols.dropped.includes(f));
+  const gone = cols.dropped.flatMap((c) => c.split('+'));
+  const kept = row.fields.filter(([f]) => !gone.includes(f));
+  const out = row.fields.filter(([f]) => gone.includes(f));
   const full = [cut([row.key, ...named(kept)].join(', '), ROW_LABEL_MAX), ...named(out)].join(', ');
   return h(
     'g',
@@ -405,12 +473,23 @@ export function visibleRows<T>(rows: readonly T[]): { rows: readonly T[]; hidden
 }
 
 export function storeTable(ctx: DrawContext, node: string, rows: readonly RowState[]): VNode[] {
-  const cols = tableColumns(ctx, rows, ctx.twinRows?.get(node));
-  const { rows: shown } = visibleRows(rows);
-  return [
-    ...header(layout(ctx), cols, ['KEY', ...cols.fields.map(chipWord)]),
-    ...shown.map((r, i) => storeRow(ctx, node, r, cols, i)),
-  ];
+  return tableGroups(rows, ctx.nodes.get(node)?.columns).flatMap((g) => {
+    const cols = groupColumns(ctx, g, ctx.twinRows?.get(node));
+    return [
+      ...header(layout(ctx), cols, g.line),
+      ...g.rows.map((r, i) => storeRow(ctx, node, r, cols, g.line + i)),
+    ];
+  });
+}
+
+/** The columns of one table of a store, over the old rows of that table too. */
+export function groupColumns(
+  ctx: DrawContext,
+  { rows, fields }: TableGroup,
+  twins: readonly RowState[] = [],
+): TableColumns {
+  const own = fields ? twins.filter((t) => t.table === rows[0]?.table) : twins;
+  return tableColumns(ctx, rows, own, fields);
 }
 
 /** The longest amount, in code points, the journal form holds whole at this table width. */
@@ -479,7 +558,8 @@ export function tAccount(
   const tl = monLayout(
     l.width,
     STORE_GUTTER_WIDTH,
-    widestAmount(shown.map((leg) => formatAmount(leg.amount))),
+    widestText(shown.map((leg) => formatAmount(leg.amount))),
+    widestText(shown.map((leg) => words(leg.account))),
   );
   const top = rowTop(l, 0);
   const bottom = rowTop(l, rowsHigh);

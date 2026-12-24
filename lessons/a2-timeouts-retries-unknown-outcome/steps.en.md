@@ -16,7 +16,7 @@ Core banking debits 120.00 EUR. The service marks the payment captured (complete
 
 ## answer-lost: The money moved, but the reply is lost
 
-Core banking debited 120.00 EUR. The service cannot tell a lost reply from a debit that never arrived. "No reply" does not mean "failed".
+Core banking debited 120.00 EUR. The service cannot tell a lost reply from a debit that never arrived. A database transaction cannot prevent this.
 
 ## charged-twice: The blind retry charges 120.00 EUR again
 
@@ -24,7 +24,7 @@ After 50 ms the service sends a new debit with a new reference, p-1-r2, not p-1.
 
 ## held-unknown: A timeout means unknown, not failed
 
-The reply is lost again. The service marks payment p-1 unknown. The money may already have moved, so the service sends nothing that can move it again.
+The reply of core banking is lost. The service marks payment p-1 unknown. The money may already have moved, so the service sends nothing that can move it again.
 
 ## inquire: Ask before you retry
 
@@ -36,7 +36,7 @@ Core banking replies "found", so the service marks the payment captured. In this
 
 ## paid-once: One "paid", and one gap
 
-The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. If the app times out, its retry looks like a new payment. The next lesson, B1 Idempotency keys, covers that gap.
+The app shows "paid" after 360 ms, inside its 500 ms budget. The fix protects one hop only. If the app retries, its retry looks like a new payment. Each hop must check one reference that the app creates (lesson B1).
 
 ## alt-give-up: Alternative: report "failed" and do not retry
 
@@ -60,13 +60,14 @@ Indicative, against the blind retry. Verify with SME before sizing.
 
 ## when-not: When not to use an inquiry
 
-- The call moves no money and is safe to repeat, such as a balance read.
-- Core banking has no status inquiry. Hold the payment as unknown and settle it by reconciliation (verify with SME).
-- Core banking accepts a repeated reference. If the first debit is only late, a retry with the same reference can charge twice (verify with SME).
+- The call moves no money, such as a balance read.
+- The reply is a definite reject, such as "account closed": a retry changes nothing.
+- Core banking has no inquiry. Settle the unknown payment by reconciliation (verify with SME).
+- Core banking accepts a repeated reference. If the first debit is late, a retry can charge twice (verify with SME).
 
 ## audit: What an auditor can check
 
-Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+Each payment row keeps its states, the core banking reference and each inquiry result. An auditor can sample timed-out payments and confirm one debit per reference. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## resolve-unknown: Each unknown needs an owner and a deadline
 

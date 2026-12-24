@@ -42,9 +42,9 @@ The service builds a posting set: Dr wallet A 120.00 EUR, Cr wallet B 120.00 EUR
 
 The set balances, so the ledger commits both legs as one journal entry. Postings are append-only: a correction is a new entry. The ledger stores no balance: wallet A is 500.00 EUR of credits less 120.00 EUR of debits. Then the service crashes.
 
-## crash-holds: The same crash, and the books balance
+## crash-holds: After the crash, the books balance
 
-As before, the crash comes after the first commit. Here that commit is the whole entry. Debits and credits each total 620.00 EUR. The app still gets no reply: the outcome is unknown (lesson A2). A safe retry needs an idempotency key (lesson B1).
+The crash comes after the first commit, and that commit is the whole entry. Debits and credits each total 620.00 EUR. The app still gets no reply: the outcome is unknown (lesson A2). A safe retry needs an idempotency key (lesson B1).
 
 ## alt-one-transaction: Alternative: one atomic commit, no journal
 
@@ -96,7 +96,7 @@ A balanced entry can still be wrong. Double entry does not stop two transfers th
 
 ## audit: What an auditor can check
 
-The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum the postings of an account to get its balance, and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The journal keeps each posting with its entry and transfer reference, such as tr-1. An auditor can sum the postings of an account to get its balance, and confirm that debits equal credits. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## customer-funds: The ledger shows what the provider owes customers
 

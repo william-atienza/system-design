@@ -38,7 +38,7 @@ Each committed balance has a version: v1, then v2. With snapshot isolation, a tr
 
 ## first-writer: w-1 writes first, and w-2 waits
 
-As before, w-1 writes 380.00 EUR, and w-2 waits for the row lock.
+w-1 writes 380.00 EUR: 500.00 EUR minus 120.00 EUR. It does not commit yet, so w-2 waits for the row lock.
 
 ## version-check: The version check aborts w-2
 
@@ -114,7 +114,7 @@ w-2 starts again from its first read. The wallets now hold 200.00 EUR together, 
 
 ## audit: What an auditor can check
 
-The ledger has one entry for each committed withdrawal, with its reference, such as w-1. An auditor can sum the entries and compare the result with the balance. Record each abort: withdrawal, attempt and error. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME). This is teaching material, not legal advice.
+The ledger has one entry for each committed withdrawal, with its reference, such as w-1. An auditor can sum the entries and compare the result with the balance. Record each abort: withdrawal, attempt and error. This evidence is commonly mapped to the processing integrity criteria of SOC 2 (verify with SME).
 
 ## decide-combined-limit: Decide: 2 cards share one limit
 

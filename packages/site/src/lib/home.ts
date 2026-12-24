@@ -23,7 +23,8 @@ export type GridRow =
 
 /**
  * The rows. Each planned lesson turns into the built lesson with the same id as soon as one
- * builds. Built curriculum lessons that are not in the planned list follow, in build order.
+ * builds. A built curriculum lesson that is not in the planned list goes to its place in the
+ * curriculum, before the first lesson with a later id: B7 comes after B3 and before D1.
  * The sample lesson is not one of them.
  */
 export function gridRows(
@@ -36,7 +37,13 @@ export function gridRows(
     return lesson ? { kind: 'built', lesson } : { kind: 'planned', planned: p };
   });
   const shown = new Set(plannedRows.map((p) => p.id));
-  for (const lesson of curriculum) if (!shown.has(lesson.id)) rows.push({ kind: 'built', lesson });
+  const idOf = (row: GridRow): string => (row.kind === 'built' ? row.lesson.id : row.planned.id);
+  for (const lesson of curriculum.filter((l) => !shown.has(l.id))) {
+    const later = rows.findIndex(
+      (row) => idOf(row).localeCompare(lesson.id, 'en', { numeric: true }) > 0,
+    );
+    rows.splice(later < 0 ? rows.length : later, 0, { kind: 'built', lesson });
+  }
   return rows;
 }
 
@@ -56,6 +63,7 @@ export function plannedLessons(built: readonly SiteLesson[]): PlannedLesson[] {
 export const PATH_LABELS = {
   a: 'path.group.a',
   b: 'path.group.b',
+  c: 'path.group.c',
   d: 'path.group.d',
   e: 'path.group.e',
   g: 'path.group.g',

@@ -1,6 +1,6 @@
 # Task tracker
 
-Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,192 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
+Every task starts as **Pending**. Statuses move Pending → In progress → Under testing → Done, as defined in the Agent implementation guide. Estimates are agent-hours with 25% contingency; "Finish by" is the day the task should finish when eight agents work in parallel around the clock (see "Time estimates" in the full plan). Whole plan: 4,327 agent-hours, about 22 days elapsed. Agents update the Status line in their spec, this table and the GitHub `status:*` label together.
 
 
 ## Phase 0: foundation
@@ -169,6 +169,17 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-151 | Scene skin: rails, plates, slips and zone bands | M2 | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 6.7 | Pending |
 | P1-152 | Lesson bench: stage card, deck, rail and script | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 6.9 | Pending |
 | P1-153 | Hop list and run meters | M2 | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.1 | Pending |
+| P1-278 | Design of the payload inspector | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 7.3 | Pending |
+| P1-279 | Lesson schema 1.3: step switch and field notes | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Pending |
+| P1-280 | Payload inspector, slice 1: the fields of today | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.7 | Pending |
+| P1-281 | Payload inspector on the lesson page | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.8 | Pending |
+| P1-282 | Decision record and trace contract 1.3 for message content | M3a | Solution Architect | Opus 5.5 | xhigh | 17.2 h | 4.8 | Pending |
+| P1-283 | Engine recorder for message content | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 5.2 | Pending |
+| P1-284 | Payload inspector, slice 2: marks, route and values | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 8 | Pending |
+| P1-285 | Message content in the models of A1, A2 and B1 | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 7.2 | Pending |
+| P1-286 | Field notes for A1, A2 and B1 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 7.4 | Pending |
+| P1-287 | Tests of the payload inspector | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 8.3 | Pending |
+| P1-288 | Security review of the payload inspector | M3a | Application Security Engineer | Opus 5.5 | high | 8.6 h | 8.4 | Pending |
 
 ### Sub-phase 1b Failure catalogue and Release 1 hardening
 
@@ -223,6 +234,14 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-113 | Accessibility pass on all M3a lessons | M3a | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 11.4 | Pending |
 | P1-114 | Compliance wording review of all M3a compliance notes | M3a | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 11.7 | Pending |
 | P1-41 | Whole systems H1 to H6, composed from existing models and scenes | M3b | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 11.9 | Pending |
+| P1-270 | Model for D7: one event in three formats | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9 | Pending |
+| P1-271 | Script for D7 and catalogue entries MF-132 to MF-134 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.4 | Pending |
+| P1-272 | Scene and motion specification for D7 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 9.6 | Pending |
+| P1-273 | Wire D7 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 9.8 | Pending |
+| P1-274 | Property tests for D7 and MF-132 to MF-134 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.6 | Pending |
+| P1-275 | SME gate for D7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 10 | Pending |
+| P1-276 | Compliance wording review of D7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 10.2 | Pending |
+| P1-277 | Accessibility pass on D7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 10 | Pending |
 
 ### Sub-phase 1d Security curriculum
 

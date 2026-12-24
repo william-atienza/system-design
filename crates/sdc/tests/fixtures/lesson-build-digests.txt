@@ -27,13 +27,19 @@
 # also have the marker `day-1-closed`. No other trace changed.
 # P1-16.books updated the `lesson.json` lines of D1, E1, E2 and G1: card text only (book findings BK-13
 # to BK-15, and the text findings of the reviews of #337). No trace changed.
-d6218e8717bb7b56  21327 lessons/a1/lesson.json
-50ad4945822a250b  24625 lessons/a2/lesson.json
-5cebba15fa08b813  26182 lessons/b1/lesson.json
-bfe7b34751ab728f  32080 lessons/b2/lesson.json
-2d5110b606784708  28706 lessons/d1/lesson.json
-b7d86abf9535ddfb  25686 lessons/e2/lesson.json
-62e228f5dd5c3e27  31097 lessons/e1/lesson.json
+# P1-110.B7 updated the `lesson.json` lines of A1, A2, B1, B2 and B3: the sentence "This is teaching
+# material, not legal advice." is removed, because the page adds the disclaimer one time. No trace changed.
+# P1-254 updated the `lesson.json` lines of A2, B1, B2, B3, D1, E1, E2 and G1: one fix card of each
+# lesson no longer refers to a step that the printed card leaves out. No trace changed.
+# P1-16.books updated the `lesson.json` lines of A2, B1 and E2: card text only (book findings BK-01 to
+# BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
+49aaaf43625b456a  21282 lessons/a1/lesson.json
+46f528f2a43cdcd6  24870 lessons/a2/lesson.json
+28d2f08cdd10644d  26136 lessons/b1/lesson.json
+d3336b00f81c535a  32020 lessons/b2/lesson.json
+11a5ac48e9ebb810  28700 lessons/d1/lesson.json
+b32ab0105c388ec1  25633 lessons/e2/lesson.json
+5dc9e19d93b67e1f  31091 lessons/e1/lesson.json
 54cf5b10ad1fc9ef   8344 lessons/toy/lesson.json
 61c39738b48f5a25   4242 traces/a1/happy-path.json
 422b7a58fb58ad71   4623 traces/a1/slow-core-flat-timeouts.json
@@ -78,7 +84,8 @@ f7a20218e0b956ba   2314 traces/toy/happy-path.json
 # other line changed. The lines are at the end, away from the B2 lines that P1-18.B2 changes.
 # The scene fixes of P1-18 updated the G1 lines: a break row shows a short status word, and five cards
 # use these words. The good-day trace and the trace with no reconciliation did not change.
-0398095a7d54933a  27889 lessons/g1/lesson.json
+# P1-255 updated the G1 `lesson.json` line: the scene names the columns of Breaks. No trace changed.
+c7fa9d55403da58f  28191 lessons/g1/lesson.json
 94ae0529ca74eb55  12117 traces/g1/gross-three-faults.json
 c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 92d34d1b316695c4   6485 traces/g1/tolerance-good-day.json
@@ -86,7 +93,9 @@ c1a83220dc7505a1   7817 traces/g1/no-reconciliation-three-faults.json
 eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # P1-14 and P1-18.B3 added the lesson B3: its `lesson.json` and seven traces are the lines below, and
 # no other line changed.
-a09bf074d0dfc5a7  34012 lessons/b3/lesson.json
+# P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
+# node is 16 px lower. No trace changed.
+49ebc77db3168d60  34336 lessons/b3/lesson.json
 ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
 027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
 0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
@@ -94,3 +103,38 @@ b55ad4f322cc8446   6873 traces/b3/serializable-snapshot-pair.json
 292772fc8649c37c   6592 traces/b3/serializable-snapshot-skew.json
 ac41bfe505b0e51e   6860 traces/b3/snapshot-pair.json
 c036a39e380b2e32   7075 traces/b3/snapshot-skew.json
+# P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
+# line changed.
+e2f5fd74e3e12e31  27970 lessons/d3/lesson.json
+e18a936374ece20f   4354 traces/d3/no-saga-crash.json
+7411018504bb7799   5393 traces/d3/no-saga-good.json
+b6ed90aaab357531   6400 traces/d3/saga-crash.json
+1ce1d19d395fe28a   7958 traces/d3/saga-late-credit.json
+94f916d349444fd7   6906 traces/d3/saga-refused.json
+4f13d730ed53a3e3   6058 traces/d3/saga-repair.json
+# P1-110.B7 added the lesson B7: its `lesson.json` and eight traces are the lines below, and no other
+# line changed.
+72c6f4c795a2c5e9  27283 lessons/b7/lesson.json
+ae34c680880c8957   6936 traces/b7/fee-batch-naive.json
+0c2116073e0e9c12   5216 traces/b7/fee-lines-fixed.json
+b8410e179a039fb2   5502 traces/b7/fee-lines-naive.json
+8ad9a2d3696e4afe   5510 traces/b7/fee-whole-cents-naive.json
+e44a7f84f22e5b20   4205 traces/b7/payment-float-naive.json
+7d5bd0c1c4ed6bcd   3945 traces/b7/refund-sign-naive.json
+3d860f0e485b6031   6240 traces/b7/statement-half-even.json
+da4b79633188ed98   6858 traces/b7/statement-half-up.json
+# P1-103.C1 added the lesson C1: its `lesson.json` and four traces are the lines below, and no other
+# line changed.
+5fe6c10619ee2405  26359 lessons/c1/lesson.json
+3bc6420dc6f197fa   6142 traces/c1/async-crash.json
+b1c4618b156f2ebc   3671 traces/c1/async-good.json
+f1e419aa8f3aee1f   6736 traces/c1/sync-crash.json
+a81989644b565d38   4821 traces/c1/sync-replica-down.json
+# P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
+# line changed.
+8f0659c534296bcb  24381 lessons/c2/lesson.json
+9693f490d3cba72f   6586 traces/c2/own-write-late.json
+281647793d473a88   5238 traces/c2/primary-down.json
+3256690717f381e3   6058 traces/c2/primary-late.json
+babbeb15baa59ba1   5648 traces/c2/replica-good.json
+1642a84bfca41bdb   9741 traces/c2/replica-late.json

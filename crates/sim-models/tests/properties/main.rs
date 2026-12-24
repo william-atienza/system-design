@@ -19,6 +19,10 @@ mod common;
 
 #[cfg(feature = "module-e")]
 mod breaker;
+#[cfg(feature = "module-c")]
+mod consistency;
+#[cfg(feature = "module-b")]
+mod decimals;
 #[cfg(feature = "module-b")]
 mod idempotency;
 #[cfg(feature = "module-b3")]
@@ -33,5 +37,7 @@ mod outbox;
 mod payment_path;
 #[cfg(feature = "module-g")]
 mod reconciliation;
+#[cfg(feature = "module-c")]
+mod replication;
 #[cfg(feature = "module-d")]
 mod saga;

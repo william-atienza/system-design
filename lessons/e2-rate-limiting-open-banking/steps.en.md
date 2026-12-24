@@ -24,11 +24,11 @@ The API allows the next third-party request. It allowed 5 third-party requests a
 
 ## own-bucket: The fix: a token bucket for each client
 
-Give each client a bucket of 2 tokens. A request takes 1 token. The third party sends 4 requests at once again. The API allows 2 and rejects 2: the bucket is empty.
+Give each client a bucket of 2 tokens. A request takes 1 token. The third party sends 4 requests at once. The API allows 2 and rejects 2: the bucket is empty.
 
 ## four-values: The reply to a rejected request says when to send again
 
-The reply carries 4 values. The table shows only the limit. The values are limit 2, remaining 0, reset 1 000 ms, retry-after 500 ms. After 500 ms, 1 token is back; after 1 000 ms, the bucket is full. Over HTTP, a common form is status 429 with a Retry-After header in whole seconds.
+The reply carries 4 values: limit 2, remaining 0, reset 1 000 ms, retry-after 500 ms. After 500 ms, 1 token is back; after 1 000 ms, the bucket is full. Over HTTP, a common form is status 429 with a Retry-After header in whole seconds.
 
 ## app-allowed: The API allows the app's payments
 

@@ -1,7 +1,7 @@
 /*
  * The panels of lesson parts 6 to 8 (P1-26; LSN-13): the trade-off table, the cases a design is not
- * for and the compliance note, and the print form of the lesson page. Linked after lesson.css from
- * pages/[lang]/lessons/[id].astro. Token variables only. 24 px is the number column of a step in
+ * for and the compliance note. Linked after lesson.css from pages/[lang]/lessons/[id].astro. The
+ * print form is in print.css. Token variables only. 24 px is the number column of a step in
  * lesson.css; 639 px is BREAKPOINT_MEDIUM less one.
  */
 .part-panel {
@@ -224,69 +224,5 @@
   .part-tile {
     border: var(--ls-stroke-hair) solid CanvasText;
     color: CanvasText;
-  }
-}
-
-/*
- * Print: black on white from both themes, with every fill gone, because a browser prints no
- * background unless it is asked to. The system colours keep this to two colours and define none.
- */
-@media print {
-  :root:root:root {
-    color-scheme: light;
-    --ls-color-paper: Canvas;
-    --ls-color-canvas: Canvas;
-    --ls-color-card: Canvas;
-    --ls-color-band: Canvas;
-    --ls-color-ink: CanvasText;
-    --ls-color-muted: CanvasText;
-    --ls-color-rule: CanvasText;
-    --ls-color-zone-rule: CanvasText;
-    --ls-color-failed: CanvasText;
-  }
-
-  .site-header,
-  .footer-links,
-  .back-link,
-  .skip-link,
-  .offline-indicator,
-  .update-prompt {
-    display: none;
-  }
-
-  .part-panel {
-    box-shadow: none;
-  }
-
-  /* A step, with its panel, is never cut between two pages, and a part's title stays with its
-     first step. Blocks, because a grid does not keep `break-after`. */
-  .part {
-    display: block;
-  }
-
-  .part-head {
-    position: static;
-    margin-block-end: var(--ls-space-8);
-    break-after: avoid;
-  }
-
-  .part-head,
-  .step,
-  .part-panel {
-    break-inside: avoid;
-  }
-
-  .part-tile,
-  .lesson-code {
-    border: var(--ls-stroke-line) solid var(--ls-color-ink);
-    color: var(--ls-color-ink);
-  }
-
-  .step-seek {
-    text-decoration: none;
-  }
-
-  .step[aria-current='step']::before {
-    display: none;
   }
 }

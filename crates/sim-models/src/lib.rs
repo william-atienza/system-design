@@ -17,6 +17,12 @@ use sim_core::AnyModel;
 
 #[cfg(feature = "module-e")]
 pub mod breaker;
+#[cfg(feature = "module-c")]
+pub mod consistency;
+#[cfg(feature = "module-b")]
+pub mod decimals;
+#[cfg(feature = "module-b")]
+pub mod decimals_naive_f64;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
@@ -42,6 +48,8 @@ pub mod outbox;
 pub mod payment_path;
 #[cfg(feature = "module-g")]
 pub mod reconciliation;
+#[cfg(feature = "module-c")]
+pub mod replication;
 #[cfg(feature = "module-d")]
 pub mod saga;
 #[cfg(feature = "toy")]
@@ -57,8 +65,14 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &idempotency::Idempotency,
     #[cfg(feature = "module-b")]
     &ledger::LedgerModel,
+    #[cfg(feature = "module-b")]
+    &decimals::Decimals,
     #[cfg(feature = "module-b3")]
     &isolation::BalanceIsolation,
+    #[cfg(feature = "module-c")]
+    &replication::LedgerReplication,
+    #[cfg(feature = "module-c")]
+    &consistency::BalanceConsistency,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-d")]

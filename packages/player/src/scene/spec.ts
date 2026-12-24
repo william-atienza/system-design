@@ -44,6 +44,8 @@ interface Usage {
   readonly store: Set<string>;
   readonly ledger: Set<string>;
   readonly rows: Map<string, number>;
+  /** How many tables the rows of a store come from. */
+  readonly tables: Map<string, number>;
   readonly keys: string[];
   readonly invariants: string[];
 }
@@ -85,9 +87,13 @@ function usage(checked: CheckedTrace): Usage {
     }
   }
   const rows = new Map<string, number>();
-  for (const [actor, set] of rowKeys) rows.set(actor, set.size);
+  const tables = new Map<string, number>();
+  for (const [actor, set] of rowKeys) {
+    rows.set(actor, set.size);
+    tables.set(actor, new Set([...set].map((k) => k.split('\u0000')[0])).size);
+  }
   for (const [actor, n] of legs) rows.set(actor, Math.max(rows.get(actor) ?? 0, n));
-  return { store, ledger, rows, keys, invariants };
+  return { store, ledger, rows, tables, keys, invariants };
 }
 
 function nodeKind(id: string, traceKind: string | undefined, use: Usage): NodeKind {
@@ -179,6 +185,8 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
   const drawn = lesson.scene.actors.filter((a) => traceKinds.has(a.id));
   const nodes: NodeSpec[] = drawn.map((a) => {
     const kind = nodeKind(a.id, traceKinds.get(a.id), use);
+    // NEP-11: with named columns, each table after the first has a header line of its own.
+    const heads = a.columns ? Math.max(1, use.tables.get(a.id) ?? 0) - 1 : 0;
     return {
       id: a.id,
       name: a.name,
@@ -187,7 +195,8 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       x: a.x,
       y: a.y,
       kind,
-      rows: rowsOf(kind, a.id, use),
+      rows: rowsOf(kind, a.id, use) + heads,
+      columns: a.columns,
     };
   });
   const shift = shifts(lessonEdges);

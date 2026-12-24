@@ -53,6 +53,8 @@ const CASES: &[(&str, &[Expected])] = &[
     // The scene lint (P0-19, #166 item 2): one failing fixture per rule. `scene-ok` is the
     // toy lesson with a layout that keeps every rule; each other fixture breaks one.
     ("scene-ok", &[]),
+    // Three nodes with a pair between each two: one pair may have one bend.
+    ("scene-bent-pair", &[]),
     ("scene-margin", &[("SDC090", TOY, "x = 1008")]),
     ("scene-zone-gap", &[("SDC091", TOY, "x = 1000, y = 504")]),
     (
@@ -69,6 +71,10 @@ const CASES: &[(&str, &[Expected])] = &[
             ("SDC094", TOY, "id = \"client-to-service\""),
             ("SDC094", TOY, "id = \"service-to-client\""),
         ],
+    ),
+    (
+        "scene-columns",
+        &[("SDC096", TOY, "columns = "), ("SDC096", TOY, "columns = ")],
     ),
     ("float-money", &[("SDC011", LESSON, "minor = 120.0")]),
     ("toml-syntax", &[("SDC010", LESSON, "title = ")]),
@@ -227,6 +233,31 @@ fn every_case_reports_exactly_the_expected_codes_files_and_lines() {
             "{case}"
         );
     }
+}
+
+/// SDC096 needs the rows of every run. When one scenario cannot run, `sdc build` reports it.
+#[test]
+fn a_scenario_that_cannot_run_gives_no_column_error() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("columns-no-run");
+    let from = fixture("scene-columns").join(Path::new(TOY).parent().unwrap());
+    let to = root.join(Path::new(TOY).parent().unwrap());
+    std::fs::create_dir_all(&to).unwrap();
+    for f in ["lesson.toml", "steps.en.md"] {
+        let text = std::fs::read_to_string(from.join(f)).unwrap();
+        // The last scenario takes a model that does not exist.
+        let text = match text.rsplit_once("model = \"request-response\"") {
+            Some((a, b)) => format!("{a}model = \"no-such-model\"{b}"),
+            None => text,
+        };
+        std::fs::write(to.join(f), text).unwrap();
+    }
+    let out = Command::new(env!("CARGO_BIN_EXE_sdc"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(!text.contains("SDC096"), "{text}");
 }
 
 #[test]

@@ -70,23 +70,6 @@
   white-space: nowrap;
 }
 
-/* In one column the route takes the width of the card and its names stand closer, so the route of
-   a lesson with nine parts is whole at 768 px (RSP-10). */
-@media (max-width: 999px) {
-  .ls-route {
-    margin-inline: calc(-1 * var(--ls-space-12));
-  }
-
-  .ls-route:has(.ls-scrubber:focus-visible) {
-    outline-offset: -2px;
-  }
-
-  .ls-route-name {
-    padding-inline: var(--ls-space-4);
-    letter-spacing: normal;
-  }
-}
-
 .ls-route-part[data-at='now'] .ls-route-name {
   color: var(--ls-color-ink);
   font-weight: var(--ls-weight-strong);
@@ -103,6 +86,41 @@
   place-items: center;
   block-size: 24px;
   cursor: pointer;
+}
+
+/* RSP-10: from 640 px the route is whole in its card. A stop is 24 px wide or more and each part
+   shows its name. A long route in a narrow card goes on in a second row. */
+@media (min-width: 640px) {
+  .ls-route-parts {
+    flex-wrap: wrap;
+    row-gap: var(--ls-space-4);
+    inline-size: 100%;
+  }
+
+  .ls-route-name {
+    padding-inline: 6px;
+  }
+
+  .ls-stop {
+    flex: 1 1 auto;
+    inline-size: 24px;
+  }
+}
+
+/* Where the card is narrow the route takes its whole width and its names stand closer. */
+@media (max-width: 1259px) {
+  .ls-route {
+    margin-inline: calc(-1 * var(--ls-space-12));
+  }
+
+  .ls-route:has(.ls-scrubber:focus-visible) {
+    outline-offset: -2px;
+  }
+
+  .ls-route-name {
+    padding-inline: 3px;
+    letter-spacing: normal;
+  }
 }
 
 /* The bed under the line, and the line itself, which fills as the steps are done. */
@@ -302,6 +320,20 @@
   box-shadow: none;
 }
 
+/* The pan buttons (CAM-15): a row of the deck, below the controls. */
+.ls-pan {
+  display: flex;
+  gap: var(--ls-space-8);
+}
+
+.ls-pan[hidden] {
+  display: none;
+}
+
+.ls-pan > .ls-button {
+  flex: 1;
+}
+
 /* The speed: one segmented control. */
 .ls-speed {
   display: flex;
@@ -420,8 +452,8 @@
   display: none;
 }
 
-/* One column, but wide enough for words: two whole rows, broken between the speed and the views. */
-@media (min-width: 640px) and (max-width: 863px) {
+/* A card narrower than the row, but wide enough for words: two whole rows, broken between the speed and the views. */
+@media (min-width: 640px) and (max-width: 863px), (min-width: 1000px) and (max-width: 1249px) {
   .ls-controls::after {
     content: '';
     order: 1;
@@ -481,6 +513,18 @@
     .ls-button[data-icon]:not([data-control='play']):is(:hover, :focus-visible)
     > .ls-label {
     clip-path: none;
+  }
+}
+
+/* A phone: the deck stands closer, so that it is in one view with the strip and the scene. */
+@media (max-width: 639px) {
+  .ls-transport {
+    gap: var(--ls-space-4);
+    padding-block: var(--ls-space-4) var(--ls-space-8);
+  }
+
+  .ls-controls {
+    row-gap: var(--ls-space-8);
   }
 }
 

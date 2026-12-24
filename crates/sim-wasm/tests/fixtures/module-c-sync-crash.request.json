@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"ledger-replication","scenario":"sync-crash","seed":"42","params":{"variant":"sync"},"faults":[{"id":"crash","kind":"crash-after-commit","target":"primary","params":{"nth":{"qty":"2","unit":"commits"}}}]}

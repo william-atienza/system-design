@@ -505,7 +505,7 @@ function build(input: TimelineInput, progress: { seq: number }): Timeline {
   progress.seq = -1;
   const spec = buildSceneSpec(checked, input.lesson);
   const lastSeq = new Map([...checked.messages].map(([msg, m]) => [msg, m.lastSeq]));
-  const idx = sceneIndex(spec, lastSeq, checked.rowFirst);
+  const idx = sceneIndex(spec, lastSeq, checked.rowFirst, checked.reversals);
   const d = durations(motion);
   const { bounds, unbound } = partition(input.trace, input.lesson, input.plays);
   const frames: SceneState[] = [initialScene(spec)];

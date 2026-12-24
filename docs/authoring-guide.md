@@ -163,7 +163,7 @@ Actor names render at 14 px, or 12 px when the scene is scaled below 0.86. `sdc`
 
 Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 64 to 616 on the grid. A store with n rows (at most 4) has its centre between 32 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The first zone label reaches y 22 at scale 0.72, so the first box needs 10 px below it. The toy lesson sits inside these ranges (client and service at x 168, store at x 1000), so it is safe to copy.
 
-A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer.
+A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. The columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
 
 The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
 
@@ -225,7 +225,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | publish            | to send an event to the broker                                | emit, produce                      |
 | checkpoint         | the mark of the last outbox row that the relay published      | offset, cursor                     |
 | at least once      | each event arrives one time or more                           | guaranteed delivery                |
-| duplicate          | a second copy of one event                                    | repeat, copy                       |
+| duplicate          | one event that arrives a second time                          | repeat                             |
 | polling relay      | a relay that reads the outbox table on a timer                | poller, table scanner              |
 | idempotency key    | the key that makes a retry safe                               | dedupe key, idempotency token      |
 | the timer runs out | no reply came in the timeout                                  | the timer fires, the timer expires |
@@ -250,6 +250,30 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | lost update        | a committed write that a later write replaces with no error   | overwrite, clobber                 |
 | write skew         | two transactions read the same rows and write different rows  | none                               |
 | combined limit     | one limit on the sum of two rows                              | shared cap, joint limit            |
+| fee                | what a provider takes from a payment                          | commission, cut                    |
+| minor unit         | the smallest unit of a currency that a ledger holds           | subunit, penny                     |
+| minor digits       | the digits of a currency after the decimal point              | exponent, scale, decimal places    |
+| exact fee          | a fee before its rounding, with more digits                   | raw fee, unrounded fee             |
+| rounding point     | the place in a calculation where the rounding occurs          | rounding step                      |
+| rounding mode      | the rule for an amount that ends in a half                    | rounding rule, rounding method     |
+| rounding policy    | the document of the rounding point, the mode and the tie rule | rounding rules                     |
+| allocate           | to divide an amount so that the parts sum to the whole        | split, distribute, apportion       |
+| remainder          | what is left when each part has no fraction                   | residual, leftover, rest           |
+| saga               | a sequence of steps, each one commit in one service           | distributed transaction, workflow  |
+| compensation       | a new entry that gives back the money of a step               | rollback, undo, reversal           |
+| coordinator        | the service that sends the commands of a saga                 | orchestrator, saga manager         |
+| command            | a request for one step of a saga                              | instruction, call                  |
+| tombstone          | a row that makes a late step impossible                       | marker row, cancel record          |
+| needs-repair       | the state of a saga that a person must decide                 | failed, dead                       |
+| primary            | the database that takes each write                            | leader, master, main               |
+| replica            | a database that gets a copy of each posting                   | follower, standby, secondary       |
+| replication        | the primary sends a copy of each posting to the replica       | mirroring, sync (noun)             |
+| copy               | what the primary sends to the replica for one posting         | duplicate                          |
+| lag                | how late the replica is                                       | delay, drift                       |
+| failover           | the replica becomes the primary                               | switchover, takeover               |
+| confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
+| version            | the number of a write of one balance                          | revision, sequence                 |
+| old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
 
 Add a word in the same pull request as the first text that uses it.
 
@@ -462,12 +486,13 @@ field = "key"                # ... and the text field of its payload that holds 
 - **Bind where the change appears.** Choose the marker in the scenario the step's part plays. Bind both alternative steps to a marker the fix and every alternative share, such as the arrival of the retry.
 - **Two steps to break it.** The first shows the fault and what the client cannot know. The second states the money outcome and names the invariant in quotes.
 - **One mechanism per fix step.** Order the fix steps the way the scene shows them: the key is sent, written first, completed, then replayed.
-- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2).
+- **Alternatives one pair at a time.** One step for each alternative, each compared with the fix only: what it shares with the fix, then where it differs. If one alternative needs more steps, it must be the first one, and the part plays its run (B2). If the part plays its second alternative, compare mode pairs the first with the second, and not with the fix (B7).
 - **A second run of the fix.** A later part can play the fix with another fault or a bad input. The player calls it "the fixed design", so do not list it as an alternative. An alternative that keeps the naive design names the break run as its `scenario`.
 - **Trade-offs as a table.** One card with five rows (consistency, latency, storage or cost, operations, failure behaviour), labelled indicative.
 - **When not as checks.** Each item is a condition a reader can test on their own system.
 - **Compliance in two cards.** First what an auditor can check, with "commonly mapped to" and a "(verify with SME)" tag. The page adds the disclaimer below the last card of the part, so a card does not repeat it. Then what the data may hold.
 - **One question per decide step.** Give the situation, the options in the order of `options`, then the answer first and the reason after it.
+- **One printed page.** A lesson prints as a decision card of one A4 or US Letter page (LSN-16): the stakes, the fix, the trade-off table, the `when-not` list and the decide steps. The other steps are not on paper, so the text of a fix step must not refer to them, as "as before" or "again" does. If `print.spec.ts` finds a second page, make these steps shorter.
 - **Cite the catalogue.** Name the failure catalogue entry, such as "(MF-13)", after a failure claim. Tag a number or a rule with no source "(verify with SME)".
 - **Name stores by role.** "Idempotency keys" and "Payment records", never two stores a reader could confuse. Only a node that shows debits and credits (a `post-entry` trace) is a ledger (ST-12): never call a table of statuses or keys a ledger, even when the model's actor id says `ledger`.
 

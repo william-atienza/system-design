@@ -13,7 +13,11 @@ const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
+const C1 = '/en/lessons/c1-replication-and-rpo/';
+const C2 = '/en/lessons/c2-consistency-for-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
+const D3 = '/en/lessons/d3-saga-for-transfers/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const G1 = '/en/lessons/g1-reconciliation/';
@@ -21,7 +25,10 @@ const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
 
-/** A node, or one for each width where the smaller window ends on another change; null for home. */
+/**
+ * A node, or one for each width where the smaller window ends on another change; null for home.
+ * `packet:<id>` is a lost message: the step ends on its slip, on the rail.
+ */
 type End = string | null | Readonly<Record<375 | 320, string>>;
 
 /**
@@ -45,9 +52,30 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'app', 'app',
   ],
   // prettier-ignore
+  [B7]: [
+    'control', 'calculator', 'control', 'calculator', 'ledger', 'control', 'calculator',
+    'calculator', 'calculator', 'calculator', 'control', 'calculator', 'control', 'control', null,
+    'control',
+  ],
+  // prettier-ignore
+  [C1]: [
+    'primary', 'primary', 'payments', 'primary', 'replica', null, 'replica', 'payments', 'primary',
+    'replica', 'app', null, null, 'primary', 'app', 'app', null, null, 'app',
+  ],
+  // prettier-ignore
+  [C2]: [
+    'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
+    null, 'app',
+  ],
+  // prettier-ignore
   [D1]: [
     'payments', 'broker', 'ledger', null, null, 'ledger', 'relay', 'notifications', 'broker',
     'broker', 'notifications', 'broker', null, null, 'relay', 'broker',
+  ],
+  // prettier-ignore
+  [D3]: [
+    'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
+    null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
   // prettier-ignore
   [E1]: [
@@ -88,7 +116,11 @@ const view = (page: Page) =>
 const outside = (page: Page, id: string) =>
   page.evaluate((node) => {
     const box = document
-      .querySelector(`sd-player .ls-scene [data-id="node:${node}"] .ls-node__box`)
+      .querySelector(
+        node.startsWith('packet:')
+          ? `sd-player .ls-scene [data-id="${node}"] .ls-packet__shape`
+          : `sd-player .ls-scene [data-id="node:${node}"] .ls-node__box`,
+      )
       ?.getBoundingClientRect();
     const frame = document.querySelector('sd-player .ls-scene-scroll')?.getBoundingClientRect();
     if (!box || !frame) throw new Error(`no node ${node}`);
@@ -662,23 +694,86 @@ test('nothing runs at rest, and the camera writes no style (MOT-7, PERF-5)', asy
   expect(state).toEqual({ running: 0, held: 1, styled: 0 });
 });
 
-test('compare mode has no camera, and it comes back after (CAM-12)', async ({ page }) => {
-  await open(page, B1, 1280);
-  await seek(page, 1);
-  expect((await view(page)).zoom).toBe(1.3);
-  await pressCompare(page);
-  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /./);
-  expect((await view(page)).zoom).toBe(1);
-  await expect(follow(page)).toHaveAttribute('aria-disabled', 'true');
-  await openMore(page);
-  for (const name of ['Fit view', /^Zoom in/, /^Zoom out/])
-    await expect(more(page, name)).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('Escape');
-  await pressCompare(page);
-  await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare', /./);
-  await expect(follow(page)).toHaveAttribute('aria-disabled', 'false');
-  expect((await view(page)).zoom).toBeGreaterThan(1);
-});
+/** The camera's transform of each scene of compare mode. */
+const views = (page: Page) =>
+  page
+    .locator('sd-player .ls-scene')
+    .evaluateAll((all) => all.map((scene) => getComputedStyle(scene).transform));
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`compare mode: the two scenes have one camera, ${motion} (CAM-12)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, B1, 1280);
+    await seek(page, 1);
+    await pressCompare(page);
+    await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
+    await expect(page.locator('sd-player .ls-scene-scroll[data-camera]')).toHaveCount(2);
+    // CMP-2: at 1280 px each side shows the whole scene, at zoom 1, and neither scrolls.
+    const boxes = await page
+      .locator('sd-player .ls-scene-scroll')
+      .evaluateAll((all) => all.map((b) => [b.clientWidth < 864, getComputedStyle(b).overflowX]));
+    expect(boxes).toEqual([
+      [true, 'clip'],
+      [true, 'clip'],
+    ]);
+    await rest(page);
+    const [a, b] = await views(page);
+    expect(a).toBe(b);
+    expect(a, 'the whole scene').toBe('matrix(1, 0, 0, 1, 0, 0)');
+    // CAM-12: a pair of designs starts with Follow off, and the stored setting stays.
+    await expect(follow(page)).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('sda-follow'))).toBeNull();
+    // With Follow off a step does not move the view. In reduced motion nothing runs (CAM-10).
+    await step(page);
+    if (motion === 'reduce')
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll('sd-player .ls-scene')]
+              .flatMap((scene) => scene.getAnimations())
+              .filter((x) => x.playState === 'running').length,
+        ),
+      ).toBe(0);
+    await rest(page);
+    const [a2, b2] = await views(page);
+    expect(a2).toBe(b2);
+    expect(a2).toBe(a);
+    // Zoom in, by the menu: the two scenes zoom as one. "Fit view" brings the window of the step back.
+    await openMore(page);
+    await expect(more(page, 'Fit view')).toHaveAttribute('aria-disabled', 'false');
+    await more(page, /^Zoom in/).click();
+    await rest(page);
+    const [a3, b3] = await views(page);
+    expect(a3).toBe(b3);
+    expect((await view(page)).zoom).toBe(1.25);
+    await more(page, 'Fit view').click();
+    await rest(page);
+    expect(await views(page)).toEqual([a2, b2]);
+    await page.keyboard.press('Escape');
+    // Follow is a setting of the two scenes: it zooms the two to what the step lights.
+    await expect(follow(page)).toHaveAttribute(
+      'aria-disabled',
+      motion === 'reduce' ? 'true' : 'false',
+    );
+    if (motion !== 'reduce') {
+      await follow(page).click();
+      await seek(page, 1);
+      await rest(page);
+      const [a4, b4] = await views(page);
+      expect(a4).toBe(b4);
+      expect((await view(page)).zoom).toBeGreaterThan(1);
+      await page.evaluate(() => {
+        localStorage.removeItem('sda-follow');
+      });
+    }
+    await pressCompare(page);
+    await expect(page.locator('sd-player')).not.toHaveAttribute('data-compare', /./);
+    await expect(page.locator('sd-player .ls-scene')).toHaveCount(1);
+    // The camera of the page is back: step 1 lights two nodes, and the view goes to them.
+    await seek(page, 1);
+    await rest(page);
+    if (motion !== 'reduce') expect((await view(page)).zoom).toBe(1.3);
+  });
 
 test('the toy page has no camera, and its scene scrolls (PERF-10)', async ({ page }) => {
   await open(page, TOY, 375);

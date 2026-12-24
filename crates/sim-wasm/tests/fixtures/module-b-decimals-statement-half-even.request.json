@@ -1,0 +1,1 @@
+{"schema_version":"1.0","model":"decimals","scenario":"statement-half-even","seed":"73","params":{"variant":"naive","calculation":"statement","amount":{"minor":"25","currency":"EUR"},"rate":{"rate":"0.02"},"rounding":"half-even"},"faults":[]}

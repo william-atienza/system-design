@@ -1,6 +1,6 @@
 // Shared assertions for a published lesson page (P1-18), in real Chromium. The page specs of B3,
-// D1, E1, E2 and G1 call `lessonPageTests` with their lesson's own expectations, written out by hand, so a
-// change to the lesson file that moves a step, a run, a stage or an invariant fails here.
+// B7, C1, C2, D1, D3, E1, E2 and G1 call `lessonPageTests` with their lesson's own expectations,
+// written out by hand, so a change to the lesson file that moves a step, a run, a stage or an invariant fails here.
 //
 // The page shows the `unreviewed` badge and makes no request. Each part plays its own run, and the
 // announcement names the design. The invariant rows change where the lesson says so. Compare mode
@@ -39,6 +39,8 @@ export interface LessonPage extends Omit<Companions, 'steps'> {
     naive: readonly (readonly [step: string, rows: Rows])[];
     /** The design at the right of each step of part 5, and its rows. The fix is at the left. */
     alternatives: Readonly<Record<string, readonly [design: string, rows: Rows]>>;
+    /** The design at the left of part 5, and its rows, where part 5 does not compare the fix. */
+    first?: readonly [design: string, rows: Rows];
     /** The steps whose marker the left run does not have. */
     missing: readonly string[];
   };
@@ -206,7 +208,7 @@ export function lessonPageTests(c: LessonPage): void {
         await compare(page, true);
         const alternative = c.compare.alternatives[id];
         const pair: readonly (readonly [string, Rows])[] = alternative
-          ? [['Fixed design', base], alternative]
+          ? [c.compare.first ?? ['Fixed design', base], alternative]
           : [
               ['Naive design', naive],
               ['Fixed design', base],
