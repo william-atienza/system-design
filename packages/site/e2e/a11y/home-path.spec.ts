@@ -116,7 +116,8 @@ test.describe('motion allowed', () => {
 
   test('the line draws one time, when it comes into view', async ({ page }) => {
     await page.goto(HOME);
-    const item = page.locator('.path-item').last();
+    // The last card with a segment of the line: a card at the right has none (two columns).
+    const item = page.locator('.path-item:not([data-side="right"])').last();
     const card = item.locator('.lesson-card');
     const scale = () =>
       item
@@ -125,15 +126,13 @@ test.describe('motion allowed', () => {
     await expect(card).toHaveAttribute('data-reveal', 'wait');
     expect(await scale()).toBe('0');
     // Every run of the drawing from here on. The event of a pseudo-element comes to its element.
-    await page.evaluate(() => {
+    await item.evaluate((last) => {
       document.documentElement.dataset['drawn'] = '0';
-      [...document.querySelectorAll('.path-item')]
-        .at(-1)
-        ?.addEventListener('animationstart', (e) => {
-          if ((e as AnimationEvent).animationName !== 'path-draw') return;
-          const { dataset } = document.documentElement;
-          dataset['drawn'] = String(Number(dataset['drawn']) + 1);
-        });
+      last.addEventListener('animationstart', (e) => {
+        if ((e as AnimationEvent).animationName !== 'path-draw') return;
+        const { dataset } = document.documentElement;
+        dataset['drawn'] = String(Number(dataset['drawn']) + 1);
+      });
     });
     await item.scrollIntoViewIfNeeded();
     await expect(card).toHaveAttribute('data-reveal', 'in');
