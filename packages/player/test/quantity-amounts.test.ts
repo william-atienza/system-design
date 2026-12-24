@@ -54,6 +54,7 @@ const goldenVersions = new Map<string, string>([
   ['e2-rate-limiting-open-banking', '1.1'],
   ['e1-circuit-breaker-bulkhead', '1.1'],
   ['g1-reconciliation', '1.1'],
+  ['g3-active-passive-disaster-recovery', '1.2'],
 ]);
 
 const budget = example('latency-budget.json');

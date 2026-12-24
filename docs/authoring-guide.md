@@ -274,6 +274,9 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | confirm            | the replica tells the primary that it wrote the copy          | acknowledge, ack                   |
 | version            | the number of a write of one balance                          | revision, sequence                 |
 | old (balance)      | a balance that a later write replaced                         | stale, outdated                    |
+| fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
+| stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
+| RTO                | the longest stop that you accept                              | recovery window                    |
 
 Add a word in the same pull request as the first text that uses it.
 

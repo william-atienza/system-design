@@ -138,3 +138,12 @@ fff557105f80d5d9  24708 lessons/c2/lesson.json
 3256690717f381e3   6058 traces/c2/primary-late.json
 babbeb15baa59ba1   5648 traces/c2/replica-good.json
 1642a84bfca41bdb   9741 traces/c2/replica-late.json
+# P1-105.G3 added the draft lesson G3: its `lesson.json` and six traces are the lines below, and no
+# other line changed.
+8a98e9490ad6a244  26281 lessons/g3/lesson.json
+795546809cabea04   4001 traces/g3/good.json
+f1313a0daf9585c3   8851 traces/g3/long-wait-slow.json
+3f2f132c6cf2c5e4  10200 traces/g3/long-wait.json
+3a72787ebe5a425c  10964 traces/g3/region-back.json
+91d782d10fd938f7   9083 traces/g3/slow-fenced.json
+a50e6e73ecbcffb6   8206 traces/g3/slow-unfenced.json
