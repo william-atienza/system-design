@@ -1749,6 +1749,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.4
 - **Depends on:** P0-30, P1-24, P1-140
+- **Status note (batches 21 to 23):** Under testing. Slice 3 (#376) took 1,222 B of script from each lesson page but the toy lesson, which lost 915 B.
 - **Goal:** Player JavaScript per page falls to what the page uses, so the companion features of batch 13 fit under the 60,000 B limit. Compare (P1-24, #254) left the home page at 59,966 B and each lesson page at 59,236 B. No behaviour changes.
 - **Context:** `plan/batch13-size-ruling.md` (Solution Architect, 2026-12-12); batch 13 plan amendment "player size"; `tools/budget/lib.mjs` (how the gate counts: every `<script>` and `modulepreload` plus imports, a literal dynamic `import()` is followed, gzip -9 per file); `docs/budgets.md`. Rule from the ruling: a dynamic import never counts as a saving; only a separate `<script>` that the page emits when it uses the feature does.
 - **Scope:**
@@ -1806,6 +1807,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 5.6
 - **Depends on:** P0-41, P0-84
+- **Status note (batches 21 to 23):** Under testing. #372 is merged. #383 adds the first script that only row 2 counts. A1, A2 and B1 then have 59,701 B in row 1 and 63,115 B in row 2.
 - **Goal:** A feature that the reader opens has a size limit of its own, and the first load of a page stays at 60,000 B or less.
 - **Context:** `docs/adr/ADR-014-two-row-script-budget.md`; `docs/budgets.md`; "Performance budget". The largest lesson pages had 59,991 B on 2026-12-24. The payload inspector (P1-278 to P1-288) needs about 4,000 B (an estimate).
 - **Scope:**
@@ -2358,7 +2360,9 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
-- **Status note (batches 14 to 20):** In progress. The collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare mode failed its ratchet on `main` after #365: 9.20 ms at 1x, then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in two hosted runs. #371 leaves time off the CPU out of a frame's work. Open: at 4x most rows are above the absolute 16 ms (#234), and only the toy lesson, A1, A2 and B1 have frame rows.
+- **Status note (batches 24 and 25):** In progress. #387 is merged. Each published lesson has a row for its full play, at 1x and at 4x. The ten older rows and their baselines do not change. 14 full plays gate at 1x, on the 20% ratchet. The full plays at 4x, and G3 and G4 at 1x, are report only. In its last run, 14 of 16 lessons are over 8 ms at 1x (13.77 to 19.50 ms), with 0 to 2 frames over 16 ms in a play. At 4x all are over 16 ms (18.86 to 32.91 ms). Open: the long frame (#250), and a record for G3, G4 and D2 at 1x (#234).
+- **Status note (batches 21 to 23):** In progress. A correction: the 1x and 4x figures of A1, A2 and B1 in the older notes from batch 13 to batch 20 came from short plays. The frame check stopped at the first predict question (#274), after 2 to 4 of 16 to 18 step changes. The baselines are older and come from full plays. With full plays, the collector sweep is still there, and #250 is open again. #387 corrects this: see the note above.
+- **Status note (batches 14 to 20; see the correction above):** In progress. The collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored baselines are the old ones. B1 in compare mode failed its ratchet on `main` after #365: 9.20 ms at 1x, then 41.74 ms at 4x. #370 corrects the cause: 6.09 and 5.11 ms at 1x in two hosted runs. #371 leaves time off the CPU out of a frame's work. Open: at 4x most rows are above the absolute 16 ms (#234), and only the toy lesson, A1, A2 and B1 have frame rows.
 - **Status note (batch 12):** Under testing. No 1x frame row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are 1x 7.65 ms and 4x 33.73 ms. The remainder is #234.
 - **Status note (batch 11):** Under testing. Slice 4 (#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an absolute check: its commit frame measured 6.68 ms and 8.13 ms in two jobs on the same code, against the 6.5 ms target, and all four frame rows (toy 1x, B1 1x, toy 4x, B1 4x) stay on the 20% ratchet at the baselines on `main`. The remainder (commit frame to 6.5 ms, B1 1x variance, the B1 4x non-step worst frame, toy 1x to absolute, six-run downward re-record) is #234. Previous-step prefetch is #231.
 - **Goal:** Fail the build when a budget is exceeded: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame measured from a scripted trace.
@@ -2486,9 +2490,11 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-97 · Lighthouse in CI
 
-- **Status:** Under testing
+- **Status:** In progress
 - **Milestone:** M2  ·  **Owner:** Platform Engineer  ·  **Model:** Sonnet 5.6  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.5
 - **Depends on:** P0-39, P0-43
+- **Status note (batches 24 and 25):** In progress. Six pull request heads after #385 had a green job. Open: put the job in `ci-ok` (#404).
+- **Status note (batches 21 to 23):** In progress. #385 is merged. The job was green on the three heads of #385. Medians: home 100 in each category; B1 99, 99 and 100 for performance, and 100 for the other two. Open: the job is not in `ci-ok`. It enters after six green hosted runs.
 - **Goal:** One check guards the speed, the accessibility and the best practices of a whole page on a phone.
 - **Context:** `.github/workflows/ci.yml`; `docs/ci.md`; dependency issue #384 (`lighthouse`).
 - **Scope:**

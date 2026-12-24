@@ -106,7 +106,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-42 | Golden-trace snapshot harness and change policy | M0 | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 4.1 | Under testing |
 | P0-43 | Visual regression and automated accessibility checks | M0 | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 5 | In progress |
 | P0-94 | End-to-end job in shards | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 5.2 | Under testing |
-| P0-97 | Lighthouse in CI | M2 | Platform Engineer | Sonnet 5.6 | high | 7.5 h | 5.5 | Under testing |
+| P0-97 | Lighthouse in CI | M2 | Platform Engineer | Sonnet 5.6 | high | 7.5 h | 5.5 | In progress |
 | P0-44 | Prebuilt WASM artefact for front-end contributors | M0 | Platform Engineer | Haiku 5.5 | low | 0.9 h | 4.2 | Pending |
 | P0-81 | Local container install (Docker and Podman) | M0 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 5.3 | Pending |
 | P0-78 | Rollback runbook and service-worker kill switch | M2 | Platform Engineer | Sonnet 5.5 | medium | 3.8 h | 4.8 | Pending |
@@ -179,17 +179,17 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-256 | Edge pairs with one bend | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.8 | Under testing |
 | P1-257 | Compare mode fits the screen | M2 | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.8 | Under testing |
 | P1-258 | Pages fit phones, tablets, laptops and large monitors | M2 | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 7.7 | Under testing |
-| P1-278 | Design of the payload inspector | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 7.3 | Pending |
-| P1-279 | Lesson schema 1.3: step switch and field notes | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Pending |
-| P1-280 | Payload inspector, slice 1: the fields of today | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.7 | Pending |
-| P1-281 | Payload inspector on the lesson page | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.8 | Pending |
-| P1-282 | Decision record and trace contract 1.3 for message content | M3a | Solution Architect | Opus 5.5 | xhigh | 17.2 h | 4.8 | Pending |
-| P1-283 | Engine recorder for message content | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 5.2 | Pending |
-| P1-284 | Payload inspector, slice 2: marks, route and values | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 8 | Pending |
-| P1-285 | Message content in the models of A1, A2 and B1 | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 7.2 | Pending |
-| P1-286 | Field notes for A1, A2 and B1 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 7.4 | Pending |
-| P1-287 | Tests of the payload inspector | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 8.3 | Pending |
-| P1-288 | Security review of the payload inspector | M3a | Application Security Engineer | Opus 5.5 | high | 8.6 h | 8.4 | Pending |
+| P1-278 | Design of the payload inspector | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 7.3 | Under testing |
+| P1-279 | Lesson schema 1.3: step switch and field notes | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Under testing |
+| P1-280 | Payload inspector, slice 1: the fields of today | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 7.7 | Under testing |
+| P1-281 | Payload inspector on the lesson page | M3a | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 7.8 | Under testing |
+| P1-282 | Decision record and trace contract 1.3 for message content | M3a | Solution Architect | Opus 5.5 | xhigh | 17.2 h | 4.8 | Under testing |
+| P1-283 | Engine recorder for message content | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 5.2 | Under testing |
+| P1-284 | Payload inspector, slice 2: marks, route and values | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 8 | Under testing |
+| P1-285 | Message content in the models of A1, A2 and B1 | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 7.2 | Under testing |
+| P1-286 | Field notes for A1, A2 and B1 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 7.4 | Under testing |
+| P1-287 | Tests of the payload inspector | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 8.3 | In progress |
+| P1-288 | Security review of the payload inspector | M3a | Application Security Engineer | Opus 5.5 | high | 8.6 h | 8.4 | In progress |
 
 ### Sub-phase 1b Failure catalogue and Release 1 hardening
 
@@ -220,23 +220,23 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 
 | ID | Task | Milestone | Owner | Model | Effort | Estimate | Finish by (day) | Status |
 |---|---|---|---|---|---|---|---|---|
-| P1-36 | Models for C1, C2, G3 and G4: replication, consistency and disaster recovery | M3a | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 8.9 | In progress |
+| P1-36 | Models for C1, C2, G3 and G4: replication, consistency and disaster recovery | M3a | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 8.9 | Under testing |
 | P1-38 | Models for C3, C4 and C5: partitioning and hot keys, caching rules, CQRS views | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.9 | Pending |
 | P1-39 | Models for A3 to A5 and B5: latency arithmetic, load balancing, CAP with balances, holds | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9 | Pending |
 | P1-40 | Models for G2, G5 and G6: tracing, expand-and-contract migration, progressive delivery | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9 | Pending |
 | P1-99 | Models for B6, C6 and D5: deduplication, event-sourced history, two-phase commit and TCC | M3a | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 8.9 | Pending |
-| P1-100 | Models for D2, D4 and D6: queues versus logs, inbox, batch cut-off | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.6 | Pending |
+| P1-100 | Models for D2, D4 and D6: queues versus logs, inbox, batch cut-off | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.6 | In progress |
 | P1-101 | Models for E3, E4 and E5: backpressure, deadlines and hedging, stand-in processing | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.7 | Pending |
 | P1-108 | Models for F1 and F3 to F6: token vault, audit hash chain, key hierarchy, residency, request signing | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 8.2 | Pending |
 | P1-73 | Model and scenarios for B7: float drift, rounding and accrual drift | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Under testing |
 | P1-102 | Scripts for A3 to A5, B5 and B6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
 | P1-103 | Scripts for C1 to C6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
-| P1-104 | Scripts for D2, D4 to D6 and E3 to E5 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
-| P1-105 | Scripts for G2 to G6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.4 | Pending |
+| P1-104 | Scripts for D2, D4 to D6 and E3 to E5 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
+| P1-105 | Scripts for G2 to G6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.4 | In progress |
 | P1-37 | Scripts for F1 and F3 to F6, including the scope-hatch story for F1 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 9 | Pending |
 | P1-74 | Script for B7, all nine anatomy parts | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 5.5 | Under testing |
 | P1-106 | Scenes and motion specifications for A3 to A5, B5, B6 and C1 to C6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.7 | In progress |
-| P1-107 | Scenes and motion specifications for D2, D4 to D6, E3 to E5 and G2 to G6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.8 | Pending |
+| P1-107 | Scenes and motion specifications for D2, D4 to D6, E3 to E5 and G2 to G6 | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 8.8 | In progress |
 | P1-109 | Scenes and motion specifications for F1 and F3 to F6, including the scope-hatch animation | M3a | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 9.4 | Pending |
 | P1-115 | Scene and motion specification for B7: rounding compare layout and remainder allocation | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 5.9 | Under testing |
 | P1-110 | Wire all M3a lessons: bindings, scenarios, faults, golden traces | M3a | Product Engineer | Sonnet 5.5 | medium | 108.8 h | 11 | In progress |
@@ -245,11 +245,11 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-113 | Accessibility pass on all M3a lessons | M3a | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 11.4 | Pending |
 | P1-114 | Compliance wording review of all M3a compliance notes | M3a | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 11.7 | Pending |
 | P1-41 | Whole systems H1 to H6, composed from existing models and scenes | M3b | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 11.9 | Pending |
-| P1-270 | Model for D7: one event in three formats | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9 | Pending |
-| P1-271 | Script for D7 and catalogue entries MF-132 to MF-134 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.4 | Pending |
-| P1-272 | Scene and motion specification for D7 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 9.6 | Pending |
-| P1-273 | Wire D7 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 9.8 | Pending |
-| P1-274 | Property tests for D7 and MF-132 to MF-134 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.6 | Pending |
+| P1-270 | Model for D7: one event in three formats | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9 | Under testing |
+| P1-271 | Script for D7 and catalogue entries MF-132 to MF-134 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.4 | Under testing |
+| P1-272 | Scene and motion specification for D7 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 9.6 | Under testing |
+| P1-273 | Wire D7 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 9.8 | Under testing |
+| P1-274 | Property tests for D7 and MF-132 to MF-134 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.6 | In progress |
 | P1-275 | SME gate for D7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 10 | Pending |
 | P1-276 | Compliance wording review of D7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 10.2 | Pending |
 | P1-277 | Accessibility pass on D7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 10 | Pending |

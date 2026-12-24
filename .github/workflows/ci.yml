@@ -207,7 +207,7 @@ jobs:
   # record at 1x (ruling on #387). Every row still prints its absolute verdict against
   # budgets.json, whose limits do not move. The absolute 8 ms at 1x and 16 ms at 4x are manual
   # release checks on the reference machine (docs/budgets.md).
-  # P0-41 slice 6: eight shards run side by side, because the lessons play in real time. Each row
+  # P0-41 slice 6: ten shards run side by side, because the lessons play in real time. Each row
   # is in one shard only. The shard total comes from the matrix, so an edit of the list cannot leave
   # a row out.
   budget-perf-frame:
@@ -217,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false # a failed shard does not stop the others, so one run shows every failure
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
