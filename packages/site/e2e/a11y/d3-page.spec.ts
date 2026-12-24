@@ -1,5 +1,5 @@
 // The D3 Saga for transfers page in real Chromium (P1-18.D3). support/lesson-page.ts says what it
-// checks. The lesson has no app view and no stages. Its scene cannot show the choreographed run
+// checks. The lesson has no app view. Its scene cannot show the choreographed run
 // (docs/design/scenes/d3-saga-for-transfers.md), so compare mode offers the naive and the fixed
 // design only: the second alternative step has the naive design at the right.
 import { lessonPageTests } from '../support/lesson-page.ts';
@@ -15,25 +15,25 @@ lessonPageTests({
   page: '/en/lessons/d3-saga-for-transfers/',
   title: 'Saga for transfers',
   steps: [
-    ['stakes', GOOD, null],
-    ['two-commits', GOOD, null],
-    ['debit-crash', BREAK, null],
-    ['partial', BREAK, null],
-    ['saga-log', FIX, null],
-    ['continues', FIX, null],
+    ['stakes', GOOD, 'Request'],
+    ['two-commits', GOOD, 'Ledger write'],
+    ['debit-crash', BREAK, 'Ledger write'],
+    ['partial', BREAK, 'Ledger write'],
+    ['saga-log', FIX, 'Record'],
+    ['continues', FIX, 'Ledger write'],
     ['alt-events', FIX, null],
     ['alt-one-place', FIX, null],
-    ['refused', REFUSED, null],
-    ['refund', REFUSED, null],
+    ['refused', REFUSED, 'Authorise'],
+    ['refund', REFUSED, 'Reverse'],
     ['costs', REFUSED, null],
-    ['no-reply', LATE, null],
-    ['cancel-first', LATE, null],
-    ['late-credit', LATE, null],
+    ['no-reply', LATE, 'Request'],
+    ['cancel-first', LATE, 'Reverse'],
+    ['late-credit', LATE, 'Authorise'],
     ['when-not', LATE, null],
-    ['refund-fails', REPAIR, null],
-    ['alarm', REPAIR, null],
-    ['retries', REPAIR, null],
-    ['needs-repair', REPAIR, null],
+    ['refund-fails', REPAIR, 'Reverse'],
+    ['alarm', REPAIR, 'Timeout'],
+    ['retries', REPAIR, 'Retry'],
+    ['needs-repair', REPAIR, 'Record'],
     ['audit', REPAIR, null],
     ['decide-refund-fails', FIX, null],
     ['decide-five-services', FIX, null],

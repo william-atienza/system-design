@@ -31,7 +31,7 @@ Three boxes with three pairs have no straight place. So the pair between Payment
 | `app`      | `mobile-app`       | customer | node  | 200, 64     |
 | `payments` | `payments-service` | services | node  | 200, 232    |
 | `primary`  | `database`         | data     | store | 200, 496    |
-| `replica`  | `database`         | data     | store | 816, 496    |
+| `replica`  | `database`         | data     | store | 784, 496    |
 
 The y places come from the windows of the camera, measured on the built page:
 
@@ -41,8 +41,8 @@ The y places come from the windows of the camera, measured on the built page:
 | Payments service to a database, 264 px | One window at 375 px (474 by 403 scene px) holds the two boxes. With 272 px it cannot, and it cuts a chip                               |
 | The databases at y 496                 | The top window at 375 px shows no part of a database or of its chip. 8 px higher, it shows the edge of the chip `CRASHED` in the stills |
 
-- Replica database is at x 816, not at x 1000. At x 1000 its chip is on the zone label `DATA`. At x 816 the two tables also fit in the window at 768 px (997 scene px).
-- The space between the two databases is 264 px: more than the 208 px of a packet with tags (ST-18).
+- Replica database is at x 784, not at x 1000. At x 1000 its chip is on the zone label `DATA`. At x 784 the two tables, with 16 px around them, also fit in the window at 768 px (997 scene px), so the window does not move and cut Primary database.
+- The space between the two databases is 232 px: more than the 208 px of a packet with tags (ST-18).
 - The two databases are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other six rails are `sync`.
 - Each table shows the columns `status` and `seq`. `seq` is the number of the payment. The amount is on each packet and in the accessible name of the row.
 

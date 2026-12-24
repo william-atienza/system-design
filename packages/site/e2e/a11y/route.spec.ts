@@ -118,6 +118,28 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
+for (const width of [640, 768, 800, 1024, 1200, 1280, 1920])
+  test(`${String(width)} px: no name of the route breaks inside a word (LSN-14)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(B1);
+    await page.evaluate(() => document.fonts.ready);
+    const broken = await route(page).evaluate((nav) =>
+      [...nav.querySelectorAll('.route-title')].flatMap((e) => {
+        const text = e.firstElementChild?.firstChild ?? e.firstChild;
+        if (!(text instanceof Text)) return ['no text'];
+        return [...text.data.matchAll(/\S+/g)].flatMap((m) => {
+          const range = document.createRange();
+          range.setStart(text, m.index);
+          range.setEnd(text, m.index + m[0].length);
+          return range.getClientRects().length > 1 && !m[0].includes('-') ? [m[0]] : [];
+        });
+      }),
+    );
+    expect(broken).toEqual([]);
+  });
+
 test('the next card lights the line to its stop, one time, and at rest nothing moves', async ({
   page,
 }) => {

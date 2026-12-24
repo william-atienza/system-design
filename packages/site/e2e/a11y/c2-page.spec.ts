@@ -1,5 +1,5 @@
 // The C2 Consistency for balances page in real Chromium (P1-103.C2). support/lesson-page.ts says
-// what it checks. The lesson has no app view and no stages. The scene has one replica, so the second
+// what it checks. The lesson has no app view. The scene has one replica, so the second
 // alternative has the naive design at the right.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
@@ -13,19 +13,19 @@ lessonPageTests({
   page: '/en/lessons/c2-consistency-for-balances/',
   title: 'Consistency for balances',
   steps: [
-    ['stakes', GOOD, null],
-    ['read-replica', GOOD, null],
-    ['paid', BREAK, null],
-    ['old-balance', BREAK, null],
-    ['pays-again', BREAK, null],
-    ['double', BREAK, null],
-    ['late-or-wrong', BREAK, null],
-    ['same-payment', FIX, null],
-    ['asks-version', FIX, null],
-    ['own-write', FIX, null],
-    ['alt-primary', STRONG, null],
+    ['stakes', GOOD, 'Request'],
+    ['read-replica', GOOD, 'Inquiry'],
+    ['paid', BREAK, 'Ledger write'],
+    ['old-balance', BREAK, 'Inquiry'],
+    ['pays-again', BREAK, 'Request'],
+    ['double', BREAK, 'Ledger write'],
+    ['late-or-wrong', BREAK, 'Inquiry'],
+    ['same-payment', FIX, 'Ledger write'],
+    ['asks-version', FIX, 'Inquiry'],
+    ['own-write', FIX, 'Inquiry'],
+    ['alt-primary', STRONG, 'Inquiry'],
     ['alt-fixed-replica', STRONG, null],
-    ['primary-down', DOWN, null],
+    ['primary-down', DOWN, 'Timeout'],
     ['costs', DOWN, null],
     ['when-not', FIX, null],
     ['audit', FIX, null],

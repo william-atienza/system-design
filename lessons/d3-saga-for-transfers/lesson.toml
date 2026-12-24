@@ -26,9 +26,10 @@
 # one step. The "sender wallet" and the "receiver wallet" are the 2 wallet services. A saga that
 # did not end is "pending" (the model says "open").
 #
-# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. No
-# step has a stage: the closed list has no stage for a crash with no reply, and a lesson uses
-# stages on each playing step or on none (STG-6), as D1. No app view and no lens notes.
+# Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
+# playing step has a stage. A stage is a place in the life of the payment, not an outcome (STG-11): a
+# crash after the debit keeps the stage of the debit. A wallet that rejects a credit has the stage
+# `authorise`. No app view and no lens notes.
 schema_version = "1.2"
 id = "d3"
 slug = "saga-for-transfers"
@@ -191,6 +192,7 @@ id = "stakes"
 part = "stakes"
 card = "situation"
 marker = "start"
+stage = "request"
 
 # 2. Naive design, on a good day (no-saga-good): events 8 to 26.
 [[steps]]
@@ -198,6 +200,7 @@ id = "two-commits"
 part = "naive"
 card = "situation"
 marker = "debited"
+stage = "ledger-write"
 
 # 3. Break it (no-saga-crash). `debit-crash` holds events 0 to 16: the debit, its reply and the
 # crash. Its question comes before the trace says what the crash cost. `partial` holds events 17
@@ -207,6 +210,7 @@ id = "debit-crash"
 part = "break"
 card = "failure"
 marker = "start"
+stage = "ledger-write"
 predict = { options = ["stays", "after-restart", "rolled-back"], answer = "stays", reveal = "partial" }
 
 [[steps]]
@@ -214,6 +218,7 @@ id = "partial"
 part = "break"
 card = "failure"
 marker = "partial-transfer"
+stage = "ledger-write"
 
 # 4. The fix (saga-crash). `saga-log` holds events 0 to 17: the saga row, the debit, the change
 # to `crediting` and the same crash. `continues` holds events 18 to 32: the restart, the credit
@@ -223,12 +228,14 @@ id = "saga-log"
 part = "fix"
 card = "mechanism"
 marker = "start"
+stage = "record"
 
 [[steps]]
 id = "continues"
 part = "fix"
 card = "mechanism"
 marker = "coordinator-crashed"
+stage = "ledger-write"
 
 # 5. Alternatives. Both steps are stills of the last frame of the fix. They bind the last marker
 # that the fix part claimed, so they take no event from `continues` (ST-29).
@@ -251,6 +258,7 @@ id = "refused"
 part = "trade-offs"
 card = "trade-off"
 marker = "start"
+stage = "authorise"
 predict = { options = ["deletes", "refunds", "again"], answer = "refunds", reveal = "refund" }
 
 [[steps]]
@@ -258,6 +266,7 @@ id = "refund"
 part = "trade-offs"
 card = "trade-off"
 marker = "compensation-started"
+stage = "reverse"
 
 [[steps]]
 id = "costs"
@@ -274,6 +283,7 @@ id = "no-reply"
 part = "when-not"
 card = "decision"
 marker = "start"
+stage = "request"
 predict = { options = ["refund-now", "cancel-first", "waits"], answer = "cancel-first", reveal = "cancel-first" }
 
 [[steps]]
@@ -281,12 +291,14 @@ id = "cancel-first"
 part = "when-not"
 card = "decision"
 marker = "compensation-started"
+stage = "reverse"
 
 [[steps]]
 id = "late-credit"
 part = "when-not"
 card = "decision"
 marker = "late-step-rejected"
+stage = "authorise"
 
 [[steps]]
 id = "when-not"
@@ -303,24 +315,28 @@ id = "refund-fails"
 part = "compliance"
 card = "evidence"
 marker = "start"
+stage = "reverse"
 
 [[steps]]
 id = "alarm"
 part = "compliance"
 card = "evidence"
 marker = "saga-stuck"
+stage = "timeout"
 
 [[steps]]
 id = "retries"
 part = "compliance"
 card = "evidence"
 marker = "compensation-retried"
+stage = "retry"
 
 [[steps]]
 id = "needs-repair"
 part = "compliance"
 card = "evidence"
 marker = "needs-repair"
+stage = "record"
 
 [[steps]]
 id = "audit"

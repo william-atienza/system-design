@@ -20,7 +20,7 @@ The app shows "Paid" for pay-1. Then it sends pay-2. The primary commits pay-2 a
 
 ## lost: The failover loses the payment
 
-No reply comes for pay-2, so the payments service makes the replica the primary: this is a failover. It does not have pay-1. The customer has a "Paid" screen for 120.00 EUR, and the new primary has no payment. This breaks "Each paid payment is in the database". No request for pay-1 failed, so no error shows the loss.
+No reply comes for pay-2, so the payments service makes the replica the primary: this is a failover. The replica does not have pay-1. The customer has a "Paid" screen for 120.00 EUR, and the new primary has no payment. This breaks "Each paid payment is in the database". No request for pay-1 failed, so no error shows the loss.
 
 ## rpo: RPO: the loss that you accept
 

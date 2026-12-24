@@ -1,9 +1,8 @@
 /*
  * The lesson route (P1-252; LSN-14): two cards and the rail of the Release 1 lessons. Linked from
  * LessonRoute.astro, so only a lesson page carries it. Token variables only. 640 px is
- * BREAKPOINT_MEDIUM and 1200 px is SCENE_WIDTH (docs/design-language/tokens.md): from there each
- * stop has room for its longest word in one row. `--route-dot` is the stop; the current stop is 1.5
- * times larger, as on the route of the deck (LSN-5).
+ * BREAKPOINT_MEDIUM and 1200 px is SCENE_WIDTH (docs/design-language/tokens.md). `--route-dot` is
+ * the stop; the current stop is 1.5 times larger, as on the route of the deck (LSN-5).
  */
 .lesson-route {
   --route-dot: 20px;
@@ -306,7 +305,7 @@
   }
 }
 
-/* Rows of four, and of six from 800 px: the line leaves a row at its end. */
+/* Rows of four, of six from 800 px and of seven from 1200 px: the line leaves a row at its end. */
 @media (min-width: 640px) and (max-width: 799px) {
   .route-stop:nth-child(4n)::before,
   .route-stop:nth-child(4n)::after,
@@ -333,16 +332,19 @@
   }
 }
 
-/* One row, for any number of lessons. */
+/* Rows of seven: each stop has room for its longest word, for any number of lessons. */
 @media (min-width: 1200px) {
   .route-rail {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
-  .route-stop {
-    padding-inline-end: var(--ls-space-12);
+  .route-stop:nth-child(7n)::before,
+  .route-stop:nth-child(7n)::after,
+  .route-stop[data-lit]:nth-child(7n)::after,
+  .route-card[data-side='next']:is(:hover, :focus-visible)
+    ~ .route-rail
+    [data-ahead]:nth-child(7n)::after {
+    inset-inline-end: 0;
   }
 }
 
