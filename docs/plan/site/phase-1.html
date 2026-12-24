@@ -3753,6 +3753,9 @@ recorded.</label></li>
 payload inspector</h4>
 <ul>
 <li><strong>Status:</strong> Pending</li>
+<li><strong>Figures:</strong> the figures of this task are the captures
+of the mock-up, not SVG files. The lead decided this on 2026-12-24.
+<code>docs/design/payload-inspector.md</code> lists the captures.</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -3828,9 +3831,12 @@ Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 5</li>
 <li><strong>Depends on:</strong> P0-83, P0-19</li>
+<li><strong>Ruling (Solution Architect, #378):</strong> schema 1.3 is
+the step switch only. The field notes are lesson schema 1.4, in a later
+task of slice 2, before P1-286.</li>
 <li><strong>Goal:</strong> An author can turn the inspector on for a
-step and write a note for a field. A lesson that uses neither compiles
-to the same bytes as before.</li>
+step. A lesson that does not use it compiles to the same bytes as
+before.</li>
 <li><strong>Context:</strong>
 <code>docs/plan/research/payload-inspector.md</code> ("Data model");
 <code>docs/lesson-format.md</code> ("Schema 1.2: step companions",
@@ -3842,26 +3848,22 @@ to the same bytes as before.</li>
 Out: player and site code; any lesson content; the trace contract.</li>
 <li><strong>Deliverables:</strong>
 <ul>
-<li>Step field <code>inspect</code> (Boolean, default off) and the
-<code>## Fields</code> section parser.</li>
-<li><code>lesson.json</code> output: <code>inspect</code> on the step,
-and <code>field_texts.&lt;lang&gt;.&lt;field&gt;</code> as plain
-strings.</li>
+<li>Step field <code>inspect</code> (Boolean, default off).</li>
+<li><code>lesson.json</code> output: <code>inspect</code> on the
+step.</li>
 <li>New <code>sdc</code> error codes with tests, and the identity test
 extended to schema 1.3.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>A 1.0, 1.1 or 1.2 lesson that uses <code>inspect</code> or
-<code>## Fields</code> is an error.</li>
+<li>A 1.0, 1.1 or 1.2 lesson that uses <code>inspect</code> is an
+error.</li>
 <li><code>sdc check</code> reports a step with
-<code>inspect = true</code> that sends or receives no message in the
-scenario that it plays.</li>
-<li>A note has at most 30 words. A note is not mandatory.</li>
-<li>A note for a field that no trace of the lesson carries is an error.
-Until P1-283 lands, the fields are the six fields of today.</li>
-<li>Field notes are text, never markup, as for predict and lens
-texts.</li>
+<code>inspect = true</code> that sends no message in the scenario that
+it plays. A step that only receives a message is an error too.</li>
+<li>Field notes (schema 1.4) are not in this task: a
+<code>## Fields</code> section stays SDC031. Their rules are in the
+design record.</li>
 <li>Add the test with three questions to the authoring guide: when a
 step gets the inspector.</li>
 </ul></li>
@@ -3898,7 +3900,7 @@ Payload inspector, slice 1: the fields of today</h4>
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.7</li>
-<li><strong>Depends on:</strong> P1-278, P1-279, P0-26</li>
+<li><strong>Depends on:</strong> P1-278, P1-279, P0-26, P0-96</li>
 <li><strong>Goal:</strong> On a marked step, a reader opens the panel
 and reads the message of the step: sender, receiver, operation,
 reference, key, amount, attempt and fault tags.</li>
@@ -3914,7 +3916,7 @@ the panel (header, field table, value detail with type and full value,
 Follow steps and pin, the <code>I</code> key);
 <code>inspect = true</code> on the steps of A1, A2 and B1 that the
 content lead names. Out: change marks, the route strip, the Request and
-Response tabs and the Raw view (P1-284); the page layout (P1-281); any
+Reply tabs and the Raw view (P1-284); the page layout (P1-281); any
 trace change.</li>
 <li><strong>Deliverables:</strong>
 <ul>
@@ -3936,6 +3938,16 @@ the wire form.</li>
 <li>After a run again, the panel reads the new trace.</li>
 <li>Keep inside the size allowance that the lead ruled on for
 P1-278.</li>
+<li>Do not use a plain <code>import()</code> for the panel script. Vite
+adds its preload helper, which puts 829 B in the first load, and
+<code>pnpm csp:check</code> fails. Use a small build plugin that
+replaces the helper. The import then costs about 50 B.</li>
+<li><code>split.test.ts</code> does not permit <code>import()</code>
+today. Change it in the same pull request.</li>
+<li>Row 2 of the script budget (P0-96, ADR-014) counts the panel script.
+The hook counts in row 1.</li>
+<li>Add a test that a value such as <code>&lt;img src=x&gt;</code> shows
+as text.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -4196,9 +4208,9 @@ fault tag.</li>
 <ul>
 <li>The player calculates each mark from the trace. No list of changes
 is authored.</li>
-<li>A message with no <code>content</code> shows the six fields of
-today, as in slice 1.</li>
-<li>A lost response shows as text with its time.</li>
+<li>A message with no <code>content</code> shows the five fields and the
+two flags of today, as in slice 1.</li>
+<li>A lost reply shows as text with its time.</li>
 <li>The Raw view is text in a <code>pre</code> element. Copy runs only
 from a user action.</li>
 <li>One polite message announces a new message when Follow steps is on.

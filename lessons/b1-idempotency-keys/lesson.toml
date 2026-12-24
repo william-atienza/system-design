@@ -12,7 +12,7 @@
 # shows where it changes. The double charge is a statement with two "Payment taken" lines, one per
 # debit of the core banking ledger, each amount a run value read from that debit's entry (#267).
 # No lens notes: P1-145 has not run.
-schema_version = "1.2"
+schema_version = "1.3"
 id = "b1"
 slug = "idempotency-keys"
 title = "Idempotency keys"
@@ -175,6 +175,7 @@ card = "failure"
 marker = "app-retry"
 stage = "retry"
 app = { screen = "statement", amounts = ["first-debit", "second-debit"] }
+inspect = true
 
 # 4. The fix (keyed-reply-lost)
 [[steps]]
@@ -185,6 +186,7 @@ marker = "start"
 stage = "request"
 predict = { options = ["debit-first", "insert-first", "ask-core"], answer = "insert-first", reveal = "key-inserted" }
 app = { screen = "sending" }
+inspect = true
 
 [[steps]]
 id = "key-inserted"
@@ -200,6 +202,7 @@ card = "mechanism"
 marker = "debit-sent"
 stage = "ledger-write"
 predict = { options = ["debit-again", "refuse", "stored-reply"], answer = "stored-reply", reveal = "replayed" }
+inspect = true
 
 [[steps]]
 id = "replayed"
@@ -208,6 +211,7 @@ card = "mechanism"
 marker = "app-retry"
 stage = "retry"
 app = { screen = "done" }
+inspect = true
 
 # 5. Alternatives: bound to the app's retry, which the fix and both alternatives share, so the
 # two sides of compare mode meet at the same moment.

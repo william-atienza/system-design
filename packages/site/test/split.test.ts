@@ -1,16 +1,18 @@
 // The player's JavaScript is split by page and feature (P0-84, docs/budgets.md). The size itself
 // is `pnpm budget:size` on the built site; these tests pin the structure that makes it small:
 // the core mount knows nothing of the features, each feature is a plain script that a component
-// emits only where the page uses it, and nothing is loaded with `import()`.
+// emits only where the page uses it, and only the files of LAZY load code with `import()` (ADR-014).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { plainImport } from '../src/lib/plain-import.ts';
 
 const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+const SITE = fileURLToPath(new URL('..', import.meta.url));
 const code = (path: string): string => read(path).replace(/^\s*\/\/.*$/gm, '');
 
 void test('the core mount imports no feature: no re-run, seed, fragment, deck or compare', () => {
@@ -39,27 +41,32 @@ void test('the core mount imports no feature: no re-run, seed, fragment, deck or
   }
 });
 
-void test('no page script and no component loads code with import()', () => {
-  for (const file of [
-    '../src/player/mount.ts',
-    '../src/player/rerun.ts',
-    '../src/player/compare.ts',
-    '../src/player/no-rerun.ts',
-    '../src/player/hero.ts',
-    '../src/player/accents-camera.ts',
-    '../src/player/accents.ts',
-    '../src/player/camera.ts',
-    '../src/scripts/shell.ts',
-    '../src/components/RerunScript.astro',
-    '../src/components/CompareScript.astro',
-    '../src/components/NoRerunScript.astro',
-    '../src/components/MountScript.astro',
-    '../src/components/AccentCameraScript.astro',
-    '../src/components/LessonPlayer.astro',
-    '../src/layouts/Base.astro',
-  ]) {
-    assert.doesNotMatch(code(file), /\bimport\s*\(/, file);
-  }
+/**
+ * The files that load a panel when the reader opens it (ADR-014), and what each loads. A new line
+ * here is a review point: it adds code that the reader waits for.
+ */
+const LAZY: Readonly<Record<string, readonly string[]>> = {
+  'src/player/inspect.ts': ['./inspect-panel.ts'],
+};
+
+void test('only the files of the allow-list load code with import(), each a literal path', () => {
+  const found: Record<string, string[]> = {};
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(join(SITE, dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|astro)$/.test(entry.name)) {
+        const source = code(`../${path}`);
+        const calls = source.match(/\bimport\s*\(/g) ?? [];
+        if (calls.length === 0) continue;
+        found[path] = [...source.matchAll(/\bimport\('([^']+)'\)/g)].map(([, to]) => to ?? '');
+        assert.equal(found[path].length, calls.length, `${path}: import() of a literal path only`);
+      }
+    }
+  };
+  for (const dir of ['src/player', 'src/scripts', 'src/components', 'src/layouts', 'src/pages'])
+    walk(dir);
+  assert.deepEqual(found, LAZY);
 });
 
 void test('each feature script is emitted only where the page uses the feature', () => {
@@ -81,6 +88,12 @@ void test('each feature script is emitted only where the page uses the feature',
     './accents.ts',
     './camera.ts',
   ]);
+  // The payload inspector (P1-280) goes only on a lesson with a marked step.
+  assert.match(
+    page,
+    /^const inspect = parts === true && lesson\.steps\.some\(\(step\) => step\.inspect === true\);$/m,
+  );
+  assert.match(page, /^\{inspect && <InspectScript \/>\}$/m);
   // The home page mounts the player itself, with the same script and the class of its style sheet.
   const home = read('../src/pages/[lang]/index.astro');
   assert.match(home, /\{hero && <MountScript \/>\}\s+\{hero && <AccentCameraScript \/>\}/);
@@ -90,6 +103,7 @@ void test('each feature script is emitted only where the page uses the feature',
     ['CompareScript', 'compare'],
     ['NoRerunScript', 'no-rerun'],
     ['AccentCameraScript', 'accents-camera'],
+    ['InspectScript', 'inspect'],
   ];
   for (const [component, script] of scripts) {
     const source = read(`../src/components/${component}.astro`);
@@ -142,7 +156,6 @@ function importsOf(body: string): string[] {
 
 // ---- The shared chunk of astro.config.mjs (advancedChunks: the core mount, minShareCount 2) ----
 
-const SITE = fileURLToPath(new URL('..', import.meta.url));
 const REPO = join(SITE, '../..');
 
 /** Every page script the site emits: the one import of each `<script>` block in a component. */
@@ -171,6 +184,7 @@ interface Chunk {
   readonly name: string;
   readonly isEntry: boolean;
   readonly moduleIds: readonly string[];
+  readonly code: string;
 }
 type ViteBuild = (
   config: object,
@@ -278,7 +292,7 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
     root: SITE,
     logLevel: 'silent',
     define: config.default.vite.define,
-    plugins: [entries],
+    plugins: [entries, plainImport()],
     build: {
       write: false,
       rolldownOptions: { input, output: config.default.vite.build.rolldownOptions.output },
@@ -292,17 +306,28 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
       .filter((id) => !id.startsWith('\0'))
       .map((id) => relative(REPO, id.replace(/\?.*$/, '')))
       .sort();
+  // The panel of the inspector is the one other chunk that is no page script: the hook loads it.
   const shared = chunks.filter((c) => !c.isEntry);
-  assert.deepEqual(
-    shared.map((c) => c.name),
-    ['player'],
-  );
-  const player = shared[0];
+  assert.deepEqual(shared.map((c) => c.name).sort(), ['inspect-panel', 'player']);
+  const player = shared.find((c) => c.name === 'player');
   assert.ok(player !== undefined);
   assert.deepEqual(
     ids(player).filter((id) => id.endsWith('.ts')),
     [...SHARED].sort(),
   );
+  const panel = shared.find((c) => c.name === 'inspect-panel');
+  assert.ok(panel !== undefined);
+  assert.deepEqual(ids(panel), [
+    'packages/player/src/inspect/panel.ts',
+    'packages/player/src/inspect/view.ts',
+    'packages/site/src/player/inspect-panel.ts',
+  ]);
+  // lib/plain-import.ts: a plain `import()`, with nothing of Vite's preload helper on the page.
+  const hook = chunks.find((c) => c.moduleIds.some((id) => id.endsWith('src/player/inspect.ts')));
+  assert.match(hook?.code ?? '', /\bimport\(["'`]\.\/[\w./-]+["'`]\)/);
+  for (const c of chunks) {
+    assert.doesNotMatch(c.code, /modulepreload|vite:preloadError|__vite__mapDeps/, c.name);
+  }
   const shell = chunks.find((c) => c.moduleIds.some((id) => id.endsWith('src/scripts/shell.ts')));
   assert.ok(shell !== undefined);
   assert.deepEqual(ids(shell), [

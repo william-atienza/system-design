@@ -428,7 +428,7 @@ The texts are plain text, like card titles: no emphasis, code, links or HTML (SD
 
 ### Payload inspector
 
-Lesson schema 1.3 (P1-279) adds one switch to a step: `inspect = true`. The reader can then open a panel with the fields of each message of the step. It needs `schema_version = "1.3"`. The default is off, and most steps stay off. P1-280 builds the panel; until then the switch shows nothing.
+Lesson schema 1.3 (P1-279) adds one switch to a step: `inspect = true`. The reader can then open a panel with the fields of each message of the step. It needs `schema_version = "1.3"`. The default is off, and most steps stay off. The panel is the message inspector ([player architecture](player-architecture.md#message-inspector)).
 
 A step gets the switch only when the message teaches something. Ask three questions. One "yes" is sufficient.
 

@@ -13,10 +13,13 @@ export type KeyAction =
   | { readonly type: 'keys' }
   /**
    * Handled by the page, not the player: the fault deck (`onFaults`, P1-23), compare mode
-   * (`onCompare`, P1-24) and the scene camera (`onCamera`, P1-147); search belongs to the shell and
-   * has no handler.
+   * (`onCompare`, P1-24), the payload inspector (`onInspect`, P1-280) and the scene camera
+   * (`onCamera`, P1-147); search belongs to the shell and has no handler.
    */
-  | { readonly type: 'reserved'; readonly name: 'faults' | 'compare' | 'search' | CameraKey };
+  | {
+      readonly type: 'reserved';
+      readonly name: 'faults' | 'compare' | 'inspect' | 'search' | CameraKey;
+    };
 
 /** Shift and an arrow key pan the camera: the key itself is the name (CAM-15). */
 export type PanKey = 'ArrowLeft' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown';
@@ -44,6 +47,7 @@ export const KEY_LIST: readonly KeyRow[] = (
     ['F', 'Open or close the fault deck'],
     ['C', 'Turn compare mode on or off'],
     ['T', 'Open or close the transcript'],
+    ['I', 'Open or close the message inspector'],
     ['0', 'Fit view'],
     ['+ or =', 'Zoom in one level'],
     ['-', 'Zoom out one level'],
@@ -100,6 +104,9 @@ export function actionForKey(event: KeyLike): KeyAction | null {
     case 'c':
     case 'C':
       return { type: 'reserved', name: 'compare' };
+    case 'i':
+    case 'I':
+      return { type: 'reserved', name: 'inspect' };
     case '/':
       return { type: 'reserved', name: 'search' };
     case '0':

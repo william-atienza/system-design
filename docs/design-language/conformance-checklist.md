@@ -20,6 +20,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | Renderer, player, timeline, step card | A to H                        |
 | Home page (P1-139)                    | A, F, G, H, J                 |
 | Lesson page (P1-152, P1-153)          | A, E, F, G, H, K              |
+| Payload inspector (P1-280, P1-281)    | A, F, G, H, M                 |
 | A lesson scene (P1-12 and later)      | C, D, E, I                    |
 | Site shell and pages                  | A, G, H                       |
 
@@ -38,7 +39,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | A9  | Under `prefers-reduced-motion`, the motion tokens take their reduced values                                       | A11Y-1          | Test    |
 | A10 | No element has a `style` attribute, and no script sets a style                                                    | PERF-5          | Test    |
 | A11 | The accent appears only on the five things PAL-17 names, never in a scene, and carries its outline off the hero   | PAL-17          | Inspect |
-| A12 | `mark` is only a touched row or a marked fact, and never the only sign                                            | PAL-19          | Inspect |
+| A12 | `mark` is only a touched row, a marked fact or the mark of INS-23, and never the only sign                        | PAL-19          | Inspect |
 | A13 | The only depth cue is the plate: no blur, no spread, no filter; every plated element keeps its outline            | ID-24, ID-27    | Test    |
 | A14 | Idle, dimmed and lit rail lines are 3:1 or better on the bed in both themes                                       | NEP-16, A11Y-32 | Test    |
 | A15 | The hero band takes the Vault values in both themes from a block proven equal to the Vault block                  | ID-26           | Test    |
@@ -214,6 +215,25 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | K11 | From 1280 by 680 px the strip, scene and deck fit in one view, from 800 px with the header; no page scrolls sideways | RSP-2, RSP-10  | Test    |
 
 The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-31**, with a hyphen.
+
+## M. Payload inspector
+
+Pending rules of P1-278. P1-280 and P1-281 move a row into force with their code. Row M7 waits for P1-284.
+
+| #   | Check                                                                                                                                                                     | Rules                          | Method |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------ |
+| M1  | A lesson with no marked step has no button, no panel and no inspector script. A closed panel adds no node                                                                 | INS-1, INS-4                   | Test   |
+| M2  | The button shows only on a marked step. The `I` key opens and closes the panel, and the focus comes back                                                                  | INS-2, INS-26, INS-28          | Test   |
+| M3  | At 1000 px and wider the panel is in the rail, between the question and the customer-app pane, and covers nothing                                                         | INS-6, INS-9                   | Test   |
+| M4  | Below 1000 px the panel is a sheet, at most half of the window high, and the scene viewport ends at its top edge                                                          | INS-7                          | Test   |
+| M5  | At 320, 375, 768, 1280 and 2560 px, and in compare mode, nothing scrolls sideways and each value is whole                                                                 | INS-8, INS-10, INS-18          | Test   |
+| M6  | The table has five rows. A field that the message does not carry says "Not in this message"                                                                               | INS-17                         | Test   |
+| M7  | Each mark has its sign and its word, and the three marks have the same colours                                                                                            | INS-21 to INS-24               | Test   |
+| M8  | The panel is a named region, each control is 44 px or more, and the arrow keys step while the focus is in it                                                              | INS-11, INS-27, INS-29         | Test   |
+| M9  | In reduced motion the panel only fades in. In both themes it passes the contrast rule                                                                                     | INS-34, INS-35                 | Test   |
+| M10 | The panel script is at or under its ceiling, and it loads at the first open                                                                                               | INS-36                         | Test   |
+| M11 | The two message buttons go through the messages and the steps, and stop at the first and the last step. Pin keeps the message. A step with no message keeps the tools row | INS-15, INS-16                 | Test   |
+| M12 | A value such as `<img src=x>` shows as text. The panel speaks only after its own controls. A transcript row opens its message                                             | INS-19, INS-20, INS-30, INS-31 | Test   |
 
 ## Specimen list
 

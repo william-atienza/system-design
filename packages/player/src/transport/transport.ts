@@ -35,6 +35,8 @@ export interface TransportOptions {
   readonly onFaults?: () => boolean;
   /** `C`, while the player has focus: the page's compare mode turns on or off (P1-24). */
   readonly onCompare?: () => boolean;
+  /** `I`, while the player has focus: the page's payload inspector opens or closes (P1-280). */
+  readonly onInspect?: () => boolean;
   /** `0`, `+`, `-` and Shift with an arrow, while the player has focus: the page's scene camera (P1-147). */
   readonly onCamera?: (key: CameraKey) => boolean;
   /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
@@ -186,9 +188,11 @@ export function mountTransport(options: TransportOptions): Transport {
             ? options.onFaults?.()
             : action.name === 'compare'
               ? options.onCompare?.()
-              : action.name === 'search'
-                ? false
-                : options.onCamera?.(action.name)) ?? false
+              : action.name === 'inspect'
+                ? options.onInspect?.()
+                : action.name === 'search'
+                  ? false
+                  : options.onCamera?.(action.name)) ?? false
         );
       case 'keys':
         keyDialog.toggle(from ?? more);
@@ -263,7 +267,8 @@ export function mountTransport(options: TransportOptions): Transport {
       (action.type === 'toggle' ||
         action.type === 'restart' ||
         action.type === 'replay' ||
-        action.type === 'transcript')
+        action.type === 'transcript' ||
+        (action.type === 'reserved' && action.name === 'inspect'))
     ) {
       if (e.key === ' ') e.preventDefault();
       return;

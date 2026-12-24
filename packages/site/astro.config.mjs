@@ -19,6 +19,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { ROOT_ATTRS, buildSprite } from '@sda/tokens/icons/build.mjs';
+import { plainImport } from './src/lib/plain-import.ts';
 import { previewStyles } from './src/lib/preview.ts';
 import wasmBundles from './src/player/wasm.ts';
 import serviceWorker from './src/sw/integration.ts';
@@ -71,7 +72,8 @@ export default defineConfig({
   vite: {
     // The rules that move the lesson previews of the home page, generated from the lessons' traces
     // as one more stylesheet of that page (HOME-9, P1-139).
-    plugins: [previewStyles(() => process.env.SDA_LESSONS_DIR)],
+    // plainImport keeps the `import()` of a feature script plain (ADR-014, P1-280).
+    plugins: [previewStyles(() => process.env.SDA_LESSONS_DIR), plainImport()],
     // The site's error text is codes only (P0-84, packages/player/src/errors.ts), in `astro build`
     // and `astro dev` alike: no page reads an error's message, and the sentences are part of the
     // player's size. Node and the tests do not see this define, so they keep every message.
