@@ -35,9 +35,9 @@
 # BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
 # P1-281 updated the `lesson.json` lines of A1, A2 and B1: schema 1.3, with `inspect` on ten steps, so
 # that the reader can open the message inspector there. No text and no trace changed.
-08aa1d898b0d0e1d  22263 lessons/a1/lesson.json
-80b4c94159ed8e3b  25409 lessons/a2/lesson.json
-e92afb096b2d218d  26915 lessons/b1/lesson.json
+64cec53c45c3128a  22320 lessons/a1/lesson.json
+0bec3f61417a274a  25463 lessons/a2/lesson.json
+999a248e0ce05a39  26948 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json

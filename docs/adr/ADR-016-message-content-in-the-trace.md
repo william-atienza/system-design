@@ -63,6 +63,8 @@ This record settles six points. The design record left three: the form of a fiel
 
 A 1.2 player ignores the three fields, and shows the same scene and the same transcript. A player test holds this. The engine stays at version 1.2 until P1-283 is merged, and the checker accepts 1.3 before that. The WebAssembly exports do not change.
 
+Note of 2026-12-24: this record, the engine part (P1-283) and the content of A1, A2 and B1 (P1-285) merged together in #401. The goldens of these three lessons change there, because their traces now use the three fields.
+
 ## Open points
 
 - A body key that contains a dot: a later minor version, if a lesson needs it.

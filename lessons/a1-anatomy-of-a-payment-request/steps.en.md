@@ -104,7 +104,7 @@ A new rail takes payments in a batch file and replies after 2 hours. Keep the sy
 ## Fields
 
 - Authorization: The app sends this token to prove who the customer is. The gateway checks it and does not send it on.
-- X-Customer-Id: The gateway sets this after it checks the token. The payments service trusts it and never sees the token.
+- X-Customer-Id: The gateway sets this after it checks the token. It must remove a value that comes from outside. The payments service trusts this header and never sees the token.
 - amount: The wire form is a whole number of minor units, such as cents, with a currency. Lesson B2 gives the reason.
 - debtor.account: The payments service adds this account. The app does not send it, so the app cannot choose whose money moves.
 - reference: The app sets one reference for the payment. The payments service sends core banking a different one, and must store the link between the two.

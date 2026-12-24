@@ -243,13 +243,13 @@ Sizes are gzip at level 9, as the size check counts them.
 | Part                                   | Estimate | Proposed ceiling | Counts in                        |
 | -------------------------------------- | -------- | ---------------- | -------------------------------- |
 | Panel script, loaded at the first open | 3,600 B  | 6,000 B          | All script (row 2 of ADR-014)    |
-| Hook: button, `I` key and the import   | 200 B    | 500 B            | First frame (row 1)              |
+| Hook: button, `I` key and the import   | 200 B    | 600 B            | First frame (row 1)              |
 | Style sheet of the panel               | 2,000 B  | 2,200 B          | The page limit of 300,000 B only |
 
 - The estimate comes from the mock-up: its panel script is 3,536 B with spaces removed and names not shortened. It has no `messageView`, and a minifier shortens names. The two about cancel.
 - The ceiling of the panel script was 4,200 B in slice 1. The lead set it to 6,000 B on 2026-12-24, for the content, the marks and the notes of slice 2. The limit of row 2, 75,000 B, still binds.
 - The hook counts in the first frame, where the largest lesson page is near its limit of 60,000 B. P0-84 slice 3 frees the room, as the batch plan says.
-- The lead set the hook ceiling to 500 B on 2026-12-24. The load, the marked steps, the focus and the failure text are all in it. The limit of row 1 still binds.
+- The lead set the hook ceiling to 500 B, then to 600 B, on 2026-12-24. The load, the marked steps, the focus and the failure text are all in it, and it measures 561 B. The limit of row 1 still binds.
 
 ## The design record, part by part
 

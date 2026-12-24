@@ -872,7 +872,7 @@ P1-284 builds the marks. They need a message with content (trace contract 1.3). 
 
 ### Size
 
-- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 6,000 B, and the ceiling of its hook in the script of the first frame is 500 B. The limits of the first frame and of all script (75,000 B) still bind. The style sheet of the panel is linked only on a lesson with a marked step.
+- **INS-36** The panel script must load at the first open, as its own script (**PERF-8**). Its ceiling is 6,000 B, and the ceiling of its hook in the script of the first frame is 600 B. The limits of the first frame and of all script (75,000 B) still bind. The style sheet of the panel is linked only on a lesson with a marked step.
 
 ## Performance budget
 
