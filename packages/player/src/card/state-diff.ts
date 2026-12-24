@@ -4,7 +4,7 @@
 // scene cannot disagree and no amount passes through a JavaScript number.
 import { formatWireAmount } from '../money.ts';
 import { quantityReading } from '../invariant-bar/quantity.ts';
-import { roleOfWord, words } from '../scene/vocabulary.ts';
+import { isFailedValue, roleOfWord, words } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent, Value } from '../types/index.ts';
 import { ERROR_TEXT } from '../errors.ts';
@@ -115,7 +115,11 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
         add('timeout', 'hourglass', `${name(e.actor)} stops waiting for a reply.`);
         break;
       case 'row-insert':
-        add('row-added', 'tick', rowAdded(names, e));
+        add(
+          'row-added',
+          Object.values(e.payload.row).some(isFailedValue) ? 'cross' : 'tick',
+          rowAdded(names, e),
+        );
         break;
       case 'row-update': {
         for (const [i, c] of e.payload.changes.entries()) {
@@ -123,7 +127,7 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
           const to = valueText(c.to, seq, ERROR_TEXT ? `changes/${String(i)}/to` : '');
           add(
             'value-changed',
-            'tick',
+            isFailedValue(c.to) ? 'cross' : 'tick',
             `${name(e.actor)} changes ${words(c.field)} of ${e.payload.key} in ${words(e.payload.table)} from ${from} to ${to}.`,
           );
         }

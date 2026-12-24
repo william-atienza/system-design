@@ -399,7 +399,7 @@ export function orderBadges(
       return found;
     };
     // A11Y-33: in a row of packets, each badge has its place after its own packet.
-    const member = packets.find((p) => p.id === msg && p.aside !== undefined);
+    const member = packets.find((p) => p.id === msg && p.aside !== undefined && p.rest !== 0);
     const end = member && tagRowEnd(ctx, member);
     box = end
       ? { x: end.right + TAG_GAP * ctx.sprite, y: end.y - size / 2, width: wide, height: size }
