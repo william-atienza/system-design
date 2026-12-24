@@ -34,8 +34,7 @@ import { lessonsDir, mountData } from '../player/data.ts';
 import { STAGE_KEYS } from '../lib/step-label.ts';
 import { moduleRef } from '../player/wasm.ts';
 import { NOTICE_OF } from '@sda/player/core';
-import AccentScript from './AccentScript.astro';
-import CameraScript from './CameraScript.astro';
+import AccentCameraScript from './AccentCameraScript.astro';
 import CompareScript from './CompareScript.astro';
 import MountScript from './MountScript.astro';
 import NoRerunScript from './NoRerunScript.astro';
@@ -347,5 +346,4 @@ const deckId = `deck-${lesson.id}`;
 {wasm && <RerunScript />}
 {seed === true && !wasm && <NoRerunScript />}
 {data.compare && <CompareScript />}
-{accents && <AccentScript />}
-{camera && <CameraScript />}
+{accents && <AccentCameraScript />}
