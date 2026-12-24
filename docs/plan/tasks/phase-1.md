@@ -1417,7 +1417,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - No drawing of a lesson that was published before changes.
   - `pnpm budget:size`: the camera script is at or under its ceiling of PERF-8.
 - **Definition of done:**
-  - [x] Merged (#361, or with #365).
+  - [x] Merged (#365, which carries #361).
   - [ ] Architecture and design gates recorded.
 - **Escalate if:** a scene needs two bends: `needs:lead`.
 
@@ -1427,7 +1427,8 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.8
 - **Depends on:** P1-24, P1-147
 - **Goal:** A reader on a laptop compares two designs and does not scroll.
-- **Context:** The owner request of 2026-12-23; CMP-2, CMP-11, CMP-12 and CAM-12 of `docs/design-language.md`. The record was added on 2026-12-24.
+- **Owner request (2026-12-23):** Compare mode must fit the screen of a 16-inch laptop, with no scroll to the left or right.
+- **Context:** CMP-2, CMP-11, CMP-12 and CAM-12 of `docs/design-language.md`. The record was added on 2026-12-24.
 - **Scope:**
   - In: the layout, the type size and the camera start of compare mode from 320 px to a large monitor.
   - Out: the toy lesson (PERF-10); a crop to the box of the nodes; print.
@@ -1448,7 +1449,8 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7.7
 - **Depends on:** P1-139, P1-152
 - **Goal:** A reader sees the scene and its controls together on each screen size.
-- **Context:** The owner request of 2026-12-23; RSP-1 to RSP-3, RSP-10, RSP-11, LSN-1, LSN-2, HOME-3 and HOME-8 of `docs/design-language.md`. The record was added on 2026-12-24.
+- **Owner request (2026-12-23):** The pages must fit each screen: a large monitor, a laptop, a tablet and a phone.
+- **Context:** RSP-1 to RSP-3, RSP-10, RSP-11, LSN-1, LSN-2, HOME-3 and HOME-8 of `docs/design-language.md`. The record was added on 2026-12-24.
 - **Scope:**
   - In: the layout and style of the home page and the lesson page.
   - Out: compare mode (P1-257); print; larger text on a large monitor (TYP-9).
@@ -1459,7 +1461,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
   - `pnpm e2e`: no page scrolls sideways at the ten windows, and the scene and the deck fit in one view.
   - `pnpm budget:size`: the script rows do not change.
 - **Definition of done:**
-  - [x] Merged (#364, or with #365).
+  - [x] Merged (#365, which carries #364).
   - [ ] Design, accessibility and QA gates recorded.
 - **Escalate if:** a page needs a script for its layout: `needs:lead`.
 

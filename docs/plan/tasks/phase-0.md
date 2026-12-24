@@ -2327,10 +2327,10 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 
 #### P0-41 · Budget checks in CI
 
-- **Status:** Under testing
+- **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
-- **Status note (batches 14 to 20):** Under testing. The collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored baselines are the old ones. The 4x frame (#234) and the frame rows of the lessons after A2 are open.
+- **Status note (batches 14 to 20):** In progress. The collector sweep of A2 at 1x (#250) is gone: seven hosted runs gave 4.54 to 5.21 ms (#325). The stored baselines are the old ones. The 4x frame (#234) and the frame rows of the lessons after A2 are open.
 - **Status note (batch 12):** Under testing. No 1x frame row is absolute: B1 (8.83 ms), toy, A1, A2 and compare all stay on the 20% ratchet. A2 1x is a known failure (#250); compare ratchet rows are 1x 7.65 ms and 4x 33.73 ms. The remainder is #234.
 - **Status note (batch 11):** Under testing. Slice 4 (#232) merged as groundwork (#201 stays open). B1 at 1x is NOT an absolute check: its commit frame measured 6.68 ms and 8.13 ms in two jobs on the same code, against the 6.5 ms target, and all four frame rows (toy 1x, B1 1x, toy 4x, B1 4x) stay on the 20% ratchet at the baselines on `main`. The remainder (commit frame to 6.5 ms, B1 1x variance, the B1 4x non-step worst frame, toy 1x to absolute, six-run downward re-record) is #234. Previous-step prefetch is #231.
 - **Goal:** Fail the build when a budget is exceeded: bundle sizes, scene complexity, idle CPU, heap, and main-thread work per frame measured from a scripted trace.
@@ -2404,7 +2404,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5
 - **Depends on:** P0-40, P0-28
-- **Status note (batches 14 to 20):** In progress. Slice 2 is merged (#351): 105 baselines at three widths, in reduced motion. Images in full motion, the two colour-vision runs and an upload of the difference images from CI are open.
+- **Status note (batches 14 to 20):** In progress. Slice 2 is merged (#351): 143 baselines at three widths, in reduced motion. Two of them show compare mode in B1. Images in full motion, the two colour-vision runs and an upload of the difference images from CI are open.
 - **Goal:** Add screenshot comparison and axe checks to CI across both themes, reduced motion and simulated colour-vision deficiency, so unintended visual or accessibility changes fail the build.
 - **Context:** "Quality strategy" (Visual and Accessibility rows); "Palette roles" (deuteranopia and protanopia runs); "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Standard acceptance-check commands" (`pnpm e2e`).
 - **Scope:**

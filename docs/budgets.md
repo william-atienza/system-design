@@ -49,7 +49,7 @@ The player's own limits (`SVG_ELEMENTS_MAX` and `ANIMATING_MAX`) must equal the 
 
 - **Frame rate:** 60 fps.
 - **Frame work at 4x CPU throttle:** the absolute 16 ms, for the toy lesson, B1, A1 and A2, measured with `pnpm budget:perf:frame` on that machine. CI judges 4x on the ratchet only, because a shared hosted runner moves the 4x figure by up to 47% within one job.
-- **Frame work at 1x:** the absolute 8 ms, for the toy lesson, B1, A1 and A2, on that machine, while each lesson's row is on the ratchet (see Ratchet). It is a known open failure for A2: 13.6 to 18.3 ms on the hosted runner, a garbage-collector sweep after the step change to step 16 that main has too ([#234](https://github.com/william-atienza/system-design/issues/234)), tracked in [#250](https://github.com/william-atienza/system-design/issues/250). Those figures are from before the lesson was cut to four steps. Seven later hosted runs give medians of 4.54 to 5.21 ms. The row keeps its baseline until six hosted runs re-record it downward.
+- **Frame work at 1x:** the absolute 8 ms, for the toy lesson, B1, A1 and A2, on that machine, while each lesson's row is on the ratchet (see Ratchet). No row is a known failure now. A2 had 13.6 to 18.3 ms on the hosted runner, from a garbage-collector sweep ([#250](https://github.com/william-atienza/system-design/issues/250)). After the sweep was gone, the hosted runs give medians of 3.69 to 5.21 ms. The row keeps its old baseline until six hosted runs re-record it downward. B1 in compare mode is near the limit: the hosted runs of #365 and #366 gave medians of 6.58 and 8.74 ms. The second is over 8 ms, but it passes the ratchet, which fails above 9.18 ms.
 
 **First render** is the build's own prerender.
 

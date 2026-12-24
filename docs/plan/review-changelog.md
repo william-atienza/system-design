@@ -2,9 +2,10 @@
 
 ## 2026-12-24: Status of the screen fit, lessons C1 and C2, and the screenshot baselines
 
-- Source: pull requests #351, #361, #364, #365 and #366.
+- Source: the owner request of 2026-12-23 (each page and compare mode must fit the screen); pull requests #351, #365 and #366. #365 carries #361 and #364, and the three merge as one squash.
 - New records (3) for tasks that were built with no record: P1-256 to P1-258, all Under testing. All IDs were unused. No existing ID changes.
-- In progress: P1-103 and P1-106 (C1 and C2 are done), P1-110 (3 of 29 lessons) and P0-43 (slice 2 is done).
+- In progress: P1-103 and P1-106 (C1 and C2 are done), P1-110 (3 of 29 lessons), P0-43 (slice 2 is done) and P0-41 (the 4x frame and the frame rows of the later lessons are open).
+- `docs/budgets.md`: A2 at 1x is not a known failure now. B1 in compare mode at 1x is near the limit. No limit and no baseline changes.
 - Counts are now 504 tasks (Phase 1: 266; M2: 67, M3a: 42) and 4,380 agent-hours (4,355 + 24.75, all in Phase 1). M2 is 516 h (500 + 16) and M3a is 490 h (481 + 9). Effort split: 282 high. Models: 141 Opus 5.5, 240 Sonnet 5.5.
 
 ## 2026-12-24: Status of batches 14 to 20

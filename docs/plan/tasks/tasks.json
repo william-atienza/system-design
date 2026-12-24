@@ -1261,7 +1261,7 @@
   "Effort": "high",
   "Depends on": "P0-39, P0-29",
   "Milestone": "M0",
-  "Status": "Under testing",
+  "Status": "In progress",
   "phase": "Phase 0: foundation",
   "subphase": "Sub-phase 0f Quality and security harness",
   "epic": "E0.8 CI/CD and quality harness.** Accountable: QA and QE Lead. Label: `epic:E0.8`.",
