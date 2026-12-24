@@ -180,6 +180,7 @@ sd-player[data-compare] > .ls-stage {
 
 sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
   grid-row: span 3;
   row-gap: 0;
@@ -195,19 +196,45 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
   min-inline-size: 0;
 }
 
+/* A page with no camera (PERF-10): the scene of side B scrolls in its box too, not the page. */
+:not(.has-camera) > sd-player[data-compare] .ls-scene-scroll {
+  overflow: auto;
+  touch-action: auto;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
 /*
- * CMP-2, "Fit": from 1240 px a side is 588 px wide or more, and its viewport shows the whole scene.
- * The scene is as high as its viewport, so a low window makes it narrower and no edge cuts it.
+ * CMP-2, "Fit": from 1240 px a side is 587 px wide or more, and its viewport shows the whole scene,
+ * on a page with no camera too. The viewport is as high as its row and as wide as its scene, so a
+ * low window makes it narrower, and it stands in the middle of its side. No edge cuts the scene.
  */
 @media (min-width: 1240px) {
-  .has-camera [data-compare='wide'] .ls-scene {
+  [data-compare='wide'] > .ls-stage > .ls-cmp-side > .ls-scene-scroll {
+    place-self: center;
+    box-sizing: border-box;
+    inline-size: auto;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    max-block-size: 675px;
+    aspect-ratio: 16 / 9;
+    overflow: clip;
+    contain-intrinsic-inline-size: 1200px;
+    container: ls-side / size;
+  }
+
+  [data-compare='wide'] .ls-scene {
     inline-size: auto;
     min-inline-size: 0;
     block-size: 100%;
+    --ls-cmp-type: 1.3;
   }
 
   /* CMP-12: names, chips and slips are larger in relation to the scene. Tables and tags keep
-     their size. */
+     their size. The factor goes by the drawn size of the scene, which a low window makes smaller
+     too. */
   [data-compare='wide'] .ls-node__name {
     font-size: calc(var(--ls-text-12) * var(--ls-cmp-type));
   }
@@ -233,8 +260,38 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
     translate: calc(100% / var(--ls-cmp-type) - 100%) calc(100% / var(--ls-cmp-type) - 100%);
   }
 
-  [data-compare='wide'] {
-    --ls-cmp-type: 1.3;
+  /* Each step is a width of the scene, and its height at 16:9. */
+  @container ls-side (min-width: 660px) and (min-height: 371px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1.15;
+    }
+  }
+
+  @container ls-side (min-width: 760px) and (min-height: 427px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1.05;
+    }
+  }
+
+  @container ls-side (min-width: 864px) and (min-height: 486px) {
+    [data-compare='wide'] .ls-scene {
+      --ls-cmp-type: 1;
+    }
+  }
+}
+
+/* The deck is as wide as the shell, so its controls have room for one row from 1000 px. */
+@media (min-width: 1000px) and (max-width: 1249px) {
+  [data-compare] .ls-controls::after {
+    content: none;
+  }
+
+  [data-compare] .ls-controls > .ls-button {
+    order: 0;
+  }
+
+  [data-compare] .ls-controls > [data-control='more'] {
+    margin-inline-start: 0;
   }
 }
 
@@ -243,24 +300,6 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
 @media (min-width: 1240px) and (max-width: 1599px) {
   [data-compare='wide'] .ls-gauge {
     inline-size: 160px;
-  }
-}
-
-@media (min-width: 1400px) {
-  [data-compare='wide'] {
-    --ls-cmp-type: 1.15;
-  }
-}
-
-@media (min-width: 1600px) {
-  [data-compare='wide'] {
-    --ls-cmp-type: 1.05;
-  }
-}
-
-@media (min-width: 1800px) {
-  [data-compare='wide'] {
-    --ls-cmp-type: 1;
   }
 }
 

@@ -1,14 +1,15 @@
 // Browser test of "Compare mode fits the screen" (P1-257; CMP-2, CMP-5, CMP-12, CAM-12, RSP-10), on
-// every built lesson page that has Compare and the scene camera, at 375, 768, 1280, 1536 and 1920 px:
-// nothing scrolls or overflows sideways, in the page or in a box; the two scenes have one view;
-// at each step the node that receives last in each run is whole in its window, with its name, its
-// chip and the slip that it got; and no HTML label of compare mode is cut. Below 768 px the two tabs
-// are tested in turn: the camera goes with the run that shows, so the window holds a node of the step.
-// From 768 to 1239 px an edge of a window can cut a part that is not of the step, as on a phone
-// (CAM-12). From 1240 px each side shows the whole scene: at each step every node, name, chip, slip
-// and tag is whole in its viewport, the view does not move, and no name is under 10 px. At every
-// width the scenes and the deck show together in the window, the bars of the two sides have one
-// height, and the document order is the visual order (CMP-11).
+// every built lesson page that has Compare, at 375 and 768 px and at eight sizes from 1240 px, five
+// of them low windows: nothing scrolls or overflows sideways, in the page or in a box; the two scenes
+// have one view; at each step the node that receives last in each run is whole in its window, with
+// its name, its chip and the slip that it got; and no HTML label of compare mode is cut. Below 768 px
+// the two tabs are tested in turn: the camera goes with the run that shows, so the window holds a
+// node of the step. From 768 to 1239 px an edge of a window can cut a part that is not of the step,
+// as on a phone (CAM-12). From 1240 px each side shows the whole scene: at each step every node,
+// name, chip, slip and tag is whole in its viewport, the view does not move, and no name is under
+// 10 px. At every width the scenes and the deck show together in the window, the bars of the two
+// sides have one height, and the document order is the visual order (CMP-11). The sample lesson has
+// no camera (PERF-10): below 1240 px each of its scenes scrolls in its own box, and the page does not.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,17 +19,24 @@ import { builtPages } from '../support/pages.ts';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const DIST = resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist');
-const pages = builtPages(DIST).filter((url) => {
-  if (!url.startsWith('/en/lessons/')) return false;
-  const html = readFileSync(resolve(DIST, `.${url}index.html`), 'utf8');
-  return html.includes('data-compare-toggle') && html.includes('has-camera');
-});
-/** Each width with the height that a browser leaves of a common screen. */
+const html = (url: string): string => readFileSync(resolve(DIST, `.${url}index.html`), 'utf8');
+const pages = builtPages(DIST).filter(
+  (url) => url.startsWith('/en/lessons/') && html(url).includes('data-compare-toggle'),
+);
+/**
+ * Each width with the height that a browser leaves of a common screen, and low windows: there the
+ * height sets the size of the scene, so each step of the type of CMP-12 has one.
+ */
 const SIZES = [
   [375, 667],
   [768, 1024],
+  [1240, 680],
   [1280, 680],
+  [1400, 680],
+  [1440, 680],
   [1536, 730],
+  [1600, 680],
+  [1650, 700],
   [1920, 950],
 ] as const;
 
@@ -112,9 +120,19 @@ const measure = (page: Page): Promise<Fit> =>
     const edges = (e: Element): DOMRect => e.getBoundingClientRect();
     /** Sideways scroll and overflow, of everything but the scenes, which their viewports clip. */
     const sideways = (at: string): void => {
-      if (page.scrollWidth > page.clientWidth) wide.push(`${at}: the page`);
+      if (page.scrollWidth > page.clientWidth)
+        wide.push(`${at}: the page, by ${String(page.scrollWidth - page.clientWidth)}`);
       for (const e of document.querySelectorAll('body *')) {
         if (e.closest('.ls-scene, .ls-route') || !e.checkVisibility()) continue;
+        // A page with no camera: a scene wider than its box scrolls there, so no part of it is lost.
+        if (!fitted && e.matches(':not(.has-camera) > sd-player .ls-scene-scroll')) {
+          const inner = (e.firstElementChild as Element).clientWidth;
+          e.scrollLeft = inner;
+          if (e.scrollLeft < inner - e.clientWidth - 1)
+            wide.push(`${at}: ${name(e)} cuts its scene`);
+          e.scrollLeft = 0;
+          continue;
+        }
         const style = getComputedStyle(e);
         const box = e.getBoundingClientRect();
         if (!box.width || !box.height || style.position === 'absolute' || e.closest('.ls-sr-only'))
@@ -167,7 +185,8 @@ const measure = (page: Page): Promise<Fit> =>
         if (fitted)
           scenes.forEach((scene, k) => {
             const view = edges(scene.parentElement as Element);
-            if (a !== 'matrix(1, 0, 0, 1, 0, 0)') moved.push(`${where}: ${String(a)}`);
+            if (!['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(String(a)))
+              moved.push(`${where}: ${String(a)}`);
             for (const e of scene.querySelectorAll(
               '.ls-node__box, .ls-node__name, .ls-chip__box, .ls-packet__shape, .ls-tag, .ls-zone__label',
             )) {
@@ -297,10 +316,15 @@ for (const url of pages)
       expect(fit.wide, 'nothing scrolls or overflows sideways').toEqual([]);
       expect(fit.labels, 'no label is cut').toEqual([]);
       expect(fit.views, 'the two scenes have one view (CMP-5)').toEqual([]);
-      expect(fit.nodes, 'the receiving node is in both windows').toEqual([]);
-      expect(fit.cuts, 'no edge cuts the chip of that node, or the slip it got').toEqual([]);
+      const camera = html(url).includes('has-camera');
+      if (camera || width >= 1240) {
+        expect(fit.nodes, 'the receiving node is in both windows').toEqual([]);
+        expect(fit.cuts, 'no edge cuts the chip of that node, or the slip it got').toEqual([]);
+      }
       expect(fit.seen, 'the lesson has steps with a receiving node').toBeGreaterThan(0);
-      expect(fit.apart, 'the scenes and the deck show together (CMP-2)').toEqual([]);
+      // The scene of the sample lesson keeps 486 px of height on a phone, which needs 750 px (CMP-2).
+      if (camera || width >= 768)
+        expect(fit.apart, 'the scenes and the deck show together (CMP-2)').toEqual([]);
       expect(fit.uneven, 'the two bars have one height, the two scenes one line').toEqual([]);
       expect(fit.order, 'the document order is the visual order (CMP-11)').toEqual(fit.source);
       const kinds = fit.source.map((part) => part.split(' ')[0]);
@@ -314,7 +338,9 @@ for (const url of pages)
               'table.ls-cmp-strip',
             ],
       );
-      expect(fit.follow, 'a pair of designs starts with Follow off (CAM-12)').toBe('false');
+      expect(fit.follow, 'a pair of designs starts with Follow off (CAM-12)').toBe(
+        camera ? 'false' : null,
+      );
       if (width < 1240) return;
       expect(fit.parts, 'every node, name, chip, slip and tag is whole (CMP-2)').toEqual([]);
       expect(fit.moved, 'the view is the whole scene').toEqual([]);
@@ -323,4 +349,5 @@ for (const url of pages)
 
 test('the test has lessons to look at', () => {
   expect(pages.length).toBeGreaterThanOrEqual(10);
+  expect(pages.filter((url) => !html(url).includes('has-camera')).length).toBeGreaterThan(0);
 });
