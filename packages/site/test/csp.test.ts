@@ -143,6 +143,19 @@ void test('csp:check fails on a style attribute or script in an SVG', () => {
 void test('built scripts: literal same-site loads in the manifest pass, the rest fail', () => {
   const ok = 'fetch("/_astro/a.css");import("/_astro/a.js");new Worker("/_astro/a.js");';
   assert.deepEqual(checkScript(ok, '_astro/m.js', manifest, '/'), []);
+  // A relative import() starts at the script, with and without a base path (P1-280). It cannot leave
+  // the base path or name a file that is not in the manifest.
+  for (const base of ['/', '/sub/', '/sub']) {
+    const load = (path: string): string[] =>
+      checkScript(`import("${path}")`, '_astro/m.js', manifest, base);
+    assert.deepEqual(load('./a.js'), [], base);
+    assert.ok(load('./b.js').length > 0, base);
+    assert.ok(load('../a.js').length > 0, base);
+  }
+  assert.ok(
+    checkScript('import("../../_astro/a.js")', '_astro/m.js', manifest, '/sub/').length > 0,
+  );
+  assert.ok(checkScript('import("/_astro/a.js")', '_astro/m.js', manifest, '/sub/').length > 0);
   assert.ok(checkScript('fetch("https://example.com/a")', 'a.js', manifest, '/').length > 0);
   assert.ok(checkScript('import(name)', 'a.js', manifest, '/').length > 0);
   assert.ok(checkScript('new Worker("/nope.js")', 'a.js', manifest, '/').length > 0);

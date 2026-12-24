@@ -232,7 +232,7 @@ These strings are text, never markup. Character references in the Markdown decod
 
 ## Schema 1.3: the inspector switch
 
-Schema 1.3 (P1-279) adds one optional field to a step. With `inspect = true`, the reader can open the payload inspector on that step ([design record](plan/research/payload-inspector.md)). The default is off. P1-280 builds the panel; until then the switch shows nothing.
+Schema 1.3 (P1-279) adds one optional field to a step. With `inspect = true`, the reader can open the payload inspector on that step ([design record](plan/research/payload-inspector.md)). The default is off. The panel is the message inspector ([player architecture](player-architecture.md#message-inspector)).
 
 ```toml
 schema_version = "1.3"

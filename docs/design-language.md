@@ -680,6 +680,7 @@ The [motion table](#motion-table) gives the same forms row by row.
 | F                  | Open or close the fault deck                         | Player focused              |
 | C                  | Turn compare mode on or off                          | Player focused              |
 | T                  | Open or close the transcript                         | Player focused              |
+| I                  | Open or close the message inspector                  | Player focused              |
 | 0                  | Fit view                                             | Player focused              |
 | + or =             | Zoom in one level                                    | Player focused              |
 | -                  | Zoom out one level                                   | Player focused              |

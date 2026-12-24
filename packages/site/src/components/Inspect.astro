@@ -1,0 +1,76 @@
+---
+// The "Inspect message" button of the payload inspector (P1-280; INS-2), with the style sheet and
+// the texts of the panel. LessonPlayer.astro renders it only for a lesson with a marked step
+// (INS-1). It is `hidden` until player/inspect.ts moves it into the step card, so a page without
+// script shows nothing: the transcript and the lesson text carry the same facts.
+import { strings, type Locale } from '../i18n/index.ts';
+import type { InspectorWords } from '../../../player/src/inspect/panel.ts';
+// Linked, not imported as a module: only a lesson with a marked step needs these rules.
+import inspectStyles from '../styles/inspect.css?url';
+
+interface Props {
+  lang: Locale;
+}
+const s = strings(Astro.props.lang);
+const words: InspectorWords = {
+  title: s('inspect.title'),
+  close: s('inspect.close'),
+  pin: s('inspect.pin'),
+  pinned: s('inspect.pinned', { step: '{step}' }),
+  route: s('inspect.route', { from: '{from}', to: '{to}' }),
+  request: s('inspect.kind.request'),
+  reply: s('inspect.kind.reply'),
+  sent: s('inspect.sent', { time: '{time}' }),
+  'tag.injected': s('inspect.tag.injected'),
+  'tag.duplicate': s('inspect.tag.duplicate'),
+  'tag.lost': s('inspect.tag.lost'),
+  'note.injected': s('inspect.note.injected'),
+  'note.duplicate': s('inspect.note.duplicate'),
+  'note.lost': s('inspect.note.lost'),
+  side: s('inspect.side'),
+  prev: s('inspect.prev'),
+  next: s('inspect.next'),
+  count: s('inspect.count', { n: '{n}', total: '{total}' }),
+  empty: s('inspect.empty'),
+  caption: s('inspect.caption'),
+  field: s('inspect.col.field'),
+  value: s('inspect.col.value'),
+  op: s('inspect.field.op'),
+  ref: s('inspect.field.ref'),
+  key: s('inspect.field.key'),
+  amount: s('inspect.field.amount'),
+  attempt: s('inspect.field.attempt'),
+  absent: s('inspect.absent'),
+  type: s('inspect.detail.type'),
+  shown: s('inspect.detail.shown'),
+  wire: s('inspect.detail.wire'),
+  name: s('inspect.detail.name'),
+  'type.text': s('inspect.type.text'),
+  'type.number': s('inspect.type.number'),
+  'type.money': s('inspect.type.money'),
+  status: s('inspect.status', {
+    n: '{n}',
+    total: '{total}',
+    op: '{op}',
+    from: '{from}',
+    to: '{to}',
+  }),
+};
+---
+
+<link rel="stylesheet" href={inspectStyles} />
+<div
+  class="inspect-open"
+  data-inspect
+  data-words={JSON.stringify(words)}
+  data-failed={s('inspect.failed')}
+  hidden
+>
+  <button class="ls-button" type="button" aria-expanded="false" aria-controls="ls-inspect">
+    <svg class="ls-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 6h16M4 12h7M4 18h7M18 18l3 3M19 15.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"></path>
+    </svg>
+    {s('inspect.open')}
+  </button>
+  <p role="status"></p>
+</div>
