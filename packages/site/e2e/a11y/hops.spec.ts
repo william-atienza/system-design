@@ -93,14 +93,16 @@ test('the word "lost" sits on the baseline of its row', async ({ page }) => {
   await open(page);
   await seek(page, 4);
   await expect.poll(() => rows(page)).toEqual(LOST);
-  // The same font and line height, so the same bottom means the same baseline.
-  const bottom = async (part: string) => {
-    const box = await page.locator(`[data-hops] li[data-lost] ${part}`).boundingBox();
-    return (box?.y ?? 0) + (box?.height ?? 0);
-  };
-  expect(Math.abs((await bottom('.hop-end [data-t]')) - (await bottom('.hop-what')))).toBeLessThan(
-    1,
+  // The same font and line height, so the same bottom means the same baseline. A new row drops 6 px
+  // as it fades in (M14), so the two places are read in one task: the row moves between two reads.
+  const [word, what] = await page.evaluate(() =>
+    ['.hop-end [data-t]', '.hop-what'].map(
+      (part) =>
+        document.querySelector(`[data-hops] li[data-lost] ${part}`)?.getBoundingClientRect().bottom,
+    ),
   );
+  expect(word).toBeGreaterThan(0);
+  expect(Math.abs((word ?? 0) - (what ?? 0))).toBeLessThan(1);
 });
 
 test('the toy page has no hop list and no meters', async ({ page }) => {

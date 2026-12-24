@@ -11,10 +11,11 @@ import { FrameQueue } from '../player/frames.ts';
 /**
  * Frames from A's commit of a step to B's. One frame is not enough: A's commit can run mid-frame,
  * and the next frame's task can then start within the same 1/60 s window, which is the frame the
- * budget counts (docs/budgets.md); the first hosted 4x run had 2 of 18 steps so. Two frames put the
- * commits at least 1/60 s apart.
+ * budget counts (docs/budgets.md); the first hosted 4x run had 2 of 18 steps so. Two frames put B's
+ * commit in the frame that draws A's bar and the timeline (STEP_FRAMES). A bar with one more line
+ * moves all that is under it, and that alone fills a frame. So B commits in the frame after.
  */
-export const LAG = 2;
+export const LAG = 3;
 
 /** Link `b` to `a`; returns the unlink. */
 export function linkClock(a: Player, b: Player, hold: FrameQueue = new FrameQueue()): () => void {
