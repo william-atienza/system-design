@@ -107,13 +107,14 @@ for (const id of emitted) {
 for (const b of builds) rmSync(b, { recursive: true, force: true });
 
 // The compiled lesson (P0-82): `sdc build` on the repository's lessons, and on the schema 1.2
-// fixture tree (P0-83, every step companion), must emit lesson.json files that the schema's
+// fixture tree (P0-83, every step companion) and the 1.3 one (P1-279, inspect), must emit lesson.json files that the schema's
 // lessonJson definition accepts, and emit the same bytes twice.
 const lessons = lessonSchema();
 const validateLessonJson = ajv.compile({ $ref: `${lessons.$id}#/$defs/lessonJson` });
 for (const [label, lessonRoot] of [
   ['sdc build', root],
   ['sdc build (1.2 fixture)', join(root, 'crates/sdc/tests/fixtures/companions')],
+  ['sdc build (1.3 fixture)', join(root, 'crates/sdc/tests/fixtures/inspect')],
 ]) {
   const lessonBuilds = [1, 2].map((n) => {
     const out = mkdtempSync(join(tmpdir(), `sdc-lessons-${n}-`));

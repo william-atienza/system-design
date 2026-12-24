@@ -242,6 +242,7 @@ pub fn json_schema() -> Value {
         },
         outcomes_rule(),
         version_rule(),
+        inspect_rule(),
     ]);
     let with_rules = |mut v: Value| {
         if let Some(o) = v.as_object_mut() {
@@ -311,13 +312,13 @@ pub fn json_schema() -> Value {
         );
         o.insert(
             "lens_texts".into(),
-            replace_tail(lens, "Schema 1.1 only.", "Schema 1.2 only."),
+            replace_tail(lens, "Schema 1.1 only.", "Schema 1.2 and later."),
         );
     }
     let mut emitted_required = required.to_vec();
     emitted_required.extend(["traces", "prose", "default_scenario"]);
     let mut lesson_json = with_rules(object(
-        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; for a 1.1 or later lesson, the step titles and outcome texts of every language; and, for a 1.2 lesson, the predict and lens texts of every language.",
+        "What sdc build emits for one lesson: lessons/<id>/lesson.json. The lesson.toml fields, with the scenario each step plays added to the step (steps[].scenario: its part's own scenario, else default_scenario); default_scenario, the fix part's scenario, else the break part's, else the first scenario by id, which the lesson page loads as its default trace; the default trace of each scenario; the step prose of every language as typed nodes; for a 1.1 or later lesson, the step titles and outcome texts of every language; and, for a 1.2 or later lesson, the predict and lens texts of every language.",
         emitted,
         &emitted_required,
     ));
@@ -381,6 +382,10 @@ pub fn json_schema() -> Value {
         "predict": r("predict"),
         "app": r("appView"),
         "lens": list(r("lensNote"), 0, MAX_LENS_NOTES, false),
+        "inspect": {
+            "description": "Whether the reader can open the payload inspector on this step (schema 1.3). Off when it is absent; lesson.json has it only when it is true.",
+            "type": "boolean",
+        },
     });
     let mut step_json_fields = step_fields.clone();
     if let Some(o) = step_json_fields.as_object_mut() {
@@ -395,11 +400,11 @@ pub fn json_schema() -> Value {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_ID,
         "title": format!("Lesson schema v{}", crate::SCHEMA_VERSION),
-        "description": "Emitted by crates/lesson-schema (P0-18, P0-82, P0-83, ADR-003). The root is lesson.toml read as JSON; $defs/lessonJson is the compiled lesson. Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
+        "description": "Emitted by crates/lesson-schema (P0-18, P0-82, P0-83, P1-279, ADR-003). The root is lesson.toml read as JSON; $defs/lessonJson is the compiled lesson. Normative types: the Rust crate. Rules across fields that a schema cannot state are in Lesson::validate.",
         "$ref": "#/$defs/lesson",
         "$defs": {
             "schemaVersion": {
-                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0, 1.1 and 1.2; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md; 1.2 adds the step companions stage, predict, app and lens, and the predict and lens texts in steps.<lang>.md.",
+                "description": "major.minor of the lesson schema; separate from the trace contract version. This reader accepts 1.0, 1.1, 1.2 and 1.3; 1.1 adds [[outcomes]], and step titles and outcome texts in steps.<lang>.md; 1.2 adds the step companions stage, predict, app and lens, and the predict and lens texts in steps.<lang>.md; 1.3 adds the step field inspect.",
                 "type": "string",
                 "pattern": format!("^({})$", versions.join("|")),
             },
@@ -569,7 +574,7 @@ pub fn json_schema() -> Value {
             },
             "partName": { "description": "An anatomy part, in order.", "enum": names(&PartName::ALL) },
             "step": object(
-                "A step: its id is also the section id in steps.<lang>.md, which holds the card title (schema 1.1) and body. Schema 1.2 adds the optional companions stage, predict, app and lens.",
+                "A step: its id is also the section id in steps.<lang>.md, which holds the card title (schema 1.1) and body. Schema 1.2 adds the optional companions stage, predict, app and lens; schema 1.3 adds the switch inspect.",
                 step_fields.clone(),
                 &["id", "part", "card", "marker"],
             ),
@@ -803,6 +808,26 @@ fn version_rule() -> Value {
                 "run_values": {
                     "type": "array",
                     "items": { "type": "object", "properties": { "money": false } },
+                },
+            },
+        },
+    })
+}
+
+/// The rule that no step of a lesson before 1.3 has `inspect = true`.
+fn inspect_rule() -> Value {
+    json!({
+        "if": {
+            "type": "object",
+            "properties": { "schema_version": { "enum": ["1.0", "1.1", "1.2"] } },
+            "required": ["schema_version"],
+        },
+        "then": {
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "items": { "type": "object", "properties": { "inspect": { "const": false } } },
                 },
             },
         },

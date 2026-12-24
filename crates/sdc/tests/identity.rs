@@ -1,4 +1,5 @@
-//! Schema 1.2 is opt-in (P0-83; batch 13 ruling 10): a lesson changes only when it declares 1.2.
+//! Schema 1.2 (P0-83; batch 13 ruling 10) and 1.3 (P1-279) are opt-in: a lesson changes only when
+//! it declares the version.
 //! This test builds the repository with `sdc build` and compares every output file, byte for
 //! byte by digest, with the output that the last lesson change recorded
 //! (`fixtures/lesson-build-digests.txt`). The goldens prove the traces on their own; this proves
