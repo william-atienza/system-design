@@ -88,6 +88,15 @@ function messages(trace: Trace): Message[] {
   return out;
 }
 
+/** The messages between the two actors of the first lost one, or all when the run loses none. */
+function lostPair(all: readonly Message[]): readonly Message[] {
+  const lost = all.find((m) => m.lost);
+  if (!lost) return all;
+  return all.filter(
+    (m) => (m.from === lost.from && m.to === lost.to) || (m.from === lost.to && m.to === lost.from),
+  );
+}
+
 /**
  * The messages a preview shows. A run that loses a message shows the messages between the two
  * actors of the first lost one: the request, the loss, and what the design does next. A run that
@@ -96,13 +105,7 @@ function messages(trace: Trace): Message[] {
  */
 function chosen(trace: Trace): Message[] {
   const all = messages(trace);
-  const lost = all.find((m) => m.lost);
-  const pair = lost
-    ? all.filter(
-        (m) =>
-          (m.from === lost.from && m.to === lost.to) || (m.from === lost.to && m.to === lost.from),
-      )
-    : all;
+  const pair = lostPair(all);
   const pick = pair.length >= PAIR_MOVES_MIN ? pair : all;
   if (pick.length <= PREVIEW_MOVES_MAX) return pick;
   const head = Math.ceil(PREVIEW_MOVES_MAX / 2);
@@ -133,7 +136,8 @@ export function narrowFits(names: readonly string[]): boolean {
 /**
  * The messages of a narrow card. When it has no room for the actors of the chosen ones, it shows
  * the longest part of the run, without a gap, whose actors fit. A part with the first lost message
- * comes first. With no such part it shows one message.
+ * comes first. With no such part it shows the messages between the two actors of the first lost one,
+ * or one message.
  */
 function chosenNarrow(trace: Trace, actors: readonly SceneActor[]): Message[] {
   const fits = (list: readonly Message[]): boolean => {
@@ -155,7 +159,9 @@ function chosenNarrow(trace: Trace, actors: readonly SceneActor[]): Message[] {
       if (score > bestScore) [best, bestScore] = [part, score];
     }
   }
-  return best;
+  if (lost < 0 || best.length > 1) return best;
+  const pair = lostPair(all).slice(0, PREVIEW_MOVES_MAX);
+  return fits(pair) ? pair : best;
 }
 
 /**

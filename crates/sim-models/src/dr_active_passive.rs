@@ -4,16 +4,23 @@
 //! # The model
 //!
 //! The app sends `payments` payments, one every `gap`. All of them debit one account. The payment
-//! router sends each payment to region A, the primary. Region A writes a row and answers at once.
-//! It sends a copy of the row to region B `copy-lag` later. Region B is the standby.
+//! router is three actors:
+//!
+//! - The **forwarder** sends each payment to the region in its table `routes`: region A at the
+//!   start. It never picks a new region. With no answer, it reports the failure to the controller.
+//! - The **failover controller** does the failover.
+//! - The **lease store** keeps the epoch: a number that goes up by 1 at each failover.
+//!
+//! Region A, the primary, writes a row and answers at once. It sends a copy of the row to region B
+//! `copy-lag` later. Region B is the standby.
 //!
 //! The `variant` parameter picks what a failover does with region A:
 //!
-//! - **`unfenced`** (naive): the router makes region B the primary. Region A is not told, so it
+//! - **`unfenced`** (naive): the controller makes region B the primary. Region A is not told, so it
 //!   still takes a write that arrives late. Then two primaries debit one balance.
-//! - **`fenced`** (the fix, default): the router first fences region A, then makes region B the
-//!   primary. Region A refuses each write. When region A is up again, it sends region B the rows
-//!   that region B does not have.
+//! - **`fenced`** (the fix, default): the controller first fences region A, then makes region B the
+//!   primary. Region A refuses each write of the old epoch. When region A is up again, it sends
+//!   region B the rows that region B does not have.
 //!
 //! # The two numbers
 //!
@@ -22,21 +29,31 @@
 //!   payments of that time. The two designs are equal here: a fence does not prevent this loss.
 //!   After the failover, only region A has these payments.
 //! - The recovery time objective (RTO) is the longest time that the bank accepts with no payments.
-//!   It includes the wait of the router (`failover-after`) and the next send of the app.
+//!   It includes the wait of the forwarder (`failover-after`) and the next send of the app.
 //!
 //! # The failover
 //!
-//! 1. The router waits `failover-after` for the answer to each `post`. It cannot see why there is
+//! 1. The forwarder waits `failover-after` for the answer to each `post`. It cannot see why there is
 //!    no answer: region A can be down, or only slow.
-//! 2. With no answer, it records a `timeout` and does the failover. If region B is down, it looks
-//!    again, at most [`MAX_LOOKS`] times.
-//! 3. In `fenced`, the router then looks at region A each `failover-after`, at most [`MAX_LOOKS`]
-//!    times. When region A is up, it sends each row with no `ack` as a `late` copy. Region B has
-//!    one row for each reference, so a second copy changes nothing.
+//! 2. With no answer, it records a `timeout` and sends `fail` to the controller. If region B is
+//!    down, no failover can start: the forwarder waits again, at most [`MAX_LOOKS`] times.
+//! 3. The controller sets epoch 2 in the lease store. In `fenced`, it sends `deny` to region A.
+//! 4. The controller sends `lead` to region B when region A has `deny`, or when region A is down.
+//!    Region B is the primary, and the forwarder has the new row in `routes`.
+//! 5. The controller looks at the two regions each `failover-after`, at most [`MAX_LOOKS`] times.
+//!    It sends a lost `lead` again, and a lost `deny` when region A is up. Then region A sends each
+//!    row with no `ack` as a `late` copy. Region B has one row for each reference, so a second copy
+//!    changes nothing.
 //!
-//! The fence is a control on the network and the storage of region A, outside of region A. It works
-//! also when region A does not answer. The trace does not show its messages. The fenced router
-//! ignores a late `ok` from region A, and the app sends that payment again.
+//! The control messages take 0 ms, so with no fault the failover is complete at the time of the
+//! timeout. The fence is an epoch check in region A: a late `post` has the old epoch, and the late
+//! reply is `no`. The fenced forwarder ignores an `ok` that comes from region A after the failover,
+//! and the app sends that payment again. A region that was down in the failover takes no write until
+//! it gets `deny`.
+//!
+//! What the model leaves out: a real controller waits for the reply to `deny`, or for the end of the
+//! lease of a region that is down. The new route and the write to the lease store are network calls.
+//! The model shows them in place.
 //!
 //! There is one failover in a run. Region A does not become the primary again.
 //!
@@ -51,32 +68,39 @@
 //! | Actor | Kind | Role |
 //! | --- | --- | --- |
 //! | `app` | `client` | The customer app |
-//! | `router` | `service` | The payment router. It also does the failover |
+//! | `forwarder` | `service` | Sends each payment to one region; table `routes` |
+//! | `controller` | `service` | Does the failover |
+//! | `lease-store` | `service` | Keeps the epoch. It has no table, so it draws as a node |
 //! | `region-a` | `store` | The first primary; table `payments` |
 //! | `region-b` | `store` | The standby; table `payments` |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
-//! | `app-to-router` | `app` | `router` | `pay` |
-//! | `router-to-app` | `router` | `app` | `paid` |
-//! | `router-to-region-a` | `router` | `region-a` | `post` |
-//! | `region-a-to-router` | `region-a` | `router` | `ok`, or `no` from a fenced region |
-//! | `router-to-region-b` | `router` | `region-b` | `post`, after the failover |
-//! | `region-b-to-router` | `region-b` | `router` | `ok`, after the failover |
+//! | `app-to-forwarder` | `app` | `forwarder` | `pay` |
+//! | `forwarder-to-app` | `forwarder` | `app` | `paid` |
+//! | `forwarder-to-region-a` | `forwarder` | `region-a` | `post` |
+//! | `region-a-to-forwarder` | `region-a` | `forwarder` | `ok`, or `no` from a fenced region |
+//! | `forwarder-to-region-b` | `forwarder` | `region-b` | `post`, after the failover |
+//! | `region-b-to-forwarder` | `region-b` | `forwarder` | `ok`, after the failover |
 //! | `region-a-to-region-b` | `region-a` | `region-b` | `copy`, `late` |
 //! | `region-b-to-region-a` | `region-b` | `region-a` | `ack` |
+//! | `forwarder-to-controller` | `forwarder` | `controller` | `fail` |
+//! | `controller-to-region-a` | `controller` | `region-a` | `deny`, in the fix |
+//! | `controller-to-region-b` | `controller` | `region-b` | `lead` |
 //!
 //! Payment `n` has the reference `pay-n`. When a `pay`, `copy` or `late` goes out again, its
-//! `attempt` is above 1. A repeated `post` writes nothing and gets the same answer. Each `payments`
+//! `attempt` is above 1. The control messages have ids of their own (`c1`, `c2`). A repeated `post` writes nothing and gets the same answer. Each `payments`
 //! row stands for one balanced journal entry (lesson B2). The model does not show the entry.
 //!
 //! # State words and tables
 //!
 //! - `app`: `idle`, `waiting`, then `done` when each payment has an answer. It changes to `unknown`
 //!   when a payment has no answer at `answer-limit` (lesson A2). It can change to `done` later.
-//! - `router`: a `timeout` event just before the failover. It is `up` again at the next `pay`.
+//! - `forwarder`: a `timeout` event just before the failover. It is `up` again at the next `pay`.
+//! - `lease-store`: `epoch-1`, then `epoch-2` at the failover.
 //! - `region-a`: `fenced` in the fix. A region that is down shows it when it is up again.
 //! - `region-b`: `standby`, then `primary` after the failover.
+//! - `routes` rows, on the forwarder: one row, key `all`; `region` and `epoch`.
 //! - `payments` rows: key the reference; `status` (`posted`), `amount` and `balance`. `balance` is
 //!   the balance of the account in that region after the row. The regions do not refuse a payment
 //!   for a low balance: lesson G4 has that check.
@@ -90,7 +114,7 @@
 //! | `gap` | quantity, `milliseconds` | 250 | 1 to 60,000 |
 //! | `opening` | money | 500.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
-//! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; each edge of the router |
+//! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; each edge of the forwarder |
 //! | `region-latency` | quantity, `milliseconds` | 40 | 1 to 60,000; between the regions |
 //! | `copy-lag` | quantity, `milliseconds` | 300 | 1 to 60,000 |
 //! | `retry-after` | quantity, `milliseconds` | 400 | 1 to 60,000; `pay`, `copy` and `late` |
@@ -113,7 +137,7 @@
 //! | Fault | `unfenced` | `fenced` |
 //! | --- | --- | --- |
 //! | `crash-before-commit` on `region-a`, `nth` 3 | `pay-2` has an answer and is lost | the same, until region A is up again |
-//! | `delay` on `router-to-region-a`, `nth` 2, by 300 ms | the two regions debit the balance | region A refuses the write |
+//! | `delay` on `forwarder-to-region-a`, `nth` 2, by 300 ms | the two regions debit the balance | region A refuses the write |
 //!
 //! # Invariants
 //!
@@ -136,11 +160,12 @@
 //! | --- | --- |
 //! | `start` | the app's first `pay` |
 //! | `posted` | the first row on region A |
-//! | `paid` | the first `paid` that the router sends |
+//! | `paid` | the first `paid` that the forwarder sends |
 //! | `copied` | the first row on region B that comes from a `copy` |
 //! | `region-crashed` | a scene `marker` after the crash of region A |
-//! | `router-timeout` | the `timeout` of the router that starts the failover |
+//! | `router-timeout` | the `timeout` of the forwarder that starts the failover |
 //! | `fenced` | the change of region A to `fenced` |
+//! | `lead-sent` | the first `lead` |
 //! | `promoted` | the change of region B to `primary` |
 //! | `payment-lost` | a scene `marker` when a payment with an answer is not in the current primary |
 //! | `pay-retried` | the first `pay` with an `attempt` above 1 |
@@ -182,7 +207,7 @@ pub const GAP: &str = "gap";
 pub const OPENING: &str = "opening";
 /// The amount of each payment.
 pub const AMOUNT: &str = "amount";
-/// One-way latency of each edge of the router.
+/// One-way latency of each edge between the forwarder and the app or a region.
 pub const LATENCY: &str = "latency";
 /// One-way latency between the two regions.
 pub const REGION_LATENCY: &str = "region-latency";
@@ -190,7 +215,7 @@ pub const REGION_LATENCY: &str = "region-latency";
 pub const COPY_LAG: &str = "copy-lag";
 /// First wait before a `pay` or a copy goes out again.
 pub const RETRY_AFTER: &str = "retry-after";
-/// How long the router waits for the answer to a `post` before it does the failover.
+/// How long the forwarder waits for the answer to a `post` before it does the failover.
 pub const FAILOVER_AFTER: &str = "failover-after";
 /// The longest time that a customer waits for an answer.
 pub const ANSWER_LIMIT: &str = "answer-limit";
@@ -208,7 +233,7 @@ pub const BACK_WITHIN_RTO: &str = "back-within-rto";
 
 /// The most sends of one `pay`, and of one copy without a new reason to send it.
 pub const MAX_SENDS: u16 = 4;
-/// How often the router looks at a region that is down.
+/// How often the forwarder or the controller looks at a region that is down.
 pub const MAX_LOOKS: u16 = 10;
 
 /// Every marker the model records, each at most once per run.
@@ -220,6 +245,7 @@ pub const MARKERS: &[&str] = &[
     "region-crashed",
     "router-timeout",
     "fenced",
+    "lead-sent",
     "promoted",
     "payment-lost",
     "pay-retried",
@@ -233,44 +259,55 @@ pub const MARKERS: &[&str] = &[
 ];
 
 pub(crate) const APP: &str = "app";
-pub(crate) const ROUTER: &str = "router";
+pub(crate) const FORWARDER: &str = "forwarder";
+const CONTROLLER: &str = "controller";
+const LEASE_STORE: &str = "lease-store";
 pub(crate) const REGION_A: &str = "region-a";
 pub(crate) const REGION_B: &str = "region-b";
 
-pub(crate) const APP_TO_ROUTER: &str = "app-to-router";
-pub(crate) const ROUTER_TO_APP: &str = "router-to-app";
-pub(crate) const ROUTER_TO_REGION_A: &str = "router-to-region-a";
-pub(crate) const REGION_A_TO_ROUTER: &str = "region-a-to-router";
-pub(crate) const ROUTER_TO_REGION_B: &str = "router-to-region-b";
-pub(crate) const REGION_B_TO_ROUTER: &str = "region-b-to-router";
+pub(crate) const APP_TO_FORWARDER: &str = "app-to-forwarder";
+pub(crate) const FORWARDER_TO_APP: &str = "forwarder-to-app";
+pub(crate) const FORWARDER_TO_REGION_A: &str = "forwarder-to-region-a";
+pub(crate) const REGION_A_TO_FORWARDER: &str = "region-a-to-forwarder";
+pub(crate) const FORWARDER_TO_REGION_B: &str = "forwarder-to-region-b";
+pub(crate) const REGION_B_TO_FORWARDER: &str = "region-b-to-forwarder";
 pub(crate) const REGION_A_TO_REGION_B: &str = "region-a-to-region-b";
 pub(crate) const REGION_B_TO_REGION_A: &str = "region-b-to-region-a";
 
-/// Every edge: its id, `from` and `to`.
-pub(crate) const EDGES: [(&str, &str, &str); 8] = [
-    (APP_TO_ROUTER, APP, ROUTER),
-    (ROUTER_TO_APP, ROUTER, APP),
-    (ROUTER_TO_REGION_A, ROUTER, REGION_A),
-    (REGION_A_TO_ROUTER, REGION_A, ROUTER),
-    (ROUTER_TO_REGION_B, ROUTER, REGION_B),
-    (REGION_B_TO_ROUTER, REGION_B, ROUTER),
+const FORWARDER_TO_CONTROLLER: &str = "forwarder-to-controller";
+const CONTROLLER_TO_REGION_A: &str = "controller-to-region-a";
+const CONTROLLER_TO_REGION_B: &str = "controller-to-region-b";
+
+const EPOCH_1: &str = "epoch-1";
+const EPOCH_2: &str = "epoch-2";
+
+/// The table of the forwarder.
+pub(crate) const ROUTES: &str = "routes";
+/// The key of its one row, when all the accounts have one route.
+pub(crate) const ALL: &str = "all";
+
+/// The edges of the request path: the id, `from` and `to`.
+const REQUEST_EDGES: [(&str, &str, &str); 8] = [
+    (APP_TO_FORWARDER, APP, FORWARDER),
+    (FORWARDER_TO_APP, FORWARDER, APP),
+    (FORWARDER_TO_REGION_A, FORWARDER, REGION_A),
+    (REGION_A_TO_FORWARDER, REGION_A, FORWARDER),
+    (FORWARDER_TO_REGION_B, FORWARDER, REGION_B),
+    (REGION_B_TO_FORWARDER, REGION_B, FORWARDER),
     (REGION_A_TO_REGION_B, REGION_A, REGION_B),
     (REGION_B_TO_REGION_A, REGION_B, REGION_A),
 ];
 
-/// The actors of the two disaster recovery models.
-pub(crate) fn dr_actors() -> Result<Vec<Actor>, Error> {
-    Ok(vec![
-        actor(APP, "client")?,
-        actor(ROUTER, "service")?,
-        actor(REGION_A, "store")?,
-        actor(REGION_B, "store")?,
-    ])
-}
+/// The edges of the control path.
+const CONTROL_EDGES: [(&str, &str, &str); 3] = [
+    (FORWARDER_TO_CONTROLLER, FORWARDER, CONTROLLER),
+    (CONTROLLER_TO_REGION_A, CONTROLLER, REGION_A),
+    (CONTROLLER_TO_REGION_B, CONTROLLER, REGION_B),
+];
 
-/// The edges of the two disaster recovery models.
-pub(crate) fn dr_edges() -> Result<Vec<Edge>, Error> {
-    EDGES
+/// The edges of the request path. The two disaster recovery models have them.
+pub(crate) fn request_edges() -> Result<Vec<Edge>, Error> {
+    REQUEST_EDGES
         .iter()
         .map(|(id, from, to)| edge(id, from, to))
         .collect()
@@ -377,19 +414,19 @@ impl Region {
         }
     }
 
-    /// The edge from the router.
+    /// The edge from the forwarder.
     pub(crate) const fn post_edge(self) -> &'static str {
         match self {
-            Self::A => ROUTER_TO_REGION_A,
-            Self::B => ROUTER_TO_REGION_B,
+            Self::A => FORWARDER_TO_REGION_A,
+            Self::B => FORWARDER_TO_REGION_B,
         }
     }
 
-    /// The edge to the router.
+    /// The edge to the forwarder.
     pub(crate) const fn answer_edge(self) -> &'static str {
         match self {
-            Self::A => REGION_A_TO_ROUTER,
-            Self::B => REGION_B_TO_ROUTER,
+            Self::A => REGION_A_TO_FORWARDER,
+            Self::B => REGION_B_TO_FORWARDER,
         }
     }
 }
@@ -416,7 +453,7 @@ pub enum Msg {
         /// Which payment.
         payment: u32,
     },
-    /// The router sends a payment to a region.
+    /// The forwarder sends a payment to a region.
     Post {
         /// Which payment.
         payment: u32,
@@ -432,23 +469,34 @@ pub enum Msg {
     },
     /// The fenced region did not write the payment.
     Refused,
-    /// The router answers the app.
+    /// The forwarder answers the app.
     Paid {
         /// Which payment.
         payment: u32,
     },
-    /// The router's timer: `failover-after` with no answer to a `post`.
+    /// The forwarder's timer: `failover-after` with no answer to a `post`.
     AnswerDue {
         /// Which `post`, from 1.
         ask: u32,
         /// Which look this is, from 1.
         look: u16,
     },
-    /// The router's timer: look at the old primary after the failover.
-    LookDue {
+    /// The forwarder reports region A to the controller.
+    Fail,
+    /// The controller's timer: fence region A.
+    DenyDue {
         /// Which look this is, from 1.
         look: u16,
     },
+    /// The controller fences region A.
+    Deny,
+    /// The controller's timer: promote region B, after `deny`.
+    LeadDue {
+        /// Which look this is, from 1.
+        look: u16,
+    },
+    /// The controller makes region B the primary.
+    Lead,
     /// Region A's timer: send the copy of a row.
     CopyDue {
         /// The payment of the row.
@@ -550,14 +598,19 @@ pub struct State {
     answered: BTreeSet<u32>,
     /// The payments that had no answer at the limit.
     late: BTreeSet<u32>,
-    /// The region that the router sends the payments to.
+    /// The region that the forwarder sends the payments to: the one in `routes`.
     current: Region,
+    routes: Table,
+    /// The epoch in the lease store.
+    lease: Status,
+    /// Region A has `deny`.
+    is_denied: bool,
     role: Status,
     /// Each `post` to region A with no answer, in order. Empty after the failover.
     asked: Vec<Asked>,
     /// Counts the `post`s to region A.
     asks: u32,
-    /// The router stopped waiting, and got no `pay` since then.
+    /// The forwarder stopped waiting, and got no `pay` since then.
     timed_out: bool,
     a: Books,
     b: Books,
@@ -588,7 +641,7 @@ impl State {
         self.app.get()
     }
 
-    /// The region that the router sends the payments to now.
+    /// The region that the forwarder sends the payments to now.
     #[must_use]
     pub const fn current(&self) -> Region {
         self.current
@@ -654,8 +707,14 @@ impl State {
         matches!(self.current, Region::B)
     }
 
+    /// The failover started: the epoch is 2.
+    fn is_failing_over(&self) -> bool {
+        self.lease.is(EPOCH_2)
+    }
+
+    /// Region A takes no write. A region that was down in the failover waits for `deny`.
     const fn is_fenced(&self) -> bool {
-        self.is_failed_over() && matches!(self.variant, Variant::Fenced)
+        self.is_denied || (self.is_failed_over() && matches!(self.variant, Variant::Fenced))
     }
 
     /// Measures the time with no payments, up to now.
@@ -782,6 +841,9 @@ impl DrActivePassive {
             answered: BTreeSet::new(),
             late: BTreeSet::new(),
             current: Region::A,
+            routes: Table::new(ActorId::new(FORWARDER)?, ROUTES)?,
+            lease: Status::new(ActorId::new(LEASE_STORE)?, "empty")?,
+            is_denied: false,
             role: Status::new(ActorId::new(REGION_B)?, "standby")?,
             asked: Vec::new(),
             asks: 0,
@@ -838,7 +900,12 @@ impl DrActivePassive {
         } else {
             ctx.marker("pay-retried")?
         };
-        let pay = Self::message(state, ("pay", APP_TO_ROUTER), payment, Msg::Pay { payment })?;
+        let pay = Self::message(
+            state,
+            ("pay", APP_TO_FORWARDER),
+            payment,
+            Msg::Pay { payment },
+        )?;
         ctx.send(pay.attempt(attempt).on_send(marker))?;
         if attempt < MAX_SENDS {
             let data = Msg::PayDue {
@@ -880,13 +947,13 @@ impl DrActivePassive {
         Ok(())
     }
 
-    // ---- The router ----
+    // ---- The forwarder ----
 
-    fn router_pay(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
-        let router = ActorId::new(ROUTER)?;
+    fn forwarder_pay(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
+        let forwarder = ActorId::new(FORWARDER)?;
         if state.timed_out {
             state.timed_out = false;
-            ctx.state(&router, "timeout", "up", Annotations::NONE)?;
+            ctx.state(&forwarder, "timeout", "up", Annotations::NONE)?;
         }
         let region = state.current;
         let data = Msg::Post { payment, region };
@@ -902,31 +969,32 @@ impl DrActivePassive {
                 at: ctx.now(),
             });
             let data = Msg::AnswerDue { ask, look: 1 };
-            ctx.set_timer(router, state.failover_after, data)?;
+            ctx.set_timer(forwarder, state.failover_after, data)?;
         }
         Ok(())
     }
 
-    fn router_posted(
+    fn forwarder_posted(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         payment: u32,
         region: Region,
     ) -> Result<(), Error> {
         state.asked.retain(|a| a.payment != payment);
-        if state.is_fenced() && region == Region::A {
+        // The answer has the old epoch.
+        if region == Region::A && state.is_failed_over() && state.variant == Variant::Fenced {
             return Ok(());
         }
         // Region A answers before a failover, so the failure is over. An `ok` that left region A
         // before it stopped does not end it.
-        if !state.is_failed_over() && region == Region::A && ctx.is_up(&ActorId::new(REGION_A)?) {
+        if !state.is_failing_over() && region == Region::A && ctx.is_up(&ActorId::new(REGION_A)?) {
             state.measure(ctx.now())?;
             state.failed_at = None;
         }
         let marker = ctx.marker("paid")?;
         let paid = Self::message(
             state,
-            ("paid", ROUTER_TO_APP),
+            ("paid", FORWARDER_TO_APP),
             payment,
             Msg::Paid { payment },
         )?;
@@ -942,46 +1010,108 @@ impl DrActivePassive {
         if state.failed_at.is_none() {
             state.failed_at = state.crashed_at.max(Some(asked.at));
         }
-        state.measure(now)?;
-        let router = ActorId::new(ROUTER)?;
+        let forwarder = ActorId::new(FORWARDER)?;
         if !ctx.is_up(&ActorId::new(REGION_B)?) {
+            state.measure(now)?;
             if look < MAX_LOOKS {
                 let data = Msg::AnswerDue {
                     ask,
                     look: look.saturating_add(1),
                 };
-                ctx.set_timer(router, state.failover_after, data)?;
+                ctx.set_timer(forwarder, state.failover_after, data)?;
             }
             return Ok(());
         }
         let marker = ctx.marker("router-timeout")?;
-        ctx.timeout(&router, &asked.msg, now.since(asked.at)?, marker)?;
+        ctx.timeout(&forwarder, &asked.msg, now.since(asked.at)?, marker)?;
         state.timed_out = true;
         state.asked.clear();
-        state.current = Region::B;
-        if state.variant == Variant::Fenced {
-            Self::look(state, ctx, 1)?;
-        }
-        let marker = ctx.marker("promoted")?;
-        state.role.set(ctx, "primary", marker)?;
-        Self::mark_lost(state, ctx)
+        let fail = Self::control(("fail", FORWARDER_TO_CONTROLLER), REGION_A, Msg::Fail)?;
+        ctx.send(fail).map(|_| ())
     }
 
-    /// Looks at the fenced region. If it is up, it shows the fence and sends its last rows.
-    fn look(state: &mut State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
-        let region = ActorId::new(REGION_A)?;
-        if ctx.is_crashed(&region) {
-            if look < MAX_LOOKS {
-                let data = Msg::LookDue {
-                    look: look.saturating_add(1),
-                };
-                ctx.set_timer(ActorId::new(ROUTER)?, state.failover_after, data)?;
-            }
+    // ---- The failover controller ----
+
+    /// A message of the control path. It takes 0 ms.
+    fn control(
+        (op, edge): (&str, &str),
+        reference: &str,
+        data: Msg,
+    ) -> Result<Message<Msg>, Error> {
+        Ok(Message::new(EdgeId::new(edge)?, Slug::new(op)?, data)
+            .reference(Text::new(reference)?)
+            .control())
+    }
+
+    /// Starts the failover: one change of the epoch, so a second report starts nothing.
+    fn fail(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        if state.is_failing_over() {
             return Ok(());
         }
+        state.lease.set(ctx, EPOCH_2, Annotations::NONE)?;
+        Self::deny_due(state, ctx, 1)
+    }
+
+    /// Fences region A, if it is not fenced. Then `lead` can go out.
+    fn deny_due(state: &State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
+        let is_open = state.variant == Variant::Fenced && !state.is_denied;
+        if state.is_failed_over() && !is_open {
+            return Ok(());
+        }
+        // The first `deny` goes out also to a region that is down, and is lost.
+        if is_open && (look == 1 || ctx.is_up(&ActorId::new(REGION_A)?)) {
+            let deny = Self::control(("deny", CONTROLLER_TO_REGION_A), EPOCH_2, Msg::Deny)?;
+            ctx.send(deny)?;
+        }
+        // After the delivery of `deny`, which is in the queue first.
+        let data = Msg::LeadDue { look };
+        ctx.set_timer(ActorId::new(CONTROLLER)?, Duration::ZERO, data)
+            .map(|_| ())
+    }
+
+    /// Promotes region B. A region A that is up must have `deny` first.
+    fn lead_due(state: &State, ctx: &mut Ctx<Msg>, look: u16) -> Result<(), Error> {
+        let is_safe = state.variant == Variant::Unfenced
+            || state.is_denied
+            || !ctx.is_up(&ActorId::new(REGION_A)?);
+        if is_safe && !state.is_failed_over() {
+            let marker = ctx.marker("lead-sent")?;
+            let lead = Self::control(("lead", CONTROLLER_TO_REGION_B), EPOCH_2, Msg::Lead)?;
+            ctx.send(lead.on_send(marker))?;
+        }
+        if look < MAX_LOOKS {
+            let data = Msg::DenyDue {
+                look: look.saturating_add(1),
+            };
+            ctx.set_timer(ActorId::new(CONTROLLER)?, state.failover_after, data)?;
+        }
+        Ok(())
+    }
+
+    /// Region A gets `deny`. It refuses each write from now on, and sends its last rows.
+    fn deny(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        if state.is_denied {
+            return Ok(());
+        }
+        state.is_denied = true;
         let marker = ctx.marker("fenced")?;
-        ctx.state(&region, "up", "fenced", marker)?;
+        ctx.state(&ActorId::new(REGION_A)?, "up", "fenced", marker)?;
         Self::start_copies(state, ctx, Duration::ZERO)
+    }
+
+    /// Region B gets `lead`: it is the primary, and the forwarder has the new route.
+    fn lead(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        if state.is_failed_over() {
+            return Ok(());
+        }
+        state.measure(ctx.now())?;
+        state.asked.clear();
+        state.current = Region::B;
+        let marker = ctx.marker("promoted")?;
+        state.role.set(ctx, "primary", marker)?;
+        let route = [("region", word(REGION_B)?), ("epoch", word("2")?)];
+        state.routes.update(ctx, ALL, &route, Annotations::NONE)?;
+        Self::mark_lost(state, ctx)
     }
 
     // ---- The regions ----
@@ -1017,7 +1147,7 @@ impl DrActivePassive {
     fn post_a(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
         if state.is_fenced() {
             let marker = ctx.marker("write-refused")?;
-            let no = Self::message(state, ("no", REGION_A_TO_ROUTER), payment, Msg::Refused)?;
+            let no = Self::message(state, ("no", REGION_A_TO_FORWARDER), payment, Msg::Refused)?;
             return ctx.send(no.on_send(marker)).map(|_| ());
         }
         if state.a.at(payment).is_none() {
@@ -1143,11 +1273,22 @@ impl Model for DrActivePassive {
     }
 
     fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
-        dr_actors()
+        Ok(vec![
+            actor(APP, "client")?,
+            actor(FORWARDER, "service")?,
+            actor(CONTROLLER, "service")?,
+            actor(LEASE_STORE, "service")?,
+            actor(REGION_A, "store")?,
+            actor(REGION_B, "store")?,
+        ])
     }
 
     fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
-        dr_edges()
+        let mut edges = request_edges()?;
+        for (id, from, to) in CONTROL_EDGES {
+            edges.push(edge(id, from, to)?);
+        }
+        Ok(edges)
     }
 
     fn invariants(&self, _: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
@@ -1168,7 +1309,12 @@ impl Model for DrActivePassive {
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
-        let state = Self::state(params)?;
+        let mut state = Self::state(params)?;
+        let mut route = Fields::new();
+        route.insert(Slug::new("region")?, word(REGION_A)?)?;
+        route.insert(Slug::new("epoch")?, word("1")?)?;
+        state.routes.insert(ctx, ALL, route, Annotations::NONE)?;
+        state.lease.set(ctx, EPOCH_1, Annotations::NONE)?;
         let gap = params.duration(GAP)?;
         for payment in 1..=state.payments {
             ctx.set_timer(
@@ -1198,17 +1344,21 @@ impl Model for DrActivePassive {
                 wait,
             } => Self::app_pay(state, ctx, payment, attempt, wait),
             Msg::LimitDue { payment } => Self::app_limit(state, ctx, payment),
-            Msg::Pay { payment } => Self::router_pay(state, ctx, payment),
+            Msg::Pay { payment } => Self::forwarder_pay(state, ctx, payment),
             Msg::Post { payment, region } => match region {
                 Region::A => Self::post_a(state, ctx, payment),
                 Region::B => Self::post_b(state, ctx, payment),
             },
-            Msg::Posted { payment, region } => Self::router_posted(state, ctx, payment, region),
-            // The app sends the payment again, and the router sends it to the new primary.
+            Msg::Posted { payment, region } => Self::forwarder_posted(state, ctx, payment, region),
+            // The app sends the payment again, and the forwarder sends it to the new primary.
             Msg::Refused => Ok(()),
             Msg::Paid { payment } => Self::app_paid(state, ctx, payment),
             Msg::AnswerDue { ask, look } => Self::answer_due(state, ctx, ask, look),
-            Msg::LookDue { look } => Self::look(state, ctx, look),
+            Msg::Fail => Self::fail(state, ctx),
+            Msg::DenyDue { look } => Self::deny_due(state, ctx, look),
+            Msg::Deny => Self::deny(state, ctx),
+            Msg::LeadDue { look } => Self::lead_due(state, ctx, look),
+            Msg::Lead => Self::lead(state, ctx),
             Msg::CopyDue {
                 payment,
                 attempt,

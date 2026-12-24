@@ -33,6 +33,7 @@ interface Row {
   readonly from: Place;
   readonly to: Place;
   readonly shift: EdgeSpec['shift'];
+  readonly busy?: boolean;
   readonly points: readonly [number, number][];
 }
 const TABLE = JSON.parse(
@@ -45,7 +46,7 @@ const node = ([x, y, rows]: Place): NodeSpec =>
 void test('each route of the table that sdc checks has the same points (NEP-18)', () => {
   assert.ok(TABLE.some((r) => r.points.length === 3));
   for (const row of TABLE) {
-    const r = route(node(row.from), node(row.to), row.shift);
+    const r = route(node(row.from), node(row.to), row.shift, row.busy);
     assert.deepEqual(
       r.points.map((p) => [p.x, p.y]),
       row.points,

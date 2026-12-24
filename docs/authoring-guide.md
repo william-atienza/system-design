@@ -178,6 +178,30 @@ Every step must be showable: a learner has to see something change when the step
 - Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "shows it broken" or "charged twice", not "turns red".
 - Reduced motion shows each step as its end state, with nothing travelling. So the card text must name the order of events ("The service charges the customer. Then its reply is lost."), because a reader with reduced motion cannot watch the order.
 
+#### The breakdown test
+
+A scene draws a box as its parts only when each answer is "yes" (P1-289).
+
+1. **Build.** Does the team write this box? If a provider operates it, the cloud code test of ADR-015 applies.
+2. **Hidden decision.** Does the box make a decision that the lesson teaches, and that the scene shows only as a result?
+3. **No owner.** Is the inside the topic of no other lesson, published or planned?
+4. **Fit.** Does the scene with the parts have 9 boxes and 12 edges at most, with a free side for each rail?
+
+Each part is a box in the lesson scene. Do not make a separate view of the inside. One step of the lesson then says in which order to build the parts, with one test for each part. G3 is the example.
+
+Of the 17 published lessons, only one box has four times "yes": the payment router of G3 and G4.
+
+| Box group                                                                  | First "no"                     |
+| -------------------------------------------------------------------------- | ------------------------------ |
+| Payment router (G3, G4)                                                    | None                           |
+| Mobile app; the store boxes, such as Outbox; Circuit breaker and its pools | 2                              |
+| API gateway, Open banking API, Message broker, Schema registry             | 1                              |
+| Core banking ledger, Payment processor, Third-party provider               | 1                              |
+| Payments, Transfers and Fee services; Payments API                         | 2: their stores are boxes      |
+| Primary and Replica database, Region A, Region B                           | 3: C1, H6                      |
+| Reconciler, Relay, Notifications                                           | 3: G1, K2, D4                  |
+| Withdrawal w-1, Withdrawal w-2                                             | A transaction, not a component |
+
 ### The lesson summary rule
 
 The site shows a short summary of each lesson. There is no summary field. The site takes it from the text of the **first block of the first step**, and only if that block is a paragraph. If the first block is a heading, a list, a table or code, the summary is empty (issue #142 tracks a real field).
@@ -280,6 +304,11 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | writer, reader     | the service that makes the bytes of an event, or reads them   | producer, consumer, sender         |
 | hold               | a reader posts nothing, and the event stays in the log        | park, block, quarantine            |
 | fence              | to make the old primary refuse each write                     | isolate, kill, shut out            |
+| epoch              | the number of the current primary; each failover adds 1       | term, generation, fencing token    |
+| forwarder          | the part of a router that sends each payment to one region    | proxy, dispatcher                  |
+| controller         | in a failover: the part of a router that does the failover    | orchestrator, failover manager     |
+| lease store        | the service that keeps the one record of the primary          | lock service, coordinator          |
+| route table        | the region of each account, in the forwarder                  | routing map, lookup table          |
 | stop (of payments) | a time in which no payment completes                          | outage, downtime                   |
 | RTO                | the longest stop that you accept                              | recovery window                    |
 | home region        | the one region that posts the debits of an account            | owner region, master region        |

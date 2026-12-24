@@ -253,11 +253,11 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-275 | SME gate for D7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 10 | Pending |
 | P1-276 | Compliance wording review of D7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 10.2 | Pending |
 | P1-277 | Accessibility pass on D7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 10 | Pending |
-| P1-289 | Scene and motion specification of the router parts | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 8 | Pending |
-| P1-290 | NEP-18 rule 3b in the player and in `sdc check` | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.3 | Pending |
-| P1-291 | The router parts in the two disaster recovery models | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.3 | Pending |
-| P1-292 | Script and wiring of G3 and G4 with the router parts | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.7 | Pending |
-| P1-293 | Tests of G3 and G4 with the router parts | M3a | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.9 | Pending |
+| P1-289 | Scene and motion specification of the router parts | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 8 | Under testing |
+| P1-290 | NEP-18 rule 3b in the player and in `sdc check` | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.3 | Under testing |
+| P1-291 | The router parts in the two disaster recovery models | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.3 | Under testing |
+| P1-292 | Script and wiring of G3 and G4 with the router parts | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.7 | Under testing |
+| P1-293 | Tests of G3 and G4 with the router parts | M3a | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 9.9 | Under testing |
 
 ### Sub-phase 1d Security curriculum
 

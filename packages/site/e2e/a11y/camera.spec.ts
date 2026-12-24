@@ -103,14 +103,14 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   ],
   // prettier-ignore
   [G3]: [
-    'region-a', 'region-a', 'region-a', 'region-b', 'app', 'region-a', 'region-b', 'router', 'app',
-    'region-a', 'region-a', null, 'region-a', 'region-b', 'app', 'region-a', null, null,
-    'region-a', 'app',
+    'region-a', 'region-a', 'region-a', 'region-b', 'app', 'region-a', 'region-a', 'region-b',
+    'forwarder', 'app', null, 'region-a', 'region-a', null, 'region-a', 'region-b', 'region-a',
+    'region-a', null, null, 'packet:m14', 'app',
   ],
   // The stills `agree`, `alt-one-writer`, `alt-split-limit`, `costs`, `when-not` and `audit` are null.
   // prettier-ignore
   [G4]: [
-    'region-a', 'region-a', 'router', 'region-b', 'region-b', 'router', 'app', null,
+    'region-a', 'region-a', 'forwarder', 'region-b', 'region-b', 'forwarder', 'app', null,
     null, null, 'region-b', 'packet:m9', 'packet:m13', 'region-b', null, null, null,
   ],
 };

@@ -8,15 +8,15 @@ The old primary was slow, not down.
 
 ## two-regions: The naive design: a failover with no fence
 
-Region A is the primary: it takes each payment. It sends a copy to region B 300 ms later. After 200 ms with no reply from region A, the payment router does a failover: region B becomes the primary. The times are those of the model, not of a bank.
+Region A is the primary. It posts a payment and replies. The copy goes to region B 300 ms later: the app does not wait for it. The router has 3 parts. The forwarder sends payments to the region in its table. The failover controller changes the primary. The lease store keeps the epoch: a number that each failover raises.
 
 ## slow-link: A slow link to region A
 
-Region A posts pay-1 of 120.00 EUR: the balance is 380.00 EUR. Then a slow link makes pay-2 300 ms late. Region A is up.
+Region A posts pay-1 of 120.00 EUR: the balance is 380.00 EUR. Then a slow link makes pay-2 300 ms late. Region A is up. The times are those of the model, not of a bank.
 
-## failover: The router does a failover
+## failover: The controller does a failover
 
-No reply comes for pay-2 in 200 ms. The router makes region B the primary, and sends pay-3 to it. Nothing stops region A.
+No reply comes for pay-2 in 200 ms. The forwarder reports this to the failover controller. The controller sets epoch 2 and sends LEAD to region B: region B is the primary. The forwarder sends pay-3 to it. Nothing stops region A.
 
 ## two-primaries: Two primaries, and a wrong balance
 
@@ -24,23 +24,39 @@ Region B posts pay-3. Then the late pay-2 arrives, and region A posts it. Each r
 
 ## fence: The fix: a failover with a fence
 
-The router can fence a region: a fenced region refuses each write. A slow link makes pay-2 300 ms late.
+The controller can fence a region. A fenced region refuses each write from an old epoch (Kleppmann, "How to do distributed locking"). A slow link makes pay-2 300 ms late.
 
-## fence-first: The router fences region A first
+## fence-first: The controller fences region A first
 
-No reply comes for pay-2 in 200 ms. The router fences region A, then makes region B the primary. The fence is outside region A: a control on its network or storage (verify with SME).
+No reply comes for pay-2 in 200 ms. The forwarder reports this to the controller. The controller sets epoch 2 in the lease store. Then it sends DENY to region A. Region A is fenced: it refuses each write from epoch 1.
+
+## promote: Then region B becomes the primary
+
+After DENY, the controller sends LEAD to region B: region B is the primary for epoch 2. The forwarder has the new route: region B, epoch 2. It sends pay-3 to region B.
 
 ## refused: Region A refuses the late payment
 
-Region B posts pay-3. Then the late pay-2 arrives at region A, which replies "no" and writes nothing.
+Region B posts pay-3. Then the late pay-2 arrives at region A with epoch 1. Region A replies "no" and writes nothing.
 
 ## retried: Region B posts the payment
 
-The router does not send the "no" to the app. The app gets no reply for pay-2, so it retries. Region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
+The forwarder does not send the "no" to the app. The app gets no reply for pay-2, so it retries (lesson B1). Region B posts it. Region B has the 3 payments and the correct balance, 140.00 EUR.
+
+## build: Build it in this order
+
+Each part has one test. The fence is first.
+
+| Part                | Test                                          |
+| ------------------- | --------------------------------------------- |
+| Fence               | A late POST with epoch 1 gets "no"            |
+| Route table         | A lower epoch does not replace the route      |
+| Forwarder           | After a timeout, it sends nothing to region B |
+| Lease store client  | 2 controllers set epoch 2: one gets "ok"      |
+| Failover controller | If DENY fails, it sends no LEAD               |
 
 ## alt-long-wait: Alternative: a longer wait
 
-The router waits 600 ms for a reply, not 200 ms. A slow link makes a payment 300 ms late.
+The forwarder waits 600 ms for a reply, not 200 ms. A slow link makes a payment 300 ms late.
 
 ## alt-no-failover: The longer wait starts no failover
 
@@ -56,11 +72,11 @@ Region A posts pay-1 and pay-2, and the app shows "Paid" for them. Region A cras
 
 ## lost: The failover loses a paid payment
 
-After 200 ms with no reply, the router makes region B the primary. Region B does not have pay-2. This breaks "Each paid payment is in the primary". A fence does not prevent this loss. The lost data is 250 ms, and the RPO is 400 ms here (lesson C1).
+After 200 ms with no reply, the controller makes region B the primary. Region B does not have pay-2. This breaks "Each paid payment is in the primary". A fence does not prevent this loss. The lost data is 250 ms, and the RPO is 400 ms here (lesson C1). A retry of pay-2 would post it again.
 
 ## back: Payments start again: the RTO
 
-The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here. Region A is up again. The fence still refuses its writes.
+The app retries pay-3, and region B posts it. Payments stopped for 400 ms. The RTO (recovery time objective) is the longest stop that you accept (NIST SP 800-34). It is 500 ms here. Region A is up again. It takes no write, and the controller sends DENY to it again.
 
 ## recovered: Region A is up again
 
@@ -86,11 +102,11 @@ Indicative (verify with SME).
 
 ## failover-test: A failover test with a wait of 600 ms
 
-This is a failover test. The router waits 600 ms for a reply. Region A posts pay-1 and pay-2, and then it crashes.
+This is a failover test. The forwarder waits 600 ms for a reply. Region A posts pay-1 and pay-2, and then it crashes. A retry of pay-3 gets no reply.
 
 ## test-result: The test result: the stop is too long
 
-A retry of pay-3 gets no reply while the router waits. Payments stop for 1 200 ms: 700 ms more than the RTO. This breaks "Payments are back within the RTO". The failover loses pay-2 here too.
+The failover starts after 600 ms. Payments stop for 1 200 ms: 700 ms more than the RTO. This breaks "Payments are back within the RTO". The failover loses pay-2 here too.
 
 ## audit: What an auditor can check
 
@@ -98,11 +114,11 @@ Give each payment service an RPO and an RTO. Test the failover at least one time
 
 ## decide-fence: Decide: a failover with no fence
 
-Your router does a failover after 200 ms with no reply. Failover at once, or fence the old primary first? Fence first. The old primary can be slow, not down. Then a late write arrives, and 2 regions take payments.
+Your controller does a failover after 200 ms with no reply. Failover at once, or fence the old primary first? Fence first. The old primary can be slow, not down. Then a late write arrives, and 2 regions take payments.
 
 ## decide-wait: Decide: the wait before a failover
 
-Your RTO is 500 ms, and you fence the old primary. Does the router wait 200 ms or 600 ms? It waits 200 ms. With 600 ms, a crash stops payments for 1 200 ms. Put an alarm on each failover: under load, a failover adds load.
+Your RTO is 500 ms, and you fence the old primary. Does the forwarder wait 200 ms or 600 ms? It waits 200 ms. With 600 ms, a crash stops payments for 1 200 ms. Put an alarm on each failover: under load, a failover adds load.
 
 ## decide-return: Decide: the old primary is up again
 
@@ -134,4 +150,4 @@ After a failover, region A is up again. It can have a paid payment that region B
   - posted-twice: Region A posts it.
   - lost: It is lost.
   - retried: The app retries it, and region B posts it.
-  - Reason: A fenced region refuses each write. The app gets no reply, so it retries.
+  - Reason: A fenced region refuses each write from an old epoch. The app gets no reply, so it retries.

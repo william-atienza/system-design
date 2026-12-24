@@ -326,7 +326,8 @@ An edge of the lesson is drawn as a rail: a bed with a line on it. "Edge" stays 
   2. A port is the midpoint of its side. When two edges join the same pair of nodes, in either direction, the edge declared first in the lesson's `edges` list is shifted 8 scene px towards the top or left, and the other 8 scene px towards the bottom or right.
   3. If the two ports are in line, the route is straight. Otherwise it has two bends. Between top and bottom ports, both bends are 16 scene px above the lower of the two ports, which keeps the route clear of the zone rule. Between left and right ports, both bends are at the midpoint between the ports, rounded down to the grid.
      **3a. A bent pair** (P1-256). A pair of edges, one each way, may have one bend when no straight place exists. That is so when both nodes also have a straight pair with one more node: in one line, the outer pair would go through the middle node. The route then goes from the side of the upper node to the top of the lower node. The edge declared first goes around the other one: it is 8 scene px above the centre of the upper node, and 8 scene px past the centre of the lower one. The second edge is 8 scene px on the inner side of each. So the two rails are 16 scene px apart all along. The centre of the lower node must be 96 scene px or more past the side of the upper node, because a slip rests there. Its top must be 48 scene px or more below the centre of the upper node. No other rail may use the same line.
-  4. The corner radius is `--ls-radius-edge`, or half the length of the segment between the two bends when that is smaller: r = min(8, |dx| / 2) between top and bottom ports, and r = min(8, |dy| / 2) between left and right ports. A bent pair uses `--ls-radius-edge`.
+     **3b. A side entry** (P1-290). A single edge can end at a store whose top port has a pair. Between top and bottom ports, it would end between the two rails of the pair, and it could go through the chip of the store. So it enters the side. The edge goes down from the bottom port of the upper box, with one bend, into the facing side of the store. It ends 24 scene px below the top of the store. The rule applies when all of this is true: the edge has no return edge; a pair from a box that is 48 scene px or more higher (centre to centre) ends at the store; the top of the store is 48 scene px or more below the bottom of the upper box; the centre of the upper box is 24 scene px or more past the facing side of the store. If not, rule 3 applies.
+  4. The corner radius is `--ls-radius-edge`, or half the length of the segment between the two bends when that is smaller: r = min(8, |dx| / 2) between top and bottom ports, and r = min(8, |dy| / 2) between left and right ports. A bent pair and a side entry use `--ls-radius-edge`.
   5. Edges that leave or enter the same port share their first or last segment.
 - **NEP-19** A rail must not pass through a node, a chip or a zone label. An author who sees this must move the nodes: the renderer does not route around obstacles. P1-151 checks every published lesson against the right-aligned zone label of **ID-12** and the hanging chip of **NEP-7a** before it merges.
 - **NEP-20** A rail must end in one filled arrowhead, 8 px long and 9 px wide, at its `to` end, in the colour of its line. A double rail has one arrowhead. An arrowhead must be drawn as a path, not as an SVG marker, so that it follows the state colour (Live Rails, P1-151: until then 6 px wide).
@@ -1133,6 +1134,15 @@ P1-256 made this change. The lessons C1 and C2 have three boxes and a pair of ra
 | **NEP-34**                 | The badge is on the left of or above a request                         | On a bent pair it is on the outer side of its rail                                  |
 | **CAM-14**                 | The window goes from the source to the receiver                        | On a bent pair it goes by the bend                                                  |
 | **ST-15** (scene template) | A pair must be in line                                                 | A pair must be in line, or be a bent pair of rule 3a. `sdc check` tests it (SDC092) |
+
+### Amendment of 2026-12-24: side entries
+
+P1-289 and P1-290 made this change. Lesson G3 shows the payment router as its parts. The failover controller sends `DENY` and `LEAD` to regions whose top port has a pair. No published lesson of that day has such an edge, so no other scene changed.
+
+| Rule                       | Before                                             | After                                                                |
+| -------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| **NEP-18** rule 3          | A single edge to a lower store ended at its top    | Rule 3b: it enters the side when a pair from above uses the top port |
+| **ST-15** (scene template) | It had no words for a single edge to a paired port | It says where to put the box that sends the edge                     |
 
 ### Requests to other owners
 
