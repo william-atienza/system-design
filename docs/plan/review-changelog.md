@@ -1,5 +1,14 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-24: The payment router as its parts (owner request)
+
+- Source: the owner requests of 2026-12-24, quoted under "Owner decisions"; `docs/plan/research/payment-router-parts.md` (the design record). The Fable lead decided the details under delegation.
+- Lessons G3 and G4 show the payment router as its parts: a forwarder with its route table, a failover controller and a lease store. A region shows its fence. G3 gets a build table with one test for each part. A separate view of the inside of a box is not in the plan, because the owner rejected it.
+- New tasks (7, all Pending): P1-289 to P1-293 (E1.5, M3a), P4-85 and P4-86 (E4.5, M5). All IDs were unused. P1-259 to P1-269 stay free. No existing ID changes.
+- The breakdown test says when a scene draws a box as its parts. Seven specs get one line about it: P1-41, P1-64, P1-66, P1-104, P1-107, P1-131 and P1-132. Their estimates and dependencies stay the same.
+- No planned day of an existing task moves. The running batches do not change. No new task starts until the owner says continue.
+- Counts are now 513 tasks (Phase 1: 271, Phase 4: 69; M3a: 47, M5: 63) and 4,442 agent-hours (4,391.5625 + 50.0625: Phase 1 33.9375, Phase 4 16.125). M3a is 524 h (490 + 34) and M5 is 539 h (523 + 16). Effort split: 288 high, 169 medium. Models: 119 Fable 5.2, 144 Opus 5.5, 243 Sonnet 5.5.
+
 ## 2026-12-24: Lighthouse check in CI
 
 - Source: the plan of batch 23. New task P0-97 (E0.8, M2). The ID was unused. No existing ID changes.

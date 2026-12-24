@@ -2287,6 +2287,118 @@ gate.</label></li>
 fix; label <code>needs:arch</code> and <code>needs:sme</code>, and pause
 that lab's publication.</li>
 </ul>
+<h4 id="p4-85--payment-router-lab">P4-85 · Payment router lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 14.4</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-04, P4-11, P4-17,
+P1-291</li>
+<li><strong>Goal:</strong> A reader can read, run and test the 5 parts
+of the payment router in each lab language.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/payment-router-parts.md</code> ("How to build
+it", with the Java sketch); the lab template (P4-02); the golden traces
+of G3 and G4.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/router/&lt;language&gt;/</code> for Java, Kotlin, Rust, Go
+and TypeScript, each with its <code>lab.toml</code>. Out: a real lease
+store; a real network; money movement.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Java first: the failing test for the late write without a fence
+(each region shows 260.00 EUR; the correct balance is 140.00 EUR), then
+the fence.</li>
+<li>The other parts in the build order, each with its test: route table,
+forwarder, lease store client, failover controller.</li>
+<li>The event log export, and the parity run against G3
+<code>good</code>, G3 <code>slow-fenced</code> and G4
+<code>home-region</code>.</li>
+<li><code>lab.toml</code>: the markers <code>router-timeout</code>,
+<code>lead-sent</code> and <code>write-refused</code>, and the rows of
+the build table, to lines.</li>
+<li>The same lab in the four other languages.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The regions and the lease store are in-memory fakes behind ports.
+The lease store fake has an atomic compare-and-set.</li>
+<li>The region saves its epoch in the same transaction as the ledger
+row.</li>
+<li>The controller does the steps in this order: compare-and-set, fence,
+promote, route. If the fence fails, it does not promote.</li>
+<li>Name the patterns in the code comments: Fencing token and
+Lease.</li>
+<li>Use no sleep in a test. Use the fake clock of the lab template.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: each language passes its tests.</li>
+<li>The first commit of each language has the failing test, and CI shows
+it red.</li>
+<li>The parity checker: no difference for the three runs, in each
+language.</li>
+<li><code>cargo run -p sdc -- check</code>: each marker of
+<code>lab.toml</code> has lines that exist.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged, one pull request for each
+language, Java first.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the parity checker cannot compare a
+run with hops of 0 ms: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p4-86--expert-review-of-the-payment-router-lab">P4-86 · Expert
+review of the payment router lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 14.8</li>
+<li><strong>Depends on:</strong> P4-85</li>
+<li><strong>Goal:</strong> The lab is correct under concurrency, and
+each language reads as its own idiom.</li>
+<li><strong>Context:</strong> the lab of P4-85; the review checklist of
+the first labs (P4-08); Kleppmann, "How to do distributed locking"
+(source S1 of the design record).</li>
+<li><strong>Scope:</strong> In: review of the five labs; fixes; new
+tests for each defect. Out: new parts; a real lease store.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review note for each language, in the pull request.</li>
+<li>Tests for: 2 controllers at the same time; a controller that stops
+between the compare-and-set and the fence; a forwarder with an old
+route; a second <code>deny</code> and a second <code>lead</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Find each interleaving in which 2 regions accept a write for one
+epoch. None must exist.</li>
+<li>Check that no test depends on real time.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: pass, with the new tests.</li>
+<li>The parity checker: no difference.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review notes and fixes
+merged.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a defect is in a model of P1-291 and
+not in the lab: <code>needs:lead</code>.</li>
+</ul>
 <h4 id="p4-15--labs-for-the-remaining-r1-designs">P4-15 · Labs for the
 remaining R1 designs</h4>
 <ul>
