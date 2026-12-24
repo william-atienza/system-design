@@ -369,6 +369,7 @@ On 2026-12-23 the owner asked to use a set of architecture books as reference, b
 
 - 17 findings are for Release 1 lessons. The tasks for extra scenarios (P1-58 to P1-60) use them. E1 and E2 use theirs at the next text change.
 - 33 findings are for planned lessons. The specs of the script tasks and of P1-41 name them.
+- C4 names the "thundering herd" and shows its fixes (owner request, 2026-12-24). P1-38 has the model scenario and P1-103 has the script.
 - One table shows where common advice from a book fails for money. Use it for "decide" questions.
 - A finding is an offer. It does not add a lesson, a task or hours. Lessons stay short.
 - The text is our own. No book text, figure or file enters the repository.
