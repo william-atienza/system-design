@@ -100,3 +100,12 @@ A new rail takes payments in a batch file and replies after 2 hours. Keep the sy
   - on-app: When the app shows "paid".
   - on-answer: When core banking's reply arrives.
   - Reason: The row is the service's own record. It changes only when the reply arrives.
+
+## Fields
+
+- Authorization: The app sends this token to prove who the customer is. The gateway checks it and does not send it on.
+- X-Customer-Id: The gateway sets this after it checks the token. The payments service trusts it and never sees the token.
+- amount: The wire form is a whole number of minor units, such as cents, with a currency. Lesson B2 gives the reason.
+- debtor.account: The payments service adds this account. The app does not send it, so the app cannot choose whose money moves.
+- reference: The app sets one reference for the payment. The payments service sends core banking a different one, and must store the link between the two.
+- state: Core banking says debited after it posts the journal entry. The payments service updates its row first, then says paid.

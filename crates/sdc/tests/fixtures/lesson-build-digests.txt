@@ -35,9 +35,9 @@
 # BK-04, and one E2 sentence that is not true on the printed card). No trace changed.
 # P1-281 updated the `lesson.json` lines of A1, A2 and B1: schema 1.3, with `inspect` on ten steps, so
 # that the reader can open the message inspector there. No text and no trace changed.
-a4f51a8d45a03b98  21396 lessons/a1/lesson.json
-6909f96c43eed027  24939 lessons/a2/lesson.json
-c8cc51c9af39d9be  26228 lessons/b1/lesson.json
+08aa1d898b0d0e1d  22263 lessons/a1/lesson.json
+80b4c94159ed8e3b  25409 lessons/a2/lesson.json
+2c540799477245fe  26875 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
@@ -176,3 +176,5 @@ fe6a215ce6007ead   5158 traces/g4/home-region.json
 # (`design_names`), and the three have corrected card text. Each trace is the same.
 # P1-285 changed the thirteen trace lines of A1, A2 and B1 only: each `send` has the content of its
 # message and its links (trace contract 1.3), so the traces say 1.3. No other byte of them changed.
+# P1-286 changed the `lesson.json` lines of A1, A2 and B1 only: they are schema 1.4 and have field
+# notes (`field_notes`). No trace changed.
