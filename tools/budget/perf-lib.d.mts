@@ -10,6 +10,8 @@ export interface TraceEvent {
   tid?: number;
   ts?: number;
   dur?: number;
+  /** Thread CPU time of a complete event, in microseconds. */
+  tdur?: number;
   args?: {
     name?: string;
     client?: string;
@@ -18,10 +20,19 @@ export interface TraceEvent {
     src_func?: string;
   };
 }
+/** The most time off the CPU that one frame's work can hold, in ms. */
+export const OFF_CPU_MAX_MS: number;
 export function frameWork(events: readonly TraceEvent[]): {
   frames: number[];
   worst: number;
   p95: number;
+  /** The wall-clock sums of the same frames: printed, never gated. */
+  wall: number[];
+  wallWorst: number;
+  /** Wall-clock time minus CPU time of the frame of `wallWorst`. */
+  offCpu: number;
+  /** Frames off the CPU for more than OFF_CPU_MAX_MS. */
+  lost: number;
 };
 /** The frame index, in frameWork's `frames`, of each user-timing mark named `prefix`... */
 export function markedFrames(events: readonly TraceEvent[], prefix: string): Map<string, number>;
@@ -51,10 +62,16 @@ export interface Budgets {
   scene: Record<string, { limit: number }>;
   method: { runs: number; replays: number; spread: number };
 }
+/** One frame row's runs. `wall` is the wall-clock worst frame of each run: printed, never gated. */
+export interface FrameRuns {
+  worst: number[];
+  p95: number[];
+  wall?: number[];
+}
 export interface Results {
   /** Per lesson id. */
-  frameWork1x?: Record<string, { worst: number[]; p95: number[] }>;
-  frameWork4x?: Record<string, { worst: number[]; p95: number[] }>;
+  frameWork1x?: Record<string, FrameRuns>;
+  frameWork4x?: Record<string, FrameRuns>;
   heap?: { runs: number[] };
   /** Compare mode (P1-24): B1, naive against fixed. */
   heapCompare?: { runs: number[] };

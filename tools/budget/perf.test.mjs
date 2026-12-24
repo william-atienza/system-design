@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  OFF_CPU_MAX_MS,
   FRAME_US,
   afterStepChange,
   baselineRises,
@@ -74,6 +75,104 @@ test('frame work sums the main thread tasks of each frame and drops the first fr
   assert.equal(worst, 7);
   assert.equal(p95, 7);
   assert.ok(FRAME_US > 16_000 && FRAME_US < 17_000);
+});
+
+// A task with a thread CPU time (`tdur`), as Chromium writes it.
+const cpuTask = (ms, dur, cpu) => ({ ...task(ms, dur), tdur: cpu * 1000 });
+
+test('frame work: time off the CPU counts up to OFF_CPU_MAX_MS, and the wall-clock stays', () => {
+  assert.equal(OFF_CPU_MAX_MS, 1);
+  const events = [
+    thread,
+    task(0, 12), // frame 0, discarded
+    cpuTask(20, 9.2, 9.13), // frame 1: page work, on the CPU: counts whole
+    cpuTask(40, 12.94, 4), // frame 2: 8.94 ms off the CPU: 4 + 1
+    cpuTask(60, 3, 2.5), // frame 3, with the next: 1.5 ms off the CPU in two tasks: 5 + 1
+    cpuTask(64, 4, 3),
+    task(80, 6), // frame 4: no thread time in the trace: the wall-clock, the safe side
+    cpuTask(84, 2, 2.4), // frame 5: a CPU time over the duration counts as the duration
+  ];
+  const r = frameWork(events);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${String(a)} is not ${String(b)}`);
+  [9.2, 5, 6.5, 6, 2].forEach((v, k) => near(r.frames[k], v));
+  [9.2, 12.94, 7, 6, 2].forEach((v, k) => near(r.wall[k], v));
+  near(r.worst, 9.2);
+  near(r.wallWorst, 12.94);
+  near(r.offCpu, 8.94);
+  assert.equal(r.lost, 2);
+  // The figure is never under the CPU time and never over the wall-clock time.
+  r.frames.forEach((f, k) => assert.ok(f <= r.wall[k]));
+});
+
+// Traces of real runs, cut down to the renderer main thread's tasks and the step marks
+// (docs/budgets.md, Time off the CPU). The header of each file says how it was made.
+function fixture(name) {
+  const events = [thread];
+  const text = readFileSync(join(root, 'tools', 'budget', 'fixtures', name), 'utf8');
+  for (const line of text.split('\n')) {
+    const [kind, ts, a, b] = line.split('\t');
+    if (kind === 't') {
+      const e = { ...task(0, 0), ts: Number(ts), dur: Number(a) };
+      if (b !== '-') e.tdur = Number(b);
+      events.push(e);
+    } else if (kind === 'm') events.push({ ph: 'R', name: a, pid: 1, tid: 2, ts: Number(ts) });
+  }
+  return events;
+}
+const stepOfWorst = (events, r, list) => {
+  const marks = markedFrames(events, 'sda-step-');
+  const at = list.indexOf(Math.max(...list));
+  return afterStepChange(marks, at, 'sda-step-');
+};
+
+test('time off the CPU: on a quiet machine the figure is the wall-clock figure', () => {
+  // 548282a made the commit of step 5 on side B slower (9.20 ms on the hosted runner, a ratchet
+  // failure). The gate must see that work as before.
+  const slow = fixture('compare-548282a-quiet.tsv');
+  const a = frameWork(slow);
+  assert.equal(a.worst, a.wallWorst);
+  assert.equal(a.worst.toFixed(2), '6.59');
+  assert.equal(a.lost, 0);
+  assert.deepEqual(stepOfWorst(slow, a, a.frames), { step: 'b5', frames: 0 });
+  const main = frameWork(fixture('compare-8ca321f-quiet.tsv'));
+  assert.equal(main.worst, main.wallWorst);
+  assert.equal(main.worst.toFixed(2), '4.07');
+  // The regression is as large against main as it was in wall-clock time: 62% here.
+  assert.ok(a.worst / main.worst > 1.6);
+});
+
+test('time off the CPU: a competing load moves the wall-clock figure, not the gated one', () => {
+  const quiet = frameWork(fixture('compare-8ca321f-quiet.tsv'));
+  const events = fixture('compare-8ca321f-load.tsv');
+  const load = frameWork(events);
+  // The same code. Four busy loops take the main thread off the CPU in 27 frames.
+  assert.equal(load.wallWorst.toFixed(2), '10.19');
+  assert.equal(load.offCpu.toFixed(2), '7.67');
+  assert.equal(load.lost, 27);
+  // The wall-clock worst frame is one frame after a step change, with 2.52 ms of CPU time.
+  assert.deepEqual(stepOfWorst(events, load, load.wall), { step: '16', frames: 1 });
+  assert.equal(load.worst.toFixed(2), '4.72');
+  assert.ok(load.worst - quiet.worst < OFF_CPU_MAX_MS);
+  // The old measure put this run 150% over the quiet run. The slower code of 548282a stays over.
+  assert.ok(load.wallWorst / quiet.wallWorst > 2.5);
+  assert.ok(frameWork(fixture('compare-548282a-quiet.tsv')).worst > load.worst + 1.5);
+});
+
+test('judge: a frame row prints the wall-clock median and gates on the work', () => {
+  const baseline = { tolerance: 0.2, rows: { frameWork1x: { cmp: { baseline: 7.65 } } } };
+  const row = (worst, wall) =>
+    judge({ frameWork1x: { cmp: { worst, p95: [1, 1, 1], wall } } }, budgets, baseline)[0];
+  // PR 351's run at 98e6c14: 10.58, 12.94 and 6.60 ms of wall-clock time on code equal to main's.
+  // If the work is what main measures, the row passes and still prints 10.58 ms.
+  const stolen = row([6.38, 6.5, 6.6], [10.58, 12.94, 6.6]);
+  assert.equal(stolen.pass, true);
+  assert.match(formatRow(stolen), /\[p95 1\.00 ms, wall-clock 10\.58 ms\]/);
+  // 548282a: the work itself is 9.20 ms. It fails as it did.
+  const slow = row([9.2, 9.31, 9.02], [9.2, 9.31, 9.05]);
+  assert.equal(slow.pass, false);
+  assert.match(formatRow(slow), /ratchet FAIL: 9\.20 ms/);
+  // A record with no wall-clock figures (an older record) prints as before.
+  assert.equal(row([7, 7, 7], undefined).detail, 'p95 1.00 ms');
 });
 
 test('marked frames: a mark falls in the frame of the task that holds it', () => {
