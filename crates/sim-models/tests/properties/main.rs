@@ -39,6 +39,8 @@ mod limiter;
 mod outbox;
 #[cfg(feature = "module-a")]
 mod payment_path;
+#[cfg(feature = "module-d")]
+mod queue_log;
 #[cfg(feature = "module-g")]
 mod reconciliation;
 #[cfg(feature = "module-c")]

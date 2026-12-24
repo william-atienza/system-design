@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"queue-log","scenario":"queue-dead-letter","seed":"42","params":{"design":"queue","payments":{"qty":"2","unit":"payments"},"reversal":"no","poison":"first"},"faults":[]}
