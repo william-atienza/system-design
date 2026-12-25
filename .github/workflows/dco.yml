@@ -1,25 +1,33 @@
 # DCO sign-off check (P0-02, CONTRIBUTING.md). Every commit in the pull request, merge commits
 # included, needs a Signed-off-by trailer for its author.
 #
-# Safe pull_request_target pattern (ASP-82, P0-48). This workflow file, the check script and its
-# filter all come from the default branch (`main`), never from the pull request, so a pull request
-# cannot weaken the check it is held to. Nothing from the pull request is checked out or fetched:
-# the job reads each commit's message and author email from the REST API as data and checks them
-# with `check-dco.sh --api`. The result is posted as the commit status `dco` on the pull request's
-# head SHA, which is what the `main` ruleset requires. No secrets are used. `edited` is a trigger
-# so that retargeting a pull request to another base re-runs the check on the new commit list.
+# Safe workflow_run pattern (ASP-82, P0-48). GitHub blocks `pull_request_target` in public
+# repositories by default since 2026-12-02, so this check starts when the `ci` workflow is
+# requested for a pull request. A workflow_run workflow always runs the copy of this file on the
+# default branch (`main`), and the job checks out `main` only, so the workflow, the check script
+# and its filter never come from the pull request, and a pull request cannot weaken the check it is
+# held to. Nothing from the pull request is checked out or fetched: the job finds the pull request
+# through the REST API, reads each commit's message and author email from the API as data, and
+# checks them with `check-dco.sh --api`. The result is posted as the commit status `dco` on the
+# pull request's head SHA, which is what the `main` ruleset requires. No secrets are used.
+#
+# Event fields reach `run:` only through `env:` and are validated before use. The pull request
+# number from the event is a hint: the job reads the pull request from the API and checks that its
+# head is the SHA it was started for. `ci` does not run when a pull request is retargeted, so after
+# a retarget re-run this workflow's run for the head SHA; it reads the commit list afresh.
 name: dco
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited]
+  workflow_run:
+    workflows: [ci]
+    types: [requested]
   merge_group:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dco-${{ github.event.pull_request.number || github.ref }}
+  group: dco-${{ github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -29,27 +37,68 @@ defaults:
 jobs:
   dco:
     name: dco
-    # The pull request run already checked every commit, and queue commits are GitHub's own, so the
+    # Only `ci` runs started by a pull request (not pushes to main or merge-queue runs). The pull
+    # request run already checked every commit, and queue commits are GitHub's own, so the
     # merge-queue run is skipped (a skipped required check counts as passing).
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read # the commits API, for the verified-bot exemption list
+      pull-requests: read # finds the pull request and reads its commits from the API
       statuses: write # posts the `dco` commit status on the pull request's head SHA
     steps:
       - name: Mark the dco status pending on the head SHA
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         # An earlier verdict (for example from before a retarget) must not stand while this run checks.
         run: |
           [[ "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad head SHA"; exit 1; }
           gh api -X POST "repos/$REPO/statuses/$HEAD" -f state=pending -f context=dco \
             -f description="checking sign-offs" -f target_url="$RUN_URL" >/dev/null
+      - name: Find the pull request for the head SHA (API, data only)
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+          EVENT_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+        # The event lists pull requests only for same-repository branches; for a fork it is empty,
+        # so the commits API (which also knows fork heads) finds the open pull request instead.
+        # No pull request found means no check: the status ends as `failure` (fails closed).
+        run: |
+          [[ "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad head SHA"; exit 1; }
+          pr=""
+          # The event's number is used only if this repository's pull request of that number has
+          # this head (the event can list a pull request of the fork's own repository).
+          if [[ "$EVENT_PR" =~ ^[0-9]+$ ]] && gh api "repos/$REPO/pulls/$EVENT_PR" \
+            | jq -e --arg h "$HEAD" --arg r "$REPO" '.head.sha == $h and .base.repo.full_name == $r' >/dev/null; then
+            pr="$EVENT_PR"
+          fi
+          if [[ -z "$pr" ]]; then
+            gh api "repos/$REPO/commits/$HEAD/pulls" > "$RUNNER_TEMP/pulls.json"
+            mapfile -t found < <(jq -r --arg h "$HEAD" --arg r "$REPO" \
+              '.[] | select(.state == "open" and .head.sha == $h and .base.repo.full_name == $r) | .number' \
+              "$RUNNER_TEMP/pulls.json")
+            if [[ ${#found[@]} -eq 0 ]]; then
+              echo "::error::no open pull request in $REPO has head $HEAD"; exit 1
+            elif [[ ${#found[@]} -gt 1 ]]; then
+              echo "::error::open pull requests ${found[*]} share head $HEAD; dco checks one pull request per head"; exit 1
+            fi
+            pr="${found[0]}"
+          fi
+          [[ "$pr" =~ ^[0-9]+$ ]] || { echo "::error::bad pull request number"; exit 1; }
+          gh api "repos/$REPO/pulls/$pr" > "$RUNNER_TEMP/pull.json"
+          jq -e --arg h "$HEAD" --arg r "$REPO" '.head.sha == $h and .base.repo.full_name == $r' \
+            "$RUNNER_TEMP/pull.json" >/dev/null \
+            || { echo "::error::pull request #$pr no longer has head $HEAD (pushed again?); the newer run checks it"; exit 1; }
+          author="$(jq -r '.user.login // ""' "$RUNNER_TEMP/pull.json")"
+          [[ "$author" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "::error::bad pull request author login"; exit 1; }
+          echo "pull request #$pr by $author, head $HEAD"
+          { echo "number=$pr"; echo "author=$author"; } >> "$GITHUB_OUTPUT"
       - name: Check out the default branch (never the pull request)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,8 +108,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ steps.pr.outputs.number }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
           [[ "$PR" =~ ^[0-9]+$ && "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad event fields"; exit 1; }
           gh api "repos/$REPO/pulls/$PR/commits?per_page=100" --paginate | jq -s 'add // []' > "$RUNNER_TEMP/commits.json"
@@ -68,7 +117,8 @@ jobs:
             || { echo "::error::head $HEAD is not in the pull request's commits (pushed again?); the newer run checks it"; exit 1; }
       - name: List verified GitHub bot commits (exempt)
         env:
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          # The pull request author from the pulls API, never from the event.
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
         # The filter's rules are in tools/ci/dco-exempt.jq.
         run: |
           jq -r --arg pr_author "$PR_AUTHOR" -f tools/ci/dco-exempt.jq "$RUNNER_TEMP/commits.json" \
@@ -77,15 +127,19 @@ jobs:
         id: check
         run: bash tools/ci/check-dco.sh --api "$RUNNER_TEMP/commits.json" "$RUNNER_TEMP/dco-exempt.txt"
       - name: Post the dco status on the head SHA
-        if: always()
+        # Not on cancellation: a newer run for the same head took over and posts its own result.
+        # A run that times out leaves `pending`, which never satisfies the ruleset (fails closed).
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
           OUTCOME: ${{ steps.check.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          [[ "$HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad head SHA"; exit 1; }
           if [[ "$OUTCOME" == success ]]; then state=success; text="every commit is signed off"
-          else state=failure; text="a commit lacks its author's Signed-off-by (see the run)"; fi
+          elif [[ "$OUTCOME" == failure ]]; then state=failure; text="a commit lacks its author's Signed-off-by (see the run)"
+          else state=failure; text="the check could not run, for example no pull request found (see the run)"; fi
           gh api -X POST "repos/$REPO/statuses/$HEAD" -f state="$state" -f context=dco \
             -f description="$text" -f target_url="$RUN_URL" >/dev/null
