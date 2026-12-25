@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"account-holds","scenario":"hold-two-channels","seed":"42","params":{"design":"hold-reference","transfer":{"minor":"45000","currency":"EUR"}},"faults":[{"id":"late-capture","kind":"delay","target":"processor-to-ledger","params":{"by":{"qty":"400","unit":"milliseconds"}}}]}

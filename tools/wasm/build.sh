@@ -2,17 +2,24 @@
 # Build one WebAssembly bundle per curriculum module (P0-16, `pnpm wasm:build`).
 #
 # Each module is a Cargo feature of `sim-wasm-abi` (forwarded to `sim-models`), so a bundle
-# carries only its own module's models: `toy` (the M0 walking skeleton), `module-a` (the
-# payment path, P1-01), `module-b` (the idempotency model, P1-02), `module-b3` (the isolation
-# model, P1-04, lesson B3 only), `module-c` (the replication and consistency models, P1-36),
-# `module-d` (the outbox, saga and event format models, P1-05, P1-06 and P1-270), `module-e` (the rate limiter and the
-# circuit breaker, P1-08 and P1-07) and `module-g` (the reconciliation model, P1-09).
+# carries only its own module's models:
+#   toy        the M0 walking skeleton
+#   module-a   the payment path (P1-01)
+#   module-b   the idempotency model (P1-02), the ledger model (P1-03) and the decimals model
+#              (P1-73)
+#   module-b3  the isolation model (P1-04), lesson B3 only
+#   module-b5  the holds model (P1-39), lesson B5 only
+#   module-c   the replication and consistency models (P1-36)
+#   module-d   the outbox (P1-05), saga (P1-06), event format (P1-270) and queue and log (P1-100)
+#              models
+#   module-e   the rate limiter (P1-08) and the circuit breaker (P1-07)
+#   module-g   the reconciliation model (P1-09) and the two disaster recovery models (P1-36)
 # Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check
 # runs the bundle on the committed fixtures and compares the bytes with the native output.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-modules=(toy module-a module-b module-b3 module-c module-d module-e module-g)
+modules=(toy module-a module-b module-b3 module-b5 module-c module-d module-e module-g)
 out=target/wasm
 mkdir -p "$out"
 # Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.
