@@ -2576,6 +2576,9 @@ the build table, to lines.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
+<li>The key has a unique constraint. A test sends a retry to the second
+instance while the first attempt is in progress, and gets one debit
+(MF-13).</li>
 <li>The kill is a real process kill in a test, not an exception. The
 database is the container of the lab template.</li>
 <li>A fake load balancer removes an instance 3 s late, on the fake

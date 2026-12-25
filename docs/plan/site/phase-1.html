@@ -11066,7 +11066,7 @@ Prerequisites <code>a4</code> and <code>b1</code>.</li>
 with <code>status: planned</code>, and links to G8.</li>
 <li>The word list of the authoring guide: pod, node, probe, startup,
 readiness, liveness, stop signal, grace period, eviction, disruption
-budget, connection pool.</li>
+budget, autoscaler, connection pool, connection pooler, release.</li>
 <li>The result of the cloud code test of ADR-015 for the manifest, in
 the design record.</li>
 </ul></li>
@@ -11080,9 +11080,12 @@ not have to know Kubernetes.</li>
 key (B1), the unknown outcome (A2, I9), load shedding (E3), the circuit
 breaker (E1), the canary (G6), a schema change (G5). Give one line and a
 link.</li>
+<li>Say what pod 2 does with a retry while the first attempt is in
+progress: the key is unique in the database (MF-13). Link to B1.</li>
 <li>The step <code>build</code> is a still with the build table of 6
 rows. The manifest is on this step. It has the values of the fix, and no
-registry or image that exists.</li>
+registry or image that exists. Beside it, write "This manifest is not
+hardened", with links to F8, F9 and the lab of P4-25.</li>
 <li>Trade-off table: the fix and the 2 alternatives, 5 rows. It must fit
 a phone width. It has the tag "Indicative (verify with SME)".</li>
 <li>Say that a disruption budget does not stop a node failure, and does
@@ -11353,11 +11356,14 @@ test and its lesson binding exist.</li>
 eviction, the kill and the retry.</li>
 <li><code>fix</code>: each payment is debited one time, for a kill at
 each point: before the commit, after the commit, after the reply.</li>
+<li><code>fix</code>: a retry on the other pod, while the first attempt
+is in progress, gives one debit (MF-13).</li>
 <li><code>fix</code>: a slow database restarts no pod. A payment goes
 only to a pod that can serve. One pod or more is ready during a release
 and an eviction.</li>
-<li><code>fix</code>: the sum of the connections, with a pod that ends,
-is never more than 90.</li>
+<li><code>fix</code>: the sum of the connections, with one pod that
+ends, is never more than 90. With 2 pods that end together, the test
+shows the limit of the rule, and the model page says so.</li>
 <li><code>naive</code>: each of the five failures occurs for one seed or
 more.</li>
 <li>A start that is slower than the liveness limit is not killed. A
@@ -11417,9 +11423,10 @@ claims.</li>
 <li>The reviewer never reviews content that it authored.</li>
 <li>Open each source again. The design record has summaries, not
 quotations.</li>
-<li>Check these claims first: a failed liveness probe restarts the
-container; a budget does not limit a release; the endpoint is removed
-while the stop starts; a new pod can start while the old pod ends.</li>
+<li>Check these claims first: a failed startup or liveness probe
+restarts the container; a budget does not limit a release; the endpoint
+is removed while the stop starts; a new pod can start while the old pod
+ends.</li>
 <li>Check each cloud claim that is <code>differs</code>, and each limit:
 the time limit of a node upgrade, the drain of the load balancer, the
 connection limit.</li>

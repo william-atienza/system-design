@@ -49,7 +49,7 @@ The 2 alternatives are steps 17 and 18. Alternative (a) is better when only one 
 
 | Part | What it does | It must never |
 |---|---|---|
-| Startup probe (`/started`) | Says that the process started. Kubernetes runs no other probe before it passes [S1] | Be absent when a start is longer than the liveness limit |
+| Startup probe (`/started`) | Says that the process started. Kubernetes runs no other probe before it passes. If it fails, Kubernetes restarts the pod [S1] | Be absent when a start is longer than the liveness limit |
 | Readiness probe (`/ready`) | Says "send me payments". False removes the pod from the Service [S1] | Stay true after the TERM signal |
 | Liveness probe (`/live`) | Says "restart me". Only for a fault that a restart repairs, such as a deadlock [S1] | Call the database or another service |
 | Stop handler (`preStop`, then the TERM signal) | Serves until the load balancer removed the pod. Then it completes the payments in flight, closes the pool and exits [S2] | Start a payment after TERM, or need more time than the grace period |
@@ -61,9 +61,10 @@ Each part has a break step and a fix step (see "Steps"). Cases with no step:
 
 | Case | Design answer | Place |
 |---|---|---|
+| The retry comes while the first attempt is in progress | The key is unique in the database. The second insert waits or fails, and pod 2 sends the stored reply or "in progress" (MF-13, B1) | Property test, lab |
 | A slow start is killed by liveness | A startup probe with 60 s | Property test, lab |
 | A payment is longer than the grace period | KILL comes. Then the case is a kill: the key decides | Scenario `grace-short`, lab |
-| Kill before the commit | The database ends the transaction. The retry does the payment one time | Scenario `kill-before-commit`, lab |
+| Kill before the commit | After a process kill, the connection closes and the database ends the transaction. After a node loss, the database can hold the transaction and its locks until a time-out. Set the keepalive and transaction time-outs (verify with SME). Then the retry does the payment one time | Scenario `kill-before-commit`, lab |
 | Kill in a call to a processor, or after the commit and before the event | Unknown outcome: ask, do not send again (A2, I9). Outbox (D1) | One link each. Not in the model |
 | Retries after a restart overload the pods | Backoff (A2), load shedding (E3) | One link |
 | A scale-in removes a pod with a payment in flight | The stop handler, as in a release | Property test |
@@ -91,21 +92,21 @@ Each body has 60 words or fewer, and each sentence 20 words or fewer. A script c
 
 | # | Step id | Part | Title | Body |
 |---|---|---|---|---|
-| 1 | `stakes` | 1 | A node failed, and a customer paid 240.00 EUR for 120.00 EUR | A payment firm runs its payments service on Kubernetes. On Friday, a node lost power in the middle of one payment. The customer paid 240.00 EUR for an order of 120.00 EUR. In the same week, 6 more payments failed: 275.00 EUR in total. Each time, Kubernetes did what the firm told it to do. |
-| 2 | `two-pods` | 2 | The naive design: 2 pods and one health check | The payments service runs as 2 pods. A load balancer sends each payment to one pod. The pods write to one database. Kubernetes asks each pod for its health each 10 s. The answer needs a database query. Each pod keeps the keys of the payments that it did in its memory. |
-| 3 | `good-day` | 2 | A day with no fault | The app sends a payment of 80.00 EUR. The load balancer sends it to pod 1. Pod 1 writes the debit to the database and answers. The health check of each pod passes. |
+| 1 | `stakes` | 1 | A node failed, and a customer paid 240.00 EUR for 120.00 EUR | Kubernetes is software that starts, stops and replaces copies of a service on many computers. A payment firm uses it. On Friday one computer, a node, lost power in the middle of a payment. The customer paid 240.00 EUR for an order of 120.00 EUR. In the same week, 6 more payments failed: 275.00 EUR in total. |
+| 2 | `two-pods` | 2 | The naive design: 2 pods and one health check | A pod is one running copy of the payments service. The firm runs 2 pods. A load balancer sends each payment to one pod. The pods write to one database. Each 10 s, Kubernetes runs a health check on each pod. The check needs a database query. Each pod keeps the keys of its payments in its memory. |
+| 3 | `good-day` | 2 | A day with no fault | The app sends a payment of 80.00 EUR. The load balancer sends it to pod 1. Pod 1 writes the debit to the database and sends a reply. The health check of each pod passes. |
 | 4 | `liveness-restart` | 3 | A slow database restarts 2 healthy pods | On Monday at 10:00:00 the database becomes slow for 60 s. The health check waits 1 s for its query and fails 3 times. At 10:00:25 Kubernetes restarts the 2 pods. A start takes 20 s. At 10:00:30 a payment of 60.00 EUR finds no pod. The pods were not broken (MF-139). |
 | 5 | `release-cuts` | 3 | A release cuts 3 payments | On Tuesday at 11:00:00 a release replaces pod 2. Pod 2 stops immediately, in the middle of a payment of 45.00 EUR. For 3 s the load balancer still sends payments to it: 30.00 EUR fails. The new pod gets a payment 14 s before it can serve: 25.00 EUR fails (MF-140). |
 | 6 | `both-evicted` | 3 | A node upgrade removes the 2 pods together | On Wednesday at 15:00:00 the platform team upgrades a node. The 2 pods run on that node. Kubernetes removes the 2 pods at the same time. For 20 s no pod can serve. A payment of 35.00 EUR fails (MF-141). |
-| 7 | `pool-full` | 3 | A new pod finds the database full | On Thursday, payday, one pod runs at 07:30:00. It holds 60 database connections. The database permits 90. Kubernetes adds pod 2. Pod 2 asks for 60 connections and gets 30. A payment of 80.00 EUR waits for a connection on pod 2 and fails (MF-142). |
-| 8 | `killed-paid-twice` | 3 | A node fails, and the retry pays again | On Friday at 18:00:01 pod 1 commits a debit of 120.00 EUR. Then its node loses power. No reply goes out. The app sends the payment again with the same key. The load balancer sends it to pod 2. Pod 2 does not know the key. The customer pays 240.00 EUR (MF-143). |
-| 9 | `three-probes` | 4 | The fix starts with 3 questions, not one | Kubernetes can ask a pod 3 questions. Startup: did you start? Readiness: can you take a payment now? Liveness: must I restart you? Each question has its own answer and its own result. Only the liveness answer restarts a pod. So the liveness answer must depend on the pod only. |
+| 7 | `pool-full` | 3 | A new pod finds the database full | On Thursday, payday, one pod runs at 07:30:00. It holds 60 database connections. The database permits 90 for payments. Kubernetes adds pod 2. Pod 2 asks for 60 connections and gets 30. All 30 are in use when a payment of 80.00 EUR arrives. The payment gets no connection and fails (MF-142). |
+| 8 | `killed-paid-twice` | 3 | A node fails, and the retry pays again | On Friday at 18:00:01 pod 1 commits a debit of 120.00 EUR. Then its node loses power. No reply goes out. The app retries with the same key. The load balancer sends it to pod 2. Pod 2 does not know the key. The customer pays 240.00 EUR (MF-143). |
+| 9 | `three-probes` | 4 | The fix starts with 3 checks, not one | Kubernetes can run 3 checks on a pod. Startup: did you start? Readiness: can you take a payment now? Liveness: must I restart you? A failed readiness check stops new payments to the pod. A failed startup or liveness check restarts the pod. So the liveness check must depend on the pod only. |
 | 10 | `liveness-local` | 4 | The liveness check does not call the database | On Monday the database is slow again. The liveness check asks only the process of the pod, so it passes. Kubernetes restarts no pod. At 10:00:30 the payment of 60.00 EUR goes to pod 1. The query takes 3 s, and the payment is complete at 10:00:33. Lesson E3 teaches what a pod does under load. |
 | 11 | `drain` | 4 | A pod that ends completes its payments first | On Tuesday at 11:00:00 Kubernetes marks pod 2 as ending. Pod 2 serves for 5 s more, and the load balancer removes it at 11:00:03. The payments of 45.00 EUR and 30.00 EUR are complete. At 11:00:05 pod 2 gets the stop signal. It closes its connections and stops at 11:00:06. |
 | 12 | `ready-gate` | 4 | A new pod gets no payment before it is ready | The new pod 2 starts at 11:00:06. Its startup check passes at 11:00:26, and then its readiness check. At 11:00:27 the load balancer adds it. The payment of 25.00 EUR at 11:00:10 goes to pod 1. Kubernetes replaces pod 1 only after pod 2 is ready. |
 | 13 | `budget` | 4 | A disruption budget keeps one pod in service | The firm adds a disruption budget: only one pod can be away. On Wednesday the node upgrade removes pod 1. Kubernetes refuses to remove pod 2 until the new pod 1 is ready, at 15:00:27. The payment of 35.00 EUR goes to pod 2. A budget does not stop a node failure. So the pods also run on different nodes. |
-| 14 | `pool-budget` | 4 | The database sets the maximum number of pods | Each pod now holds 18 connections at most. The autoscaler keeps 2 to 4 pods. In a release, one more pod can end at the same time: 5 × 18 = 90. The database permits 90. On Thursday, pod 2 is ready before 07:30:00. The payment of 80.00 EUR is complete. Pods 3 and 4 are not in the scene. |
-| 15 | `kill-key-found` | 4 | After a kill, the database has the answer | On Friday the node of pod 1 fails after the commit. The app sends the payment again with key k-7. Pod 2 finds k-7 in the database, with the status done. It sends the stored reply. The customer pays 120.00 EUR one time. Lesson B1 teaches the key. Lesson A2 teaches the unknown outcome. |
+| 14 | `pool-budget` | 4 | The database sets the maximum number of pods | Each pod now holds 18 connections at most. The autoscaler sets the number of pods: 2 to 4. In a release, 1 more pod can end at the same time: 5 × 18 = 90. The database permits 90 for payments. On Thursday, pod 2 is ready early. The payment of 80.00 EUR is complete. The scene has no pod 3 or 4. |
+| 15 | `kill-key-found` | 4 | After a kill, the database has the answer | On Friday the node of pod 1 fails after the commit. The app retries with key k-7. Pod 2 finds k-7 in the database, with the status done. It sends the stored reply. The customer pays 120.00 EUR one time. Lesson B1 teaches the key. Lesson A2 teaches the unknown outcome. |
 | 16 | `build` | 4 | Build it in this order | Each part has one test. The payment record is first: it prevents a second debit. (Still, with the build table.) |
 | 17 | `alt-deep-ready` | 5 | Alternative: the readiness check also calls the database | On Monday the readiness check fails on the 2 pods at 10:00:05. The load balancer has no pod for 60 s, and the payment of 60.00 EUR fails. No pod restarts. This check helps when only one pod cannot get to the database. |
 | 18 | `alt-pooler` | 5 | Alternative: a connection pooler before the database | A pooler holds 40 database connections for all pods. Each pod opens 20 connections to the pooler. So 10 pods open 200 connections to the pooler and use 40 at the database. The pooler is one more hop, and it can fail. At a peak, a payment waits for a free connection. |
@@ -125,7 +126,7 @@ Scenarios, 6: `good`, `week-naive` (break), `week-fix` (fix), `deep-ready` (step
 | 5 | Disruption budget and spread | A second eviction is refused while one pod is not ready |
 | 6 | Autoscaler and pool | A policy test: (maximum pods + surge + pods that end) × pool ≤ connection limit − reserve |
 
-This sketch has the values of the fix. `kubernetes-validate --strict` passes for the three objects against the schema of Kubernetes 1.37. A script checked the labels, the target name and the connection rule. No cluster ran it. P4-90 tests it.
+This sketch has the values of the fix. `kubernetes-validate --strict` passes for the three objects against the schema of Kubernetes 1.37. A script checked the labels, the target name and the connection rule. No cluster ran it. P4-90 tests it. This manifest is not hardened: F8, F9 and the lab of P4-25 have the security settings.
 
 ```yaml
 apiVersion: apps/v1
@@ -148,7 +149,7 @@ spec:  # no `replicas`: the autoscaler owns the count [S18]
           startupProbe: { httpGet: { path: /started, port: 8080 }, periodSeconds: 2, failureThreshold: 30 }  # 60 s to start
           readinessProbe: { httpGet: { path: /ready, port: 8080 }, periodSeconds: 2, failureThreshold: 1 }  # false after the stop starts
           livenessProbe: { httpGet: { path: /live, port: 8080 }, periodSeconds: 10, timeoutSeconds: 1, failureThreshold: 3 }  # no database, no other service
-          lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # the image must have `sleep`
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
 ---
 { apiVersion: policy/v1, kind: PodDisruptionBudget, metadata: { name: payments }, spec: { maxUnavailable: 1, selector: { matchLabels: { app: payments } } } }
 ---
@@ -209,6 +210,9 @@ No existing entry covers these. The nearest are MF-18 (a retry after a time-out)
 - **Model:** The new pod starts when the old pod has ended. **Real system:** Kubernetes can start it while the old pod ends. Then there are more pods than the maximum for that time [S18]. The connection rule counts them.
 - **Model:** The load balancer removes a pod after 3 s, and sends the retry to pod 2 on Friday. **Real system:** The time depends on the cloud and its settings. A dead node can get requests until a health check fails.
 - **Model:** The 2 pods fail the probe in the same second. **Real system:** Each pod has its own probe times.
+- **Model:** One pod ends at a time. **Real system:** If a stop takes longer than a start, 2 pods can end together. A scale-in or an eviction during a release does the same. A failed node can also leave connections open. Count them in the rule.
+- **Model:** On Wednesday, the 2 pods are on one node, to show the budget alone. **Real system:** The spread rule of the manifest usually prevents this. It applies only when a pod is scheduled. Use 3 nodes or more, so that a new pod has a place during an upgrade.
+- **Model:** Pod 2 takes the retry immediately. **Real system:** Kubernetes can need minutes to replace the pods of a failed node (verify with SME). The other pods must carry the load.
 - **Model:** A payment is one database transaction. **Real system:** A call to a processor can be in flight at a kill (A2, I9).
 - **Model:** The database refuses a connection at a fixed limit. **Real system:** The limit and the result at the limit depend on the product [S9] [S13] [S17].
 
@@ -233,7 +237,7 @@ Plan numbers that change: 106 lessons, module G has 8, M3c ships 19, the catalog
 
 Read on 2026-12-25 through a fetch tool. The tool gave stored copies from 2026-10-27 to 2026-12-24, and a summary with quotations, not the page. The task authors open each source again. Not read: the probe defaults, the stabilization window of the autoscaler, and the page on PostgreSQL connections. A direct download of `kubernetes.io` was refused by the network rules of the session.
 
-- [S1] Kubernetes, [Liveness, readiness and startup probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/). A failed liveness probe restarts the container. A failed readiness probe removes the pod from the EndpointSlices. No other probe runs before the startup probe passes. "Incorrect implementation of liveness probes can lead to cascading failures."
+- [S1] Kubernetes, [Liveness, readiness and startup probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/). A failed startup or liveness probe restarts the container. A failed readiness probe removes the pod from the EndpointSlices. No other probe runs before the startup probe passes. "Incorrect implementation of liveness probes can lead to cascading failures."
 - [S2] Kubernetes, [Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/). The default grace period is 30 s. The `preStop` hook runs first and counts in the grace period, then TERM, then KILL. The control plane removes the pod from the EndpointSlices at the same time as the stop starts.
 - [S3] Kubernetes, [Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/). A budget cannot prevent an involuntary disruption. A rolling update is not limited by a budget. An eviction obeys the grace period.
 - [S4] Kubernetes, [Specifying a disruption budget](https://kubernetes.io/docs/tasks/run-application/configure-pdb/), read in part. A budget applies only to an eviction through the API.

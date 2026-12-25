@@ -1144,6 +1144,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - `lab.toml`: the markers of the fix steps, and the rows of the build table, to lines.
   - The same lab in the four other languages.
 - **Implementation notes:**
+  - The key has a unique constraint. A test sends a retry to the second instance while the first attempt is in progress, and gets one debit (MF-13).
   - The kill is a real process kill in a test, not an exception. The database is the container of the lab template.
   - A fake load balancer removes an instance 3 s late, on the fake clock.
   - After the TERM signal, `/ready` is false, and the service starts no new payment. It completes the payments in flight, closes the pool and exits.

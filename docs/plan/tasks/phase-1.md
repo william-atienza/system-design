@@ -4633,13 +4633,14 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Deliverables:**
   - `lessons/g8-payment-service-on-kubernetes/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisites `a4` and `b1`.
   - `kb/failure-modes/mf-139.md` to `mf-143.md` with `status: planned`, and links to G8.
-  - The word list of the authoring guide: pod, node, probe, startup, readiness, liveness, stop signal, grace period, eviction, disruption budget, connection pool.
+  - The word list of the authoring guide: pod, node, probe, startup, readiness, liveness, stop signal, grace period, eviction, disruption budget, autoscaler, connection pool, connection pooler, release.
   - The result of the cloud code test of ADR-015 for the manifest, in the design record.
 - **Implementation notes:**
   - Use the 26 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
   - Define each Kubernetes term where it first appears. The reader does not have to know Kubernetes.
   - Do not teach again: stateless services and load balancing (A4), the key (B1), the unknown outcome (A2, I9), load shedding (E3), the circuit breaker (E1), the canary (G6), a schema change (G5). Give one line and a link.
-  - The step `build` is a still with the build table of 6 rows. The manifest is on this step. It has the values of the fix, and no registry or image that exists.
+  - Say what pod 2 does with a retry while the first attempt is in progress: the key is unique in the database (MF-13). Link to B1.
+  - The step `build` is a still with the build table of 6 rows. The manifest is on this step. It has the values of the fix, and no registry or image that exists. Beside it, write "This manifest is not hardened", with links to F8, F9 and the lab of P4-25.
   - Trade-off table: the fix and the 2 alternatives, 5 rows. It must fit a phone width. It has the tag "Indicative (verify with SME)".
   - Say that a disruption budget does not stop a node failure, and does not limit a release.
   - Each claim about Kubernetes has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
@@ -4758,8 +4759,9 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Implementation notes:**
   - The seed selects the time of the slow database, the release, the eviction, the kill and the retry.
   - `fix`: each payment is debited one time, for a kill at each point: before the commit, after the commit, after the reply.
+  - `fix`: a retry on the other pod, while the first attempt is in progress, gives one debit (MF-13).
   - `fix`: a slow database restarts no pod. A payment goes only to a pod that can serve. One pod or more is ready during a release and an eviction.
-  - `fix`: the sum of the connections, with a pod that ends, is never more than 90.
+  - `fix`: the sum of the connections, with one pod that ends, is never more than 90. With 2 pods that end together, the test shows the limit of the rule, and the model page says so.
   - `naive`: each of the five failures occurs for one seed or more.
   - A start that is slower than the liveness limit is not killed. A scale-in cuts no payment. A payment longer than the grace period gets KILL, and the retry gives one debit.
 - **Acceptance checks:**
@@ -4788,7 +4790,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Implementation notes:**
   - The reviewer never reviews content that it authored.
   - Open each source again. The design record has summaries, not quotations.
-  - Check these claims first: a failed liveness probe restarts the container; a budget does not limit a release; the endpoint is removed while the stop starts; a new pod can start while the old pod ends.
+  - Check these claims first: a failed startup or liveness probe restarts the container; a budget does not limit a release; the endpoint is removed while the stop starts; a new pod can start while the old pod ends.
   - Check each cloud claim that is `differs`, and each limit: the time limit of a node upgrade, the drain of the load balancer, the connection limit.
   - Check each amount against the goldens: 275.00 EUR, 240.00 EUR, 120.00 EUR, 395.00 EUR.
   - The Platform Engineer co-signs the pack: the probe values, the grace period, the budget and the manifest.
