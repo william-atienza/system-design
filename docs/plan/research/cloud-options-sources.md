@@ -15,7 +15,7 @@ This note gives the source of each `[[options]]` row in `lessons/clouds.toml`, a
 | O5 | Redis retirement | <https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq> | "will be retired on September 30, 2028"; "Enterprise … retired on March 31, 2027" |
 | O6 | Apigee Quota | <https://docs.cloud.google.com/apigee/docs/api-platform/antipatterns/non-distributed-quota> | "each Message Processor keeps it's own"; "a total of 200 requests are processed instead of 100"; "a common counter … across all Message Processors" |
 | O7 | Apigee service row | <https://docs.cloud.google.com/architecture/best-practices-securing-applications-and-apis-using-apigee> | Quota: "enforce quotas (the number of API calls made) for each consumer"; SpikeArrest: "Applies rate limiting" |
-| O8 | Memorystore | <https://cloud.google.com/memorystore> | "in-memory … sub millisecond data access"; "supports a subset of the total Redis command library"; "fully managed Valkey service" |
+| O8 | Memorystore | <https://cloud.google.com/memorystore> | "in-memory … sub millisecond data access"; "fully managed Valkey service" |
 | O9 | AWS REST, HTTP API | <https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html> | "Choose REST APIs if you need features such as API keys, per-client throttling"; "HTTP APIs are designed with minimal features" |
 | O10 | Apigee, API Gateway | <https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints> | "APIs exposed to third parties or partners"; "a lightweight product designed for exposing APIs at the project level"; "don't require a developer portal" |
 | O11 | AWS databases | <https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html> | Aurora: "depends on PostgreSQL or MySQL extensions"; DSQL: "active-active multi-Region replication with strong consistency", "New OLTP workloads", "write throughput beyond the limits of a single instance"; DynamoDB: "looks up items by key and doesn't need joins" |
@@ -47,11 +47,22 @@ This note gives the source of each `[[options]]` row in `lessons/clouds.toml`, a
 
 ## Inferences
 
-- **Aurora PostgreSQL, "The writes must fit one instance".** The guide says that Aurora DSQL is for "write throughput beyond the limits of a single instance". The con of Aurora is the inference from it.
+- **Aurora PostgreSQL, "A standard cluster has one instance for all writes".** The guide says that Aurora DSQL is for "write throughput beyond the limits of a single instance". Aurora PostgreSQL Limitless Database divides the writes, so the text says "a standard cluster".
 - **"You write the limiter"** (ElastiCache, Azure Managed Redis, Memorystore). No page shows a complete limiter in these stores. It is a fact of the design.
 - **Kinesis Data Streams, "A Kafka application needs changes".** The guide says this about Amazon MSK in the opposite form: with it, a Kafka application needs no changes.
 - **Aurora DSQL, "a failover loses no write".** The page says that there is "no risk of data loss due to replication lag".
 - **Each text in "When to select it"** is advice of the author, from the pro and the con of the row.
+
+## The first review of the Fintech SME key
+
+An AI agent with the SME key opened each source on 2026-12-25 (review of pull request 420). One row was wrong and 11 were weak. The changes:
+
+- **Step Functions, Standard.** The first text said that a workflow runs exactly one time, and that it is for steps that are not idempotent. The page has the condition "unless you have specified `Retry`", and the saga of D3 uses retries. The row now says "Make each step idempotent".
+- **"2 times"** is now "more than once" for a standard SQS queue and for an Express workflow.
+- **Memorystore.** The con about a part of the Redis commands is out: that note of the page is not about Valkey.
+- **Apigee and API Gateway** have the year of the source in their text.
+- **Service Bus dead letters.** A worker can also move a message: "applications can use the DLQ to explicitly reject unacceptable messages".
+- The texts of Azure Managed Redis, Logic Apps, DynamoDB global tables, Lambda, Cloud Run and Aurora PostgreSQL are more exact.
 
 ## Sources that are not documentation
 
