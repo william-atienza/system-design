@@ -52,7 +52,7 @@ The table at the end of E2:
 | Continue with the other lessons?                                    | Yes. Start with A2, B1, D7 and G1, because only the names change                         |
 | Does the main page remember the selected cloud?                     | Yes. A shared lesson link always shows its own cloud                                     |
 | Lessons with no cloud service (B2, B7, E1): keep their cloud pages? | Yes. The reader then stays on the selected cloud                                         |
-| B3 on Azure: is one sentence enough?                                | Yes. The reviewer says that no new animation is necessary                                |
+| B3 on Azure: is one sentence enough?                                | Yes. The SME agent says that no new run is necessary                                     |
 | The forwarder in G3: which service?                                 | One type of service for the three clouds. P1-316 compares the options and asks you       |
 | D2, queues and logs: add it to the plan?                            | Yes. It was published after the plan. It fits well, because each cloud has its own queue |
 
@@ -80,10 +80,17 @@ The table at the end of E2:
 
 - Agents did all the reviews. No bank expert and no person with a screen reader looked at the pages.
 - The statements come from the documentation. No test ran in a cloud account.
-- Each statement must be read again before 2027-06-22. After that day, the pages show the General names.
+- Each statement must be read again before 2027-05-23. After 2027-06-22, the pages show the General names.
+- For lesson F4 (payment HSM), no own service of Google Cloud was found. The source is in the [design record](../../plan/research/cloud-provider-view.md).
 
 Details: [the statements](cloud-pilot.md), [accessibility](../a11y/m3a/cloud-pilot.md).
 
 ## Answer of the owner
 
-Not given yet.
+Owner, 2026-12-25, on the decision card "Continue the AWS, Azure and Google Cloud views with the other lessons?":
+
+> Yes, all other lessons
+
+The card said: "I build the cloud views of the other lessons, A2, B1, D7 and G1 first, and add D2 to the plan."
+
+The words of the B3 row in the table above changed after this answer. The recommendation is the same.

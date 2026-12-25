@@ -161,6 +161,26 @@ No page says that a gateway is an exact token bucket. With no source for a run, 
 3. **Row 1.** If P1-305 cannot free 200 B, the control opens the first step.
 4. **Future lessons.** P1-320 adds the rule. The lead adds one line to each open script task.
 
+## Changes in the rollout
+
+The owner answered "Yes, all other lessons" on 2026-12-25. The sources are in [part A](cloud-rollout-sources-a.md) and [part B](cloud-rollout-sources-b.md). The tables above stay as a record of the first reading.
+
+| Treatment | Lessons |
+|---|---|
+| Names only | A1, A2, B1, B2, B7, G1 |
+| Existing runs | B3, C1, C2, D1, D2, D3, D7, E2, G3, G4 |
+| New run for each cloud | None |
+| Same | E1 |
+
+- **No new run.** The outbox, the idempotent step and the fence are your code, so they work on each cloud. A sentence is enough where a provider differs. `plays` is not built.
+- **B2 and B7** show the database name on their one data box. The runs do not change.
+- **D7 is not names only.** The three registries check in three different ways. The box shows a log service, because the cards say that the event waits in the log.
+- **D2 is new.** Its box shows the queue service. The notes name the log service of each cloud.
+- **Router parts (P1-316).** The forwarder and the failover controller are "Your code" on each cloud. No DNS service or proxy sends a payment by its account and epoch.
+- **Lease store.** DynamoDB, Blob Storage and Cloud Storage. Each has a conditional write. A blob lease gives no epoch, so the setting is the ETag.
+- **G4.** Aurora DSQL and Spanner commit in more than one region, so the break of the lesson does not occur there. The card says so. The two need a third region, which the scene does not have.
+- **Print.** The largest tables (D7 and G3) print on one page, because each printed cell is one paragraph.
+
 ## Changes in the build
 
 The pilot differs from the first design in these points. The first readings above stay as a record. The current claims are in `lessons/clouds.toml`, and their sources are in [cloud-pilot-sources.md](cloud-pilot-sources.md).

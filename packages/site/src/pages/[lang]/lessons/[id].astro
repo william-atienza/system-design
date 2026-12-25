@@ -67,6 +67,9 @@ const base = import.meta.env.BASE_URL;
 const view = lesson.cloud;
 const cloud = view?.id;
 const views = buildClouds() && isCurriculum(lesson);
+// CLD-5: a page with a "Your code" box says in its head what the words mean.
+const ownCode =
+  view?.state === 'named' && view.jobs.some((job) => job.cells[view.id]?.own_code === true);
 const viewHref = (c: Cloud | undefined): string => lessonPath(base, lang, lessonSegment(lesson), c);
 const title =
   cloud === undefined
@@ -155,6 +158,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
           <span>{s(view.state === 'same' ? 'cloud.same' : 'cloud.unverified')}</span>
         )}
         <span class="model-label" aria-describedby="model-note">{s('model.label')}</span>
+        {ownCode && <span>{s('cloud.own')}</span>}
       </p>
     </header>
 

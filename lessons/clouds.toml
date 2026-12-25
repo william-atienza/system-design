@@ -92,29 +92,29 @@ name = "Read committed"
 runs = ["read-committed-serial", "read-committed-pair"]
 aws   = { claim = "same", setting = "READ COMMITTED, the default level", source = "https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html", checked = "2026-12-24" }
 azure = { claim = "same", setting = "READ COMMITTED with READ_COMMITTED_SNAPSHOT ON, the default of a new database", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql", checked = "2026-12-24" }
-gcp   = { claim = "same", setting = "READ COMMITTED, the default level", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "READ COMMITTED, the default level", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-24" }
 
 [[lessons.behaviours]]
 name = "Snapshot isolation"
 runs = ["snapshot-pair", "snapshot-skew"]
-aws   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+aws   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-24" }
 azure = { claim = "same", setting = "SNAPSHOT. ALLOW_SNAPSHOT_ISOLATION is ON in a new database. The conflict error is 3960", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
-gcp   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-24" }
 
 [[lessons.behaviours]]
 name = "A shared row lock for each read"
 runs = ["row-lock-pair"]
-aws   = { claim = "differs", sentence = "Aurora PostgreSQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/current/explicit-locking.html", checked = "2026-12-24" }
+aws   = { claim = "differs", sentence = "Aurora PostgreSQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-24" }
 azure = { claim = "same", setting = "REPEATABLE READ. The deadlock error is 1205", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
-gcp   = { claim = "differs", sentence = "Cloud SQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/current/explicit-locking.html", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-24" }
 
 [[lessons.behaviours]]
 name = "Serializable snapshot isolation"
 runs = ["serializable-snapshot-pair", "serializable-snapshot-skew"]
 step = "alt-serializable"
-aws   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+aws   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-24" }
 azure = { claim = "differs", sentence = "Azure SQL Database: SERIALIZABLE uses key-range locks, so one transaction gets a deadlock error, not a serialization failure.", setting = "SERIALIZABLE, on disk-based tables", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
-gcp   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-24" }
 
 [[lessons.notes]]
 cloud = "gcp"
@@ -184,3 +184,970 @@ cloud = "gcp"
 text = "Only a synchronous Quota counts accurately across regions. Apigee supports SpikeArrest only with UseEffectiveCount true."
 source = "https://docs.cloud.google.com/apigee/docs/api-platform/develop/comparing-quota-and-spike-arrest-policies"
 checked = "2026-12-24"
+
+
+# =============================================================================================
+# Rollout, part A (P1-312 and P1-313): A2, B1, D7, G1, C1 and C2, and the check of B2, B7 and E1.
+# The quotations and the inferences are in docs/plan/research/cloud-rollout-sources-a.md.
+# =============================================================================================
+
+# ---------------------------------------------------------------------------------------------
+# Services of part A. The jobs "gateway" and "records" are the pilot rows.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "event-log"
+cloud = "aws"
+label = "Kinesis Data Streams"
+official = "Amazon Kinesis Data Streams"
+setting = "The writer and the reader use the libraries that have the Glue Schema Registry: KPL and KCL."
+source = "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "event-log"
+cloud = "azure"
+label = "Event Hubs"
+official = "Azure Event Hubs"
+setting = "Standard, Premium or Dedicated tier. These tiers have Schema Registry."
+source = "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features"
+checked = "2026-12-25"
+
+[[services]]
+job = "event-log"
+cloud = "gcp"
+label = "Pub/Sub"
+official = "Pub/Sub"
+setting = "A topic and a subscription. The topic can have a schema."
+source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview"
+checked = "2026-12-25"
+
+[[services]]
+job = "schema-registry"
+cloud = "aws"
+label = "Glue Schema Registry"
+official = "AWS Glue Schema Registry"
+setting = "Avro, JSON Schema or Protobuf. Each schema has one of 8 compatibility modes."
+source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "schema-registry"
+cloud = "azure"
+label = "Schema Registry"
+official = "Schema Registry in Azure Event Hubs"
+setting = "A schema group in the Event Hubs namespace. The compatibility mode is for the group."
+source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts"
+checked = "2026-12-25"
+
+[[services]]
+job = "schema-registry"
+cloud = "gcp"
+label = "Pub/Sub schema"
+official = "Pub/Sub"
+setting = "A schema with revisions, Avro or Protocol Buffers. A topic with a schema checks each message."
+source = "https://docs.cloud.google.com/pubsub/docs/schemas"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-replica"
+cloud = "aws"
+label = "Aurora Replica"
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+setting = "A reader DB instance of the DB cluster. It uses the cluster volume of the primary instance."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-replica"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+setting = "A secondary replica of the Premium or Business Critical tier, or a geo-secondary in the same region."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy?view=azuresql"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-replica"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "The standby instance of an HA instance, or a read replica that a person promotes."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-25"
+
+[[services]]
+job = "read-replica"
+cloud = "aws"
+label = "Aurora Replica"
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+setting = "A reader DB instance of the DB cluster. It can be late: this is replica lag."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "read-replica"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+setting = "A read-only replica: read scale-out of the Premium or Business Critical tier."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql"
+checked = "2026-12-25"
+
+[[services]]
+job = "read-replica"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "A read replica of the primary instance. Replication to it is asynchronous."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# A2 Timeouts, retries and the unknown outcome: names only. The timer and the retry rule are in
+# the payments service, which is own code.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "a2"
+treatment = "names-only"
+boxes = [ { actor = "gateway", job = "gateway" }, { actor = "ledger", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "The gateway sends the payment on"
+runs = ["naive-happy", "blind-answer-lost", "unknown-aware-answer-lost", "give-up-answer-lost", "long-timeout-answer-lost"]
+aws   = { claim = "same", setting = "Integration timeout: 50 ms to 29 s by default. Set it longer than the timers of the payments service.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "forward-request: timeout, default 300 s. Above 240 s can fail. No retry policy on this API.", source = "https://learn.microsoft.com/en-us/azure/api-management/forward-request-policy", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "A TargetEndpoint with a URL and no LoadBalancer: io.timeout.millis, default 55000. Apigee does not retry.", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "With a LoadBalancer and RetryEnabled true, Apigee tries a failed connection again, up to three times."
+source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# B1 Idempotency keys: names only. The key table and the payment records are 2 tables of the
+# database. Each claim is about a unique rule, or about a query of the service.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "b1"
+treatment = "names-only"
+boxes = [ { actor = "gateway", job = "gateway" }, { actor = "ledger", job = "records" }, { actor = "keys", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "No key and no unique rule"
+runs = ["naive-happy", "naive-reply-lost"]
+aws   = { claim = "same", setting = "No UNIQUE constraint on the reference. The table accepts a second row.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "No UNIQUE constraint on the reference. The table accepts a second row.", source = "https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "No UNIQUE constraint on the reference. The table accepts a second row.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A unique rule on customer and key"
+runs = ["keyed-reply-lost"]
+aws   = { claim = "same", setting = "UNIQUE (customer, key). INSERT with ON CONFLICT DO NOTHING inserts no second row.", source = "https://www.postgresql.org/docs/17/sql-insert.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A UNIQUE constraint on customer and key. A second insert gets an error and adds no row.", source = "https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "UNIQUE (customer, key). INSERT with ON CONFLICT DO NOTHING inserts no second row.", source = "https://www.postgresql.org/docs/17/sql-insert.html", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A unique payment reference"
+runs = ["unique-reference-reply-lost"]
+aws   = { claim = "same", setting = "UNIQUE (reference) on the payments table. The second insert fails: a unique violation.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A UNIQUE constraint on the reference. The second insert gets an error and adds no row.", source = "https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "UNIQUE (reference) on the payments table. The second insert fails: a unique violation.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A duplicate window in the service"
+runs = ["dedupe-window-reply-lost"]
+aws   = { claim = "same", setting = "Own code: a query on customer, payee, amount and time. No database rule holds a time window.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Own code: a query on customer, payee, amount and time. No database rule holds a time window.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "Own code: a query on customer, payee, amount and time. No database rule holds a time window.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "If 2 transactions insert one key at the same time, the second waits for the first to end."
+source = "https://www.postgresql.org/docs/17/index-unique-checks.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "If 2 transactions insert one key at the same time, the second waits for the first to end."
+source = "https://www.postgresql.org/docs/17/index-unique-checks.html"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# D7 Data formats: a claim for each run (existing runs). The 3 registries check in 3 ways, and
+# only one of the 3 brokers sends an event again.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "d7"
+treatment = "existing-runs"
+boxes = [ { actor = "registry", job = "schema-registry" }, { actor = "broker", job = "event-log" }, { actor = "fee-records", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "JSON with no schema"
+runs = ["json-good", "json-rename", "json-long-id"]
+aws   = { claim = "same", setting = "No schema. Kinesis Data Streams does not inspect the data of a record.", source = "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "No schema. The writer and the reader use no schema group.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-overview", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "A topic with no schema. A schema is an optional feature.", source = "https://docs.cloud.google.com/pubsub/docs/schemas", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Avro with a check of each change"
+runs = ["avro-rename-checked", "avro-old-events"]
+aws   = { claim = "differs", sentence = "Glue Schema Registry: the check is the same, but the serializer adds the schema version ID in its own form.", setting = "An Avro schema with the compatibility mode FULL_ALL. It compares with all earlier versions.", source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.", setting = "An Avro schema group with the mode Forward: an old reader can read a new event.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.", setting = "An Avro schema on the topic. A new revision must obey the rules of a reader and of a writer.", source = "https://docs.cloud.google.com/pubsub/docs/commit-schema-revision", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "JSON with a schema and a check"
+runs = ["json-rename-checked"]
+step = "fee-right"
+aws   = { claim = "same", setting = "A JSON Schema with the compatibility mode FULL_ALL.", source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html", checked = "2026-12-25" }
+azure = { claim = "absent", sentence = "Schema Registry: it keeps JSON schemas, but it checks the changes of Avro schemas only.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Pub/Sub schema: a schema is Avro or Protocol Buffers, so no check reads a JSON Schema.", source = "https://docs.cloud.google.com/pubsub/docs/schemas", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Protobuf with no check"
+runs = ["protobuf-rename", "protobuf-reused-number"]
+aws   = { claim = "same", setting = "A Protobuf schema with the compatibility mode NONE, or no schema.", source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A Protobuf schema group. The compatibility modes are for Avro schemas only.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "A topic with no schema. With a Protocol Buffers schema, no revision can edit a field.", source = "https://docs.cloud.google.com/pubsub/docs/commit-schema-revision", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The registry is down"
+runs = ["avro-registry-down"]
+step = "writer-schema"
+aws   = { claim = "differs", sentence = "Kinesis Data Streams: a reader keeps its own position. A reader that cannot read continues from its last checkpoint.", setting = "A reader with the Kinesis Client Library, which keeps the checkpoint.", source = "https://docs.aws.amazon.com/streams/latest/dev/kcl.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Event Hubs: a reader keeps its own position. A reader that cannot read continues from its stored checkpoint.", setting = "The reader stores its checkpoint only after it posts the fee.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The reader sends no acknowledgement. After the deadline, Pub/Sub tries to deliver the message again.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "The Glue serializer does not send a record if the schema of the record is not registered."
+source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry-works.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Schema Registry is in the Standard, Premium and Dedicated tiers of Event Hubs."
+source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-overview"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "A Pub/Sub schema can have 20 revisions at most."
+source = "https://docs.cloud.google.com/pubsub/docs/schemas"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# G1 Reconciliation: names only. The ledger and the breaks are 2 tables of the database. The
+# reconciler and the payment processor keep their names.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "g1"
+treatment = "names-only"
+boxes = [ { actor = "ledger", job = "records" }, { actor = "breaks", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "The ledger and the breaks are tables"
+runs = ["tolerance-good-day", "tolerance-three-faults", "zero-tolerance-three-faults", "no-reconciliation-three-faults", "gross-three-faults"]
+aws   = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-25" }
+
+# ---------------------------------------------------------------------------------------------
+# C1 Replication and RPO: a claim for each run. One region only. A copy in a second region is
+# lesson G3. Each setting names the deployment form, because one product has more than one.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "c1"
+treatment = "existing-runs"
+boxes = [ { actor = "primary", job = "records" }, { actor = "replica", job = "failover-replica" } ]
+
+[[lessons.behaviours]]
+name = "Asynchronous replication"
+runs = ["async-good", "async-crash"]
+step = "two-databases"
+aws   = { claim = "absent", sentence = "Aurora PostgreSQL: the primary and the replica share one storage volume, so the replica needs no copy of a payment.", setting = "The cache of the replica can lag.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Active geo-replication with the secondary in the same region, and a forced failover.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "A read replica in the same region, which a person promotes. Cloud SQL does not promote it.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/manage-replicas", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Synchronous replication"
+runs = ["sync-crash"]
+aws   = { claim = "differs", sentence = "Aurora PostgreSQL: each write goes synchronously to storage nodes in other Availability Zones, not to the replica.", setting = "A DB cluster with an Aurora Replica. No setting is necessary: the storage always does this.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Premium or Business Critical tier. A commit waits for a sufficient number of secondary replicas.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: an HA instance copies each write to disks in both zones before the commit, not to a replica.", setting = "An HA configuration: a regional instance with a primary and a standby instance.", source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The replica is down"
+runs = ["sync-replica-down"]
+step = "alt-one-of-two"
+aws   = { claim = "absent", sentence = "Aurora PostgreSQL: a write does not wait for an Aurora Replica, so a replica that is down stops no write.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Azure SQL Database: a commit waits for a quorum of the replicas, not for each replica.", setting = "Premium or Business Critical tier, with up to 3 secondary replicas.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: an HA instance cannot fail over while its standby does not respond.", setting = "An HA configuration. The standby instance is unresponsive.", source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "With no Aurora Replica, Aurora recovers the primary in the same Availability Zone. Requests fail until then."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "After a commit, sp_wait_for_database_copy_sync waits until the geo-secondary has the transaction."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview?view=azuresql"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "A Cloud SQL primary can fail over to a replica only if that replica is a DR replica."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# C2 Consistency for balances: a claim for each run. No replica of the 3 services replies LATE.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "c2"
+treatment = "existing-runs"
+boxes = [ { actor = "primary", job = "records" }, { actor = "replica", job = "read-replica" } ]
+
+[[lessons.behaviours]]
+name = "A read from the replica"
+runs = ["replica-good", "replica-late"]
+aws   = { claim = "same", setting = "The read goes to an Aurora Replica. The replica can be late: this is replica lag.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Premium or Business Critical tier. The connection string has ApplicationIntent=ReadOnly.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The read goes to a read replica. Replication to a read replica is asynchronous.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A read that names a version"
+runs = ["own-write-late"]
+step = "own-write"
+aws   = { claim = "differs", sentence = "Aurora Replica: with local write forwarding, a session on the replica waits for its own writes and sends no LATE.", setting = "Local write forwarding. apg_write_forward.consistency_mode is SESSION. One session writes and reads on the replica.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-postgresql-write-forwarding-configuring.html", checked = "2026-12-25" }
+azure = { claim = "absent", sentence = "Azure SQL Database: no setting makes a replica reply LATE, so the service must compare the version of the row.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Cloud SQL: no setting makes a replica reply LATE, so the service must compare the version of the row.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Each read from the primary"
+runs = ["primary-late"]
+aws   = { claim = "same", setting = "The read goes to the primary instance of the DB cluster.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "The connection string has ApplicationIntent=ReadWrite, which is the default.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The read goes to the primary instance.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The primary is down"
+runs = ["primary-down"]
+step = "alt-primary"
+aws   = { claim = "differs", sentence = "Aurora PostgreSQL: Aurora promotes an Aurora Replica to primary, and requests to the primary fail only during this failover.", setting = "A DB cluster with one or more Aurora Replicas.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Azure SQL Database: a synchronized replica becomes the primary, and connections then go to the new primary.", setting = "Premium or Business Critical tier.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: in an HA instance, the standby becomes the primary, and connections then go to the new primary.", setting = "An HA configuration: a regional instance with a primary and a standby instance.", source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "Replica lag increases when the database has a large number of writes."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "A read from a read-only replica is always asynchronous. The delay has no fixed upper limit."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/read-scale-out?view=azuresql"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "A Cloud SQL metric gives the number of seconds that a read replica is late."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication/replication-lag"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# B2 Money types and the double-entry ledger: names only. The accounts are tables of the database.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "b2"
+treatment = "names-only"
+boxes = [ { actor = "ledger", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "The accounts and entries are tables"
+runs = ["single-entry-happy", "single-entry-crash", "double-entry-crash", "one-transaction-crash", "double-entry-fee-leg-missing"]
+aws   = { claim = "same", setting = "Each leg is a row. One transaction commits all its rows or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Each leg is a row. One transaction commits all its rows or none.", source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "Each leg is a row. One transaction commits all its rows or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-25" }
+
+# ---------------------------------------------------------------------------------------------
+# B7 Decimals and rounding: names only. The rounding is in the services, which are own code.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "b7"
+treatment = "names-only"
+boxes = [ { actor = "ledger", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "The fee ledger is a table"
+runs = ["fee-batch-naive", "fee-whole-cents-naive", "fee-lines-naive", "fee-lines-fixed", "statement-half-up", "statement-half-even", "payment-float-naive", "refund-sign-naive"]
+aws   = { claim = "same", setting = "numeric(12,2), or bigint for whole minor units. Never real or double precision.", source = "https://www.postgresql.org/docs/17/datatype-numeric.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "decimal(12,2), or bigint for whole minor units. Never real or float.", source = "https://learn.microsoft.com/en-us/sql/t-sql/data-types/decimal-and-numeric-transact-sql?view=sql-server-ver17", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "numeric(12,2), or bigint for whole minor units. Never real or double precision.", source = "https://www.postgresql.org/docs/17/datatype-numeric.html", checked = "2026-12-25" }
+
+# ---------------------------------------------------------------------------------------------
+# E1 Circuit breaker: the design is own code, so it is the same on each cloud.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "e1"
+treatment = "same"
+
+# =============================================================================================
+# Cloud rollout, part B: lessons D1, D2, D3, G3 and G4 (P1-315, P1-317, and D2 by the owner's
+# word of 2026-12-25).
+# The quotations and the inferences are in docs/plan/research/cloud-rollout-sources-b.md.
+# No row needs a new run: each run of today has one claim.
+# =============================================================================================
+
+# ---------------------------------------------------------------------------------------------
+# Services of D1: the broker, and the relay. The outbox and the ledger use the job `records`.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "event-queue"
+cloud = "aws"
+label = "Amazon SQS"
+official = "Amazon Simple Queue Service"
+setting = "A standard queue. It delivers each message one time or more."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "event-queue"
+cloud = "azure"
+label = "Service Bus"
+official = "Azure Service Bus"
+setting = "A queue in the standard or premium tier. The consumer receives in peek-lock mode."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-message-loss-and-duplicates"
+checked = "2026-12-25"
+
+[[services]]
+job = "event-queue"
+cloud = "gcp"
+label = "Pub/Sub"
+official = "Pub/Sub"
+setting = "One topic with one pull subscription."
+source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview"
+checked = "2026-12-25"
+
+[[services]]
+job = "relay"
+cloud = "aws"
+own_code = true
+setting = "A service that you run reads the outbox and sends each event to the queue."
+source = "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "relay"
+cloud = "azure"
+own_code = true
+setting = "Change data capture fills change tables. A service that you run reads them and sends each event."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview?view=azuresql"
+checked = "2026-12-25"
+
+[[services]]
+job = "relay"
+cloud = "gcp"
+own_code = true
+setting = "Logical decoding sends the changes to a consumer. The consumer is a service that you run."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication/configure-logical-replication"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Services of D2: the queue. One box has one job (SDC119), so the box `broker` has the queue
+# service in each run. The log services are in the notes of D2.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "queue"
+cloud = "aws"
+label = "Amazon SQS"
+official = "Amazon Simple Queue Service"
+setting = "A standard queue for 2 workers. A FIFO queue for the order of one account."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "queue"
+cloud = "azure"
+label = "Service Bus"
+official = "Azure Service Bus"
+setting = "A queue with no sessions for 2 workers. A queue with sessions for the order of one account."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions"
+checked = "2026-12-25"
+
+[[services]]
+job = "queue"
+cloud = "gcp"
+label = "Pub/Sub"
+official = "Pub/Sub"
+setting = "One pull subscription for 2 workers. Message ordering on, for the order of one account."
+source = "https://docs.cloud.google.com/pubsub/docs/ordering"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Services of D3: the saga log. Each service is also the coordinator of the saga.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "saga-log"
+cloud = "aws"
+label = "Step Functions"
+official = "AWS Step Functions"
+setting = "A Standard workflow. Each step is a Task state with Retry, Catch and TimeoutSeconds."
+source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "saga-log"
+cloud = "azure"
+label = "Durable Functions"
+official = "Durable Functions, an extension of Azure Functions"
+setting = "An orchestrator function calls each step as an activity function with a retry policy."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/durable/programming-model-overview"
+checked = "2026-12-25"
+
+[[services]]
+job = "saga-log"
+cloud = "gcp"
+label = "Workflows"
+official = "Workflows"
+setting = "Each step is an HTTP call in a try block, with a retry policy and an except block."
+source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Services of G3 and G4. Ruling for P1-316: the forwarder and the failover controller are
+# "Your code" on each cloud. The lease store is a store with a conditional write on each cloud.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "forwarder"
+cloud = "aws"
+own_code = true
+setting = "Route 53 only answers DNS queries. Your code knows the account, the region and the epoch."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-global-table-design.prescriptive-guidance.request-routing.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "forwarder"
+cloud = "azure"
+own_code = true
+setting = "Traffic Manager is DNS and handles no traffic. Your code knows the account, the region and the epoch."
+source = "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/load-balancing-overview"
+checked = "2026-12-25"
+
+[[services]]
+job = "forwarder"
+cloud = "gcp"
+own_code = true
+setting = "A global load balancer routes by health and distance. Your code knows the account and the epoch."
+source = "https://docs.cloud.google.com/load-balancing/docs/https/global-applb-failover-overview"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-controller"
+cloud = "aws"
+own_code = true
+setting = "It calls FailoverGlobalCluster with AllowDataLoss. An ARC Region switch plan can run the steps."
+source = "https://docs.aws.amazon.com/r53recovery/latest/dg/aurora-global-database-block.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-controller"
+cloud = "azure"
+own_code = true
+setting = "It starts the forced failover of the failover group. The policy is customer managed."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql"
+checked = "2026-12-25"
+
+[[services]]
+job = "failover-controller"
+cloud = "gcp"
+own_code = true
+setting = "It promotes the cross-region read replica. Cloud SQL does not promote it automatically."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication/cross-region-replicas"
+checked = "2026-12-25"
+
+[[services]]
+job = "lease-store"
+cloud = "aws"
+label = "DynamoDB"
+official = "Amazon DynamoDB"
+setting = "A global table with multi-Region strong consistency in 3 Regions. Each change is a conditional write."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-global-table-design.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "lease-store"
+cloud = "azure"
+label = "Blob Storage"
+official = "Azure Blob Storage"
+setting = "One blob in a zone-redundant account in a third region. Each change has If-Match with the ETag. Not a blob lease."
+source = "https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage"
+checked = "2026-12-25"
+
+[[services]]
+job = "lease-store"
+cloud = "gcp"
+label = "Cloud Storage"
+official = "Cloud Storage"
+setting = "One object in a dual-region or multi-region bucket. Each change has ifGenerationMatch."
+source = "https://docs.cloud.google.com/storage/docs/request-preconditions"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-copy"
+cloud = "aws"
+label = "Aurora Global DB"
+official = "Amazon Aurora Global Database"
+setting = "One primary Region takes the writes. One secondary Region gets the copy."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-copy"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+setting = "A failover group with a customer managed failover policy. The copy is asynchronous."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-copy"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "A primary instance and a cross-region read replica. The copy is asynchronous."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication/cross-region-replicas"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-write"
+cloud = "aws"
+label = "Aurora DSQL"
+official = "Amazon Aurora DSQL"
+setting = "A multi-Region cluster: 2 peer Regions and 1 witness Region."
+source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-write"
+cloud = "azure"
+label = "Azure Cosmos DB"
+official = "Azure Cosmos DB"
+setting = "An account with 2 write regions. Each payment is a new item."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+checked = "2026-12-25"
+
+[[services]]
+job = "region-write"
+cloud = "gcp"
+label = "Spanner"
+official = "Spanner"
+setting = "A multi-region configuration: 2 read-write regions and 1 witness region."
+source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# D1 Dual writes, the transactional outbox and CDC: a claim for each run. No new run.
+# The outbox is a table in the database of the ledger, so the two boxes have one service.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "d1"
+treatment = "existing-runs"
+boxes = [
+  { actor = "ledger", job = "records" },
+  { actor = "outbox", job = "records" },
+  { actor = "relay", job = "relay" },
+  { actor = "broker", job = "event-queue" },
+]
+
+[[lessons.behaviours]]
+name = "A dual write"
+runs = ["dual-write-good", "dual-write-crash", "publish-first-crash"]
+aws   = { claim = "same", setting = "A standard queue", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A queue, received in peek-lock mode", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-message-loss-and-duplicates", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "One pull subscription", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A relay that reads the database log"
+runs = ["outbox-crash", "outbox-publish-lost"]
+aws   = { claim = "same", setting = "rds.logical_replication is 1. Your relay reads a logical replication slot.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.Logical.Configure.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Azure SQL Database: change data capture writes changes to tables each 20 seconds, and your relay reads those tables.", setting = "Change data capture is on for the outbox table. vCore tiers, or S3 and higher.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "cloudsql.logical_decoding is on. Your relay reads a logical replication slot.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/configure-logical-replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A polling relay"
+runs = ["polling-relay-crash"]
+aws   = { claim = "same", setting = "Your relay reads the outbox table with a query each second.", source = "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Your relay reads the outbox table with a query each second.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/change-data-capture-overview?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "Your relay reads the outbox table with a query each second.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/configure-logical-replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The relay publishes one event 2 times"
+runs = ["outbox-relay-crash"]
+aws   = { claim = "same", setting = "A standard queue. It delivers the 2 copies.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A queue that you made with no duplicate detection. It delivers the 2 copies.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/enable-duplicate-detection", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "Each subscription type. Pub/Sub delivers the 2 copies.", source = "https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "A FIFO queue removes a repeated event only for 5 minutes. The consumer must accept a duplicate."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagededuplicationid-property.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Duplicate detection removes a repeated message ID in a window, 10 minutes by default. The consumer must accept a duplicate."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/enable-duplicate-detection"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Exactly-once delivery is for a pull in one region. It does not remove an event that is published 2 times."
+source = "https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# D2 Queues and logs: a claim for each run. No new run. The box is the queue service. Each
+# queue service keeps the order of one account with a setting, but it is not a log.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "d2"
+treatment = "existing-runs"
+boxes = [ { actor = "broker", job = "queue" } ]
+
+[[lessons.behaviours]]
+name = "A queue with 2 workers"
+runs = ["queue-good", "queue-late"]
+aws   = { claim = "same", setting = "A standard queue. Its order is best effort.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "A queue with no sessions. 2 receivers in peek-lock mode.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "One pull subscription with 2 subscribers and no ordering key.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A log with the account as its key"
+runs = ["log-late", "log-poison"]
+aws   = { claim = "differs", sentence = "Amazon SQS: a FIFO queue keeps this order for each message group. A message that fails stops only its group.", setting = "A FIFO queue. The message group ID is the account.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Service Bus: a session keeps this order for one session ID. After the delivery limit, the session continues.", setting = "A queue with sessions. The session ID is the account.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Pub/Sub: an ordering key keeps this order for each key. A move to a dead-letter topic can break the order.", setting = "Message ordering is on. The ordering key is the account. One region publishes.", source = "https://docs.cloud.google.com/pubsub/docs/ordering", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The event ID as the key"
+runs = ["log-event-key-late", "log-retry-late"]
+aws   = { claim = "same", setting = "The message group ID is the event ID. The visibility timeout is the time to the next delivery.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "The session ID is the event ID. An abandoned message is available again.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The ordering key is the event ID. Pub/Sub delivers again after the acknowledgement deadline.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A limit with no dead-letter store"
+runs = ["queue-discard"]
+step = "retry"
+aws   = { claim = "differs", sentence = "Amazon SQS: a queue with no dead-letter queue has no delivery limit. It keeps a message for the retention period.", setting = "No redrive policy. The retention period is 4 days by default.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html", checked = "2026-12-25" }
+azure = { claim = "absent", sentence = "Service Bus: each queue has a dead-letter queue. But the queue drops an expired message, unless you set dead-lettering.", setting = "The delivery limit is 10 by default.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Pub/Sub: with no dead-letter topic, there is no delivery limit. Pub/Sub can discard a message after the retention time.", setting = "No dead-letter topic. The retention time is 7 days by default.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-properties", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "Kinesis Data Streams is a log: one shard keeps its records in order, and many consumers can read them."
+source = "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Event Hubs is a log: a partition keeps its events in order, and each consumer group has its position."
+source = "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Managed Service for Apache Kafka is a log with order in each partition. Pub/Sub has order in each key."
+source = "https://docs.cloud.google.com/pubsub/docs/choose-pubsub-kafka"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# D3 Saga for transfers: a claim for each run. No new run. Each service is the coordinator and
+# its log. No service removes the need for idempotent steps.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "d3"
+treatment = "existing-runs"
+boxes = [ { actor = "saga-log", job = "saga-log" } ]
+
+[[lessons.behaviours]]
+name = "No saga"
+runs = ["no-saga-good", "no-saga-crash"]
+aws   = { claim = "same", setting = "No workflow. The transfers service calls the 2 wallets.", source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "No orchestration. The transfers service calls the 2 wallets.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/durable/programming-model-overview", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "No workflow. The transfers service calls the 2 wallets.", source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The coordinator continues after a crash"
+runs = ["saga-crash"]
+aws   = { claim = "differs", sentence = "Step Functions: a Standard workflow is the coordinator and the log. Each step runs one time unless you set Retry.", setting = "A Standard workflow", source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Durable Functions: the orchestration continues from its history. An activity can run again, so each step must be idempotent.", setting = "Each step is an activity function", source = "https://learn.microsoft.com/en-us/azure/azure-functions/durable/programming-model-overview", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Workflows: an HTTP call runs at most one time by default. Add a retry policy, and make each step idempotent.", setting = "Each step is an HTTP call in a try block with a retry policy", source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Compensation, a late step and a repair"
+runs = ["saga-refused", "saga-late-credit", "saga-repair"]
+aws   = { claim = "same", setting = "Catch starts the refund. Retry sends a step again. TimeoutSeconds is the step deadline.", source = "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "The orchestrator catches the error and refunds. A retry policy sends a step again. A durable timer is the deadline.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-error-handling", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "An except block starts the refund. A retry policy sends a step again.", source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "An asynchronous Express workflow runs at least one time. Use a Standard workflow, and make each step idempotent."
+source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "A timer in the orchestrator does not stop a late activity. The wallet must refuse the late step."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-error-handling"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "The policy http.default_retry also sends a call again after a timeout. Make the wallet idempotent first."
+source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# G3 Active-passive disaster recovery: a claim for each run. No new run. The fence of the lesson
+# is an epoch check in your code. No provider promises a sure fence for the old primary.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "g3"
+treatment = "existing-runs"
+boxes = [
+  { actor = "forwarder", job = "forwarder" },
+  { actor = "controller", job = "failover-controller" },
+  { actor = "lease-store", job = "lease-store" },
+  { actor = "region-a", job = "region-copy" },
+  { actor = "region-b", job = "region-copy" },
+]
+
+[[lessons.behaviours]]
+name = "The copy to region B comes later"
+runs = ["good"]
+aws   = { claim = "same", setting = "The copy is not a part of the commit. Its lag is typically less than 1 second.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "The copy to the secondary is asynchronous.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The copy to the cross-region replica is asynchronous.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/cross-region-replicas", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A failover and the fence"
+runs = ["slow-unfenced", "slow-fenced"]
+step = "fence"
+aws   = { claim = "differs", sentence = "Aurora Global DB: a failover tries to stop writes in the old primary, but this fence is best effort.", setting = "A failover with data loss permitted. Keep the epoch check in your code.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html", checked = "2026-12-25" }
+azure = { claim = "absent", sentence = "Azure SQL Database: the documentation of a forced failover states no fence. Keep the epoch check in your code.", setting = "A forced failover. The listener name moves to the new primary.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Cloud SQL: the documentation of a promotion states no fence. First, make the old primary inaccessible to clients.", setting = "A promotion of the cross-region read replica", source = "https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "A longer wait before the failover"
+runs = ["long-wait-slow", "long-wait-one", "long-wait"]
+aws   = { claim = "same", setting = "Your controller or a person starts the failover. Aurora starts none between Regions.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Customer managed policy: your controller or a person starts the failover.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "Your controller or a person promotes the replica.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/cross-region-replicas", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Region A is up again"
+runs = ["region-back"]
+step = "promote"
+aws   = { claim = "differs", sentence = "Aurora Global DB: the old primary comes back as a secondary. A forced failover can lose rows with no copy.", setting = "A failover with data loss permitted", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Azure SQL Database: the old primary comes back as a secondary. A forced failover can lose rows with no copy.", setting = "A forced failover", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: a promotion can lose rows with no copy. Delete the old primary, or use advanced disaster recovery.", setting = "A promotion of the cross-region read replica", source = "https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "In a failover, Aurora tries to keep a snapshot of the old primary. You can find the lost rows there."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "A blob lease gives a lease ID, not an epoch. The lease store uses a conditional write with the ETag."
+source = "https://learn.microsoft.com/en-us/rest/api/storageservices/lease-blob"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "With advanced disaster recovery, the old primary comes back as a replica. It needs the Enterprise Plus edition."
+source = "https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# G4 Active-active regions: a claim for each run. No new run. Aurora DSQL and Spanner commit in
+# the regions together, so the break and the cost of the lesson do not occur on them. They need
+# a third region, which the scene does not have.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "g4"
+treatment = "existing-runs"
+boxes = [
+  { actor = "forwarder", job = "forwarder" },
+  { actor = "region-a", job = "region-write" },
+  { actor = "region-b", job = "region-write" },
+]
+
+[[lessons.behaviours]]
+name = "Each region posts by itself"
+runs = ["good", "two-debits"]
+step = "first-debit"
+aws   = { claim = "absent", sentence = "Aurora DSQL: a commit is in the 2 regions at the same time, so region B refuses the second debit.", setting = "A multi-Region cluster. The debit changes the balance row.", source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Azure Cosmos DB: 2 regions can also write one item. Then the last write wins, and one write is lost.", setting = "2 write regions. The default conflict policy, Last Write Wins.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/conflict-resolution-policies", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Spanner: a write needs a majority of the replicas, so region B sees the first debit and refuses the second.", setting = "A multi-region configuration. One read-write transaction reads the balance and posts the debit.", source = "https://docs.cloud.google.com/spanner/docs/replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "Debits go to the home region"
+runs = ["home-region"]
+aws   = { claim = "differs", sentence = "Aurora DSQL: each region can take the debit. A conflict between 2 debits fails at commit, and your code retries.", setting = "The debit changes the balance row, or reads it with SELECT ... FOR UPDATE.", source = "https://aws.amazon.com/blogs/database/concurrency-control-in-amazon-aurora-dsql/", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Your forwarder sends each debit to the home region of its account.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels", checked = "2026-12-25" }
+gcp   = { claim = "differs", sentence = "Spanner: the database sends each write to its leader region, so the forwarder needs no table of accounts.", setting = "The default leader region of the database is the region nearest to most customers.", source = "https://docs.cloud.google.com/spanner/docs/replication", checked = "2026-12-25" }
+
+[[lessons.behaviours]]
+name = "The home region is down"
+runs = ["home-down"]
+step = "agree"
+aws   = { claim = "absent", sentence = "Aurora DSQL: if one region is down, the database stays available. A third region is the witness.", setting = "2 peer Regions and 1 witness Region", source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html", checked = "2026-12-25" }
+azure = { claim = "same", setting = "Your forwarder waits for the home region. A different region does not have the last writes.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Spanner: if the leader region is down, a different region becomes the leader, and writes continue.", setting = "2 read-write regions and 1 witness region", source = "https://docs.cloud.google.com/spanner/docs/instance-configurations", checked = "2026-12-25" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "Aurora DSQL has snapshot isolation. A check that only reads the balance needs SELECT ... FOR UPDATE."
+source = "https://aws.amazon.com/blogs/database/concurrency-control-in-amazon-aurora-dsql/"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "An account with 2 or more write regions cannot use strong consistency."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+checked = "2026-12-25"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "The scene has 2 regions. A multi-region Spanner configuration has a third region, the witness."
+source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+checked = "2026-12-25"

@@ -306,6 +306,7 @@
   "cloud.gcp": "Google Cloud",
   "cloud.title": "{title}, {cloud}",
   "cloud.same": "This design is the same on each cloud.",
+  "cloud.own": "“Your code” on a box: no service of this cloud does this job. Your team builds it.",
   "cloud.unverified": "This lesson does not have verified cloud names yet. It shows the General names.",
   "cloud.card.label": "Services:",
   "cloud.card.more": "and {count} more",

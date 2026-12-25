@@ -9,15 +9,30 @@ import { expect, test } from '../support/fixtures.ts';
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const CLOUDS = ['aws', 'azure', 'gcp'] as const;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const GATEWAY = { aws: 'API Gateway', azure: 'API Management', gcp: 'Apigee' };
 const DATABASE = { aws: 'Aurora PostgreSQL', azure: 'Azure SQL Database', gcp: 'Cloud SQL' };
+const REPLICA = { ...DATABASE, aws: 'Aurora Replica' };
+const QUEUE = { aws: 'Amazon SQS', azure: 'Service Bus', gcp: 'Pub/Sub' };
+const LOG = { aws: 'Kinesis Data Streams', azure: 'Event Hubs', gcp: 'Pub/Sub' };
+const REGISTRY = {
+  aws: 'Glue Schema Registry',
+  azure: 'Schema Registry',
+  gcp: 'Pub/Sub schema',
+};
+const WORKFLOW = { aws: 'Step Functions', azure: 'Durable Functions', gcp: 'Workflows' };
+const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
+const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
+const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
+/** No service does the job: the box keeps its General name, and line 2 says so. */
+const OWN = undefined;
 
-/** Each pilot lesson: its boxes with a service, by the General name, and a step with a sentence. */
-const PILOT = [
+/** Each lesson with cloud rows: its boxes with a service, by the General name, and a step with a sentence. */
+const LESSONS = [
   {
     url: A1,
     boxes: { 'API gateway': GATEWAY, 'Payment records': DATABASE },
@@ -41,6 +56,123 @@ const PILOT = [
       azure:
         'API Management: a quota counts for 300 seconds or longer, and a rejection has status 403.',
       gcp: 'Apigee: a quota counts for 1 minute or longer, and an asynchronous count can allow too many requests.',
+    },
+  },
+  {
+    url: '/en/lessons/a2-timeouts-retries-unknown-outcome/',
+    boxes: { 'API gateway': GATEWAY, 'Payment records': DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: '/en/lessons/b1-idempotency-keys/',
+    boxes: { 'API gateway': GATEWAY, 'Payment records': DATABASE, 'Idempotency keys': DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: '/en/lessons/b2-money-types-double-entry-ledger/',
+    boxes: { 'Wallet accounts': DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: '/en/lessons/b7-decimals-and-rounding-in-ledgers/',
+    boxes: { 'Fee ledger': DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: '/en/lessons/c1-replication-and-rpo/',
+    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    sentence: {
+      step: 'alt-one-of-two',
+      aws: 'Aurora PostgreSQL: a write does not wait for an Aurora Replica, so a replica that is down stops no write.',
+      azure:
+        'Azure SQL Database: a commit waits for a quorum of the replicas, not for each replica.',
+      gcp: 'Cloud SQL: an HA instance cannot fail over while its standby does not respond.',
+    },
+  },
+  {
+    url: '/en/lessons/c2-consistency-for-balances/',
+    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    sentence: {
+      step: 'own-write',
+      aws: 'Aurora Replica: with local write forwarding, a session on the replica waits for its own writes and sends no LATE.',
+      azure:
+        'Azure SQL Database: no setting makes a replica reply LATE, so the service must compare the version of the row.',
+      gcp: 'Cloud SQL: no setting makes a replica reply LATE, so the service must compare the version of the row.',
+    },
+  },
+  {
+    url: '/en/lessons/d1-dual-writes-outbox-cdc/',
+    boxes: { 'Wallet ledger': DATABASE, Outbox: DATABASE, Relay: OWN, 'Message broker': QUEUE },
+    sentence: {
+      step: 'one-transaction',
+      azure:
+        'Azure SQL Database: change data capture writes changes to tables each 20 seconds, and your relay reads those tables.',
+    },
+  },
+  {
+    url: '/en/lessons/d2-queues-and-logs/',
+    boxes: { 'Message broker': QUEUE },
+    sentence: {
+      step: 'account-key',
+      aws: 'Amazon SQS: a FIFO queue keeps this order for each message group. A message that fails stops only its group.',
+      azure:
+        'Service Bus: a session keeps this order for one session ID. After the delivery limit, the session continues.',
+      gcp: 'Pub/Sub: an ordering key keeps this order for each key. A move to a dead-letter topic can break the order.',
+    },
+  },
+  {
+    url: '/en/lessons/d3-saga-for-transfers/',
+    boxes: { 'Saga log': WORKFLOW },
+    sentence: {
+      step: 'saga-log',
+      aws: 'Step Functions: a Standard workflow is the coordinator and the log. Each step runs one time unless you set Retry.',
+      azure:
+        'Durable Functions: the orchestration continues from its history. An activity can run again, so each step must be idempotent.',
+      gcp: 'Workflows: an HTTP call runs at most one time by default. Add a retry policy, and make each step idempotent.',
+    },
+  },
+  {
+    url: '/en/lessons/d7-data-formats/',
+    boxes: { 'Schema registry': REGISTRY, 'Message broker': LOG, 'Fee records': DATABASE },
+    sentence: {
+      step: 'check',
+      aws: 'Glue Schema Registry: the check is the same, but the serializer adds the schema version ID in its own form.',
+      azure:
+        'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.',
+      gcp: 'Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.',
+    },
+  },
+  {
+    url: '/en/lessons/g1-reconciliation/',
+    boxes: { Ledger: DATABASE, Breaks: DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: '/en/lessons/g3-active-passive-disaster-recovery/',
+    boxes: {
+      Forwarder: OWN,
+      'Failover controller': OWN,
+      'Lease store': LEASE,
+      'Region A': COPY,
+      'Region B': COPY,
+    },
+    sentence: {
+      step: 'fence',
+      aws: 'Aurora Global DB: a failover tries to stop writes in the old primary, but this fence is best effort.',
+      azure:
+        'Azure SQL Database: the documentation of a forced failover states no fence. Keep the epoch check in your code.',
+      gcp: 'Cloud SQL: the documentation of a promotion states no fence. First, make the old primary inaccessible to clients.',
+    },
+  },
+  {
+    url: '/en/lessons/g4-active-active-regions/',
+    boxes: { Forwarder: OWN, 'Region A': WRITE, 'Region B': WRITE },
+    sentence: {
+      step: 'first-debit',
+      aws: 'Aurora DSQL: a commit is in the 2 regions at the same time, so region B refuses the second debit.',
+      azure:
+        'Azure Cosmos DB: 2 regions can also write one item. Then the last write wins, and one write is lost.',
+      gcp: 'Spanner: a write needs a majority of the replicas, so region B sees the first debit and refuses the second.',
     },
   },
 ] as const;
@@ -96,8 +228,10 @@ test('the home page opens the selected cloud, and General opens General again', 
   await expect(page).toHaveURL(/\/en\/cloud\/gcp\/#lessons$/);
   const card = page.locator('.lesson-card[data-lesson="a1"]');
   await expect(card.locator('.lesson-cloud-name')).toHaveText(['Apigee', 'Cloud SQL']);
-  // A lesson with no verified names has no line.
-  await expect(page.locator('.lesson-card[data-lesson="a2"] .lesson-cloud')).toHaveCount(0);
+  // A lesson with one design for all clouds says so (CLD-22).
+  await expect(page.locator('.lesson-card[data-lesson="e1"] .lesson-cloud')).toHaveText(
+    'This design is the same on each cloud.',
+  );
 
   // The lesson, its way back and its neighbour stay on the cloud.
   await card.getByRole('link').click();
@@ -151,24 +285,35 @@ test('a step that the lesson does not have does nothing', async ({ page }) => {
   }
 });
 
-for (const lesson of PILOT)
+for (const lesson of LESSONS)
   for (const cloud of CLOUDS) {
     const url = `${lesson.url}${cloud}/`;
     test(`${url}: the boxes, the card and the table`, async ({ page }) => {
-      await page.goto(url);
+      // Some boxes are not in the scene before the fix, so the page opens at the step of the sentence.
+      const step = lesson.sentence?.step;
+      await page.goto(step === undefined ? url : `${url}#at-step-${step}`);
       await ready(page);
       const scene = page.locator('.ls-scene');
       for (const [job, service] of Object.entries(lesson.boxes)) {
+        const own = service === OWN;
+        const top = own ? job : service[cloud];
+        const under = own ? 'Your code' : job;
         // A job that repeats the name of the service is said one time (CLD-11).
-        const repeats = service[cloud].toLowerCase() === job.toLowerCase();
-        const name = repeats ? `${service[cloud]}, Services zone` : `${service[cloud]}, ${job}, `;
+        const repeats = top.toLowerCase() === under.toLowerCase();
+        const name = repeats ? `${top}, Services zone` : `${top}, ${under}, `;
         const box = scene.getByRole('group', { name });
         await expect(box).toHaveCount(1);
-        await expect(box.locator('.ls-node__name')).toHaveText([service[cloud], job]);
+        await expect(box.locator('.ls-node__name')).toHaveText([top, under]);
       }
       // The other boxes keep the General name and have one line.
       const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
       expect(jobs).toBe(Object.keys(lesson.boxes).length);
+
+      // The words "Your code" have an explanation before the scene, only on a page that needs it.
+      const owns = Object.values(lesson.boxes).includes(OWN);
+      await expect(page.locator('.lesson-meta').getByText('Your team builds it.')).toHaveCount(
+        owns ? 1 : 0,
+      );
 
       const said = lesson.sentence as Partial<Record<string, string>> | undefined;
       const sentence = said?.[cloud];
@@ -260,15 +405,18 @@ for (const lesson of PILOT)
     });
   }
 
-test('a lesson with no cloud rows says so, and shows the General scene', async ({ page }) => {
-  await page.goto(`${A2}azure/`);
+test('a lesson with one design for all clouds says so, and shows the General scene', async ({
+  page,
+}) => {
+  await page.goto(`${E1}azure/`);
   await ready(page);
   await expect(page.locator('.lesson-meta')).toContainText(
-    'This lesson does not have verified cloud names yet. It shows the General names.',
+    'This design is the same on each cloud.',
   );
-  await expect(page.locator('.clouds')).toHaveCount(0);
+  await expect(page.locator('.clouds')).toContainText('This design is the same on each cloud.');
+  await expect(page.locator('.cloud-table')).toHaveCount(0);
   await expect(page.locator('.ls-node__name + .ls-node__name')).toHaveCount(0);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', A2);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', E1);
 });
 
 test('the sample lesson and a printed General page have no control', async ({ page }) => {
@@ -367,7 +515,9 @@ test('reduced motion: a link of the control opens the step, and nothing moves', 
   expect(moving).toBe(0);
 });
 
-for (const url of ['/en/cloud/azure/', `${B3}azure/`, `${E2}gcp/`])
+/** Each lesson one time, and the 3 clouds in turn. */
+const AXE = LESSONS.map((l, i) => `${l.url}${CLOUDS[i % 3] ?? 'aws'}/`);
+for (const url of ['/en/cloud/azure/', ...AXE])
   for (const theme of ['sheet', 'vault'] as const)
     test(`axe at 375 px: ${url} in ${theme}`, async ({ page }) => {
       await page.addInitScript((t) => {
