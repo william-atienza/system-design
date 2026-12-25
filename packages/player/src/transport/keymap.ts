@@ -11,6 +11,7 @@ export type KeyAction =
   | { readonly type: 'jump'; readonly step: number }
   | { readonly type: 'transcript' }
   | { readonly type: 'keys' }
+  | { readonly type: 'full' }
   /**
    * Handled by the page, not the player: the fault deck (`onFaults`, P1-23), compare mode
    * (`onCompare`, P1-24), the payload inspector (`onInspect`, P1-280) and the scene camera
@@ -48,6 +49,7 @@ export const KEY_LIST: readonly KeyRow[] = (
     ['C', 'Turn compare mode on or off'],
     ['T', 'Open or close the transcript'],
     ['I', 'Open or close the message inspector'],
+    ['W', 'Open or leave full screen'],
     ['0', 'Fit view'],
     ['+ or =', 'Zoom in one level'],
     ['-', 'Zoom out one level'],
@@ -98,6 +100,9 @@ export function actionForKey(event: KeyLike): KeyAction | null {
       return { type: 'transcript' };
     case '?':
       return { type: 'keys' };
+    case 'w':
+    case 'W':
+      return { type: 'full' };
     case 'f':
     case 'F':
       return { type: 'reserved', name: 'faults' };

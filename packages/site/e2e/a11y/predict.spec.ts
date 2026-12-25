@@ -3,7 +3,7 @@
 // lesson uses schema 1.2 yet). The fixture asks two questions: step 2 (`first-attempt`) is answered
 // in step 5 (`retry-sent`), with two steps between; step 6 (`key-found`) is answered in step 7.
 // Covers: the question is asked when its step completes and holds the player (continuous play
-// pauses, step, play and the keys move focus to the question); "Check" with nothing chosen; the
+// pauses), and step, play and the keys skip it and play on; "Check" with nothing chosen; the
 // four states and their texts; play going on as it was; Skip, and every other way out, counting as
 // a skip; Replay; a card that holds focus is never hidden or emptied and a new question takes it;
 // compare mode; without script the question and its answer read as prose; nothing is stored or
@@ -26,8 +26,8 @@ const Q1 = 'The reply to the payment is lost. What does the app do next?';
 const A1 = 'It sends the payment again.';
 const R1 =
   'A lost reply looks like a lost request, so the app cannot tell whether the charge happened and sends it again.';
-const WAITS1 = 'A question waits. Step 5 shows the answer.';
-const HOLD = 'Answer or skip the question to go on.';
+const WAIT = 'A question waits. Play or Next skips it.';
+const WAITS1 = `${WAIT} Step 5 shows the answer.`;
 
 type Player = {
   seek(n: number): void;
@@ -206,41 +206,86 @@ test('continuous play pauses at the question and the play button shows it', asyn
   expect(await state(page)).toEqual({ status: 'paused', position: 2 });
 });
 
-test('a request to advance moves focus to the question and says why, once', async ({ page }) => {
+test('a request to advance skips the question, plays, and keeps the focus (PRD-11)', async ({
+  page,
+}) => {
   await open(page);
-  const q = await ask(page);
-  const live: string[] = [];
-  await page.exposeFunction('sawStatus', (t: string) => live.push(t));
-  await page.evaluate(() => {
-    new MutationObserver(() => {
-      (window as unknown as { sawStatus(t: string): unknown }).sawStatus(
-        document.querySelector('[data-predict-status]')?.textContent ?? '',
-      );
-    }).observe(document.querySelector('[data-predict-status]') as Node, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-  });
-  // The next button, the play button and the keys of the player (Right arrow, Space, P).
-  await control(page, 'next').click();
-  await expect(q.getByRole('radio').first()).toBeFocused();
-  await control(page, 'play').click();
-  await expect(q.getByRole('radio').first()).toBeFocused();
-  for (const key of ['ArrowRight', 'Space', 'p']) {
-    await control(page, 'next').focus();
-    await page.keyboard.press(key);
-    await expect(q.getByRole('radio').first()).toBeFocused();
+  await fast(page);
+  const line = page.locator('[data-predict-wait]');
+  // The end of the play that each request starts: Next and Right arrow play one step. Play, Space
+  // and P play on to the next question.
+  const requests = [
+    ['next', null, 3],
+    ['next', 'ArrowRight', 3],
+    ['play', null, 6],
+    ['next', 'p', 6],
+    ['restart', 'P', 6],
+  ] as const;
+  for (const [name, key, position] of requests) {
+    await rerun(page);
+    const q = await ask(page);
+    await expect(line).toBeVisible();
+    await expect(line).toHaveText(WAIT);
+    if (key === null) await control(page, name).click();
+    else {
+      await control(page, name).focus();
+      await page.keyboard.press(key);
+    }
+    await expect(q).toHaveAttribute('data-state', 'skipped');
+    await expect.poll(() => state(page)).toEqual({ status: 'paused', position });
+    await expect(control(page, name)).toBeFocused();
+    await expect(line).toBeVisible({ visible: position === 6 });
   }
-  expect(await state(page)).toEqual({ status: 'paused', position: 2 });
-  await expect(status(page)).toHaveText(HOLD);
-  // Said once, however many requests were made.
-  expect(live.filter((t) => t === HOLD)).toHaveLength(1);
-  // With an option chosen, the request goes to the chosen option.
-  await q.getByRole('radio').nth(2).check();
-  await control(page, 'next').click();
-  await expect(q.getByRole('radio').nth(2)).toBeFocused();
 });
+
+test('Space on the scene plays on, and a request with focus in the card moves it to the result', async ({
+  page,
+}) => {
+  await open(page);
+  await fast(page);
+  let q = await ask(page);
+  // A button keeps Space for itself (A11Y-23), so the key is pressed on a node of the scene.
+  await page.locator('sd-player [data-id^="node:"]').first().focus();
+  await page.keyboard.press('Space');
+  await expect(q).toHaveAttribute('data-state', 'skipped');
+  await expect.poll(() => state(page)).toEqual({ status: 'paused', position: 6 });
+  await rerun(page);
+  q = await ask(page);
+  await q.getByRole('radio').first().focus();
+  await stepApi(page);
+  await expect(q).toHaveAttribute('data-state', 'skipped');
+  await expect(q.locator('[data-skipped]')).toBeFocused();
+});
+
+for (const [width, height] of [
+  [1280, 640],
+  [1536, 730],
+  [375, 667],
+  [320, 640],
+] as const)
+  test(`the line that a question waits is in view with the controls: ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await open(page);
+    await page.setViewportSize({ width, height });
+    await ask(page);
+    const line = page.locator('[data-predict-wait]');
+    // 0.99: the browser puts a scroll on a part of a pixel.
+    await expect(control(page, 'next')).toBeInViewport({ ratio: 0.99 });
+    await expect(line).toBeInViewport({ ratio: 0.99 });
+    const box = await line.boundingBox();
+    const top = async (selector: string): Promise<number> =>
+      (await page.locator(selector).first().boundingBox())?.y ?? 0;
+    // One line. It covers no stop of the route. On a phone it covers no part of the scene, and in a
+    // wider window it covers no name of a part.
+    expect(box?.height).toBeLessThanOrEqual(24);
+    const end = (box?.y ?? 0) + (box?.height ?? 0);
+    expect(end).toBeLessThanOrEqual((await top(width < 640 ? '.ls-stop' : '.ls-route')) + 0.5);
+    if (width < 640) expect(box?.y).toBeGreaterThanOrEqual((await top('.ls-transport')) - 0.5);
+    // "Skip" and "Check" take the line away.
+    await card(page, 0).getByRole('button', { name: 'Skip' }).click();
+    await expect(line).toBeHidden();
+  });
 
 test('Check with nothing chosen changes nothing, says why, and moves focus to the first option', async ({
   page,
@@ -340,7 +385,7 @@ test('continuous play before the question: Check lets play go on through the rev
   await expect(second).toBeVisible();
   await expect(q).toBeHidden();
   expect(await focused(page)).toBe('p[head]#predict-1-head');
-  await expect(status(page)).toHaveText('A question waits. Step 7 shows the answer.');
+  await expect(status(page)).toHaveText(`${WAIT} Step 7 shows the answer.`);
   await expect(q).toHaveAttribute('data-state', 'revealed');
 });
 

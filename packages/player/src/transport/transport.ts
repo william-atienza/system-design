@@ -39,8 +39,11 @@ export interface TransportOptions {
   readonly onInspect?: () => boolean;
   /** `0`, `+`, `-` and Shift with an arrow, while the player has focus: the page's scene camera (P1-147). */
   readonly onCamera?: (key: CameraKey) => boolean;
-  /** The Full screen button. Escape leaves fullscreen natively, so there is no trap (A11Y-24). */
-  readonly onFullscreen?: () => void;
+  /**
+   * What the Full screen button shows on the whole screen: the box with all parts of the lesson
+   * (FSV-1). Escape leaves it natively, so there is no trap (A11Y-24).
+   */
+  readonly fullscreen?: HTMLElement;
   /** The title of step `index`, for the slider's value text (LSN-5). */
   readonly title?: (index: number) => string | undefined;
   /** The id prefix of the player (the renderer's default is `ls-`). */
@@ -69,6 +72,8 @@ const PATH = {
   pause: 'M8 5v14M16 5v14',
   next: 'M9 5l7 7-7 7',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  exit: 'M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4',
 } as const;
 
 function button(doc: Document, label: string, name: string, icon?: keyof typeof PATH): HTMLElement {
@@ -113,13 +118,14 @@ export function mountTransport(options: TransportOptions): Transport {
     : null;
   transcript?.setAttribute('data-wide', '');
   transcriptEntry?.setAttribute('data-narrow', '');
-  const fullscreen = options.onFullscreen ? button(doc, 'Full screen', 'fullscreen') : null;
+  const box = options.fullscreen;
+  const full = box ? button(doc, 'Full screen', 'fullscreen', 'full') : null;
 
   const menu = createMenu(doc, more);
   const add = (to: HTMLElement, list: readonly (HTMLElement | null)[]): void => {
     for (const el of list) if (el) to.appendChild(el);
   };
-  add(menu.panel, [replay, transcriptEntry, fullscreen, keys]);
+  add(menu.panel, [replay, transcriptEntry, keys]);
 
   const loaded = (): boolean => player.stepCount > 0;
   const guard = (fn: () => Promise<void> | void): void => {
@@ -139,7 +145,7 @@ export function mountTransport(options: TransportOptions): Transport {
   const scrub = route.slider;
 
   const controls = make(doc, 'div', 'ls-controls');
-  add(controls, [restart, back, play, next, speedGroup, transcript, more, menu.panel]);
+  add(controls, [restart, back, play, next, speedGroup, transcript, more, menu.panel, full]);
 
   const keyDialog = createKeyDialog(doc, {
     singleKeysOn: () => settings.singleKeyShortcuts,
@@ -196,6 +202,10 @@ export function mountTransport(options: TransportOptions): Transport {
         );
       case 'keys':
         keyDialog.toggle(from ?? more);
+        return true;
+      case 'full':
+        if (!box) return false;
+        guard(() => (doc.fullscreenElement ? doc.exitFullscreen() : box.requestFullscreen()));
         return true;
       case 'transcript':
         if (!options.onTranscript) return false;
@@ -268,6 +278,7 @@ export function mountTransport(options: TransportOptions): Transport {
         action.type === 'restart' ||
         action.type === 'replay' ||
         action.type === 'transcript' ||
+        action.type === 'full' ||
         (action.type === 'reserved' && action.name === 'inspect'))
     ) {
       if (e.key === ' ') e.preventDefault();
@@ -298,7 +309,7 @@ export function mountTransport(options: TransportOptions): Transport {
     ]),
     [transcript, transcriptAction],
     [transcriptEntry, transcriptAction],
-    [fullscreen, () => options.onFullscreen?.()],
+    [full, () => run({ type: 'full' })],
   ];
   for (const [el, fn] of clicks) {
     el?.addEventListener('click', () => {
@@ -330,6 +341,19 @@ export function mountTransport(options: TransportOptions): Transport {
     });
   }
 
+  // FSV-4: the name and the icon say what a press does. A reader who leaves is at the button again.
+  // FSV-5: `data-full` lets the page hide what is behind the view.
+  const onFull = (): void => {
+    if (!full) return;
+    const on = doc.fullscreenElement === box;
+    const [icon, label] = [...full.children];
+    if (label) label.textContent = on ? 'Exit full screen' : 'Full screen';
+    icon?.children[0]?.setAttribute('d', on ? PATH.exit : PATH.full);
+    flag(doc.documentElement, 'data-full', on);
+    if (!on) full.focus();
+  };
+  box?.addEventListener('fullscreenchange', onFull);
+
   heard.addEventListener('keydown', onKey);
   const unsubscribe = [
     player.on('load', () => {
@@ -359,6 +383,7 @@ export function mountTransport(options: TransportOptions): Transport {
     destroy() {
       route.watch(false);
       heard.removeEventListener('keydown', onKey);
+      box?.removeEventListener('fullscreenchange', onFull);
       for (const u of unsubscribe) u();
       bar.remove();
     },

@@ -1,0 +1,396 @@
+/*
+ * The full screen view of a lesson (P1-152; FSV-1 to FSV-8). The browser puts the bench on the whole
+ * screen, so the scene, the step card, the question, the inspector, the customer's app and the
+ * controls are all there. The bench is the one scroll container. The stage card, or in Compare mode
+ * its deck, stays in place while the cards scroll. Token variables only.
+ *
+ * - A window that is wide for its height (5:4 or wider): the stage card at the left, and the cards in
+ *   a column at the right.
+ * - A narrower window, or less than 600 px wide: the stage card at the top, and the cards under it.
+ * - A small window, as at a zoom of 200% or more: the same order, and all of it scrolls.
+ * - Compare mode: the two scenes, the strip and the cards in one column, and the deck at the bottom.
+ */
+/* FSV-5: Tab must not go to a control behind the view. */
+:root[data-full] body {
+  visibility: hidden;
+}
+
+:root[data-full] .bench {
+  visibility: visible;
+}
+
+.bench:fullscreen {
+  --full-pad: var(--ls-space-16);
+  /* The strip, the deck and the space around the stage card. The cards take what the scene leaves. */
+  --full-chrome: 190px;
+  --full-rail: clamp(
+    320px,
+    100vw - (100vh - var(--full-chrome)) * 16 / 9 - 3 * var(--full-pad),
+    480px
+  );
+  --full-stage: calc(100vw - var(--full-rail) - 3 * var(--full-pad));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--full-pad);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--ls-color-paper);
+  scrollbar-width: thin;
+}
+
+.bench:fullscreen::before {
+  content: none;
+}
+
+.bench:fullscreen :is(.ls-stage, .ls-card-panel, .predict, .fault-deck, .inspect, .app-pane) {
+  flex: none;
+}
+
+/* The step card and its question are one box (LSN-7). The question covers the lower edge of the
+   card, and its own dashed line divides them. */
+.bench:fullscreen .ls-card-panel {
+  z-index: 0;
+  margin: 0;
+  padding: var(--ls-space-16) 20px var(--ls-space-24);
+  background: var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+}
+
+.bench:fullscreen .predict-card {
+  margin: calc(-1 * var(--ls-space-24)) 0 0;
+  padding-inline: 20px;
+  background:
+    repeating-linear-gradient(to right, var(--ls-color-zone-rule) 0 4px, transparent 4px 7px) 20px
+      0 / calc(100% - 40px) 1px no-repeat,
+    var(--ls-color-card);
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-block-start: 0;
+  border-end-start-radius: var(--ls-radius-card);
+  border-end-end-radius: var(--ls-radius-card);
+}
+
+.bench:fullscreen :is(.fault-deck, .player-error, .player-notice) {
+  order: 1;
+}
+
+.bench:fullscreen .deck-panel,
+.bench:fullscreen > .app-pane {
+  margin-block-start: var(--ls-space-16);
+}
+
+/* The fault deck and the inspector are cards of the column at each width, and no sheet: a sheet is
+   on top of the controls. */
+.bench:fullscreen .deck-panel:not([hidden]),
+.bench:fullscreen > .inspect {
+  position: static;
+  z-index: auto;
+  max-block-size: none;
+  overflow: visible;
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-card);
+}
+
+.bench:fullscreen > .inspect {
+  margin-block-start: var(--ls-space-16);
+  animation-name: inspect-fade;
+}
+
+.bench:fullscreen .inspect-inner {
+  max-inline-size: none;
+}
+
+.bench:fullscreen .inspect-head {
+  position: static;
+}
+
+/* The column can be 270 px wide. */
+.bench:fullscreen :is(.inspect-head, .inspect-head > *) {
+  flex-wrap: wrap;
+}
+
+.bench:fullscreen .inspect-close {
+  margin-inline-end: 0;
+}
+
+/* One scene. The strip and the deck keep their height, and the scene takes the rest. */
+.bench:fullscreen sd-player:not([data-compare]) > .ls-stage {
+  z-index: 2;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-block-size: calc(100vh - 2 * var(--full-pad));
+}
+
+/* The scene is whole, as wide as its card or as wide as the height lets it be. */
+.bench:fullscreen sd-player:not([data-compare]) .ls-scene-scroll {
+  box-sizing: border-box;
+  place-self: center;
+  inline-size: 100%;
+  max-inline-size: max(864px, (100vh - var(--full-chrome)) * 16 / 9);
+  block-size: auto;
+  min-block-size: 0;
+  max-block-size: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) {
+  .bench:fullscreen:not([data-comparing]) {
+    padding-inline-start: calc(var(--full-stage) + 2 * var(--full-pad));
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) > .ls-stage {
+    position: fixed;
+    inset-block-start: var(--full-pad);
+    inset-inline-start: var(--full-pad);
+    inline-size: var(--full-stage);
+  }
+}
+
+/* The scene is cropped where its card is narrower than 864 px (ID-7): it keeps its full height. */
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-width: 1239px) {
+  .bench:fullscreen sd-player:not([data-compare]) .ls-scene-scroll {
+    block-size: 486px;
+    aspect-ratio: auto;
+  }
+}
+
+/* One column. The stage card is at the top edge, and it leaves the cards 260 px or more. The query is
+   `not` the wide one, because a window of exactly 5:4 must have one layout only. */
+@media not all and (min-aspect-ratio: 5/4), (max-width: 599px) {
+  .bench:fullscreen:not([data-comparing]) {
+    --full-scene: clamp(180px, max(100vw * 9 / 16, 486px), 100vh - 480px);
+    padding-block-start: 0;
+    scroll-padding-block-start: calc(var(--full-scene) + 280px);
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) > .ls-stage {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: stretch;
+    margin-inline: calc(-1 * var(--full-pad));
+    max-block-size: none;
+    border-width: 0 0 var(--ls-stroke-line);
+    border-radius: 0;
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) > .ls-stage > .ls-inv-bar {
+    border-radius: 0;
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) .ls-scene-scroll {
+    block-size: var(--full-scene);
+    aspect-ratio: auto;
+  }
+
+  .bench:fullscreen:not([data-comparing]) .ls-card-panel {
+    margin-block-start: var(--full-pad);
+  }
+}
+
+/* Compare mode: the deck is a bar at the bottom edge, and everything else scrolls above it. */
+.bench:fullscreen[data-comparing] {
+  --full-deck: 124px;
+  padding-block-end: calc(var(--full-deck) + var(--full-pad));
+  scroll-padding-block-end: calc(var(--full-deck) + var(--full-pad));
+}
+
+/* The deck has more rows there. */
+@media (max-width: 899px) and (not (min-aspect-ratio: 5/4)) {
+  .bench:fullscreen[data-comparing] {
+    --full-deck: 232px;
+  }
+}
+
+.bench:fullscreen sd-player[data-compare] > .ls-stage {
+  align-self: stretch;
+  inline-size: auto;
+  max-block-size: none;
+  padding-block-end: var(--ls-space-12);
+}
+
+.bench:fullscreen sd-player[data-compare] > .ls-stage > .ls-transport {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  padding-inline: var(--full-pad);
+  border-block-start: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: 0;
+}
+
+.bench:fullscreen sd-player[data-compare] > .ls-stage .ls-scene-scroll {
+  max-block-size: max(180px, 100vh - var(--full-deck) - 260px);
+}
+
+.bench:fullscreen [data-compare='wide'] .ls-scene {
+  max-inline-size: none;
+}
+
+.bench:fullscreen[data-comparing] .ls-card-panel {
+  margin-block-start: var(--full-pad);
+}
+
+/* The two scenes are two cards. Under them, the strip is at the left and the cards are at the right,
+   so the step card starts in the first view. */
+@media (min-width: 1000px) {
+  .bench:fullscreen[data-comparing] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 0 var(--full-pad);
+    align-content: start;
+  }
+
+  .bench:fullscreen sd-player[data-compare='wide'] > .ls-stage {
+    display: contents;
+  }
+
+  .bench:fullscreen [data-compare='wide'] > .ls-stage > .ls-cmp-side {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+    overflow: clip;
+    background: var(--ls-color-canvas);
+    border: var(--ls-stroke-line) solid var(--ls-color-ink);
+    border-radius: var(--ls-radius-card);
+  }
+
+  .bench:fullscreen [data-compare='wide'] > .ls-stage > .ls-cmp-side[data-side='b'] {
+    grid-column: 2;
+  }
+
+  /* No question shows in Compare mode (PRD-14). Its empty place would take a row. */
+  .bench:fullscreen[data-comparing] > .predict {
+    display: none;
+  }
+
+  .bench:fullscreen [data-compare='wide'] > .ls-stage .ls-scene-scroll {
+    block-size: calc((100vw - 3 * var(--full-pad)) * 9 / 32);
+    contain-intrinsic-inline-size: 3840px;
+  }
+
+  .bench:fullscreen [data-compare='wide'] > .ls-stage > .ls-cmp-strip {
+    grid-row: 4;
+    grid-column: 1;
+    align-self: start;
+    margin: var(--full-pad) 0 0;
+  }
+
+  .bench:fullscreen[data-comparing]
+    :is(.ls-card-panel, .fault-deck, .player-notice, .inspect, .app-pane) {
+    grid-row: auto;
+    grid-column: 2;
+  }
+
+  .bench:fullscreen[data-comparing] .ls-card-panel {
+    grid-row: 4;
+  }
+}
+
+/* A phone on its side: little height. The strip shows its text on one line, the route shows no name
+   of a part, and the controls are icons in one row. */
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px),
+  (min-width: 600px) and (max-width: 899px) and (min-aspect-ratio: 5/4) and (max-height: 719px) {
+  .bench:fullscreen {
+    --full-pad: var(--ls-space-8);
+    --full-rail: clamp(270px, 36vw, 400px);
+    --full-deck: 88px;
+  }
+
+  .bench:fullscreen .ls-inv {
+    min-block-size: 0;
+    padding: 2px var(--ls-space-12);
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) .ls-inv-text {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--ls-space-12);
+  }
+
+  .bench:fullscreen :is(.ls-gauge, .ls-route-name) {
+    display: none;
+  }
+
+  /* One row of stops, which scrolls in itself where it is too long. */
+  .bench:fullscreen .ls-route-parts {
+    flex-wrap: nowrap;
+    inline-size: max-content;
+  }
+
+  .bench:fullscreen .ls-stop {
+    flex-shrink: 0;
+  }
+
+  .bench:fullscreen .ls-transport {
+    gap: 0;
+    padding-block: 2px var(--ls-space-4);
+  }
+
+  .bench:fullscreen .ls-controls {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: var(--ls-space-4);
+  }
+
+  .bench:fullscreen .ls-controls::after {
+    content: none;
+  }
+
+  .bench:fullscreen .ls-controls > .ls-button {
+    order: 0;
+    margin: 0;
+  }
+
+  .bench:fullscreen .ls-controls > .ls-button[data-control='play'] {
+    min-inline-size: 80px;
+  }
+
+  .bench:fullscreen .ls-speed {
+    margin: 0;
+  }
+
+  .bench:fullscreen .ls-transport [data-wide] {
+    display: none;
+  }
+
+  .bench:fullscreen .ls-transport [data-narrow] {
+    display: inline-flex;
+  }
+
+  .bench:fullscreen .ls-button:is([data-control='back'], [data-control='next']) > .ls-label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* The smallest of them have no room for the speed and Follow. The reader leaves the view to set them. */
+@media (min-width: 600px) and (max-width: 899px) and (min-aspect-ratio: 5/4) and (max-height: 719px) {
+  .bench:fullscreen sd-player:not([data-compare]) :is(.ls-speed, [data-view='follow']) {
+    display: none;
+  }
+
+  .bench:fullscreen .inspect-inner {
+    padding-inline: var(--ls-space-8);
+  }
+
+  .bench:fullscreen > .app-pane:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+/* A small window, as at a zoom of 200% or more: the controls and a scene leave no room for the cards.
+   Nothing stays in place, so all of it scrolls and a control with the focus is never covered. */
+@media (max-width: 599px) and (max-height: 620px),
+  (max-height: 620px) and (not (min-aspect-ratio: 5/4)) {
+  .bench:fullscreen,
+  .bench:fullscreen:not([data-comparing]),
+  .bench:fullscreen[data-comparing] {
+    padding-block-end: var(--full-pad);
+    scroll-padding-block: 0;
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) > .ls-stage,
+  .bench:fullscreen sd-player[data-compare] > .ls-stage > .ls-transport {
+    position: static;
+  }
+}

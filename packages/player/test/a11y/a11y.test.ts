@@ -475,31 +475,71 @@ void test('a driver that reports NaN time still holds the step 2 s (#90, A11Y-6)
 
 // ---- fullscreen and focus ----
 
-void test('fullscreen has a button and no key trap: Escape is left to the browser (A11Y-24)', () => {
+void test('full screen: the button and W open and leave it, and Escape is left to the browser (FSV-1, A11Y-24)', () => {
   const doc = new UiDocument();
   const host = doc.createElement('sd-player');
   const player = new Player();
   player.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
-  let toggled = 0;
+  const box = doc.createElement('div');
+  const root = doc.createElement('html');
+  const calls: string[] = [];
+  const page: { fullscreenElement: UiElement | null } = Object.assign(doc, {
+    documentElement: root,
+    fullscreenElement: null,
+    exitFullscreen: () => {
+      calls.push('exit');
+      return Promise.resolve();
+    },
+  });
+  Object.assign(box, {
+    requestFullscreen: () => {
+      calls.push('request');
+      return Promise.resolve();
+    },
+  });
   const transport = mountTransport({
     document: htmlDoc(doc),
     host: html(host),
     player,
     settings: new PlayerSettings(),
-    onFullscreen: () => {
-      toggled += 1;
-    },
+    fullscreen: html(box),
   });
   const bar = ui(transport.element);
   const button = bar.control('fullscreen');
   assert.equal(button.tagName, 'BUTTON');
   assert.equal(button.textContent, 'Full screen');
   button.fire('click');
-  assert.equal(toggled, 1);
+  assert.deepEqual(calls, ['request']);
+  page.fullscreenElement = box;
+  box.fire('fullscreenchange');
+  assert.equal(button.textContent, 'Exit full screen');
+  assert.equal(root.hasAttribute('data-full'), true);
+  assert.equal(host.fire('keydown', { key: 'w' }).defaultPrevented, true);
+  assert.deepEqual(calls, ['request', 'exit']);
+  page.fullscreenElement = null;
+  box.fire('fullscreenchange');
+  assert.equal(button.textContent, 'Full screen');
+  assert.equal(root.hasAttribute('data-full'), false);
+  assert.equal(doc.activeElement, button);
   // Nothing in the player consumes Escape when no panel is open.
   assert.equal(host.fire('keydown', { key: 'Escape' }).defaultPrevented, false);
   const inButton = button.fire('keydown', { key: 'Escape' });
   assert.equal(inButton.defaultPrevented, false);
+});
+
+void test('with no full screen in the browser there is no button, and W does nothing (FSV-6)', () => {
+  const doc = new UiDocument();
+  const host = doc.createElement('sd-player');
+  const player = new Player();
+  player.load({ trace: example('toy-request-response.json'), lesson: lesson('toy-lesson.json') });
+  const transport = mountTransport({
+    document: htmlDoc(doc),
+    host: html(host),
+    player,
+    settings: new PlayerSettings(),
+  });
+  assert.equal(transport.element.querySelector('[data-control="fullscreen"]'), null);
+  assert.equal(host.fire('keydown', { key: 'w' }).defaultPrevented, false);
 });
 
 void test('the manual checklist exists and is linked from the architecture page', () => {
@@ -513,7 +553,7 @@ void test('the manual checklist exists and is linked from the architecture page'
     'Screen reader',
     'Reduced motion',
     'Transcript',
-    'Fullscreen',
+    'Full screen',
   ]) {
     assert.match(list, new RegExp(`^## .*${heading}`, 'm'));
   }

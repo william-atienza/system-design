@@ -200,19 +200,20 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 
 ## K. Lesson page
 
-| #   | Check                                                                                                                | Rules          | Method  |
-| --- | -------------------------------------------------------------------------------------------------------------------- | -------------- | ------- |
-| K1  | At 1280 px the scene is whole in the stage card beside the rail; below 1000 px the page is one column                | LSN-2, RSP-1   | Test    |
-| K2  | The stage card is one card: strip, viewport, deck, with one outline and one plate                                    | LSN-3          | Inspect |
-| K3  | The route is one slider for assistive technology; done, current, coming and predict stops differ by shape and size   | LSN-5          | Test    |
-| K4  | Every control of the deck is 44 px high; "More" holds what LSN-6 lists; icon-only buttons have names                 | LSN-6, A11Y-14 | Test    |
-| K5  | The predict question is the lower part of the step card and the document order is card, question, pane               | LSN-7, LAY-2   | Test    |
-| K6  | The hop list shows at most five hops, newest first, from events already played, and is not a live region             | LSN-8          | Test    |
-| K7  | The three meters follow the definitions of TL-13; numbers never count                                                | LSN-9, MOT-9   | Test    |
-| K8  | With script off the script holds the whole lesson; a step title seeks the player with script on                      | LSN-10, COM-5  | Test    |
-| K9  | The first-frame button is the only HTML over the scene and is gone after the first play                              | LSN-11, CAM-13 | Test    |
-| K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                         | TYP-16         | Inspect |
-| K11 | From 1280 by 680 px the strip, scene and deck fit in one view, from 800 px with the header; no page scrolls sideways | RSP-2, RSP-10  | Test    |
+| #   | Check                                                                                                                                    | Rules          | Method  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------- |
+| K1  | At 1280 px the scene is whole in the stage card beside the rail; below 1000 px the page is one column                                    | LSN-2, RSP-1   | Test    |
+| K2  | The stage card is one card: strip, viewport, deck, with one outline and one plate                                                        | LSN-3          | Inspect |
+| K3  | The route is one slider for assistive technology; done, current, coming and predict stops differ by shape and size                       | LSN-5          | Test    |
+| K4  | Every control of the deck is 44 px high; "More" holds what LSN-6 lists; icon-only buttons have names                                     | LSN-6, A11Y-14 | Test    |
+| K5  | The predict question is the lower part of the step card and the document order is card, question, pane                                   | LSN-7, LAY-2   | Test    |
+| K6  | The hop list shows at most five hops, newest first, from events already played, and is not a live region                                 | LSN-8          | Test    |
+| K7  | The three meters follow the definitions of TL-13; numbers never count                                                                    | LSN-9, MOT-9   | Test    |
+| K8  | With script off the script holds the whole lesson; a step title seeks the player with script on                                          | LSN-10, COM-5  | Test    |
+| K9  | Before the first play, the first-frame button is the only HTML over the scene. It is gone after the first play                           | LSN-11, CAM-13 | Test    |
+| K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                                             | TYP-16         | Inspect |
+| K11 | From 1280 by 680 px the strip, scene and deck fit in one view, from 800 px with the header; no page scrolls sideways                     | RSP-2, RSP-10  | Test    |
+| K12 | The full screen view holds the scene, the cards and the controls; the controls are always in view; play goes on when it opens and closes | FSV-1 to FSV-5 | Test    |
 
 The checks of this part are named K1 to K11 in a review; the rules of [`kind-to-visual.md`](kind-to-visual.md) are written **K-1** to **K-31**, with a hyphen.
 

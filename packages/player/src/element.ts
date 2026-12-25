@@ -218,12 +218,9 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
           onInspect: () => this.onInspectKey?.() ?? false,
           onCamera: (key) => this.onCameraKey?.(key) ?? false,
           ...(this.#hasTranscript() ? { onTranscript: this.#openTranscript } : {}),
-          ...(typeof this.requestFullscreen === 'function'
-            ? {
-                onFullscreen: () => {
-                  this.#toggleFullscreen();
-                },
-              }
+          // Safari on an iPhone has no full screen for an element, so there is no button (FSV-6).
+          ...(this.ownerDocument.fullscreenEnabled
+            ? { fullscreen: this.closest<HTMLElement>('[data-fullscreen]') ?? this }
             : {}),
         });
       }
@@ -302,12 +299,6 @@ export function defineSdPlayer(registry?: CustomElementRegistry): boolean {
       const active = this.ownerDocument.activeElement;
       if (active instanceof HTMLElement && this.contains(active)) return active;
       return this.querySelector<HTMLElement>('[data-control="transcript"]');
-    }
-
-    #toggleFullscreen(): void {
-      const doc = this.ownerDocument;
-      if (doc.fullscreenElement === this) void doc.exitFullscreen();
-      else void this.requestFullscreen();
     }
 
     /** The live regions and the transcript (P0-28). */

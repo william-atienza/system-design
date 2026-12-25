@@ -1,7 +1,8 @@
-// The predict card (P1-143; design: docs/design/lesson-companions.md, PRD-1 to PRD-26). Every card
+// The predict card (P1-143; design: docs/design/lesson-companions.md, PRD-1 to PRD-27). Every card
 // is already in the page, hidden (Predict.astro); this shows the one whose question is in view,
-// in the state the question is in, and holds the player at the end of a predict step through the
-// player's one hold hook (`player.hold`). Nothing is stored, sent or written to the URL (PRD-4).
+// in the state the question is in, and stops the player at the end of a predict step through the
+// player's one hold hook (`player.hold`). A request to go on skips the question. Nothing is stored,
+// sent or written to the URL (PRD-4).
 //
 // - States: asked, answered, revealed, skipped (PRD-5). One attribute, `data-state`, picks what a
 //   card shows (predict.css). Strings come from the page's own text with textContent.
@@ -19,13 +20,13 @@ interface Q {
   st: State;
   pick: HTMLInputElement | null;
   msg: string;
-  nag: boolean;
 }
 
 const el = document.querySelector<SdPlayerElement>(
   '[data-player-mount][data-state="ready"] sd-player',
 );
 const status = document.querySelector('[data-predict-status]');
+const wait = document.querySelector<HTMLElement>('[data-predict-wait]');
 const qs: Q[] = [...document.querySelectorAll<HTMLElement>('[data-predict-card]')].map((c) => ({
   c,
   from: Number(c.dataset['step']),
@@ -34,15 +35,16 @@ const qs: Q[] = [...document.querySelectorAll<HTMLElement>('[data-predict-card]'
   st: '',
   pick: null,
   msg: '',
-  nag: false,
 }));
 
-if (el && status && qs.length > 0) {
+if (el && status && wait && qs.length > 0) {
   const p = el.player;
   const doc = document;
   let at = p.position - 1;
   let held: Q | null = null;
   let resume = false;
+  // PRD-27: the visible line, at the top edge of the deck.
+  el.controls?.before(wait);
   const part = (q: Q, name: string): HTMLElement | null => q.c.querySelector(`[data-${name}]`);
   const compare = (): boolean => el.hasAttribute('data-compare');
   const said = (q: Q): string =>
@@ -66,6 +68,7 @@ if (el && status && qs.length > 0) {
   };
 
   const render = (): void => {
+    wait.hidden = !held;
     const view = compare()
       ? undefined
       : qs.find((q) => q.st && p.scenario === q.scn && at >= q.from && at <= q.to);
@@ -102,10 +105,9 @@ if (el && status && qs.length > 0) {
     const hint = part(q, 'hint');
     if (hint) hint.hidden = true;
   };
-  const free = (): Q | null => {
-    const q = held;
+  const skip = (): void => {
+    if (held) held.st = 'skipped';
     held = null;
-    return q;
   };
   const run = (call: () => Promise<void>): void => {
     try {
@@ -115,19 +117,11 @@ if (el && status && qs.length > 0) {
     }
   };
 
-  // The hold (PRD-10, PRD-11): a request to advance moves focus to the question, once says why.
+  // The hold (PRD-10 to PRD-12): play stops at the question. A request to go on skips it, and the
+  // player takes the request. The card shows it in the frame of the step that starts.
   p.hold = ({ request }) => {
-    if (!held || compare()) return false;
-    if (request && !held.c.hidden) {
-      (
-        held.c.querySelector<HTMLInputElement>('input:checked') ?? held.c.querySelector('input')
-      )?.focus();
-      if (!held.nag) {
-        held.nag = true;
-        status.textContent = held.c.dataset['hold'] ?? '';
-      }
-    }
-    return true;
+    if (request) skip();
+    return held !== null;
   };
 
   const on = (type: string, fn: (d: { index: number; position: number }) => void): void => {
@@ -157,8 +151,7 @@ if (el && status && qs.length > 0) {
   });
   on('seek', (d) => {
     // Any other way out of a held step counts as a skip (PRD-12).
-    const q = free();
-    if (q) q.st = 'skipped';
+    skip();
     for (const r of qs) if (r.st === 'answered' && d.position - 1 >= r.to) r.st = 'revealed';
     go(d.position - 1, true);
   });
@@ -175,7 +168,6 @@ if (el && status && qs.length > 0) {
       for (const q of qs) {
         q.st = '';
         q.pick = null;
-        q.nag = false;
         q.msg = '';
       }
       go(p.position - 1, true);
@@ -185,9 +177,8 @@ if (el && status && qs.length > 0) {
     fresh = false;
     // Turning on: Asked becomes Skipped, Answered becomes Revealed, and no card shows (PRD-14).
     if (compare()) {
-      free();
-      for (const q of qs)
-        q.st = q.st === 'asked' ? 'skipped' : q.st === 'answered' ? 'revealed' : q.st;
+      skip();
+      for (const q of qs) if (q.st === 'answered') q.st = 'revealed';
     }
     go(at, true);
   });
@@ -214,8 +205,8 @@ if (el && status && qs.length > 0) {
         q.c.querySelector('input')?.focus();
         return;
       }
-      free();
-      paint(q);
+      held = null;
+      render();
       part(q, q.st === 'skipped' ? 'skipped' : 'res')?.focus();
       // Skip changes nothing else; Check lets play go on as it was (PRD-13).
       if (q.st === 'answered') run(() => (resume ? p.play() : p.step()));
