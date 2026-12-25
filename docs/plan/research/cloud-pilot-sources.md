@@ -215,7 +215,7 @@ None. Each run of the 3 lessons has a claim on each cloud.
 
 ## Open doubts
 
-For the SME gate (P1-310) and the lead.
+For the SME gate (P1-310) and the lead. The SME review of 2026-12-25 closed points 1, 3 and 4 with a ruling. The rulings and the open items are in the [SME pack](../../reviews/m3a/cloud-pilot.md).
 
 1. **Cloud SQL and Aurora PostgreSQL rest on the PostgreSQL documentation.** The Solution Architect and the Application Security Engineer confirm the new source host (dated line in ADR-017). The SME confirms that the 2 products do not change these rules.
 2. **Azure, wait before the snapshot conflict.** The pages that were read do not say that a SNAPSHOT writer waits for the row lock before error 3960. The part of M7 that can say it was not read.

@@ -61,6 +61,15 @@ Use lesson B1, steps 6 and 9, and lesson A1, step 4.
 - [ ] An open detail reads the note first, then the type and "Set by". A field with no note has no empty stop.
 - [ ] The status line speaks after a control of the panel only, with the totals of the marks (INS-30).
 
+## Cloud control and cloud table
+
+Use lesson E2 on Google Cloud, and the main page.
+
+- [ ] The control is announced as a navigation named "Cloud", with four links. The link of this page is announced as the current page (CLD-1).
+- [ ] A box gives its service name, its job, its zone and its state, for example "Apigee, Open banking API, Services zone". The transcript uses the same service name.
+- [ ] In the table, a cell is announced with its job and its cloud. The column of this page has the words "This page".
+- [ ] In forced colours, the selected cloud looks different from the 3 others.
+
 ## Reduced motion
 
 - [ ] Turn on "reduce motion" in the operating system, reload; then use the player's own setting with the system setting off. Both give the same result (A11Y-1).

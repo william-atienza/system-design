@@ -112,7 +112,7 @@ Lint: label length; source; date; a sentence for each claim that is not `same`; 
 | Lease store | DynamoDB | Blob Storage lease | Spanner |
 | Regions, G3 | Aurora Global DB | Azure SQL Database | Cloud SQL |
 | Regions, G4 | Aurora DSQL | Cosmos DB | Spanner |
-| Payment HSM (F4, not built) | Payment Cryptography | Payment HSM | Open: read the Cloud HSM page of Google first (not [S6], a third party) |
+| Payment HSM (F4, not built) | Payment Cryptography | Payment HSM | No own service found. The Cloud HSM page of Google does not name a payment operation, such as a PIN or a card code [S23] |
 
 ## Pilot content
 
@@ -173,6 +173,11 @@ The pilot differs from the first design in these points. The first readings abov
 - **E2 on Google Cloud.** Apigee supports SpikeArrest only as a sliding window for each region. The first reading said that it makes the rate smooth.
 - **Link to a step.** The fragment is `#at-step-<id>`. With `#step-<id>`, the browser scrolls to the text of the step and the scene goes out of view.
 
+- **General lesson pages.** The control moves them down a little. So 25 test pictures of the General pages changed. The differences are only at the edges of letters and lines.
+- **Rulings of the SME review.** One sentence is enough for B3 on Azure. No page of E2 says that a gateway counts exactly. The rulings are in the [SME pack](../../reviews/m3a/cloud-pilot.md).
+- **Next check.** Check each row again before 2027-05-23. After 2027-06-22 the pages show the General names.
+- **D2, queues and logs.** This lesson was published after the plan of the rollout. No rollout task has it. The [owner pack](../../reviews/m3a/cloud-pilot-owner.md) asks for a decision.
+
 ## Decisions
 
 The Fable lead made these decisions. The owner can change each one.
@@ -211,3 +216,4 @@ Read on 2026-12-24 through a tool that gives summaries. Each other claim has "(n
 - [S20] [API Gateway usage plans](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html)
 - [S21] [API Management rate limit by key](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy)
 - [S22] [Apigee quota that is not distributed](https://docs.cloud.google.com/apigee/docs/api-platform/antipatterns/non-distributed-quota)
+- [S23] [Cloud HSM](https://docs.cloud.google.com/kms/docs/hsm), read on 2026-12-25 from a stored copy of 2026-12-18

@@ -273,9 +273,9 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-306 | Cloud pages and the cloud control on the site | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.1 | Under testing |
 | P1-307 | Pilot content: A1, B3 and E2 on the three clouds | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Under testing |
 | P1-308 | Tests of the cloud view on the pilot | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 9 | Under testing |
-| P1-309 | Accessibility pass on the cloud view | M3a | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 8.9 | Pending |
-| P1-310 | SME gate for the cloud claims of the pilot | M3a | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 3.4 | Pending |
-| P1-311 | Pilot review pack, and stop for the owner | M3a | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 9.2 | Pending |
+| P1-309 | Accessibility pass on the cloud view | M3a | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 8.9 | Under testing |
+| P1-310 | SME gate for the cloud claims of the pilot | M3a | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 3.4 | Under testing |
+| P1-311 | Pilot review pack, and stop for the owner | M3a | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 9.2 | Under testing |
 | P1-312 | Cloud rollout: the names-only lessons and the same-design lessons | M3b | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 9.4 | Pending |
 | P1-313 | Cloud rollout: C1 and C2 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.6 | Pending |
 | P1-314 | Cloud parameters in the outbox and saga models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.6 | Pending |
