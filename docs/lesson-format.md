@@ -274,6 +274,46 @@ Schema 1.4 (P1-279, slice 2) adds one optional section to a steps file. A field 
 
 A reader that looks up a note must look at the own keys of the map only (`Object.hasOwn` in JavaScript). It must insert the note with `textContent`.
 
+## The cloud file
+
+`lessons/clouds.toml` holds the service names of AWS, Azure and Google Cloud and the claims about them, for all lessons ([ADR-017](adr/ADR-017-cloud-services-in-lessons.md)). No `lesson.toml` has a cloud field. The types are in `crates/lesson-schema/src/cloud.rs`.
+
+```toml
+schema_version = "1.0"
+
+[[services]] # one row for each job and cloud
+job = "gateway"
+cloud = "aws" # aws, azure or gcp
+label = "API Gateway" # on the box, 20 characters at most
+official = "Amazon API Gateway" # the full product name
+setting = "A REST API" # optional
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html"
+checked = "2026-12-24"
+
+[[lessons]]
+id = "e2"
+treatment = "existing-runs" # same, names-only or existing-runs
+boxes = [{ actor = "api", job = "gateway" }]
+
+[[lessons.behaviours]] # one row of the table; each run is in one behaviour
+name = "A fixed quota" # 40 characters at most
+runs = ["fixed-quota-burst"]
+step = "alt-fixed-quota" # optional: the step that shows the sentence
+aws = { claim = "differs", sentence = "API Gateway: a quota is a target, not a hard limit.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html", checked = "2026-12-24" }
+# azure and gcp have the same form
+```
+
+- **Service.** A row has `label` and `official`. If the cloud has no service for the job, it has `own_code = true` instead, and the box says "Your code".
+- **Claim.** `same`: the documentation agrees with the runs, and there is no sentence. `differs`: the service does the job in another way. `absent`: the service does not have the behaviour. The two last have a sentence.
+- **Sentence.** 20 words at most, plain text. It starts with the label of a service of the lesson and a colon. It shows at the end of the card of `step`, or of the first step that plays one of the runs.
+- **Treatment.** `same`: the design is the same on each cloud, and the lesson has no other field. `names-only`: each claim is `same`. `existing-runs`: any claim.
+- **Notes.** `[[lessons.notes]]` has `cloud`, `text` (20 words at most), `source` and `checked`. A lesson has 3 at most. They show under the table.
+- **Source.** An `https` page of the provider: `docs.aws.amazon.com`, `aws.amazon.com`, `learn.microsoft.com`, `cloud.google.com` or `docs.cloud.google.com`. For a service with PostgreSQL in its official name, also `www.postgresql.org`. `sdc check` refuses this host in other rows (SDC118).
+- **Check date.** The day on which you read the source. After 180 days, or if a claim or a service is missing, the page of that cloud shows the General names for the whole lesson. The build does not fail. A warning comes 30 days before.
+- **No row.** A lesson with no row has its cloud pages, with the General names and one sentence that says so.
+
+The problems are SDC117 to SDC120 ([`docs/sdc-errors.md`](sdc-errors.md#cloud-services)). The Technical Writer reviews each name and sentence. The Fintech SME Reviewer reviews each `differs` and `absent` claim.
+
 ## Build outputs
 
 - `pnpm lesson:types` emits the JSON Schema with `cargo run -p lesson-schema --bin emit-schema` and writes `packages/player/src/generated/lesson-v1.ts`. The root `typecheck`, `lint` and `test` scripts run it first.
@@ -339,6 +379,8 @@ The schema version is `major.minor`. An additive change raises the minor version
 | 1.4     | Field notes in `steps.<lang>.md` (P1-279, slice 2).                                              |
 
 The optional `[[run_values]]` table (#173) is additive and needs no version: any lesson may use it.
+
+The cloud files of `sdc build` keep the schema version of their lesson. The fields `cloud` and `scene.actors[].job` are only in these files, so `lesson.json` does not change (ruling of the Solution Architect, P1-304).
 
 The optional `columns` of an actor (P1-255) are an exception to the rule that an additive change raises the minor version. The Solution Architect ruled that they need no new version, so a lesson of any version may use them. Every valid file stays valid and builds to the same bytes. Every reader of the format ships from this repository. The trace contract is unchanged.
 

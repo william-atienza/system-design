@@ -1,0 +1,186 @@
+# Cloud services in lessons (ADR-017 rules 7 to 10). Pilot rows: lessons A1, B3 and E2 (P1-307).
+# Each claim rests on the public documentation of the provider, read on the check date.
+# The quotations and the inferences are in docs/plan/research/cloud-pilot-sources.md.
+
+schema_version = "1.0"
+
+# ---------------------------------------------------------------------------------------------
+# Services: one row for each job and cloud.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "gateway"
+cloud = "aws"
+label = "API Gateway"
+official = "Amazon API Gateway"
+setting = "A REST API. Usage plans and API keys are a feature of REST APIs."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+checked = "2026-12-24"
+
+[[services]]
+job = "gateway"
+cloud = "azure"
+label = "API Management"
+official = "Azure API Management"
+setting = "A classic tier or a v2 tier. The 2 groups of tiers use different rate limit algorithms."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-24"
+
+[[services]]
+job = "gateway"
+cloud = "gcp"
+label = "Apigee"
+official = "Apigee"
+setting = "Apigee or Apigee hybrid. The policies are SpikeArrest and Quota."
+source = "https://docs.cloud.google.com/apigee/docs/api-platform/develop/comparing-quota-and-spike-arrest-policies"
+checked = "2026-12-24"
+
+[[services]]
+job = "records"
+cloud = "aws"
+label = "Aurora PostgreSQL"
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+setting = "The default isolation level is READ COMMITTED."
+source = "https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html"
+checked = "2026-12-24"
+
+[[services]]
+job = "records"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+setting = "A new database: read committed snapshot and SNAPSHOT are on by default. Disk-based tables."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql"
+checked = "2026-12-24"
+
+[[services]]
+job = "records"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "PostgreSQL edition. The default isolation level is read committed."
+source = "https://docs.cloud.google.com/sql/docs/postgres/flags"
+checked = "2026-12-24"
+
+# ---------------------------------------------------------------------------------------------
+# A1 Anatomy of a payment request: names only.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "a1"
+treatment = "names-only"
+boxes = [ { actor = "gateway", job = "gateway" }, { actor = "ledger", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "The gateway sends the payment on"
+runs = ["happy-path", "slow-core-nested-timeouts", "slow-core-flat-timeouts"]
+aws   = { claim = "same", setting = "Integration timeout: 50 ms to 29 s by default. Set it longer than the timeout of the payments service.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html", checked = "2026-12-24" }
+azure = { claim = "same", setting = "forward-request: timeout, default 300 s. Above 240 s can fail. Set it longer than the timeout of the payments service.", source = "https://learn.microsoft.com/en-us/azure/api-management/forward-request-policy", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "TargetEndpoint: io.timeout.millis, default 55000. Set it longer than the timeout of the payments service.", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference", checked = "2026-12-24" }
+
+# ---------------------------------------------------------------------------------------------
+# B3 Isolation levels and balances: a claim for each run. The sentences are about the database.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "b3"
+treatment = "existing-runs"
+boxes = [ { actor = "accounts", job = "records" }, { actor = "ledger", job = "records" } ]
+
+[[lessons.behaviours]]
+name = "Read committed"
+runs = ["read-committed-serial", "read-committed-pair"]
+aws   = { claim = "same", setting = "READ COMMITTED, the default level", source = "https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html", checked = "2026-12-24" }
+azure = { claim = "same", setting = "READ COMMITTED with READ_COMMITTED_SNAPSHOT ON, the default of a new database", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "READ COMMITTED, the default level", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "Snapshot isolation"
+runs = ["snapshot-pair", "snapshot-skew"]
+aws   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+azure = { claim = "same", setting = "SNAPSHOT. ALLOW_SNAPSHOT_ISOLATION is ON in a new database. The conflict error is 3960", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "REPEATABLE READ", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "A shared row lock for each read"
+runs = ["row-lock-pair"]
+aws   = { claim = "differs", sentence = "Aurora PostgreSQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/current/explicit-locking.html", checked = "2026-12-24" }
+azure = { claim = "same", setting = "REPEATABLE READ. The deadlock error is 1205", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Cloud SQL: a read holds a shared row lock only if the query has FOR SHARE.", setting = "READ COMMITTED, and each read is SELECT ... FOR SHARE", source = "https://www.postgresql.org/docs/current/explicit-locking.html", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "Serializable snapshot isolation"
+runs = ["serializable-snapshot-pair", "serializable-snapshot-skew"]
+step = "alt-serializable"
+aws   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+azure = { claim = "differs", sentence = "Azure SQL Database: SERIALIZABLE uses key-range locks, so one transaction gets a deadlock error, not a serialization failure.", setting = "SERIALIZABLE, on disk-based tables", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17", checked = "2026-12-24" }
+gcp   = { claim = "same", setting = "SERIALIZABLE", source = "https://www.postgresql.org/docs/current/transaction-iso.html", checked = "2026-12-24" }
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Spanner, a different Google Cloud database, has serializable isolation as its default level."
+source = "https://docs.cloud.google.com/spanner/docs/isolation-levels"
+checked = "2026-12-24"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "In a deadlock, Azure SQL Database aborts the transaction that costs least to undo, unless priorities differ."
+source = "https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide?view=sql-server-ver17"
+checked = "2026-12-24"
+
+# ---------------------------------------------------------------------------------------------
+# E2 Rate limiting for open banking APIs: a claim for each run. No gateway is an exact limiter.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "e2"
+treatment = "existing-runs"
+boxes = [ { actor = "api", job = "gateway" } ]
+
+[[lessons.behaviours]]
+name = "One limit for all clients"
+runs = ["shared-limit-quiet", "shared-limit-burst"]
+aws   = { claim = "differs", sentence = "API Gateway: one token bucket holds the limit of all clients, and the limit is a target, not a maximum.", setting = "Stage throttling: rate 4 requests each second, burst 4", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html", checked = "2026-12-24" }
+azure = { claim = "differs", sentence = "API Management: each gateway counts alone, and the count is never completely accurate.", setting = "rate-limit-by-key with one counter-key for all clients: calls 4, renewal-period 1", source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Apigee: SpikeArrest counts a sliding window in each region, so 2 regions together can allow more requests.", setting = "SpikeArrest with no Identifier: Rate 4ps, UseEffectiveCount true", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "A token bucket for each client"
+runs = ["token-bucket-burst", "token-bucket-app-burst"]
+aws   = { claim = "differs", sentence = "API Gateway: a usage plan gives each API key a token bucket, but its limits are targets, not maximums.", setting = "A usage plan with one API key for each client: rate 2, burst 2", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html", checked = "2026-12-24" }
+azure = { claim = "differs", sentence = "API Management: only the v2 tiers use a token bucket, and no tier counts exactly.", setting = "A v2 tier. rate-limit-by-key: counter-key is the client, calls 2, renewal-period 1", source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy", checked = "2026-12-24" }
+gcp   = { claim = "absent", sentence = "Apigee: the rate limit policy uses a sliding window, not a token bucket.", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "A sliding window"
+runs = ["sliding-window-burst"]
+step = "alt-sliding-window"
+aws   = { claim = "absent", sentence = "API Gateway: there is no sliding window, because each rate limit is a token bucket.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html", checked = "2026-12-24" }
+azure = { claim = "differs", sentence = "API Management: only the classic tiers use a sliding window, and the count is not exact.", setting = "A classic tier. rate-limit-by-key: counter-key is the client, calls 2, renewal-period 1", source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Apigee: SpikeArrest counts a sliding window for each client, but each region counts alone.", setting = "SpikeArrest with an Identifier for the client: Rate 2ps, UseEffectiveCount true", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy", checked = "2026-12-24" }
+
+[[lessons.behaviours]]
+name = "A fixed quota"
+runs = ["fixed-quota-burst"]
+step = "alt-fixed-quota"
+aws   = { claim = "differs", sentence = "API Gateway: a quota counts for a day, a week or a month, and is not a hard limit.", setting = "A usage plan quota: period DAY, WEEK or MONTH", source = "https://docs.aws.amazon.com/apigateway/latest/api/API_QuotaSettings.html", checked = "2026-12-24" }
+azure = { claim = "differs", sentence = "API Management: a quota counts for 300 seconds or longer, and a rejection has status 403.", setting = "A classic tier. quota-by-key: counter-key is the client, renewal-period 300 or more", source = "https://learn.microsoft.com/en-us/azure/api-management/quota-by-key-policy", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Apigee: a quota counts for 1 minute or longer, and an asynchronous count can allow too many requests.", setting = "Quota, type calendar, with an Identifier for the client", source = "https://docs.cloud.google.com/apigee/docs/api-platform/develop/comparing-quota-and-spike-arrest-policies", checked = "2026-12-24" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "API Gateway rejects with status 429. Its throttling page names no reply header for the 4 values."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+checked = "2026-12-24"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "rate-limit-by-key can send 3 headers: when to send again, the remaining calls and the total calls."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-24"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Only a synchronous Quota counts accurately across regions. Apigee supports SpikeArrest only with UseEffectiveCount true."
+source = "https://docs.cloud.google.com/apigee/docs/api-platform/develop/comparing-quota-and-spike-arrest-policies"
+checked = "2026-12-24"

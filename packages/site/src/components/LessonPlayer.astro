@@ -39,7 +39,6 @@ import CompareScript from './CompareScript.astro';
 import Inspect from './Inspect.astro';
 import InspectScript from './InspectScript.astro';
 import MountScript from './MountScript.astro';
-import NoRerunScript from './NoRerunScript.astro';
 import RerunScript from './RerunScript.astro';
 import '@sda/player/styles/player.css';
 import '@sda/player/styles/card.css';
@@ -349,7 +348,6 @@ const deckId = `deck-${lesson.id}`;
 {/* The core script first, then the scripts of what this mount uses (P0-84): each a plain script of its own, emitted only here. Scripts run in document order, so the first frame never waits for a feature. */}
 <MountScript />
 {wasm && <RerunScript />}
-{seed === true && !wasm && <NoRerunScript />}
 {data.compare && <CompareScript />}
 {accents && <AccentCameraScript />}
 {inspect && <InspectScript />}

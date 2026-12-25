@@ -8,8 +8,22 @@
 // - the bench says that the player is ready and that compare mode is on, for lesson.css;
 // - "Play the lesson" sits over the scene until the first play, seek or compare mode.
 //
+// - the links of the cloud control get the step in view, a link with a step opens the page at that
+//   step, and a click stores the selected cloud (ADR-017, P1-306).
+//
 // No HTML sink and no style write. No timer and no animation-frame callback of its own.
 import type { SdPlayerElement } from '@sda/player/element';
+
+const clouds = document.querySelectorAll<HTMLAnchorElement>('a[data-cloud]');
+for (const a of clouds) {
+  a.addEventListener('click', () => {
+    try {
+      localStorage.setItem('sda-cloud', a.dataset['cloud'] ?? '');
+    } catch {
+      // Storage can be blocked. The link works without it.
+    }
+  });
+}
 
 const root = document.querySelector<HTMLElement>('[data-player-mount][data-state="ready"]');
 const el = root?.querySelector<SdPlayerElement>('sd-player');
@@ -31,6 +45,8 @@ if (root && el) {
     on?.removeAttribute('aria-current');
     next?.setAttribute('aria-current', 'step');
     on = next;
+    // `at-` and not the id alone: the browser must not go to the text of the step.
+    if (next && p.position) for (const a of clouds) a.hash = `at-${next.id}`;
   };
   const inFrame = el.cardFrame();
   const go = (index: number): void => {
@@ -109,4 +125,8 @@ if (root && el) {
     for (const type of ['play', 'seek', 'compare'])
       el.addEventListener(`sd-${type}`, done, { once: true });
   }
+
+  // The step in the link. An id that is not a step of this page is not found, and does nothing.
+  const at = items.findIndex((n) => location.hash === `#at-${n.id}`);
+  if (at >= 0) p.seek(at + 1);
 }

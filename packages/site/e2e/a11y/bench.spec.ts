@@ -178,6 +178,11 @@ test('"Play the lesson" is the first stop after the head, plays, and hands focus
 }) => {
   await open(page, B1);
   await page.locator('.back-link').focus();
+  // The head ends with the four links of the cloud control (CLD-4).
+  for (const name of ['General', 'AWS', 'Azure', 'Google Cloud']) {
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.cloud-nav').getByRole('link', { name, exact: true })).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(first(page)).toBeFocused();
   await page.keyboard.press('Enter');

@@ -142,6 +142,9 @@ const TARGETS = [
       stage: 'STAGES',
       appScreen: 'APP_SCREENS',
       lensKind: 'LENS_KINDS',
+      cloud: 'CLOUDS',
+      cloudState: 'CLOUD_STATES',
+      claimKind: 'CLAIM_KINDS',
     },
   },
   {

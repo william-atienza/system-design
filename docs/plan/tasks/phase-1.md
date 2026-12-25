@@ -3993,7 +3993,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-302 · Design of the cloud view
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 7.8
 - **Depends on:** P1-150, P1-253
 - **Goal:** Each visible part of the cloud view is a rule with an identifier, and a developer can build it with no more questions.
@@ -4025,7 +4025,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-303 · Cloud services file and its lint
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.8
 - **Depends on:** P0-18, P0-19
 - **Goal:** One file holds each service name and each claim, and `sdc check` refuses a row that breaks a rule of ADR-017.
@@ -4055,7 +4055,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-304 · Compiled lesson for each cloud in `sdc build`
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.2
 - **Depends on:** P1-303, P0-20
 - **Goal:** For each lesson and each cloud, the build gives one compiled lesson that the site and the player use with no cloud logic of their own.
@@ -4088,7 +4088,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-305 · Second line of a box, and room in row 1
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 8.7
 - **Depends on:** P1-302, P1-290, P0-96
 - **Goal:** A box with a `job` shows two lines, a box with none looks as it looks today, and row 1 has room for the cloud view.
@@ -4119,7 +4119,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-306 · Cloud pages and the cloud control on the site
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.1
 - **Depends on:** P1-302, P1-304, P1-253, P1-252
 - **Goal:** A reader selects a cloud on the home page or beside a lesson title, and each later page shows that cloud.
@@ -4131,12 +4131,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - On a cloud page, each link to a lesson or to the lesson list goes to the page of the same cloud.
   - The home card line of service names, and the cloud table at the end of a lesson page.
   - The stored selection: the control writes it, and only the General home page reads it.
-  - The step: a link of the control gets `#step-<id>` of the step in view, and the player opens that step at load.
+  - The step: a link of the control gets `#at-step-<id>` of the step in view, and the player opens that step at load.
   - A canonical link on each cloud page. A page that equals General names the General page.
 - **Implementation notes:**
   - Script ceilings: 150 B in row 1 of a lesson page for the step, and 200 B on the home page for the stored selection.
   - The stored value is one of four fixed words. Compare it with the list. Never write it into the page or into a URL as text.
-  - A fragment `#step-<id>` is not a run fragment. Do not change the grammar of `docs/url-state.md`.
+  - A fragment `#at-step-<id>` is not a run fragment. The name is not `#step-<id>`, because a browser scrolls to that anchor. Do not change the grammar of `docs/url-state.md`.
   - With no JavaScript, the control, the names and the table must work. Only the step is lost.
   - Each new string goes through the string table. The trademark line of ADR-006 is on each cloud page.
   - The print form of P1-254 gets the table.
@@ -4153,7 +4153,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-307 · Pilot content: A1, B3 and E2 on the three clouds
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 3.2
 - **Depends on:** P1-303
 - **Goal:** A1, B3 and E2 show the services of each cloud, and each claim agrees with the documentation of the provider.
@@ -4186,7 +4186,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-308 · Tests of the cloud view on the pilot
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9
 - **Depends on:** P1-305, P1-306, P1-307, P0-43
 - **Goal:** A regression in the cloud view fails the build, and the General pages are proved not to change.
@@ -4341,6 +4341,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Context:** ADR-017 rules 7, 8 and 13; `docs/plan/research/cloud-provider-view.md`; `lessons/c1-replication-and-rpo/` (model `ledger-replication`); `lessons/c2-consistency-for-balances/` (model `balance-consistency`); the pack of P1-311.
 - **Scope:** In: rows in `lessons/clouds.toml` for C1 and C2, with `claims` and `plays`; a source note. Out: model code; a new run; lesson text.
 - **Deliverables:**
+  - `plays` in the data file and in the build, if a lesson of this task needs another run for a part. P1-303 and P1-304 did not build it.
   - C1: the primary and the replica on each cloud. A claim for `async-good`, `async-crash`, `sync-crash` and `sync-replica-down`.
   - C1: the setting that gives a synchronous copy on each service, or the claim `absent`.
   - C2: a claim for `replica-good`, `replica-late`, `own-write-late`, `primary-late` and `primary-down`.

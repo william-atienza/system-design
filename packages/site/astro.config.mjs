@@ -89,7 +89,15 @@ export default defineConfig({
           advancedChunks: {
             groups: [
               { name: 'player', test: /src\/player\/mount\.ts$/ },
-              { name: 'player', minShareCount: 2 },
+              // Scripts, and the style sheets that the home page and the lesson page share. A cloud
+              // page uses the General page as a component, so the two share each style sheet of the
+              // page. In one chunk, the home page would get the card styles of the lesson page
+              // (P1-306).
+              {
+                name: 'player',
+                test: /\.[cm]?[jt]s$|\/(tokens|motion|fonts|site|player|a11y)\.css$/,
+                minShareCount: 2,
+              },
             ],
           },
         },

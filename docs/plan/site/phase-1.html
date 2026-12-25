@@ -9615,7 +9615,7 @@ updated.</label></li>
 <h4 id="p1-302--design-of-the-cloud-view">P1-302 · Design of the cloud
 view</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Motion and
 Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.7
@@ -9690,7 +9690,7 @@ scale 0.72 with a chip on the box: <code>needs:lead</code>.</li>
 <h4 id="p1-303--cloud-services-file-and-its-lint">P1-303 · Cloud
 services file and its lint</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -9762,7 +9762,7 @@ record does not have: <code>needs:lead</code>.</li>
 <h4 id="p1-304--compiled-lesson-for-each-cloud-in-sdc-build">P1-304 ·
 Compiled lesson for each cloud in <code>sdc build</code></h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -9836,7 +9836,7 @@ than its word limit: <code>needs:lead</code>.</li>
 <h4 id="p1-305--second-line-of-a-box-and-room-in-row-1">P1-305 · Second
 line of a box, and room in row 1</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
@@ -9906,7 +9906,7 @@ lead then decides if the control opens the first step.</li>
 <h4 id="p1-306--cloud-pages-and-the-cloud-control-on-the-site">P1-306 ·
 Cloud pages and the cloud control on the site</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Senior
 Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
@@ -9941,8 +9941,9 @@ the page of the same cloud.</li>
 of a lesson page.</li>
 <li>The stored selection: the control writes it, and only the General
 home page reads it.</li>
-<li>The step: a link of the control gets <code>#step-&lt;id&gt;</code>
-of the step in view, and the player opens that step at load.</li>
+<li>The step: a link of the control gets
+<code>#at-step-&lt;id&gt;</code> of the step in view, and the player
+opens that step at load.</li>
 <li>A canonical link on each cloud page. A page that equals General
 names the General page.</li>
 </ul></li>
@@ -9952,8 +9953,10 @@ names the General page.</li>
 200 B on the home page for the stored selection.</li>
 <li>The stored value is one of four fixed words. Compare it with the
 list. Never write it into the page or into a URL as text.</li>
-<li>A fragment <code>#step-&lt;id&gt;</code> is not a run fragment. Do
-not change the grammar of <code>docs/url-state.md</code>.</li>
+<li>A fragment <code>#at-step-&lt;id&gt;</code> is not a run fragment.
+The name is not <code>#step-&lt;id&gt;</code>, because a browser scrolls
+to that anchor. Do not change the grammar of
+<code>docs/url-state.md</code>.</li>
 <li>With no JavaScript, the control, the names and the table must work.
 Only the step is lost.</li>
 <li>Each new string goes through the string table. The trademark line of
@@ -9988,7 +9991,7 @@ exists: <code>needs:arch</code>.</li>
 <h4 id="p1-307--pilot-content-a1-b3-and-e2-on-the-three-clouds">P1-307 ·
 Pilot content: A1, B3 and E2 on the three clouds</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
@@ -10065,7 +10068,7 @@ lesson has no run for, and one sentence cannot say it:
 <h4 id="p1-308--tests-of-the-cloud-view-on-the-pilot">P1-308 · Tests of
 the cloud view on the pilot</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> Under testing</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> QA and QE
 Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
@@ -10388,6 +10391,9 @@ for C1 and C2, with <code>claims</code> and <code>plays</code>; a source
 note. Out: model code; a new run; lesson text.</li>
 <li><strong>Deliverables:</strong>
 <ul>
+<li><code>plays</code> in the data file and in the build, if a lesson of
+this task needs another run for a part. P1-303 and P1-304 did not build
+it.</li>
 <li>C1: the primary and the replica on each cloud. A claim for
 <code>async-good</code>, <code>async-crash</code>,
 <code>sync-crash</code> and <code>sync-replica-down</code>.</li>

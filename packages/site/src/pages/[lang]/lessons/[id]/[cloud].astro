@@ -1,0 +1,24 @@
+---
+// A cloud page of a lesson (ADR-017, P1-306): `/<lang>/lessons/<id>-<slug>/<cloud>/`. It is the lesson
+// page, made from the compiled lesson of that cloud. The sample lesson has no cloud page.
+import LessonPage from '../[id].astro';
+import { LOCALES } from '../../../../i18n/index.ts';
+import { CLOUDS } from '../../../../lib/cloud.ts';
+import { buildClouds, buildLessons, isCurriculum, lessonSegment } from '../../../../lib/lessons.ts';
+
+export function getStaticPaths() {
+  if (!buildClouds()) return [];
+  return CLOUDS.flatMap((cloud) => {
+    const lessons = buildLessons(cloud);
+    return LOCALES.flatMap((lang) =>
+      lessons.filter(isCurriculum).map((lesson) => ({
+        params: { lang, id: lessonSegment(lesson), cloud },
+        props: { lesson, lessons },
+      })),
+    );
+  });
+}
+const { lesson, lessons } = Astro.props;
+---
+
+<LessonPage lesson={lesson} lessons={lessons} />

@@ -303,6 +303,15 @@ The lens is a set of short notes on a step, seen through three questions: what c
 - **LNS-13** In print no lens is printed. Paper has the decision card only, with the disclaimer in its footer (**LSN-16**).
 - **LNS-14** The text form of a note is its label in sentence case, a colon and its text: "Attacker view: ...". The notes are already text in the step list, so they need no second form. A step with no notes shows no lens and no empty summary.
 
+## Cloud sentence of a step
+
+A cloud page can add one sentence to a step (ADR-017 rule 8, **CLD-12** of the design language). It is not a companion: it is a part of the body.
+
+- **COM-14** The cloud sentence must be the last paragraph of the body of its step. In the item of the step (**COM-5**) it comes after the lesson's own body text and before the app view sentence.
+- **COM-15** It must begin with the label of the service as on the box, then a colon and a space. It has 20 words or fewer, the label included. It must read well with no other card in view.
+- **COM-16** It has no markup and no type of its own. The marked facts of **TYP-16** apply to it as to each body paragraph.
+- **COM-17** A step must get one cloud sentence at most. Two sentences for one step are a case for the lead (`needs:lead`).
+
 ## Layout
 
 The predict question and the pane sit in the **rail** beside the stage at 1000 px and wider, and under it below that. The lens sits inside the script (**LNS-9**). The drawing shows the Live Rails layout (P1-152).
@@ -352,33 +361,40 @@ Focus order on a lesson page, top to bottom: the header links, the player's cont
 
 English text for i18n. A lesson never holds these. The key names are for P1-142 to P1-145 to settle; the words are fixed here.
 
-| Use                         | Text                                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Step label                  | `Step {number} / {count}`; with a stage `Step {number} / {count} · {stage}`                                                     |
-| Step label, accessible name | `Step {number} of {count}`; with a stage `Step {number} of {count}, stage: {stage}`                                             |
-| Stage labels                | Request, Authorise, Record, Ledger write, Reply, Timeout, Retry, Inquiry, Reverse, Settle, Reconcile                            |
-| Simplified model            | Simplified model                                                                                                                |
-| Simplified model, sentence  | This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.           |
-| Predict heading             | `Predict · answer in step {reveal}`; accessible text `Predict, answer in step {reveal}`                                         |
-| Predict buttons             | Check; Skip; `Replay step {reveal}`                                                                                             |
-| Predict hint                | Choose an answer, or skip.                                                                                                      |
-| Predict status              | `A question waits. Step {reveal} shows the answer.`; Answer or skip the question to go on.                                      |
-| Predict result lines        | `Your prediction: {option}`; `Step {reveal} shows what happens.`; Question skipped.; `What happens: {answer}`                   |
-| Predict verdicts            | You predicted this.; The system did something else.                                                                             |
-| Predict, static prose       | `Question (answer in step {reveal}):`                                                                                           |
-| Pane heading and tag        | Customer's app; Illustration                                                                                                    |
-| Pane sentence               | What the customer sees at this step.                                                                                            |
-| Pane title on the phone     | Payments app                                                                                                                    |
-| Screen words                | Ready to pay; Sending; Pending; Paid; Payment failed; Checking your payment; Account activity                                   |
-| Statement row labels        | Payment taken; Pending                                                                                                          |
-| Pane, no view yet           | No change on the customer's screen yet.                                                                                         |
-| Pane, compare mode          | The app view is off in compare mode.                                                                                            |
-| Pane live sentence          | `The app shows: {word}, {amount}.`; with no amount `The app shows: {word}.`                                                     |
-| Pane text form              | `The customer's app shows: {word}, {amount}.`; with no amount `The customer's app shows: {word}.`                               |
-| Pane text form, statement   | `The customer's app shows account activity: {lines}.`; a line is `payment taken {amount}` or `pending {amount}`, joined by `; ` |
-| Lens summary                | `Security and compliance notes ({count})`; accessible name `Security and compliance notes for step {number}, {count} notes`     |
-| Lens labels                 | Attacker view; Scope; Audit trail                                                                                               |
-| Lens control line           | `Commonly mapped to: {control}`                                                                                                 |
+| Use                         | Text                                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Step label                  | `Step {number} / {count}`; with a stage `Step {number} / {count} · {stage}`                                                                        |
+| Step label, accessible name | `Step {number} of {count}`; with a stage `Step {number} of {count}, stage: {stage}`                                                                |
+| Stage labels                | Request, Authorise, Record, Ledger write, Reply, Timeout, Retry, Inquiry, Reverse, Settle, Reconcile                                               |
+| Simplified model            | Simplified model                                                                                                                                   |
+| Simplified model, sentence  | This lesson plays a simplified model of a payment system. Real systems have more parties, more states and more rules.                              |
+| Predict heading             | `Predict · answer in step {reveal}`; accessible text `Predict, answer in step {reveal}`                                                            |
+| Predict buttons             | Check; Skip; `Replay step {reveal}`                                                                                                                |
+| Predict hint                | Choose an answer, or skip.                                                                                                                         |
+| Predict status              | `A question waits. Step {reveal} shows the answer.`; Answer or skip the question to go on.                                                         |
+| Predict result lines        | `Your prediction: {option}`; `Step {reveal} shows what happens.`; Question skipped.; `What happens: {answer}`                                      |
+| Predict verdicts            | You predicted this.; The system did something else.                                                                                                |
+| Predict, static prose       | `Question (answer in step {reveal}):`                                                                                                              |
+| Pane heading and tag        | Customer's app; Illustration                                                                                                                       |
+| Pane sentence               | What the customer sees at this step.                                                                                                               |
+| Pane title on the phone     | Payments app                                                                                                                                       |
+| Screen words                | Ready to pay; Sending; Pending; Paid; Payment failed; Checking your payment; Account activity                                                      |
+| Statement row labels        | Payment taken; Pending                                                                                                                             |
+| Pane, no view yet           | No change on the customer's screen yet.                                                                                                            |
+| Pane, compare mode          | The app view is off in compare mode.                                                                                                               |
+| Pane live sentence          | `The app shows: {word}, {amount}.`; with no amount `The app shows: {word}.`                                                                        |
+| Pane text form              | `The customer's app shows: {word}, {amount}.`; with no amount `The customer's app shows: {word}.`                                                  |
+| Pane text form, statement   | `The customer's app shows account activity: {lines}.`; a line is `payment taken {amount}` or `pending {amount}`, joined by `; `                    |
+| Lens summary                | `Security and compliance notes ({count})`; accessible name `Security and compliance notes for step {number}, {count} notes`                        |
+| Lens labels                 | Attacker view; Scope; Audit trail                                                                                                                  |
+| Lens control line           | `Commonly mapped to: {control}`                                                                                                                    |
+| Cloud control               | Cloud; General; AWS; Azure; Google Cloud                                                                                                           |
+| Box, second line            | Your code                                                                                                                                          |
+| Same design                 | This design is the same on each cloud.                                                                                                             |
+| No verified names           | This lesson does not have verified cloud names yet. It shows the General names.                                                                    |
+| Cloud table                 | On the three clouds; Job; This page; In the runs; As the lesson shows.; Differs; Not in this service; Not verified; Source; `Checked {date}`       |
+| Cloud table, last line      | No test of this site runs in a cloud account. Each statement comes from the documentation of the provider. Each date is the day of the last check. |
+| Home card                   | `Services:`; `and {count} more`                                                                                                                    |
 
 Upper case is a style (**TYP-7**), never the stored text. `{reveal}` is the number of the question's reveal step (**PRD-3**); no predict string carries any other step number.
 

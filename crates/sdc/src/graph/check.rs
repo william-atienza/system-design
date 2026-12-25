@@ -6,18 +6,8 @@ use std::collections::BTreeSet;
 use lesson_schema::{Content, ReviewState};
 
 use super::resolve::Vault;
+use crate::check::Warning;
 use crate::diag::{Code, Diag};
-
-/// A problem that does not stop the build: a fit note not reviewed for twelve months.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Warning {
-    /// The file.
-    pub file: String,
-    /// The line, from 1.
-    pub line: usize,
-    /// What is wrong.
-    pub message: String,
-}
 
 /// The date twelve months before `today` (`YYYY-MM-DD`): a review before it is stale; exactly twelve months old is not.
 /// 29 February moves to 28 February.

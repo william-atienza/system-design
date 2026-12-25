@@ -21,7 +21,14 @@ Every key is optional except `v`, each key may appear once, and the keys may com
 
 A slug is lower-case letters and digits in words joined by single hyphens, starting with a letter (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`). A fault id must be one that the named scenario declares in `lesson.toml`; an id the lesson does not declare is refused, never ignored.
 
-A fragment that does not start with `v=` is not a run fragment. It is a step anchor such as `#step-reply-lost`, or something else, and the page leaves it alone: no notice and no re-run.
+A fragment that does not start with `v=` is not a run fragment. It is a step anchor such as `#step-reply-lost`, a step to open (below), or something else. The page shows no notice and does no re-run.
+
+## The step to open, and the stored cloud
+
+The cloud control (ADR-017) uses two more pieces of state. The code is in `packages/site/src/player/reading-list.ts` and `cloud-home.ts`.
+
+- **`#at-step-<id>`.** The links of the control on a lesson page get this fragment, so another cloud opens at the same step. At load, the page compares the id with the ids of its own steps. A match goes to that step, paused. No match does nothing. The page never shows the fragment. The name is not `#step-<id>`, because a browser scrolls to that anchor and the scene goes out of view.
+- **`sda-cloud`.** The control stores the selected view in `localStorage` under this key: `general`, `aws`, `azure` or `gcp`. Only the General home page reads it. It opens the matching cloud home page through the link that is already on the page. Any other value does nothing. No URL comes from the stored text. With no storage, the control works, and the page forgets the selection.
 
 ## The fragment is hostile input
 

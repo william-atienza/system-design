@@ -290,6 +290,11 @@ sd-player {
 .ls-node__name--compact {
   font-size: var(--ls-text-12);
 }
+/* CLD-6: the job line is the second name text of a box. */
+.ls-node__name + .ls-node__name {
+  fill: var(--ls-color-muted);
+  font-weight: var(--ls-weight-regular);
+}
 .ls-node__hidden {
   fill: var(--ls-color-muted);
   font-family: var(--ls-font-mono);

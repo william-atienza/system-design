@@ -19,7 +19,7 @@ const { lang, id, lessons } = Astro.props;
 const s = strings(lang);
 const { stops, at, previous, next, nextAt } = lessonRoute(lessons, id);
 const href = (lesson: SiteLesson) =>
-  lessonPath(import.meta.env.BASE_URL, lang, lessonSegment(lesson));
+  lessonPath(import.meta.env.BASE_URL, lang, lessonSegment(lesson), lesson.cloud?.id);
 const minutes = (lesson: SiteLesson) =>
   s('catalogue.minutes', { minutes: String(lesson.duration_minutes) });
 const cards = [

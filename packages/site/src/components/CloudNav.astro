@@ -1,0 +1,36 @@
+---
+// The cloud control (ADR-017, P1-306; CLD-1 to CLD-4): four links, one for each view of the page. No
+// script is necessary. The script of the page adds the step in view to each link and stores the
+// selection (player/reading-list.ts, player/cloud-home.ts).
+import { strings, type Locale } from '../i18n/index.ts';
+import { VIEW_NAMES, type Cloud } from '../lib/cloud.ts';
+
+interface Props {
+  lang: Locale;
+  /** The view of the page. Absent on a General page. */
+  cloud: Cloud | undefined;
+  /** The address of a view of this page. */
+  href: (cloud: Cloud | undefined) => string;
+}
+const { lang, cloud, href } = Astro.props;
+const s = strings(lang);
+---
+
+<nav class="cloud-nav" aria-label={s('cloud.label')} data-view={cloud}>
+  <span class="cloud-nav-label" aria-hidden="true">{s('cloud.label')}</span>
+  <ul role="list">
+    {
+      VIEW_NAMES.map((view) => (
+        <li>
+          <a
+            href={href(view.cloud)}
+            data-cloud={view.cloud ?? 'general'}
+            aria-current={view.cloud === cloud ? 'page' : undefined}
+          >
+            {s(view.name)}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

@@ -23,3 +23,25 @@ export function builtPages(dist: string): string[] {
     });
   return urls.sort();
 }
+
+/** The General page of a lesson: `/<lang>/lessons/<id>-<slug>/`. */
+export const LESSON_PAGE = /^\/[a-z]+\/lessons\/[^/]+\/$/;
+/** A page of the cloud view (ADR-017): a cloud home page, or a cloud page of a lesson. */
+export const CLOUD_PAGE = /^\/[a-z]+\/(cloud|lessons\/[^/]+)\/(aws|azure|gcp)\/$/;
+/** The pilot lessons, whose cloud pages show service names (P1-307). */
+export const NAMED_LESSONS = /\/lessons\/(a1|b3|e2)-/;
+
+/**
+ * The pages that a suite must open one by one. A cloud page with no service names has the General scene
+ * and one more sentence, so one lesson, A2, stands for all of them: 39 such pages would make each
+ * suite two times as long and find nothing more.
+ */
+export function distinctPages(dist: string): string[] {
+  return builtPages(dist).filter(
+    (p) =>
+      !CLOUD_PAGE.test(p) ||
+      p.includes('/cloud/') ||
+      NAMED_LESSONS.test(p) ||
+      p.includes('/lessons/a2-'),
+  );
+}

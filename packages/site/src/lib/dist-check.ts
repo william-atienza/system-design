@@ -94,6 +94,8 @@ const ELEMENTS = new Set([
   'header', 'nav', 'main', 'footer', 'section', 'article', 'aside', 'div', 'span', 'p',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'button', 'ul', 'ol', 'li', 'figure', 'figcaption',
   'strong', 'em', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  // The cloud table (ADR-017, P1-306): its hidden name and the check date of a source.
+  'caption', 'time',
   'form', 'fieldset', 'legend', 'label', 'input',
   // `g` groups the parts of a lesson preview (P1-139, HOME-9), so one class moves them together.
   'svg', 'g', 'path', 'rect',
@@ -109,6 +111,8 @@ const ATTRIBUTES = new Set([
   'class', 'id', 'tabindex', 'hidden', 'role', 'value', 'start', 'scope', 'lesson',
   'viewBox', 'width', 'height', 'x', 'y', 'rx', 'd', 'focusable', 'integrity', 'sizes',
   'card', 'controls', 'a11y', 'motion', 'invariants',
+  // The cloud table (P1-306).
+  'colspan', 'datetime',
   // The seed control (P1-23): a labelled text field and disabled buttons. None carries a URL.
   'for', 'disabled', 'inputmode', 'autocomplete', 'spellcheck', 'maxlength',
 ]); // prettier-ignore

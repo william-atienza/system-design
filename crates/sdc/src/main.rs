@@ -6,6 +6,7 @@
 mod build;
 mod check;
 mod cli;
+mod day;
 mod diag;
 mod graph;
 mod tree;
@@ -18,11 +19,23 @@ fn write_out(text: &str) {
     let _ = std::io::stdout().write_all(text.as_bytes());
 }
 
+fn warn(warnings: &[check::Warning]) {
+    for w in warnings {
+        eprintln!("{}:{}: warning: {}", w.file, w.line, w.message);
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match cli::parse(&args) {
-        Ok(cli::Command::Check { root, format }) => {
-            let diags = check::run(&root);
+        Ok(cli::Command::Check {
+            root,
+            format,
+            today,
+        }) => {
+            let (diags, content) =
+                check::run_with_content(&root, &today.unwrap_or_else(day::today));
+            warn(&content.warnings);
             write_out(&diag::render(&diags, format));
             if diags.is_empty() {
                 if format == diag::Format::Human {
@@ -34,10 +47,11 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         }
-        Ok(cli::Command::Build { root, out }) => {
+        Ok(cli::Command::Build { root, out, today }) => {
             let out = out.unwrap_or_else(|| root.join(build::DEFAULT_OUT));
-            match build::run(&root, &out) {
+            match build::run(&root, &out, &today.unwrap_or_else(day::today)) {
                 Ok(built) => {
+                    warn(&built.warnings);
                     for s in &built.sizes {
                         eprintln!(
                             "sdc build: lesson {}: {} bytes, about {} gzipped (budget {})",
@@ -94,12 +108,10 @@ fn run_graph(
     check_only: bool,
     today: Option<String>,
 ) -> ExitCode {
-    let today = today.unwrap_or_else(graph::today);
+    let today = today.unwrap_or_else(day::today);
     match graph::run(root, &today) {
         Ok(done) => {
-            for w in &done.warnings {
-                eprintln!("{}:{}: warning: {}", w.file, w.line, w.message);
-            }
+            warn(&done.warnings);
             if !check_only {
                 let out = out.unwrap_or_else(|| root.join(build::DEFAULT_OUT));
                 let files = [

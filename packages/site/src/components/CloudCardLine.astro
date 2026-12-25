@@ -1,0 +1,32 @@
+---
+// The service line of a home card on a cloud page (CLD-21, CLD-22): the services of the lesson, 3 at
+// most, or the fixed sentence of a lesson that is the same on each cloud. A lesson with no verified
+// names has no line.
+import { strings, type Locale } from '../i18n/index.ts';
+import { cardServices, type CloudView } from '../lib/cloud.ts';
+
+interface Props {
+  lang: Locale;
+  view: CloudView | undefined;
+}
+const { lang, view } = Astro.props;
+const s = strings(lang);
+const { shown, more } = cardServices(view?.services ?? []);
+---
+
+{view?.state === 'same' && <p class="lesson-cloud lesson-cloud-same">{s('cloud.same')}</p>}
+{
+  shown.length > 0 && (
+    <p class="lesson-cloud">
+      <span class="visually-hidden">{s('cloud.card.label')} </span>
+      {shown.map((name) => (
+        <span class="lesson-cloud-name">{name}</span>
+      ))}
+      {more > 0 && (
+        <span class="lesson-cloud-name lesson-cloud-more">
+          {s('cloud.card.more', { count: String(more) })}
+        </span>
+      )}
+    </p>
+  )
+}

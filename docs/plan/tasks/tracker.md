@@ -266,13 +266,13 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-299 | SME gate for G7 | M3c | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 11 | Pending |
 | P1-300 | Compliance wording review of G7 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 11.2 | Pending |
 | P1-301 | Accessibility pass on G7 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 11 | Pending |
-| P1-302 | Design of the cloud view | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 7.8 | Pending |
-| P1-303 | Cloud services file and its lint | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.8 | Pending |
-| P1-304 | Compiled lesson for each cloud in `sdc build` | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.2 | Pending |
-| P1-305 | Second line of a box, and room in row 1 | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 8.7 | Pending |
-| P1-306 | Cloud pages and the cloud control on the site | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.1 | Pending |
-| P1-307 | Pilot content: A1, B3 and E2 on the three clouds | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Pending |
-| P1-308 | Tests of the cloud view on the pilot | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 9 | Pending |
+| P1-302 | Design of the cloud view | M3a | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 7.8 | Under testing |
+| P1-303 | Cloud services file and its lint | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 2.8 | Under testing |
+| P1-304 | Compiled lesson for each cloud in `sdc build` | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 4.2 | Under testing |
+| P1-305 | Second line of a box, and room in row 1 | M3a | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 8.7 | Under testing |
+| P1-306 | Cloud pages and the cloud control on the site | M3a | Senior Front-End Developer | Sonnet 5.5 | high | 7.5 h | 8.1 | Under testing |
+| P1-307 | Pilot content: A1, B3 and E2 on the three clouds | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 3.2 | Under testing |
+| P1-308 | Tests of the cloud view on the pilot | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 9 | Under testing |
 | P1-309 | Accessibility pass on the cloud view | M3a | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 8.9 | Pending |
 | P1-310 | SME gate for the cloud claims of the pilot | M3a | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 3.4 | Pending |
 | P1-311 | Pilot review pack, and stop for the owner | M3a | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 9.2 | Pending |

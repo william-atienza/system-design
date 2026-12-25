@@ -77,7 +77,6 @@ void test('each feature script is emitted only where the page uses the feature',
   assert.match(read('../src/components/MountScript.astro'), /import '..\/player\/mount\.ts';/);
   assert.doesNotMatch(page, /<script/);
   assert.match(page, /\{wasm && <RerunScript \/>\}/);
-  assert.match(page, /\{seed === true && !wasm && <NoRerunScript \/>\}/);
   assert.match(page, /\{data\.compare && <CompareScript \/>\}/);
   // The accents (P1-148) go on every mount but one with a re-run, which has no room for them.
   assert.match(page, /^const accents = !wasm;$/m);
@@ -102,10 +101,16 @@ void test('each feature script is emitted only where the page uses the feature',
   const scripts: readonly (readonly [string, string])[] = [
     ['RerunScript', 'rerun'],
     ['CompareScript', 'compare'],
-    ['NoRerunScript', 'no-rerun'],
+    ['LessonScript', 'lesson-page'],
     ['AccentCameraScript', 'accents-camera'],
     ['InspectScript', 'inspect'],
   ];
+  // One script for the parts of each lesson page (P1-305): three files cost about 220 B more.
+  assert.deepEqual(importsOf(code('../src/player/lesson-page.ts')), [
+    './no-rerun.ts',
+    './hops.ts',
+    './reading-list.ts',
+  ]);
   for (const [component, script] of scripts) {
     const source = read(`../src/components/${component}.astro`);
     assert.match(source, new RegExp(`<script>\\s+import '../player/${script}\\.ts';\\s+</script>`));

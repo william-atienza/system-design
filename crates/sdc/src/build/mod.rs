@@ -11,6 +11,7 @@
 //! two builds of one tree give identical bytes. `sdc` renders no SVG and builds no search index.
 
 pub mod bind;
+pub mod cloud;
 pub mod emit;
 #[cfg(test)]
 mod emit_examples;
@@ -19,9 +20,10 @@ pub mod run;
 
 use std::path::{Path, PathBuf};
 
+use lesson_schema::{Cloud, Clouds};
 use sim_core::Trace;
 
-use crate::check::{self, LoadedLesson};
+use crate::check::{self, LoadedLesson, Warning};
 use crate::diag::{Code, Diag};
 use crate::tree;
 
@@ -57,6 +59,8 @@ pub struct Built {
     pub guides: usize,
     /// The data size of each lesson.
     pub sizes: Vec<Size>,
+    /// Problems that did not stop the build.
+    pub warnings: Vec<Warning>,
 }
 
 /// One compiled lesson: its files, ready to write.
@@ -66,7 +70,12 @@ struct Compiled {
 }
 
 /// Runs and binds one lesson. Problems go to `diags`; the files are returned when none did.
-fn compile_lesson(loaded: &LoadedLesson, diags: &mut Vec<Diag>) -> Option<Compiled> {
+/// With `clouds`, one more file for each cloud (ADR-017).
+fn compile_lesson(
+    loaded: &LoadedLesson,
+    clouds: Option<(&Clouds, &str)>,
+    diags: &mut Vec<Diag>,
+) -> Option<Compiled> {
     let lesson = &loaded.lesson;
     let toml = format!("{}/lesson.toml", loaded.dir);
     let before = diags.len();
@@ -131,6 +140,23 @@ fn compile_lesson(loaded: &LoadedLesson, diags: &mut Vec<Diag>) -> Option<Compil
             ),
         ));
     }
+    if let Some((clouds, today)) = clouds {
+        for c in Cloud::ALL {
+            let view = cloud::cloud_json(&text, lesson, clouds, *c, today);
+            let gzip = emit::gzip_size(view.as_bytes());
+            if emit::over_budget(gzip) {
+                diags.push(Diag::file(
+                    check::clouds::FILE,
+                    Code::LessonBudget,
+                    format!(
+                        "lesson `{id}` on `{c}` has about {gzip} bytes of data gzipped; the budget is {}",
+                        emit::LESSON_BUDGET_BYTES
+                    ),
+                ));
+            }
+            files.push((format!("lessons/{id}/{c}.json"), view));
+        }
+    }
     files.insert(0, (format!("lessons/{id}/lesson.json"), text));
     (diags.len() == before).then_some(Compiled { files, size })
 }
@@ -157,27 +183,32 @@ fn write(out: &Path, rel: &str, text: &str) -> Result<(), Error> {
 }
 
 /// Checks the tree under `root`, runs and binds every lesson, then writes the compiled files
-/// under `out`.
+/// under `out`. `today` is `YYYY-MM-DD`: a cloud row whose check is too old on that day gives the
+/// General names (ADR-017 rule 9), so the same tree and the same day give the same bytes.
 ///
 /// # Errors
 ///
 /// [`Error::Check`] when any check or compile step fails, [`Error::Write`] when a file cannot
 /// be written.
-pub fn run(root: &Path, out: &Path) -> Result<Built, Error> {
-    let (mut diags, content) = check::run_with_content(root);
+pub fn run(root: &Path, out: &Path, today: &str) -> Result<Built, Error> {
+    let (mut diags, content) = check::run_with_content(root, today);
     if !diags.is_empty() {
         return Err(Error::Check(diags));
     }
+    let clouds = content.clouds.as_ref().map(|c| (c, today));
     let mut compiled = Vec::new();
     for l in &content.lessons {
-        compiled.extend(compile_lesson(l, &mut diags));
+        compiled.extend(compile_lesson(l, clouds, &mut diags));
     }
     if !diags.is_empty() {
         diags.sort();
         diags.dedup();
         return Err(Error::Check(diags));
     }
-    let mut built = Built::default();
+    let mut built = Built {
+        warnings: content.warnings,
+        ..Built::default()
+    };
     for g in &content.guides {
         let rel = format!("guides/{}/guide.json", g.guide.id);
         write(out, &rel, &guide::render(g))?;

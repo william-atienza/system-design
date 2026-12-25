@@ -12,7 +12,7 @@ import { compareDesigns } from '../../../player/src/compare/designs.ts';
 import type { LessonJson } from '../../../player/src/generated/lesson-v1.ts';
 import { decideAsk } from '../lib/decide.ts';
 import { isLocale, t } from '../i18n/index.ts';
-import type { Block, SiteLesson } from '../lib/lessons.ts';
+import { lessonFile, type Block, type SiteLesson } from '../lib/lessons.ts';
 
 /**
  * The prose the player gets (P1-27 slice 2): a decide step ends at its question. The card, the live
@@ -88,8 +88,8 @@ export function mountData(
     const file = join(root, path);
     return compact(readFileSync(file, 'utf8'), file);
   };
-  const lessonFile = join(lessonsDir, lesson.id, 'lesson.json');
-  const parsed = JSON.parse(compact(readFileSync(lessonFile, 'utf8'), lessonFile)) as LessonJson;
+  const file = join(lessonsDir, lesson.id, lessonFile(lesson.cloud?.id));
+  const parsed = JSON.parse(compact(readFileSync(file, 'utf8'), file)) as LessonJson;
   // Compare mode (P1-24) pairs the naive, the fixed and each alternative design, so the page also
   // carries an alternative's run that no step plays.
   const designs = compareDesigns(parsed).map((d) => d.scenario);
@@ -99,7 +99,8 @@ export function mountData(
       )
     : [];
   return {
-    lesson: JSON.stringify({ ...parsed, prose: playerProse(parsed) }),
+    // The table of the clouds is HTML of the page (ADR-017 rule 12). The player does not read it.
+    lesson: JSON.stringify({ ...parsed, cloud: undefined, prose: playerProse(parsed) }),
     trace: traceText(scenario),
     scenarios: others.length === 0 ? undefined : `[${others.map(traceText).join(',')}]`,
     compare: parts && designs.length >= 2,

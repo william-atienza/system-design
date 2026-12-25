@@ -138,6 +138,14 @@ pub enum Code {
     LessonBudget,
     /// Markdown in a lesson that the compiled prose has no node for.
     LessonMarkdown,
+    /// `clouds.toml` names a lesson, an actor, a run or a step that is not there.
+    CloudReference,
+    /// A row of `clouds.toml` breaks a rule for services or claims.
+    CloudClaim,
+    /// `clouds.toml` has two rows for one key.
+    CloudDuplicate,
+    /// A check date of `clouds.toml` is not a day up to today.
+    CloudDate,
     /// A run value's literal or money is not what the default golden carries, or the golden cannot say.
     RunValueLiteral,
     /// A card cites a declared run value in a spelling other than its literal.
@@ -290,6 +298,10 @@ impl Code {
             Self::FieldNote => "SDC114",
             Self::FieldNoteUnknown => "SDC115",
             Self::InspectNoContent => "SDC116",
+            Self::CloudReference => "SDC117",
+            Self::CloudClaim => "SDC118",
+            Self::CloudDuplicate => "SDC119",
+            Self::CloudDate => "SDC120",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -397,7 +409,8 @@ impl Code {
         }
     }
 
-    /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC116).
+    /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC116), and the cloud codes
+    /// (SDC117 to SDC120).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -441,6 +454,12 @@ impl Code {
             Self::DesignName => {
                 "write one \"- <scenario-id>: <name>\" item per named design in \"## Designs\", plain text of 40 characters at most"
             }
+            Self::CloudReference => "use an id that lesson.toml has",
+            Self::CloudClaim => {
+                "docs/lesson-format.md, \"The cloud file\", has the rules for rows and claims"
+            }
+            Self::CloudDuplicate => "keep one row",
+            Self::CloudDate => "write the day on which you read the source, as YYYY-MM-DD",
             _ => return None,
         })
     }

@@ -1,0 +1,381 @@
+// The cloud views in a real browser (ADR-017, P1-308; CLD-1 to CLD-24): the control on the home page
+// and on a lesson page, the stored selection, the step that a link keeps, the service names in the
+// boxes and in the table, the same page with no script, and the page on paper. The expected names and
+// sentences are written by hand from the provider sources, so a change of lessons/clouds.toml fails here.
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures.ts';
+
+const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
+const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
+const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const CLOUDS = ['aws', 'azure', 'gcp'] as const;
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const GATEWAY = { aws: 'API Gateway', azure: 'API Management', gcp: 'Apigee' };
+const DATABASE = { aws: 'Aurora PostgreSQL', azure: 'Azure SQL Database', gcp: 'Cloud SQL' };
+
+/** Each pilot lesson: its boxes with a service, by the General name, and a step with a sentence. */
+const PILOT = [
+  {
+    url: A1,
+    boxes: { 'API gateway': GATEWAY, 'Payment records': DATABASE },
+    sentence: undefined,
+  },
+  {
+    url: B3,
+    boxes: { 'Wallet database': DATABASE, 'Wallet ledger': DATABASE },
+    sentence: {
+      step: 'alt-serializable',
+      azure:
+        'Azure SQL Database: SERIALIZABLE uses key-range locks, so one transaction gets a deadlock error, not a serialization failure.',
+    },
+  },
+  {
+    url: E2,
+    boxes: { 'Open banking API': GATEWAY },
+    sentence: {
+      step: 'alt-fixed-quota',
+      aws: 'API Gateway: a quota counts for a day, a week or a month, and is not a hard limit.',
+      azure:
+        'API Management: a quota counts for 300 seconds or longer, and a rejection has status 403.',
+      gcp: 'Apigee: a quota counts for 1 minute or longer, and an asynchronous count can allow too many requests.',
+    },
+  },
+] as const;
+
+const control = (page: Page) => page.getByRole('navigation', { name: 'Cloud', exact: true });
+const ready = (page: Page) =>
+  expect(page.locator('main [data-player-mount]').first()).toHaveAttribute('data-state', 'ready');
+const position = (page: Page) =>
+  page
+    .locator('sd-player')
+    .evaluate((el) => (el as unknown as { player: { position: number } }).player.position);
+
+/** The page count of a PDF: its page objects, which Chromium does not compress. */
+const sheets = (pdf: Buffer): number =>
+  pdf.toString('latin1').match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
+
+for (const url of ['/en/', A1])
+  for (const width of [375, 768, 1280])
+    test(`${url} at ${String(width)} px: four links, and the view of the page is current`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(url);
+      await ready(page);
+      const links = control(page).getByRole('link');
+      await expect(links).toHaveText(['General', 'AWS', 'Azure', 'Google Cloud']);
+      await expect(control(page).locator('[aria-current="page"]')).toHaveText('General');
+      const places: number[] = [];
+      for (const link of await links.all()) {
+        const box = await link.boundingBox();
+        if (!box) throw new Error('a link has no box');
+        // A 44 px target (A11Y-27).
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        places.push(box.x);
+      }
+      await links.nth(1).click();
+      await expect(page).toHaveURL(/\/aws\/(#lessons)?$/);
+      await expect(control(page).locator('[aria-current="page"]')).toHaveText('AWS');
+      // CLD-2: each link has the same place in each view.
+      for (const [i, link] of (await links.all()).entries())
+        expect((await link.boundingBox())?.x).toBeCloseTo(places[i] ?? -1, 0);
+      const past = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(past).toBe(0);
+    });
+
+test('the home page opens the selected cloud, and General opens General again', async ({
+  page,
+}) => {
+  await page.goto('/en/#lessons');
+  await control(page).getByRole('link', { name: 'Google Cloud' }).click();
+  await expect(page).toHaveURL(/\/en\/cloud\/gcp\/#lessons$/);
+  const card = page.locator('.lesson-card[data-lesson="a1"]');
+  await expect(card.locator('.lesson-cloud-name')).toHaveText(['Apigee', 'Cloud SQL']);
+  // A lesson with no verified names has no line.
+  await expect(page.locator('.lesson-card[data-lesson="a2"] .lesson-cloud')).toHaveCount(0);
+
+  // The lesson, its way back and its neighbour stay on the cloud.
+  await card.getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`${A1}gcp/$`));
+  await expect(page).toHaveTitle(/^Anatomy of a payment request, Google Cloud · /);
+  const next = page.locator('.route-card[data-side="next"]');
+  await expect(next).toHaveAttribute('href', `${A2}gcp/`);
+  await expect(page.locator('.back-link')).toHaveAttribute('href', '/en/cloud/gcp/#lessons');
+
+  await page.goto('/en/');
+  await expect(page).toHaveURL(/\/en\/cloud\/gcp\/$/);
+  // A lesson address always names its view.
+  await page.goto(A1);
+  await ready(page);
+  await expect(page).toHaveURL(new RegExp(`${A1}$`));
+
+  await page.goto('/en/cloud/gcp/');
+  await control(page).getByRole('link', { name: 'General' }).click();
+  await expect(page).toHaveURL(/\/en\/#lessons$/);
+  await page.goto('/en/');
+  await ready(page);
+  await expect(page).toHaveURL(/\/en\/$/);
+});
+
+test('a link of the control keeps the step, and the page stays at its top', async ({ page }) => {
+  await page.goto(A1);
+  await ready(page);
+  const azure = control(page).getByRole('link', { name: 'Azure' });
+  // Before the first step a link has no step.
+  await expect(azure).toHaveAttribute('href', `${A1}azure/`);
+  const id = await page.locator('sd-player').evaluate((el) => {
+    const { player } = el as unknown as { player: { seek: (n: number) => void } };
+    player.seek(5);
+    return document.querySelector('[data-step-item="4"]')?.id ?? '';
+  });
+  await expect(azure).toHaveAttribute('href', new RegExp(`#at-${id}$`));
+  await azure.click();
+  await ready(page);
+  await expect.poll(() => position(page)).toBe(5);
+  await expect(page.locator(`#${id}`)).toHaveAttribute('aria-current', 'step');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('a step that the lesson does not have does nothing', async ({ page }) => {
+  for (const hash of ['#at-step-nowhere', '#at-', '#step-', '#at-%3Cb%3E']) {
+    await page.goto(`${A1}aws/${hash}`);
+    await page.reload();
+    await ready(page);
+    expect(await position(page), hash).toBe(0);
+    await expect(page.locator('[data-player-notice]')).toHaveText('');
+  }
+});
+
+for (const lesson of PILOT)
+  for (const cloud of CLOUDS) {
+    const url = `${lesson.url}${cloud}/`;
+    test(`${url}: the boxes, the card and the table`, async ({ page }) => {
+      await page.goto(url);
+      await ready(page);
+      const scene = page.locator('.ls-scene');
+      for (const [job, service] of Object.entries(lesson.boxes)) {
+        // A job that repeats the name of the service is said one time (CLD-11).
+        const repeats = service[cloud].toLowerCase() === job.toLowerCase();
+        const name = repeats ? `${service[cloud]}, Services zone` : `${service[cloud]}, ${job}, `;
+        const box = scene.getByRole('group', { name });
+        await expect(box).toHaveCount(1);
+        await expect(box.locator('.ls-node__name')).toHaveText([service[cloud], job]);
+      }
+      // The other boxes keep the General name and have one line.
+      const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
+      expect(jobs).toBe(Object.keys(lesson.boxes).length);
+
+      const said = lesson.sentence as Partial<Record<string, string>> | undefined;
+      const sentence = said?.[cloud];
+      if (said && sentence !== undefined) {
+        const last = page.locator(`#step-${said['step'] ?? ''} .prose p`).last();
+        await expect(last).toHaveText(sentence);
+        await page.goto(`${url}#at-step-${said['step'] ?? ''}`);
+        await page.reload();
+        await ready(page);
+        await expect(page.locator('.ls-card-panel')).toContainText(sentence);
+      }
+
+      const table = page.getByRole('table', { name: /^The service for each job/ });
+      await expect(table.getByRole('columnheader')).toHaveCount(4);
+      const here = table.locator('thead [data-here]');
+      await expect(here).toHaveCount(1);
+      await expect(here).toContainText('This page');
+      for (const link of await page.locator('.clouds a').all()) {
+        await expect(link).toHaveAttribute('href', /^https:\/\//);
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        await expect(link).toHaveAccessibleName(/^Source: ./);
+      }
+      await expect(page.locator('.cloud-foot')).toBeVisible();
+    });
+
+    test(`${url}: no second line meets a chip, a count or the side of its box`, async ({
+      page,
+    }) => {
+      for (const width of [375, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(url);
+        await ready(page);
+        const bad = await page.locator('sd-player').evaluate((el) => {
+          const { player } = el as unknown as {
+            player: { seek: (n: number) => void; stepCount: number };
+          };
+          const out: string[] = [];
+          for (let i = 0; i <= player.stepCount; i++) {
+            player.seek(i);
+            for (const node of el.querySelectorAll('.ls-node')) {
+              const lines = [...node.querySelectorAll('.ls-node__name')];
+              if (lines.length < 2) continue;
+              const box = node.querySelector('.ls-node__box')?.getBoundingClientRect();
+              const others = node.querySelectorAll('.ls-chip *, .ls-node__hidden');
+              for (const line of lines) {
+                const a = line.getBoundingClientRect();
+                if (box && a.right > box.right)
+                  out.push(`${String(i)}: ${line.textContent} is cut`);
+                for (const other of others) {
+                  const b = other.getBoundingClientRect();
+                  // The line box of a text is higher than its letters: 3 px at each edge.
+                  if (
+                    a.right > b.left &&
+                    b.right > a.left &&
+                    a.bottom - 3 > b.top &&
+                    b.bottom > a.top + 3
+                  )
+                    out.push(`${String(i)}: ${line.textContent} meets ${other.textContent}`);
+                }
+              }
+              const [one, two] = lines.map((l) => l.getBoundingClientRect());
+              if (one && two && two.top + 3 < one.bottom - 3) out.push(`${String(i)}: lines meet`);
+            }
+          }
+          return out;
+        });
+        expect(bad, `${String(width)} px`).toEqual([]);
+      }
+    });
+
+    test(`${url}: two printed pages at most, with the table`, async ({ page }) => {
+      await page.goto(url);
+      await ready(page);
+      for (const format of ['A4', 'Letter'])
+        expect(sheets(await page.pdf({ format })), format).toBeLessThanOrEqual(2);
+      await page.setViewportSize({ width: 725, height: 1054 });
+      await page.emulateMedia({ media: 'print' });
+      await expect(control(page).getByText('General')).toBeHidden();
+      await expect(control(page).locator('[aria-current]')).toBeVisible();
+      await expect(page.locator('.cloud-table')).toBeVisible();
+      const small = await page
+        .locator('.clouds *')
+        .evaluateAll(
+          (all) =>
+            all.filter((e) => e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 12)
+              .length,
+        );
+      expect(small).toBe(0);
+    });
+  }
+
+test('a lesson with no cloud rows says so, and shows the General scene', async ({ page }) => {
+  await page.goto(`${A2}azure/`);
+  await ready(page);
+  await expect(page.locator('.lesson-meta')).toContainText(
+    'This lesson does not have verified cloud names yet. It shows the General names.',
+  );
+  await expect(page.locator('.clouds')).toHaveCount(0);
+  await expect(page.locator('.ls-node__name + .ls-node__name')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', A2);
+});
+
+test('the sample lesson and a printed General page have no control', async ({ page }) => {
+  await page.goto('/en/lessons/toy-request-response/');
+  await expect(control(page)).toHaveCount(0);
+  await page.goto(A1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.cloud-nav')).toBeHidden();
+});
+
+test('with no script the control, the names and the table work', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+  const page = await context.newPage();
+  await page.goto('/en/');
+  await control(page).getByRole('link', { name: 'AWS' }).click();
+  await expect(page).toHaveURL(/\/en\/cloud\/aws\/#lessons$/);
+  await page.locator('.lesson-card[data-lesson="e2"]').getByRole('link').click();
+  await expect(page.getByRole('table', { name: /^The service/ })).toContainText(
+    'Amazon API Gateway',
+  );
+  await context.close();
+});
+
+test('an unknown stored value and a hostile fragment change nothing', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sda-cloud', '//evil.example/"><img src=x>');
+  });
+  await page.goto('/en/');
+  await ready(page);
+  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(control(page).locator('[aria-current="page"]')).toHaveText('General');
+  await page.goto(`${A1}aws/#at-step-"><img src=x>`);
+  await ready(page);
+  expect(await position(page)).toBe(0);
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+});
+
+test('forced colours: the current view keeps a fill of its own', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const url of ['/en/cloud/azure/', `${B3}azure/`]) {
+    await page.goto(url);
+    const fill = (el: Element) => getComputedStyle(el).backgroundColor;
+    // The same fill as the selected theme, and not the fill of another link.
+    const selected = await page.locator('.theme-option input:checked + span').evaluate(fill);
+    const link = (name: string) => control(page).getByRole('link', { name, exact: true });
+    expect(await link('Azure').evaluate(fill)).toBe(selected);
+    expect(await link('AWS').evaluate(fill)).not.toBe(selected);
+  }
+});
+
+test('wide text spacing at 320 px: the control does not make the page scroll sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const url of ['/en/', `${B3}azure/`]) {
+    await page.goto(url);
+    await ready(page);
+    // The values of WCAG 1.4.12.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        '.cloud-nav a { letter-spacing: 0.12em; word-spacing: 0.16em; line-height: 1.5 }',
+      );
+      document.adoptedStyleSheets = [sheet];
+    });
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past, url).toBe(0);
+    for (const link of await control(page).getByRole('link').all()) {
+      const box = await link.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('reduced motion: a link of the control opens the step, and nothing moves', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${E2}gcp/#at-step-alt-fixed-quota`);
+  await ready(page);
+  await expect.poll(() => position(page)).toBeGreaterThan(0);
+  const at = await position(page);
+  await expect(page.locator('.ls-card').first()).toContainText('Apigee: a quota counts');
+  expect(await position(page)).toBe(at);
+  // A crossfade of 120 ms at most is permitted (A11Y-2).
+  const moving = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().endTime) > 120,
+        ).length,
+  );
+  expect(moving).toBe(0);
+});
+
+for (const url of ['/en/cloud/azure/', `${B3}azure/`, `${E2}gcp/`])
+  for (const theme of ['sheet', 'vault'] as const)
+    test(`axe at 375 px: ${url} in ${theme}`, async ({ page }) => {
+      await page.addInitScript((t) => {
+        localStorage.setItem('sda-theme', t);
+      }, theme);
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(url);
+      await ready(page);
+      const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
+    });

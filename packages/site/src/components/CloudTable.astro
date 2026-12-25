@@ -1,0 +1,156 @@
+---
+// The last part of a cloud page (ADR-017 rule 12; CLD-14 to CLD-19): one table of the three clouds,
+// with the service for each job, and what each service does in the runs of the lesson. Static HTML.
+// The roles repeat the table's own semantics, because the narrow layout changes `display`.
+import { strings, type Locale, type StringKey } from '../i18n/index.ts';
+import { CLOUD_NAMES, CLOUDS, type Cloud, type CloudView } from '../lib/cloud.ts';
+import CloudSource from './CloudSource.astro';
+
+interface Props {
+  lang: Locale;
+  view: CloudView;
+}
+const { lang, view } = Astro.props;
+const s = strings(lang);
+const here = (cloud: Cloud): '' | undefined => (cloud === view.id ? '' : undefined);
+const nameOf = (cloud: Cloud): string => s(CLOUD_NAMES[cloud]);
+const CLAIM: Record<'differs' | 'absent', StringKey> = {
+  differs: 'cloud.claim.differs',
+  absent: 'cloud.claim.absent',
+};
+const same = view.state === 'same';
+---
+
+{
+  (same || view.jobs.length > 0) && (
+    <section class="part clouds" aria-labelledby="clouds-heading">
+      <div class="part-head">
+        <h3 id="clouds-heading">{s('cloud.table.heading')}</h3>
+      </div>
+      {same ? (
+        <p class="cloud-same">{s('cloud.same')}</p>
+      ) : (
+        <div class="part-panel cloud-table">
+          <table role="table">
+            <caption class="visually-hidden">{s('cloud.table.caption')}</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  {s('cloud.table.job')}
+                </th>
+                {CLOUDS.map((cloud) => (
+                  <th scope="col" role="columnheader" data-here={here(cloud)}>
+                    {nameOf(cloud)}
+                    {cloud === view.id && <span class="cloud-here">{s('cloud.table.here')}</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {view.jobs.map((job) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {job.names.join(', ')}
+                  </th>
+                  {CLOUDS.map((cloud) => {
+                    const cell = job.cells[cloud];
+                    return (
+                      <td role="cell" data-here={here(cloud)}>
+                        <span class="cloud-col" aria-hidden="true">
+                          {nameOf(cloud)}
+                          {cloud === view.id && (
+                            <span class="cloud-here">{s('cloud.table.here')}</span>
+                          )}
+                        </span>
+                        {cell === undefined ? (
+                          <span class="cloud-set cloud-none">{s('cloud.table.unverified')}</span>
+                        ) : (
+                          <>
+                            <strong>{cell.official ?? s('cloud.table.own')}</strong>
+                            {cell.own_code && (
+                              <span class="cloud-set">{s('cloud.table.own.note')}</span>
+                            )}
+                            {cell.setting && <span class="cloud-set">{cell.setting}</span>}
+                            <CloudSource
+                              lang={lang}
+                              name={cell.official ?? `${nameOf(cloud)}, ${job.names.join(', ')}`}
+                              row={cell}
+                            />
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+            {view.behaviours.length > 0 && (
+              <tbody role="rowgroup">
+                <tr role="row">
+                  <th class="cloud-group" colspan="4" scope="rowgroup" role="rowheader">
+                    {s('cloud.table.runs')}
+                  </th>
+                </tr>
+                {view.behaviours.map((behaviour) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      {behaviour.name}
+                    </th>
+                    {CLOUDS.map((cloud) => {
+                      const cell = behaviour.cells[cloud];
+                      return (
+                        <td role="cell" data-here={here(cloud)}>
+                          <span class="cloud-col" aria-hidden="true">
+                            {nameOf(cloud)}
+                            {cloud === view.id && (
+                              <span class="cloud-here">{s('cloud.table.here')}</span>
+                            )}
+                          </span>
+                          {cell === undefined ? (
+                            <span class="cloud-set cloud-none">{s('cloud.table.unverified')}</span>
+                          ) : (
+                            <>
+                              {cell.claim === 'same' ? (
+                                <span>{s('cloud.claim.same')}</span>
+                              ) : (
+                                <span class="cloud-claim">{s(CLAIM[cell.claim])}</span>
+                              )}
+                              {cell.sentence && <p>{cell.sentence}</p>}
+                              {cell.setting && <span class="cloud-set">{cell.setting}</span>}
+                              <CloudSource
+                                lang={lang}
+                                name={`${nameOf(cloud)}, ${behaviour.name}`}
+                                row={cell}
+                              />
+                            </>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            )}
+          </table>
+          {view.notes.length > 0 && (
+            <ul class="cloud-notes" role="list">
+              {view.notes.map((note) => (
+                <li>
+                  <span>
+                    <strong>{nameOf(note.cloud)}.</strong> {note.text}
+                  </span>
+                  <CloudSource
+                    lang={lang}
+                    name={`${nameOf(note.cloud)}, ${s('cloud.note')}`}
+                    row={note}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p class="cloud-foot">{s('cloud.table.foot')}</p>
+        </div>
+      )}
+    </section>
+  )
+}
