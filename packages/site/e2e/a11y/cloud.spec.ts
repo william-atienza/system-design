@@ -355,8 +355,14 @@ test('reduced motion: a link of the control opens the step, and nothing moves', 
   const at = await position(page);
   await expect(page.locator('.ls-card').first()).toContainText('Apigee: a quota counts');
   expect(await position(page)).toBe(at);
+  // A crossfade of 120 ms at most is permitted (A11Y-2).
   const moving = await page.evaluate(
-    () => document.getAnimations().filter((a) => a.playState === 'running').length,
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().endTime) > 120,
+        ).length,
   );
   expect(moving).toBe(0);
 });
