@@ -43,7 +43,9 @@ function place(name: string): Record<string, string> {
 
 /** The sprite of a page with one more symbol, `logo-<name>`, for each provider icon of `lesson`. */
 export function withLogos(sprite: string, lesson: string, base: string): string {
-  const { scene } = JSON.parse(lesson) as { scene: { actors: { logo?: string; nearest?: string }[] } };
+  const { scene } = JSON.parse(lesson) as {
+    scene: { actors: { logo?: string; nearest?: string }[] };
+  };
   const logos = scene.actors.flatMap((a) => [a.logo, a.nearest]).filter((n) => n !== undefined);
   if (logos.length === 0) return sprite;
   const data = JSON.parse(sprite) as { symbols: unknown[] };
