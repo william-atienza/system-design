@@ -342,10 +342,24 @@ for (const lesson of LESSONS)
     test(`${url}: no second line meets a chip, a count or the side of its box`, async ({
       page,
     }) => {
-      for (const width of [375, 1280]) {
+      // The scale is 0.72 at 375 px: there the two lines have the least room, so the text spacing of
+      // WCAG 1.4.12 is tested at that width.
+      for (const [width, wide] of [
+        [375, false],
+        [375, true],
+        [1280, false],
+      ] as const) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(url);
         await ready(page);
+        if (wide)
+          await page.evaluate(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(
+              '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important }',
+            );
+            document.adoptedStyleSheets = [sheet];
+          });
         const bad = await page.locator('sd-player').evaluate((el) => {
           const { player } = el as unknown as {
             player: { seek: (n: number) => void; stepCount: number };
@@ -380,7 +394,7 @@ for (const lesson of LESSONS)
           }
           return out;
         });
-        expect(bad, `${String(width)} px`).toEqual([]);
+        expect(bad, `${String(width)} px${wide ? ', wide text spacing' : ''}`).toEqual([]);
       }
     });
 
@@ -529,3 +543,26 @@ for (const url of ['/en/cloud/azure/', ...AXE])
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
     });
+
+// tools/preview/build-site.sh compiles E2 with a day that is after the limit of each check date, so
+// no claim is verified (CLD-13a, ADR-017 rule 9). This is the state of each cloud page if no one
+// checks the sources again.
+for (const cloud of CLOUDS)
+  test(`a page with old claims shows the General names: ${cloud}`, async ({ page }) => {
+    const general = `/_fixtures/cloud-old${E2}`;
+    await page.goto(`${general}${cloud}/`);
+    await ready(page);
+    await expect(page.locator('.lesson-meta')).toContainText(
+      'This lesson does not have verified cloud names yet. It shows the General names.',
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', general);
+    const scene = page.locator('.ls-scene');
+    await expect(scene.getByRole('group', { name: /^Open banking API, / })).toHaveCount(1);
+    await expect(scene.locator('.ls-node__name + .ls-node__name')).toHaveCount(0);
+    // The table stays, and it names no service.
+    const table = page.getByRole('table', { name: /^The service for each job/ });
+    await expect(table.getByText('Not verified').first()).toBeVisible();
+    await expect(page.locator('.clouds a, .cloud-claim')).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  });

@@ -282,8 +282,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-315 | Cloud rollout: D1, D2 and D3 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10 | Under testing |
 | P1-316 | Cloud parameters in the two disaster recovery models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10.3 | Under testing |
 | P1-317 | Cloud rollout: G3 and G4 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.7 | Under testing |
-| P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | In progress |
-| P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | In progress |
+| P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | Under testing |
+| P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | Under testing |
 | P1-320 | Authoring rule: a new lesson includes the three clouds | M3b | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 9.4 | Under testing |
 
 ### Sub-phase 1d Security curriculum

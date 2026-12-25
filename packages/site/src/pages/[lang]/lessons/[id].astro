@@ -158,7 +158,8 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
           <span>{s(view.state === 'same' ? 'cloud.same' : 'cloud.unverified')}</span>
         )}
         <span class="model-label" aria-describedby="model-note">{s('model.label')}</span>
-        {ownCode && <span>{s('cloud.own')}</span>}
+        {/* The hidden full stop gives a screen reader a pause after the tag. */}
+        {ownCode && <span><span class="visually-hidden">. </span>{s('cloud.own')}</span>}
       </p>
     </header>
 
