@@ -462,6 +462,7 @@ Goal: fit edges for the R1 designs against the listed technologies, the five lab
   - For E2, state where the limit is enforced and whether counters are shared across gateway instances.
   - E2 limits must not disadvantage third parties; note any per-client fairness control.
   - For E1, state which breaker and bulkhead controls the platform gives, and which stay in application code.
+  - For Kubernetes, link to G8: the platform restarts and moves pods, and the service must stop correctly and keep no payment record in a pod.
   - For A2, state default timeouts and retry behaviour. A platform retry without an idempotency key is a caveat.
   - Managed cloud services: state the deployment constraint, so P3-02 can filter on it.
   - Name cloud products under decision 3; state the service tier assumed.
@@ -1102,6 +1103,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
   - Kubernetes caveats: secrets only base64-encoded, cluster-admin pipelines, flat networks across PCI scope, mutable image tags.
   - Container caveats: running as root, secrets baked into layers, unpinned base images, a mounted container socket.
   - State which controls the platform gives by default and which need policy, for example default-deny NetworkPolicy.
+  - The stack note for Kubernetes links to G8 for probes, a correct stop and the disruption budget. It does not teach them again.
   - Cite benchmark sections by id and version only.
   - Rate rootless Podman separately from Docker where the default posture differs.
   - Write "commonly mapped to", never "compliant".

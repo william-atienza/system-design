@@ -285,6 +285,15 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | Under testing |
 | P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | Under testing |
 | P1-320 | Authoring rule: a new lesson includes the three clouds | M3b | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 9.4 | Under testing |
+| P1-321 | Model for G8: a payment service on Kubernetes | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 11 | Pending |
+| P1-322 | Script for G8 and catalogue entries MF-139 to MF-143 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 11.4 | Pending |
+| P1-323 | Cloud rows for G8 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 11.6 | Pending |
+| P1-324 | Scene and motion specification for G8 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 11.6 | Pending |
+| P1-325 | Wire G8 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 11.8 | Pending |
+| P1-326 | Property tests for G8 and MF-139 to MF-143 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 11.6 | Pending |
+| P1-327 | SME gate for G8 and its cloud claims | M3c | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 12.2 | Pending |
+| P1-328 | Compliance wording review of G8 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 12.4 | Pending |
+| P1-329 | Accessibility pass on G8 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 12 | Pending |
 
 ### Sub-phase 1d Security curriculum
 
@@ -654,6 +663,8 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-86 | Expert review of the payment router lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
 | P4-88 | Reconciliation run lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
 | P4-89 | Expert review of the reconciliation run lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
+| P4-90 | Pod lifecycle lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.7 | Pending |
+| P4-91 | Expert review of the pod lifecycle lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 15.1 | Pending |
 | P4-15 | Labs for the remaining R1 designs | After M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 37.5 h | 15.5 | Pending |
 | P4-16 | Link labs into the knowledge graph | After M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 15.5 | Pending |
 | P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |

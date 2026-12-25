@@ -2535,6 +2535,137 @@ updated.</label></li>
 <li><strong>Escalate if:</strong> a defect is in the model of P1-294 and
 not in the lab: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p4-90--pod-lifecycle-lab">P4-90 · Pod lifecycle lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 14.7</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-04, P4-11, P4-17,
+P4-25, P1-321</li>
+<li><strong>Goal:</strong> A reader can read, run and test a payment
+service that stops correctly, in each lab language, with manifests that
+a team can use.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/kubernetes-lesson.md</code> ("How to build it",
+with the manifest); the lab template (P4-02); the golden traces of G8;
+<code>labs/k8s-hardening/manifests/hardened/</code> (P4-25).</li>
+<li><strong>Scope:</strong> In:
+<code>labs/pod-lifecycle/&lt;language&gt;/</code> for Java, Kotlin,
+Rust, Go and TypeScript, each with its <code>lab.toml</code>;
+<code>labs/pod-lifecycle/manifests/</code>. Out: a cluster in CI; a
+cloud account; cluster security (P4-25); a service mesh; money
+movement.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Java first: the failing test (a kill after the commit, then a retry
+on a second instance, gives 2 debits), then the payment record with the
+key in the transaction of the debit.</li>
+<li>The stop handler and the endpoints <code>/started</code>,
+<code>/ready</code> and <code>/live</code>, each with its test.</li>
+<li><code>labs/pod-lifecycle/manifests/</code>: the Deployment, the
+disruption budget and the autoscaler. They start from the hardened
+manifests of P4-25.</li>
+<li>A policy test of the connection rule.</li>
+<li>The event log export, and the parity run against
+<code>week-fix</code>.</li>
+<li><code>lab.toml</code>: the markers of the fix steps, and the rows of
+the build table, to lines.</li>
+<li>The same lab in the four other languages.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The kill is a real process kill in a test, not an exception. The
+database is the container of the lab template.</li>
+<li>A fake load balancer removes an instance 3 s late, on the fake
+clock.</li>
+<li>After the TERM signal, <code>/ready</code> is false, and the service
+starts no new payment. It completes the payments in flight, closes the
+pool and exits.</li>
+<li><code>/live</code> never calls the database. A test with a database
+that answers in 3 s proves it.</li>
+<li>The policy test reads the manifests: (maximum pods + surge + pods
+that end) x pool &lt;= connection limit - reserve.</li>
+<li>Use no sleep and no system clock in a test. Amounts are integer
+minor units.</li>
+<li>No cluster runs in CI. The README has the optional commands for a
+local cluster.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: each language passes its tests.</li>
+<li>The first commit of each language has the failing test, and CI shows
+it red.</li>
+<li>The manifests pass a strict check against the pinned Kubernetes
+schema, and the admission tests of P4-25.</li>
+<li>The parity checker: no difference for <code>week-fix</code>, in each
+language.</li>
+<li><code>cargo run -p sdc -- check</code>: each marker of
+<code>lab.toml</code> has lines that exist.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged, one pull request for each
+language, Java first.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Lab queued for P4-26.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the test harness cannot kill a process
+and keep the database: <code>needs:arch</code>. The parity checker
+cannot compare a run with a kill: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p4-91--expert-review-of-the-pod-lifecycle-lab">P4-91 · Expert
+review of the pod lifecycle lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 15.1</li>
+<li><strong>Depends on:</strong> P4-90</li>
+<li><strong>Goal:</strong> The lab is correct after a kill at each point
+and during a stop, and each language reads as its own idiom.</li>
+<li><strong>Context:</strong> the lab of P4-90; the review checklist of
+the first labs (P4-08); the design record ("The parts").</li>
+<li><strong>Scope:</strong> In: review of the five labs and the
+manifests; fixes; new tests for each defect. Out: new parts; cluster
+security (P4-26).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review note for each language, in the pull request.</li>
+<li>Tests for: a kill before the commit; a kill after the commit; a kill
+after the reply; a TERM signal with 2 payments in flight; a payment
+longer than the grace period; a retry that arrives while the first
+attempt is in progress.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Find each interleaving in which one key gives 2 debits. None must
+exist.</li>
+<li>Check that each runtime gets the TERM signal: a shell as the first
+process of a container can keep it.</li>
+<li>Check that no test depends on real time, and that no amount is a
+float.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: pass, with the new tests.</li>
+<li>The parity checker: no difference.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review notes and fixes
+merged.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a defect is in the model of P1-321 and
+not in the lab: <code>needs:lead</code>.</li>
+</ul>
 <h4 id="p4-15--labs-for-the-remaining-r1-designs">P4-15 · Labs for the
 remaining R1 designs</h4>
 <ul>
@@ -4456,7 +4587,8 @@ and closing note); lessons F8, F9.</li>
 <li><strong>Scope:</strong> In: <code>labs/k8s-hardening/</code> with
 manifests, Pod Security settings, NetworkPolicy, RBAC and admission
 policies with tests. Out: a managed cluster, service mesh, runtime
-detection.</li>
+detection; probes, the disruption budget and the autoscaler
+(P4-90).</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li><code>manifests/naive/</code> and
@@ -4517,7 +4649,7 @@ id="p4-26--expert-security-review-of-stack-container-and-kubernetes-labs">P4-26
 Security Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 15.3</li>
-<li><strong>Depends on:</strong> P4-18, P4-22, P4-23, P4-25</li>
+<li><strong>Depends on:</strong> P4-18, P4-22, P4-23, P4-25, P4-90</li>
 <li><strong>Goal:</strong> Confirm the secure-coding and infrastructure
 labs teach correct, current practice and cannot be misread as attack
 guidance.</li>
@@ -4544,6 +4676,8 @@ composition, constant-time compare.</li>
 action.</li>
 <li>Check manifests and Containerfiles against the pitfalls listed in
 S6.</li>
+<li>Check the manifests of the pod lifecycle lab (P4-90) against the
+same list.</li>
 <li>Check wording: defences and effects only; no compliance claim;
 benchmark names without copied text.</li>
 <li>The reviewer authored none of these labs. P4-24 and P4-25 authors
@@ -4609,7 +4743,7 @@ copies.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>Apply the four statements of the demand test to all 105 lessons.
+<li>Apply the four statements of the demand test to all 106 lessons.
 Record one line for each part that passes or fails.</li>
 <li>A fifth part needs a new ruling by the Product and Team Lead. Do not
 add it here.</li>

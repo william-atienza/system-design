@@ -1,5 +1,16 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: Lesson G8, run a payment service on Kubernetes (owner request)
+
+- Source: the owner request of 2026-12-25, quoted under "Owner decisions"; `docs/plan/research/kubernetes-lesson.md` (the design record). The Fable lead decided the details under delegation.
+- New lesson G8 "Run a payment service on Kubernetes: probes, updates, scale and a pod that stops" in module G, milestone M3c, after G7. A4 keeps load balancing, B1 the key, and G6 the canary. Five new catalogue entries, MF-139 to MF-143. MF-18 gets G8 as a third lesson.
+- New tasks (11, all Pending): P1-321 to P1-329 (E1.5, M3c), P4-90 and P4-91 (E4.5, M5). All IDs were unused. No existing ID changes.
+- The cloud rows of G8 have their own task, P1-323, because 2 jobs are new. The wiring task waits for it, so G8 is not published before its AWS, Azure and Google Cloud views.
+- P1-42 gains the dependency P1-325, and P4-26 gains P4-90. P1-102, P1-105, P2-18, P2-45, P4-25 and P4-26 get one line each. Their estimates stay the same, and no planned day of an existing task moves.
+- M3c now ends on day 12.4 (it was 12.1), because of the last two gates of G8.
+- No new task starts until the owner says continue.
+- Counts are now 106 lessons, 141 live entries, 553 tasks (Phase 1: 307, Phase 4: 73; M3c: 61, M5: 67) and 4,706 agent-hours (4,637.1875 + 68.4375: Phase 1 52.3125, Phase 4 16.125). Effort split: 310 high, 187 medium. Models: 135 Fable 5.2, 153 Opus 5.5, 258 Sonnet 5.5.
+
 ## 2026-12-25: Tests and review packs of the cloud views
 
 - P1-318 and P1-319 are Under testing. The packs are `docs/reviews/a11y/m3b/cloud-rollout.md` and `docs/reviews/m3b/cloud-rollout.md`. A person has not signed them.
