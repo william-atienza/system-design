@@ -83,7 +83,7 @@ Read as deployment runtimes (P2-45 open question). Language runtimes are the `ru
 
 | Id           | Product       | Deployment   | Licence                  | Why it is in                                                                                                                                                            |
 | ------------ | ------------- | ------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kubernetes` | Kubernetes    | both         | Apache-2.0               | The orchestrator banks standardise on. Restarts, rolling updates and resource limits are the platform side of E1 and crash recovery; P2-18 rates its security fit.      |
+| `kubernetes` | Kubernetes    | both         | Apache-2.0               | The orchestrator banks standardise on. Restarts, rolling updates and resource limits are the platform side of E1, G8 and crash recovery; P2-18 rates its security fit.  |
 | `docker`     | Docker Engine | self-managed | Apache-2.0 (Moby engine) | The container runtime most bank build and run pipelines start from; the labs' Compose files run on it. P2-18 rates its daemon and root-by-default model.                |
 | `podman`     | Podman        | self-managed | Apache-2.0               | Daemonless and rootless by default. P2-18 asks to rate rootless Podman separately from Docker, so it is its own target; for R1 designs its cells mostly match `docker`. |
 
