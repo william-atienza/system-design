@@ -273,6 +273,16 @@
   }
 }
 
+/* At 320 px it stays one line. */
+@media (max-width: 359px) {
+  .predict-wait {
+    inset-inline-start: var(--ls-space-4);
+    max-inline-size: calc(100% - var(--ls-space-8));
+    padding-inline: var(--ls-space-4);
+    font-size: var(--ls-text-12);
+  }
+}
+
 /* Static prose of the question, in its step's item (PRD-24). The script hides it. */
 .predict-text {
   display: grid;
