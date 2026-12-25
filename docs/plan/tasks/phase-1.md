@@ -4216,7 +4216,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-309 · Accessibility pass on the cloud view
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 8.9
 - **Depends on:** P1-305, P1-306, P1-307
 - **Goal:** The cloud view meets WCAG 2.2 AA, by automated checks and a signed manual checklist.
@@ -4245,7 +4245,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-310 · SME gate for the cloud claims of the pilot
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 3.4
 - **Depends on:** P1-307
 - **Goal:** Verify each cloud claim of the pilot, and say if a cloud needs a run that the lesson does not have.
@@ -4274,7 +4274,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-311 · Pilot review pack, and stop for the owner
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3a  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.2
 - **Depends on:** P1-308, P1-309, P1-310
 - **Goal:** The owner can judge the pilot in 10 minutes, and no rollout task starts before the owner's word.

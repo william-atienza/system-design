@@ -1,5 +1,12 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: Review packs of the cloud pilot
+
+- Source: #406 (P1-302 to P1-308) and its eight agent reviews; the packs in `docs/reviews/`.
+- Under testing: P1-309 (no screen reader ran), P1-310 (no person verified the claims) and P1-311 (the owner has not answered).
+- P1-312 to P1-320 stay Pending until the owner answers.
+- Lesson D2 is not in a rollout task. The owner pack asks for a decision. No task is new, and no estimate changes.
+
 ## 2026-12-24: Status of batches 24 and 25
 
 - Source: the merged pull requests #387, #395 (carries #391), #398, #401 (carries #390, #392 and #400) and #405; the plans of batches 24 and 25. Agents did all the reviews. No human expert has reviewed a lesson, so no task is Done.
