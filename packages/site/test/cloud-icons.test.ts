@@ -51,6 +51,7 @@ void test('each service of lessons/clouds.toml has a recorded icon, and no icon 
     if (icon !== undefined) used.add(icon);
     const nearest = /^nearest = .*icon = "([^"]+)"/m.exec(row)?.[1];
     if (nearest !== undefined) used.add(nearest);
+    assert.ok(!nearest?.startsWith('gcp-'), row);
   }
   assert.deepEqual([...used].sort(), record.icons.map((i) => i.name).sort());
 });

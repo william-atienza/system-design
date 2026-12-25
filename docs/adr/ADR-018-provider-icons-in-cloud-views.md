@@ -98,7 +98,7 @@ Three limits of this reading:
 
 - Easier: a reader who knows a cloud finds its services by their icons. A box of own code looks different from a service.
 - Harder: a dimmed box has one part in full colour. The white tile is bright in Vault. The scene is less quiet there.
-- Cost: the player change takes 71 B gzip of row 1. B1 has the least room: 59,967 B of 60,000 B, with the full screen view of P1-152 and the nearest service.
+- Cost: the player change takes 71 B gzip of row 1. The pages with the least room (A1, A2 and B1) are at 59,967 B of 60,000 B, with the full screen view of P1-152 and the nearest service.
 - Cost: each icon is one more request for a PNG file on a cloud page.
 - Limit: the Google Cloud view has no provider icons until Google gives its permission.
 - Risk: the licence of the AWS files is an inference. If AWS objects, rule 14 applies.

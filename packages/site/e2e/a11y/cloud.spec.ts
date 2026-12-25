@@ -430,7 +430,7 @@ for (const lesson of LESSONS)
               if (lines.length < 2) continue;
               const icon = node.querySelectorAll('.ls-node__tile')[1]?.getBoundingClientRect();
               const under = lines[1]?.getBoundingClientRect();
-              if (icon && under && under.right > icon.left)
+              if (icon && under && under.right > icon.left - 3)
                 out.push(`${String(i)}: line 2 meets the icon of the nearest service`);
               const box = node.querySelector('.ls-node__box')?.getBoundingClientRect();
               const others = node.querySelectorAll('.ls-chip *, .ls-node__hidden');

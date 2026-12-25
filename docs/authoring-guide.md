@@ -544,7 +544,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 - Write a name that is in `packages/site/src/cloud-icons/icons.json`. It starts with `aws-`, `azure-` or `gcp-`.
 - Do not give an icon to a Google Cloud row. Google must give its permission first (ADR-018).
 - Do not give `icon` to a "Your code" row. With no `icon`, the box shows the neutral icon.
-- Give a "Your code" row a `nearest` service only if that service does a part of the job, and no other box of the scene shows it. The `setting` must say which part it does, or what it does not do.
+- Give a "Your code" row a `nearest` service only if that service does a part of the job, and no other box of the scene shows it. The `setting` must say which part it does, or what it does not do. The services of the three clouds can be of different kinds: Route 53 is DNS, and Cloud Load Balancing is a proxy.
 - A new icon needs a row in `icons.json`. Add the file and the row in the same pull request:
   1. Download the icon archive from the icon page of the provider. Use no other site.
   2. Copy the official PNG with no change, as `packages/site/public/cloud-icons/<name>.png`. For Azure, draw the official SVG at 144 × 144 px with no other change.
