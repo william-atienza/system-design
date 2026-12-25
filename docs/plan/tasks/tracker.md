@@ -275,16 +275,16 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-308 | Tests of the cloud view on the pilot | M3a | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 9 | Under testing |
 | P1-309 | Accessibility pass on the cloud view | M3a | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 8.9 | Under testing |
 | P1-310 | SME gate for the cloud claims of the pilot | M3a | Fintech SME Reviewer | Fable 5.2 | medium | 4.7 h | 3.4 | Under testing |
-| P1-311 | Pilot review pack, and stop for the owner | M3a | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 9.2 | Under testing |
-| P1-312 | Cloud rollout: the names-only lessons and the same-design lessons | M3b | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 9.4 | Pending |
-| P1-313 | Cloud rollout: C1 and C2 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.6 | Pending |
-| P1-314 | Cloud parameters in the outbox and saga models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.6 | Pending |
-| P1-315 | Cloud rollout: D1 and D3 with a run for each cloud | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10 | Pending |
-| P1-316 | Cloud parameters in the two disaster recovery models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10.3 | Pending |
-| P1-317 | Cloud rollout: G3 and G4 with a run for each cloud | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.7 | Pending |
-| P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | Pending |
-| P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | Pending |
-| P1-320 | Authoring rule: a new lesson includes the three clouds | M3b | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 9.4 | Pending |
+| P1-311 | Pilot review pack, and stop for the owner | M3a | Product and Team Lead | Fable 5.2 | medium | 4.7 h | 9.2 | Done |
+| P1-312 | Cloud rollout: the names-only lessons and the same-design lessons | M3b | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 9.4 | Under testing |
+| P1-313 | Cloud rollout: C1 and C2 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 9.6 | Under testing |
+| P1-314 | Cloud parameters in the outbox and saga models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 9.6 | Under testing |
+| P1-315 | Cloud rollout: D1, D2 and D3 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10 | Under testing |
+| P1-316 | Cloud parameters in the two disaster recovery models | M3b | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10.3 | Under testing |
+| P1-317 | Cloud rollout: G3 and G4 with their existing runs | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.7 | Under testing |
+| P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | In progress |
+| P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | In progress |
+| P1-320 | Authoring rule: a new lesson includes the three clouds | M3b | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 9.4 | Under testing |
 
 ### Sub-phase 1d Security curriculum
 

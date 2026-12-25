@@ -9,11 +9,11 @@
 
 The table on each cloud page has the source and the check date of each claim. The words that support each claim are in [cloud-pilot-sources.md](../../plan/research/cloud-pilot-sources.md).
 
-| Lesson | Claims                                           | Result                                                                                  |
-| ------ | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| A1     | One behaviour, 3 clouds: `same`                  | Supported. The settings now give the limits: 29 s by default on AWS, and 240 s on Azure |
-| B3     | 4 behaviours, 3 clouds: 9 `same`, 3 `differs`    | Supported                                                                               |
-| E2     | 4 behaviours, 3 clouds: 10 `differs`, 2 `absent` | Supported                                                                               |
+| Lesson | Claims                                           | Result                                                                                                  |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| A1     | One behaviour, 3 clouds: `same`                  | Supported. The settings now give the limits: 29 s by default on AWS. On Azure, more than 240 s can fail |
+| B3     | 4 behaviours, 3 clouds: 9 `same`, 3 `differs`    | Supported                                                                                               |
+| E2     | 4 behaviours, 3 clouds: 10 `differs`, 2 `absent` | Supported                                                                                               |
 
 ## Rulings
 
@@ -21,7 +21,7 @@ The table on each cloud page has the source and the check date of each claim. Th
 2. **E2, exact limiter.** No page says that a gateway counts exactly. The rule for later lessons:
    - A limiter claim is `same` only if a page of the provider says that the count is exact.
    - Each sentence says how the count is not exact.
-   - No sentence says "allows exactly N".
+   - No sentence says "allows exactly N" or "rejects request N+1".
 3. **PostgreSQL documentation.** Accepted for Aurora PostgreSQL and Cloud SQL for PostgreSQL. The two keep the isolation and lock rules of the engine.
 4. **`row-lock-pair` on PostgreSQL** stays `differs`.
 5. **Snapshot conflict on Azure** stays `same`. The page for the wait is not read yet (open item 1).

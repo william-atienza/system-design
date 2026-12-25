@@ -386,9 +386,9 @@ On 2026-12-23 the owner asked to use a set of architecture books as reference, b
 Each lesson has four views: General, AWS, Azure and Google Cloud (ADR-017). The control is on the home page and beside the lesson title. In a cloud view, a box shows the service name, with its job below.
 
 - **No name without a source.** A service name says that the service behaves as the run shows. If it does not, a card sentence says how it differs.
-- **Three treatments.** Names only (A1, A2, B1, D7, G1). Existing runs, with a claim for each run (B3, C1, C2, E2). A new run for each cloud (D1, D3, G3, G4). B2, B7 and E1 are the same on each cloud.
+- **Three treatments.** Names only (A1, A2, B1, B2, B7, G1). Existing runs, with a claim for each run (B3, C1, C2, D1, D2, D3, D7, E2, G3, G4). A new run for each cloud: no lesson needs one. E1 is the same on each cloud.
 - **One data file.** `lessons/clouds.toml` holds each name, setting, claim, source and check date. A check is good for 180 days.
-- **Pilot first.** The control, A1, B3 and E2. No other lesson changes before the owner's word.
+- **Pilot first.** The control, A1, B3 and E2. The owner answered "Yes, all other lessons" on 2026-12-25.
 
 This view changes no cloud lab: the labs stay on AWS and Azure (ADR-015). The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md) has the services and the first claims.
 
@@ -1754,11 +1754,11 @@ Effort: 3 max, 47 xhigh, 305 high, 181 medium, 6 low. Models: 131 Fable 5.2, 150
 | P1-312 | Cloud rows for A2, B1, D7 and G1 (names only), and the check of the same-design pages of B2, B7 and E1. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-311 | M3b | 4.7 h | Pending |
 | P1-313 | Cloud rows for C1 and C2: the database of each cloud, a claim for each run, and the run that each part plays. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-311 | M3b | 9.4 h | Pending |
 | P1-314 | The models `transactional-outbox` and `transfer-saga` get parameters for the broker and the saga log of each cloud, with tests and no change of a run of today. | Principal Software Engineer | Opus 5.5 | high | P1-311 | M3b | 8.6 h | Pending |
-| P1-315 | New runs, golden traces and cloud rows for D1 and D3: the broker and the saga log of each cloud. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-314 | M3b | 9.4 h | Pending |
+| P1-315 | Cloud rows for D1, D2 and D3: a claim for each run, with the broker, the queue and the saga log of each cloud. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-314 | M3b | 9.4 h | Pending |
 | P1-316 | The models `dr-active-passive` and `dr-active-active` get parameters for the regional database of each cloud, and a ruling on the names of the forwarder, the controller and the lease store. | Principal Software Engineer | Opus 5.5 | high | P1-311, P1-293 | M3b | 8.6 h | Pending |
-| P1-317 | New runs, golden traces and cloud rows for G3 and G4: the regional database and the router parts of each cloud. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-316 | M3b | 9.4 h | Pending |
-| P1-318 | Tests, captures and accessibility checks of the cloud pages of the 13 lessons of the rollout. | QA and QE Lead | Sonnet 5.5 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 7.5 h | Pending |
-| P1-319 | SME gate for the cloud claims of the 13 rollout lessons: each name, setting, difference and new run against the documentation of the provider. | Fintech SME Reviewer | Fable 5.2 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 9.4 h | Pending |
+| P1-317 | Cloud rows for G3 and G4: a claim for each run, with the regional database and the router parts of each cloud. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-316 | M3b | 9.4 h | Pending |
+| P1-318 | Tests, captures and accessibility checks of the cloud pages of the 14 lessons of the rollout. | QA and QE Lead | Sonnet 5.5 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 7.5 h | Pending |
+| P1-319 | SME gate for the cloud claims of the 14 rollout lessons: each name, setting and difference against the documentation of the provider. | Fintech SME Reviewer | Fable 5.2 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 9.4 h | Pending |
 | P1-320 | Authoring guide and checklists: each new lesson has its cloud rows from the first script, and each row gets a new check each 180 days. | Technical Writer | Sonnet 5.5 | medium | P1-311, P0-22 | M3b | 3.8 h | Pending |
 
 #### Sub-phase 1d Security curriculum

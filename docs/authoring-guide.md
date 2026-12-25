@@ -391,6 +391,7 @@ Before you open a pull request:
 - [ ] Between one and four invariants, and three to five decide questions.
 - [ ] The scene has at most 9 nodes and 12 edges, on the 8 px grid.
 - [ ] The text follows [Simplified Technical English](#simplified-technical-english), and the Technical Writer key is requested.
+- [ ] The lesson has its rows in `lessons/clouds.toml`, each with a source and a check date ([Cloud views](#cloud-views)).
 - [ ] No "compliant". Uncertain rail or regulatory facts say "(verify with SME)".
 - [ ] `cargo run --locked -p sdc -- check` and `cargo run --locked -p sdc -- build` exit 0.
 - [ ] `make docs-lint` is clean (Vale and lychee).
@@ -517,6 +518,43 @@ scenario = "naive-happy"
 - A part that names none plays the fix scenario, else the break scenario, else the first scenario by id. A lesson that uses no part `scenario` key plays exactly the runs it played before.
 - `sdc build` resolves this once and writes the answer into `lesson.json` as `steps[].scenario`, and `default_scenario` for the run the page loads first. The site and the player read those fields, so there is no second copy of the rule to keep in step. Do not write them in `lesson.toml`.
 - It is not a schema version change. A 1.0 or 1.1 lesson may use the key.
+
+### Cloud views
+
+Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cloud-services-in-lessons.md)). Write the cloud rows of a new lesson with its first script. The fields are in the [lesson format](lesson-format.md).
+
+**Select the treatment.** Answer these questions in order:
+
+1. Can a cloud service hold one or more boxes of the scene? If no, the treatment is `same`.
+2. Does each cloud do each run as the scene shows it? If yes, the treatment is `names-only`.
+3. Can one sentence on a card correct each difference? If yes, the treatment is `existing-runs`. If no, stop and ask the lead for a new run.
+
+**Three forms of a box.** Line 1 has 20 characters at most.
+
+| Box             | Line 1           | Line 2           |
+| --------------- | ---------------- | ---------------- |
+| A service       | The service name | The job          |
+| Own code        | The job          | "Your code"      |
+| Not in the file | The General name | There is no line |
+
+**Write a claim.** Each run has one claim for each cloud:
+
+- `same`: the documentation agrees with the run. Example: B3, snapshot isolation on Aurora PostgreSQL. Its setting is REPEATABLE READ.
+- `differs`: the service does the job in another way. Example: "API Gateway: a quota counts for a day, a week or a month, and is not a hard limit."
+- `absent`: the service does not do this. Example: "Apigee: the rate limit policy uses a sliding window, not a token bucket."
+- Own code has no service name. Example: the forwarder of G3 is "Your code" on each cloud.
+
+**Rules for a source:**
+
+- Open the public documentation of the provider. Write the claim from the page, not from memory.
+- Use a page with a version in its address, if the provider has one: `/docs/17/`, not `/docs/current/`.
+- Write the words that support the claim in the source note of the lesson, 25 words at most.
+- If no page supports a claim, write no service name. Never write that a limit is exact, or that a fence is sure, if the provider does not say so.
+- Do not put a number of a provider in a sentence, unless the page gives it as a limit.
+
+**The check of 180 days.** The Fintech SME Reviewer reads each source again and writes the new check date. `sdc check` gives a warning 30 days before the limit. After the limit, the page shows the General names, and the browser tests of the cloud pages fail. The first check is due before 2027-05-23.
+
+The cloud code labs stay on AWS and Azure (ADR-015). For lesson F4, no own payment HSM service of Google Cloud was found ([design record](plan/research/cloud-provider-view.md)).
 
 ### Values the run decides
 

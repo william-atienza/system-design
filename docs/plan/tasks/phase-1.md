@@ -2816,6 +2816,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - In: scripts for A3, A4, A5, B5 and B6, with trade-off tables, "when not to use", compliance notes and decide questions.
   - Out: scenes (P1-106), wiring (P1-110), knowledge-note authoring beyond links needed by the script.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/a3-…/`, `a4-…/`, `a5-…/`, `b5-…/`, `b6-…/`: `steps.en.md` and a `lesson.toml` with kind, metadata, invariants and scenario list. Review state `draft`.
   - A marker request list per lesson, matched to `docs/models/` from P1-39 and P1-99.
 - **Implementation notes:**
@@ -2850,6 +2851,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - In: scripts for C1, C2, C3, C4, C5 and C6, all nine parts each.
   - Out: scenes (P1-106), wiring (P1-110), G3 and G4 scripts (P1-105).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/c1-…/` to `lessons/c6-…/`: `steps.en.md` and `lesson.toml` with metadata, invariants and scenarios. Review state `draft`.
   - A marker request list per lesson against P1-36, P1-38 and P1-99.
 - **Implementation notes:**
@@ -2885,6 +2887,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - In: scripts for D2, D4, D5, D6, E3, E4 and E5, all nine parts each.
   - Out: scenes (P1-107), wiring (P1-110), I5 application of cut-off.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/d2-…/`, `d4-…/`, `d5-…/`, `d6-…/`, `e3-…/`, `e4-…/`, `e5-…/`: `steps.en.md` and `lesson.toml`. Review state `draft`.
   - Marker request lists against P1-99, P1-100 and P1-101.
 - **Implementation notes:**
@@ -2921,6 +2924,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - In: scripts for G2, G3, G4, G5 and G6, all nine parts each.
   - Out: scenes (P1-107), wiring (P1-110), DR models (P1-36).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/g2-…/` to `lessons/g6-…/`: `steps.en.md` and `lesson.toml`. Review state `draft`.
   - Marker request lists against P1-36 and P1-40.
 - **Implementation notes:**
@@ -2954,6 +2958,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - In: scripts for F1, F3, F4, F5 and F6, all nine parts; the F1 story in which tokenisation shrinks the cardholder data environment hatch.
   - Out: F7 to F13 scripts (P1-52); scenes (P1-109); control-note authoring (P1-45 pattern applies later).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/f1-…/`, `f3-…/`, `f4-…/`, `f5-…/`, `f6-…/`: `steps.en.md` and `lesson.toml`. Review state `draft`.
   - Compliance notes linked by `commonly_mapped_to` to control notes in `kb/controls/`, with framework version stated.
   - Marker lists reconciled with P1-108.
@@ -3789,6 +3794,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Context:** `docs/plan/research/reconciliation-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for G7; `lessons/g1-reconciliation/`; `docs/authoring-guide.md` ("Simplified Technical English", the breakdown test). Catalogue: MF-135 to MF-138, MF-06, MF-40, MF-41, MF-63, MF-64.
 - **Scope:** In: the G7 script, all nine parts; the trade-off table; the build table; four decide questions; three predict questions; `failure-mode` notes MF-135 to MF-138; new words in the word list. Out: scene (P1-296), wiring (P1-297), the lab (P4-88), fit notes, a change to G1 or to another published lesson.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/g7-how-to-design-reconciliation/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisites `g1` and `d6`.
   - `kb/failure-modes/mf-135.md` to `mf-138.md` with `status: planned`, and links to G7.
   - The word list of the authoring guide: run, business day, sequence number, control total, receipt, payment file, owner (of a break), age (of a break), write-off, route. Change the meaning of "statement" to include the record of a bank.
@@ -4274,7 +4280,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-311 · Pilot review pack, and stop for the owner
 
-- **Status:** Under testing
+- **Status:** Done
 - **Milestone:** M3a  ·  **Owner:** Product and Team Lead  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.2
 - **Depends on:** P1-308, P1-309, P1-310
 - **Goal:** The owner can judge the pilot in 10 minutes, and no rollout task starts before the owner's word.
@@ -4304,7 +4310,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-312 · Cloud rollout: the names-only lessons and the same-design lessons
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 9.4
 - **Depends on:** P1-311
 - **Goal:** A2, B1, D7 and G1 show the services of each cloud, with only `same` claims that the documentation supports.
@@ -4330,11 +4336,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Merged. Technical Writer key recorded.
   - [ ] Peer review by the Fintech SME Reviewer.
   - [ ] Status label and this file updated.
+- **Ruling (2026-12-25):** D7 has the treatment "existing runs", because 7 claims are not `same`. B2 and B7 are names only: each has one box that is a table of the database. E1 stays the same on each cloud.
 - **Escalate if:** a lesson needs a `differs` claim: `needs:lead`.
 
 #### P1-313 · Cloud rollout: C1 and C2 with their existing runs
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 9.6
 - **Depends on:** P1-311
 - **Goal:** C1 and C2 show, for each cloud, the replication and the read behaviour that its database has.
@@ -4364,7 +4371,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-314 · Cloud parameters in the outbox and saga models
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 9.6
 - **Depends on:** P1-311
 - **Goal:** The two models can run the delivery rule of each cloud broker and the step rule of each cloud workflow service.
@@ -4390,11 +4397,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Architecture gate passed on the parameters.
   - [ ] Merged with the two keys of a sensitive path.
   - [ ] Status label and this file updated.
+- **Ruling (2026-12-25):** No parameter is necessary, so no model code changes. A duplicate window or a step rule does not make a run of today false. The reasons are in `docs/plan/research/cloud-rollout-sources-b.md`. One first reading was wrong: Pub/Sub exactly-once delivery does not remove an event that is published 2 times.
 - **Escalate if:** a rule needs a new actor or a new message kind: `needs:arch`.
 
-#### P1-315 · Cloud rollout: D1 and D3 with a run for each cloud
+#### P1-315 · Cloud rollout: D1, D2 and D3 with their existing runs
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 10
 - **Depends on:** P1-314
 - **Goal:** D1 and D3 show what each cloud broker and each cloud workflow service does with a duplicate and with a retry.
@@ -4422,11 +4430,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Technical Writer key recorded.
   - [ ] Peer review by the Fintech SME Reviewer.
   - [ ] Status label and this file updated.
+- **Ruling (2026-12-25):** No new run is necessary (see P1-314). Lesson D2 is in this task by the owner's answer of 2026-12-25. The outbox has the name of the database, because it is a table in the database of the ledger. One box has one service, so the box of D2 has the queue service, and the notes name the log services.
 - **Escalate if:** a cloud run needs a step that the lesson does not have: `needs:lead`.
 
 #### P1-316 · Cloud parameters in the two disaster recovery models
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 10.3
 - **Depends on:** P1-311, P1-293
 - **Goal:** The two models can run the copy rule, the fence rule and the conflict rule of each cloud database.
@@ -4453,11 +4462,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] The ruling on the three names accepted by the Fable lead and added to the design record.
   - [ ] Merged with the two keys of a sensitive path.
   - [ ] Status label and this file updated.
+- **Ruling (2026-12-25):** No parameter is necessary, so no model code changes. The forwarder and the failover controller are "Your code" on each cloud. The lease store is DynamoDB, Blob Storage and Cloud Storage: a store with a conditional write. A quorum needs a third region, which the scene of G4 does not have.
 - **Escalate if:** a cloud rule breaks an invariant of G3 or G4 in each configuration: `needs:lead`. The lesson then says so.
 
-#### P1-317 · Cloud rollout: G3 and G4 with a run for each cloud
+#### P1-317 · Cloud rollout: G3 and G4 with their existing runs
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 10.7
 - **Depends on:** P1-316
 - **Goal:** G3 and G4 show what a failover and a write in two regions do on each cloud, with each limit that the provider states.
@@ -4485,11 +4495,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Technical Writer key recorded.
   - [ ] Peer review by the Fintech SME Reviewer.
   - [ ] Status label and this file updated.
+- **Ruling (2026-12-25):** No new run is necessary (see P1-316). Each limit of a provider is a sentence on a card.
 - **Escalate if:** the lesson data of a cloud page goes above 20,000 B: `needs:arch`.
 
 #### P1-318 · Tests and accessibility of the cloud rollout
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3b  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 11
 - **Depends on:** P1-312, P1-313, P1-315, P1-317
 - **Goal:** A regression in a cloud page of each published lesson fails the build.
@@ -4518,7 +4529,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-319 · SME gate for the cloud claims of the rollout
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3b  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 11.1
 - **Depends on:** P1-312, P1-313, P1-315, P1-317
 - **Goal:** Verify each cloud claim of the rollout, and hand the pages to the SME Verifier.
@@ -4548,7 +4559,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-320 · Authoring rule: a new lesson includes the three clouds
 
-- **Status:** Pending
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 9.4
 - **Depends on:** P1-311, P0-22
 - **Goal:** An author of a new lesson writes the cloud rows with the script, and nobody adds them later.
@@ -4907,6 +4918,7 @@ Goal: security is taught as animated defences with invariants, backed by version
   - In: scripts for F7, F8, F9, F10, F11, F12 and F13, all nine parts; the SAMM self-assessment worksheet text for F9.
   - Out: scenes (P1-116); wiring (P1-117); playbook copy (P1-46).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/f7-…/` to `lessons/f13-…/`: `steps.en.md` and `lesson.toml`. Review state `draft`.
   - Compliance notes with `commonly_mapped_to` links and framework versions; marker lists reconciled with P1-50 and P1-51.
 - **Implementation notes:**
@@ -5193,6 +5205,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 - **Context:** "Lesson anatomy"; "Transfer flows" (first five flows); "New lessons and app features"; "Step card typology"; B1 template script (P1-11); catalogue IDs in the module I table.
 - **Scope:** In: stakes, steps, alternatives, trade-off table, when not to use, compliance notes and decide questions for I1 to I5. Out: scenes (P1-66); bindings and goldens (P1-67).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/i1-*/` to `lessons/i5-*/`, each with `steps.en.md` and a draft `lesson.toml` (kind, metadata, failure modes, linked notes, `status: draft`).
 - **Implementation notes:**
   - I1 to I4 are `design` lessons with all nine parts. I5 is `application`; part 2 links to D6 and does not repeat its naive design.
@@ -5223,6 +5236,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 - **Context:** "Lesson anatomy"; "Transfer flows" (merchant QR, card top-up); "Concurrency patterns compared"; "Compare mode"; overlap rules in "Phase 1: general system design"; S4 content-safety rules.
 - **Scope:** In: all script parts for the five lessons. Out: scenes, wiring, the race explorer.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/i6-*/` to `lessons/i9-*/` and `lessons/b4-*/`, each with `steps.en.md` and a draft `lesson.toml`.
 - **Implementation notes:**
   - Main failures: I6 MF-12, MF-45, MF-05. I7 MF-14, MF-42, MF-44. I8 MF-17. I9 MF-18, MF-19, MF-25.
@@ -5747,6 +5761,7 @@ Goal: six lessons teach bank boundaries, with one new aggregate model and reused
 - **Context:** "Extensions: 4. Domain-driven design for banking" (lesson table); "Lesson anatomy"; "Step card typology"; lessons B2, B3, D1, D3.
 - **Scope:** In: six full scripts. Out: scenes and wiring (P1-89); context and aggregate notes (P1-90).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/j1-*/` to `lessons/j6-*/`, each with `steps.en.md` and a draft `lesson.toml`.
 - **Implementation notes:**
   - Money failures: J1 missed "reversal received" event. J2 two meanings of "balance". J3 a change of unit with no schema change alters a fee. J4 cross-aggregate limit breached. J5 direct balance writes break debits equal credits. J6 a transfer half-completes.
@@ -5991,6 +6006,7 @@ Goal: six lessons teach migration off a legacy core as reversible steps guarded 
 - **Context:** "Extensions: 5. Legacy and core-banking modernisation" (lesson table); "Lesson anatomy"; owner decision 3; module I for rails.
 - **Scope:** In: six full scripts. Out: scenes and wiring (P1-97); `migration-pattern` notes (E2.6).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/k1-*/` to `lessons/k6-*/`, each with `steps.en.md` and a draft `lesson.toml`.
 - **Implementation notes:**
   - Money failures follow the plan's table, one per lesson, each with an amount in the stakes line.
@@ -6249,6 +6265,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Context:** "Core banking products (module N)" (all four product sections and the template's content table); "Lesson anatomy"; "Step card typology"; overlap rules; B1 template script.
 - **Scope:** In: four full `design` lesson scripts. Out: scenes (P1-132); wiring (P1-133); catalogue entries and product notes (P1-134).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/n1-*/` to `lessons/n4-*/`, each with `steps.en.md` and a draft `lesson.toml`.
 - **Implementation notes:**
   - Use the plan's stakes lines verbatim: 5,000.00 agent cash-in; 10,000.00 ATM debit; 41,000 standing orders; 0.37 short on 90,000 loans.
@@ -6957,6 +6974,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; "Step card typology"; `docs/authoring-guide.md`; the F11 and F10 scripts (P1-52).
 - **Scope:** In: one `concept` script (Q1) and three `design` scripts (Q2, Q3, Q4). Out: scenes (P1-172); connection (P1-174); entries (P1-176); authentication, step-up and hold mechanics, which F11 and B5 teach.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q1-*/` to `lessons/q4-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A flag list by lesson and line for P1-178.
 - **Implementation notes:**
@@ -6994,6 +7012,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; `docs/authoring-guide.md`; scripts Q1 to Q4 (P1-169).
 - **Scope:** In: four `design` scripts: Q5 velocity and features, Q6 anomaly detection, Q7 supervised scoring, Q8 graph detection. Out: Python excerpts (P1-196); scenes (P1-172); connection (P1-174); window mechanics, which E2 teaches.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q5-*/` to `lessons/q8-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A list of the steps that a Python excerpt can support, for P1-196.
   - A flag list by lesson and line for P1-178.
@@ -7030,6 +7049,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; H5 (P1-41); overlap rules in "Phase 1: general system design".
 - **Scope:** In: four `design` scripts: Q9, Q10, Q11 and Q12. Out: the bench build (P1-175); Python excerpts (P1-196); scenes (P1-172); the lesson on latency and fail-open, which H5 teaches; incident response, which F13 teaches.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q9-*/` to `lessons/q12-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - Page text for the bench on the Q10 page, with the fixed label and the research-gap note.
   - A flag list by lesson and line for P1-178.
@@ -7600,6 +7620,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 2: sanctions and anti-money laundering"; "Financial crime detection (module Q): What part 2 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Content safety rules"; "Lesson anatomy"; `docs/authoring-guide.md`; overlap rules in "Phase 1: general system design".
 - **Scope:** In: four `design` scripts: Q13, Q14, Q15 and Q16. Out: laundering stages and typologies; due diligence; message transparency beyond one note; scenes (P1-187); connection (P1-189); entries (P1-190); Python.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q13-*/` to `lessons/q16-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A flag list by lesson and line for P1-192.
 - **Implementation notes:**
@@ -8159,6 +8180,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): What part 3 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 1 to 3, 11 to 13 and 23 to 31); "Lesson anatomy"; "Step card typology"; overlap rules in "Phase 1: general system design".
 - **Scope:** In: four full `design` lesson scripts. Out: scenes (P1-204); connection (P1-206); catalogue entries (P1-207); Python text (P1-202); liveness and AI selfie content (P1-218); the screenshot rule (P1-243).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q17-*/` to `lessons/q20-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A flag list and a source list in the pull request.
 - **Implementation notes:**
@@ -8703,6 +8725,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): What part 3 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 23 to 38); "Lesson anatomy"; "Step card typology"; P1-203 scripts for the shared words.
 - **Scope:** In: two full `design` lesson scripts. Out: scenes (P1-219); connection (P1-206); catalogue entries (P1-221); Python text (P1-217); the session (Q20); the screenshot rule (P1-243).
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q21-*/` and `lessons/q22-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A flag list and a source list in the pull request.
 - **Implementation notes:**
@@ -9196,6 +9219,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 4: deepfake defence on calls and requests"; "Financial crime detection (module Q): What part 4 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 1, 5, 30, 31, 35 and 39 to 45); "Lesson anatomy"; P1-171 and P1-218 scripts for the shared words.
 - **Scope:** In: two full `design` lesson scripts; the comparison of prevention with detection. Out: scenes (P1-233); connection (P1-206); the overview table (P1-235); Python text (P1-231); factors (F11); staff training as a topic.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q23-*/` and `lessons/q24-*/`, each with `steps.en.md` and a draft `lesson.toml`.
   - A flag list and a source list in the pull request.
 - **Implementation notes:**
@@ -9591,6 +9615,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 3: identity checks"; "Financial crime detection (module Q): What part 3 leaves out, and why"; "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Content safety rules" (rules 2, 3, 6, 23 to 31, 35 to 37 and 46 to 50); "Lesson anatomy"; overlap rules in "Phase 1: general system design".
 - **Scope:** In: one full `design` lesson script. Out: scene (P1-244); connection (P1-206); catalogue entries (P1-246); Python; any explanation that Q17 to Q22, Q3, Q5, Q8 or Q10 already gives.
 - **Deliverables:**
+  - The cloud rows of each new lesson, as in "Cloud views" of `docs/authoring-guide.md` (ADR-017 rule 17).
   - `lessons/q25-*/` with `steps.en.md` and a draft `lesson.toml`.
   - A flag list and a source list in the pull request.
 - **Implementation notes:**

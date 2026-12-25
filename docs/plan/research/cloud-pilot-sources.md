@@ -44,8 +44,8 @@ This note gives the source of each claim in `lessons/clouds.toml` for lessons A1
 | G5 | [Apigee: endpoint properties reference](https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference) | not given |
 | G6 | [Cloud SQL for PostgreSQL: configure database flags](https://docs.cloud.google.com/sql/docs/postgres/flags) | 2026-12-23 |
 | G7 | [Spanner: isolation levels overview](https://docs.cloud.google.com/spanner/docs/isolation-levels) | 2026-12-19 |
-| P1 | [PostgreSQL: transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) | not given |
-| P2 | [PostgreSQL: explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) | not given |
+| P1 | [PostgreSQL: transaction isolation](https://www.postgresql.org/docs/17/transaction-iso.html) | not given |
+| P2 | [PostgreSQL: explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html) | not given |
 
 P1 and P2 are the documentation of PostgreSQL. Aurora PostgreSQL is compatible with this engine, and Cloud SQL for PostgreSQL runs it. The cloud documentation gives the level names and the default, and P1 and P2 say what each level does. ADR-017 has a dated line for this host.
 

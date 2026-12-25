@@ -427,6 +427,26 @@
     padding: 2px var(--ls-space-8);
   }
 
+  /* The largest tables fit on one page: a narrow first column, and the claim, the sentence,
+     the setting and the date in one paragraph. */
+  .cloud-table thead th:first-child {
+    width: 16%;
+  }
+
+  .cloud-table td > :is(span, p, strong):not(.cloud-col, .cloud-claim),
+  .cloud-table .cloud-here {
+    display: inline;
+  }
+
+  .cloud-table td > * + *::before,
+  .cloud-notes .cloud-src::before {
+    content: ' ';
+  }
+
+  .cloud-table .cloud-here::before {
+    content: ' · ';
+  }
+
   .cloud-table td > .cloud-claim {
     margin-block-end: 0;
   }

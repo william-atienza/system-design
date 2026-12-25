@@ -1,8 +1,18 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: Cloud views of the other lessons
+
+- Source: the owner's answer of 2026-12-25, "Yes, all other lessons", on the question of the cloud pilot. The answer is in `docs/reviews/m3a/cloud-pilot-owner.md`.
+- 14 more lessons have cloud rows or a written check: A2, B1, B2, B7, C1, C2, D1, D2, D3, D7, E1, G1, G3 and G4. Each published lesson is then done.
+- Lesson D2 is now in P1-315, P1-318 and P1-319. No task is new, and no estimate changes: the hours of D2 come from P1-314 and P1-316.
+- P1-314 and P1-316 need no model code. No run of today is false on a cloud, so no golden trace changes. The rulings are in the specs of P1-312 and P1-314 to P1-317.
+- Under testing: P1-312 to P1-317 and P1-320. In progress: P1-318 and P1-319, until the accessibility check and the SME gate have a result.
+- P1-311 is Done: the owner's answer is recorded.
+- 20 open script tasks have a new deliverable: the cloud rows of each new lesson (ADR-017 rule 17, P1-320).
+
 ## 2026-12-25: Review packs of the cloud pilot
 
-- Source: #406 (P1-302 to P1-308) and its eight agent reviews; the packs in `docs/reviews/`.
+- Source: #406 (P1-302 to P1-308) and the agent reviews of its 8 keys; the packs in `docs/reviews/`.
 - Under testing: P1-309 (no screen reader ran), P1-310 (no person verified the claims) and P1-311 (the owner has not answered).
 - P1-312 to P1-320 stay Pending until the owner answers.
 - Lesson D2 is not in a rollout task. The owner pack asks for a decision. No task is new, and no estimate changes.

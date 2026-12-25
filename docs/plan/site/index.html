@@ -1811,15 +1811,15 @@ In a cloud view, a box shows the service name, with its job below.</p>
 <li><strong>No name without a source.</strong> A service name says that
 the service behaves as the run shows. If it does not, a card sentence
 says how it differs.</li>
-<li><strong>Three treatments.</strong> Names only (A1, A2, B1, D7, G1).
-Existing runs, with a claim for each run (B3, C1, C2, E2). A new run for
-each cloud (D1, D3, G3, G4). B2, B7 and E1 are the same on each
-cloud.</li>
+<li><strong>Three treatments.</strong> Names only (A1, A2, B1, B2, B7,
+G1). Existing runs, with a claim for each run (B3, C1, C2, D1, D2, D3,
+D7, E2, G3, G4). A new run for each cloud: no lesson needs one. E1 is
+the same on each cloud.</li>
 <li><strong>One data file.</strong> <code>lessons/clouds.toml</code>
 holds each name, setting, claim, source and check date. A check is good
 for 180 days.</li>
-<li><strong>Pilot first.</strong> The control, A1, B3 and E2. No other
-lesson changes before the owner's word.</li>
+<li><strong>Pilot first.</strong> The control, A1, B3 and E2. The owner
+answered "Yes, all other lessons" on 2026-12-25.</li>
 </ul>
 <p>This view changes no cloud lab: the labs stay on AWS and Azure
 (ADR-015). The <a
@@ -8206,8 +8206,8 @@ log of each cloud, with tests and no change of a run of today.</td>
 </tr>
 <tr class="even">
 <td>P1-315</td>
-<td>New runs, golden traces and cloud rows for D1 and D3: the broker and
-the saga log of each cloud.</td>
+<td>Cloud rows for D1, D2 and D3: a claim for each run, with the broker,
+the queue and the saga log of each cloud.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>high</td>
@@ -8232,7 +8232,7 @@ controller and the lease store.</td>
 </tr>
 <tr class="even">
 <td>P1-317</td>
-<td>New runs, golden traces and cloud rows for G3 and G4: the regional
+<td>Cloud rows for G3 and G4: a claim for each run, with the regional
 database and the router parts of each cloud.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
@@ -8245,7 +8245,7 @@ database and the router parts of each cloud.</td>
 <tr class="odd">
 <td>P1-318</td>
 <td>Tests, captures and accessibility checks of the cloud pages of the
-13 lessons of the rollout.</td>
+14 lessons of the rollout.</td>
 <td>QA and QE Lead</td>
 <td>Sonnet 5.5</td>
 <td>high</td>
@@ -8256,9 +8256,8 @@ database and the router parts of each cloud.</td>
 </tr>
 <tr class="even">
 <td>P1-319</td>
-<td>SME gate for the cloud claims of the 13 rollout lessons: each name,
-setting, difference and new run against the documentation of the
-provider.</td>
+<td>SME gate for the cloud claims of the 14 rollout lessons: each name,
+setting and difference against the documentation of the provider.</td>
 <td>Fintech SME Reviewer</td>
 <td>Fable 5.2</td>
 <td>high</td>
