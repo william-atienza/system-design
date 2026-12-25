@@ -6,7 +6,12 @@
 - **Task:** P1-330
 - **Review date:** 2027-06-25 (new icon releases of the three providers; a new reading of the terms)
 - **Supersedes / Superseded by:** none. It amends [ADR-017](ADR-017-cloud-services-in-lessons.md) rule 14 (the logo part) and rule 18 (one new token). It amends [ADR-006](ADR-006-technology-list-and-lab-languages.md) rule 4 only for the icon of a cloud service on a box of a cloud view.
-- **Amendments:** none (dated lines only; see README)
+- **Amendments:** dated lines only (see README). 2026-12-25, after the first review:
+  - **No Google icons for now.** The brand page of Google has "Product icons" under the words "Ask first". The owner chose, verbatim: "Drop the Google icons for now". So the six Google files, their record and their `icon` rows are out, by rule 14. A Google Cloud box shows the service name and the neutral icon. The icons can come back when Google gives its permission. Where this record names Google icons below, it describes that later case.
+  - **Credit.** The credit of rule 13 is on the AWS and Azure pages, and names the two owners. A Google Cloud page has no provider icon and no credit.
+  - **Azure names.** The FAQ of the Azure icons asks for the full name of the service near its icon. The box shows a short label, for example "Blob Storage". The table of the page has the full name.
+  - **Gradients.** Some provider icons have a gradient. This is an exception to **ID-1** and to rule 4 of ADR-009, only for the pixels of a provider icon. A redrawn icon would break rule 6.
+  - **Field name.** `logo` is only the name of the compiled field. It holds the icon of a service, never a company logo.
 
 ## Context
 
@@ -54,12 +59,13 @@ The Product and Team Lead read these pages on 2026-12-25. Some pages were read f
 | AWS          | The AWS trademark guidelines                                                                              | A logo needs written permission. Fair use is plain text. AWS does not object to limited fair use for educational or non-profit purposes.                                                                                                                                              |
 | AWS          | The README of the AWS Labs project `aws-icons-for-plantuml`, read through a copy at `awesome.ecosyste.ms` | That project gives its icons the licence CC BY-ND 2.0.                                                                                                                                                                                                                                |
 | Google Cloud | <https://about.google/brand-resource-center/guidance/>                                                    | Unaltered product icons are permitted for educational purposes in textbooks or other standard teaching materials.                                                                                                                                                                     |
+| Google Cloud | <https://about.google/brand-resource-center/guidance/>                                                    | The same page lists "Product icons" under "Ask first", with a link to the icon usage guidelines.                                                                                                                                                                                      |
 | Google Cloud | <https://cloud.google.com/icons>                                                                          | Google offers the icons for diagrams and technical documentation.                                                                                                                                                                                                                     |
 
 Three limits of this reading:
 
 - **AWS licence.** Our files come from the icon archive of AWS, not from `aws-icons-for-plantuml`. The archive names no licence. That CC BY-ND 2.0 applies to our files is an inference, not a statement of AWS.
-- **Google Cloud.** No page speaks of a public repository or of a free website. This is the weakest permission of the three.
+- **Google Cloud.** No page speaks of a public repository or of a free website. This is the weakest permission of the three, so no Google icon is in use (see the amendments).
 - **Each provider can change its terms.** The review date is 2027-06-25.
 
 ## Icons that are not the icon of the service
@@ -92,7 +98,7 @@ Three limits of this reading:
 - Harder: a dimmed box has one part in full colour. The white tile is bright in Vault. The scene is less quiet there.
 - Cost: the player change takes 71 B gzip of row 1. A1, A2 and B1 are at 59,730 B of 60,000 B.
 - Cost: each icon is one more request for a PNG file on a cloud page.
-- Risk: the permission of Google Cloud says nothing of a public repository. If Google objects, rule 14 removes its icons in one change.
+- Limit: the Google Cloud view has no provider icons until Google gives its permission.
 - Risk: the licence of the AWS files is an inference. If AWS objects, rule 14 applies.
 - Limit: seven names show an icon that is not the own icon of the service (rule 12).
 - Follow-up: P1-330 builds it. The check of 2027-06-25 reads the terms again and looks for new icon releases.

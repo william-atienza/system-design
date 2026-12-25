@@ -5,11 +5,13 @@ import { createHash } from 'node:crypto';
 import record from '../cloud-icons/icons.json' with { type: 'json' };
 import type { Cloud } from './cloud.ts';
 
-/** The page with the terms of the icons of each cloud, for the credit under the table. */
-export const ICON_TERMS: Readonly<Record<Cloud, string>> = {
+/**
+ * The page with the terms of the icons of each cloud, for the credit under the table. Google Cloud
+ * has no icons here until Google gives its permission (ADR-018).
+ */
+export const ICON_TERMS: Readonly<Partial<Record<Cloud, string>>> = {
   aws: record.packs.aws.terms,
   azure: record.packs.azure.terms,
-  gcp: record.packs['gcp-core'].terms,
 };
 
 const NAMES: ReadonlySet<string> = new Set(record.icons.map((icon) => icon.name));

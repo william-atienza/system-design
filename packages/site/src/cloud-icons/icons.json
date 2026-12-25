@@ -19,26 +19,6 @@
       "terms": "https://learn.microsoft.com/en-us/azure/architecture/icons/",
       "permission": "Microsoft permits the icons in architectural diagrams, training materials or documentation, and permits copies for that use. No crop, flip, turn or change of shape.",
       "files": "Each PNG is the SVG of the archive drawn at 144 x 144 px, with no other change."
-    },
-    "gcp-core": {
-      "owner": "Google",
-      "release": "core-products-icons",
-      "url": "https://services.google.com/fh/files/misc/core-products-icons.zip",
-      "sha256": "6531a10f58bc599c24d9a455d81dd757c1a03c3c43da9cddf639b859c1c1eece",
-      "downloaded": "2026-12-25",
-      "terms": "https://about.google/brand-resource-center/guidance/",
-      "permission": "Google permits unaltered product icons for educational purposes in teaching materials. It does not speak of a public repository.",
-      "files": "The PNG of the archive, byte for byte."
-    },
-    "gcp-category": {
-      "owner": "Google",
-      "release": "category-icons",
-      "url": "https://services.google.com/fh/files/misc/category-icons.zip",
-      "sha256": "e5bc3abd3527dc2500e9bff7f15870783e2c764129c49b7cd4c1b4e105345002",
-      "downloaded": "2026-12-25",
-      "terms": "https://about.google/brand-resource-center/guidance/",
-      "permission": "Google permits unaltered product icons for educational purposes in teaching materials. It does not speak of a public repository.",
-      "files": "The PNG of the archive, byte for byte."
     }
   },
   "icons": [
@@ -146,48 +126,6 @@
       "path": "Azure_Public_Service_Icons/Icons/databases/10130-icon-service-SQL-Database.svg",
       "sha256": "e8e7ffff5e6273567d46dcb3531c63b821d043b7aa3220c3436be091c11c0609",
       "original_sha256": "a26124a2b188ccf910520c935c726f7364e0f5935d7a4319ebcab9c80a40e475"
-    },
-    {
-      "name": "gcp-apigee",
-      "shows": "Apigee",
-      "pack": "gcp-core",
-      "path": "Unique Icons/Apigee/PNG/Apigee-512-color.png",
-      "sha256": "1a49f00eebecf44b9452fe41ee11c5041d9d1af3fe3811f6b2cbc8d6b791afce"
-    },
-    {
-      "name": "gcp-cloud-sql",
-      "shows": "Cloud SQL",
-      "pack": "gcp-core",
-      "path": "Unique Icons/Cloud SQL/PNG/CloudSQL-512-color.png",
-      "sha256": "a917d0d46ea9c12ed0df75efee501fbbfbeb70017a3c8d723b2ce6c44fa80e3d"
-    },
-    {
-      "name": "gcp-cloud-storage",
-      "shows": "Cloud Storage",
-      "pack": "gcp-core",
-      "path": "Unique Icons/Cloud Storage/PNG/Cloud_Storage-512-color.png",
-      "sha256": "c93e9108ffcca2685686bf144b32c1fe4fe237f27448516decf12980745c34b8"
-    },
-    {
-      "name": "gcp-data-analytics",
-      "shows": "Product group Data Analytics",
-      "pack": "gcp-category",
-      "path": "Category Icons/Data Analytics/PNG/DataAnalytics-512-color.png",
-      "sha256": "471ae55c18d3119afb4f0165ad11f622a72e18d5a81b7469428d48892b5d2c41"
-    },
-    {
-      "name": "gcp-integration-services",
-      "shows": "Product group Integration Services",
-      "pack": "gcp-category",
-      "path": "Category Icons/Integration Services/PNG/IntegrationServices-512-color.png",
-      "sha256": "758d90eec4a1478d2bf10c1593d84d27276b7f3c225c7bddeb5e21bab3fe2b3b"
-    },
-    {
-      "name": "gcp-spanner",
-      "shows": "Spanner",
-      "pack": "gcp-core",
-      "path": "Unique Icons/Cloud Spanner/PNG/CloudSpanner-512-color.png",
-      "sha256": "a82283c24b86f102e75e3faf63665c2c424263c41cd60325718a2523961fe9e4"
     }
   ]
 }

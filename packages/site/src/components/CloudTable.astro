@@ -150,10 +150,10 @@ const same = view.state === 'same';
             </ul>
           )}
           <p class="cloud-foot">{s('cloud.table.foot')}</p>
-          {view.state === 'named' && (
+          {view.state === 'named' && ICON_TERMS[view.id] !== undefined && (
             <p class="cloud-foot cloud-credit">
               {s('cloud.icons')} {s('cloud.icons.terms')}{' '}
-              {CLOUDS.map((cloud, i) => (
+              {CLOUDS.filter((cloud) => ICON_TERMS[cloud] !== undefined).map((cloud, i) => (
                 <>
                   {i > 0 && ', '}
                   <a href={ICON_TERMS[cloud]} rel="noopener noreferrer">

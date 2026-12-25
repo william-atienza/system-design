@@ -9,7 +9,8 @@
 - ADR-018 is new. It amends ADR-017 rule 14 (the logo part) and rule 18 (one token). It amends ADR-006 rule 4 for this icon only. Each of the two has a dated amendment line.
 - Design language: **CLD-23** changes; **CLD-25** to **CLD-28** are new; **PAL-12**, **ICO-3** and **ICO-4** name the exception. One new token: `--ls-color-logo-tile`.
 - The player change takes 71 B of row 1. A1, A2 and B1 are at 59,730 B of 60,000 B.
-- Risks in ADR-018: the Google terms say nothing of a public repository. The licence of the AWS files is an inference. The fallback removes the `icon` rows and the files. No lawyer read the terms.
+- The owner chose "Drop the Google icons for now" after the first review. A Google Cloud box shows its name and the neutral icon. Google must give its permission first.
+- Risk in ADR-018: the licence of the AWS files is an inference. The fallback removes the `icon` rows and the files. No lawyer read the terms.
 - Counts are now 554 tasks (Phase 1: 308; M3b: 41) and 4,714 agent-hours (4,705.625 + 8.625). M3b is 446 h (438 + 8.6). Effort split: 311 high. Models: 154 Opus 5.5.
 - No planned day of an existing task moves. P1-330 finishes on day 11.4, before the end of M3b on day 12.2.
 

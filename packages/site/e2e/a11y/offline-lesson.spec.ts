@@ -55,7 +55,14 @@ test('a visited cloud page reloads offline with the icons of its services', asyn
         }),
       ),
     );
-  expect(await drawn()).toEqual([true, true]);
+  // The scene itself loads the icons, and the worker stores them. The test loads nothing online.
+  const stored = (): Promise<boolean[]> =>
+    icons.evaluateAll((all) =>
+      Promise.all(
+        all.map(async (el) => (await caches.match(el.getAttribute('href') ?? '')) !== undefined),
+      ),
+    );
+  await expect.poll(stored).toEqual([true, true]);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible();

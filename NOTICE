@@ -17,9 +17,9 @@ endorsement.
 
 Icons of cloud services
 The files in packages/site/public/cloud-icons/ are icons of Amazon Web
-Services, Microsoft Azure and Google Cloud. They belong to Amazon Web
-Services, Microsoft and Google. They are not covered by the MIT License or by
-CC BY 4.0, and this project gives no right to use them. The cloud views of the
+Services and Microsoft Azure. They belong to Amazon Web Services and
+Microsoft. They are not covered by the MIT License or by CC BY 4.0, and this
+project gives no right to use them. The cloud views of the
 lessons use them only to show the services of the owners. The icons are not
 changed; each Azure icon is the published SVG file drawn as a PNG file.
 packages/site/src/cloud-icons/icons.json records the source, the terms and the

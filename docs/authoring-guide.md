@@ -541,6 +541,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 **Give the service its icon.** A service row can have `icon`. The box then shows the icon of the provider ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
 
 - Write a name that is in `packages/site/src/cloud-icons/icons.json`. It starts with `aws-`, `azure-` or `gcp-`.
+- Do not give an icon to a Google Cloud row. Google must give its permission first (ADR-018).
 - Do not give an icon to a "Your code" row. With no `icon`, the box shows the neutral icon.
 - A new icon needs a row in `icons.json`. Add the file and the row in the same pull request:
   1. Download the icon archive from the icon page of the provider. Use no other site.
@@ -548,7 +549,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
   3. Write the row: `name`, `shows`, `pack`, `path` in the archive and the `sha256` of the file.
   4. If the archive is new, write its `packs` row: owner, release, URL, SHA-256, download date and terms.
 - Never change an icon: no other colour, no crop, no turn, no rounded corner.
-- If the provider has no icon for the service, use the icon of its parent service or product group. Say so in `shows`, and add it to the list in ADR-018.
+- If the provider has no icon for the service, use the nearest official icon of the same provider. Say so in `shows`, and add it to the list in ADR-018.
 - A new provider, or new terms, needs a ruling of the lead before the pull request.
 
 **Write a claim.** Each run has one claim for each cloud:

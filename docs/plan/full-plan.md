@@ -393,7 +393,7 @@ Each lesson has four views: General, AWS, Azure and Google Cloud (ADR-017). The 
 - **Three treatments.** Names only (A1, A2, B1, B2, B7, G1). Existing runs, with a claim for each run (B3, C1, C2, D1, D2, D3, D7, E2, G3, G4). A new run for each cloud: no lesson needs one. E1 is the same on each cloud.
 - **One data file.** `lessons/clouds.toml` holds each name, setting, claim, source and check date. A check is good for 180 days.
 - **Pilot first.** The control, A1, B3 and E2. The owner answered "Yes, all other lessons" on 2026-12-25.
-- **Icons.** A service box shows the icon of its provider, with no change of the icon (ADR-018, P1-330). The owner asked for it on 2026-12-25. Names stay plain text.
+- **Icons.** An AWS or Azure service box shows the icon of its provider, with no change of the icon (ADR-018, P1-330). Google Cloud has no icons until Google gives its permission. The owner asked for it on 2026-12-25. Names stay plain text.
 
 This view changes no cloud lab: the labs stay on AWS and Azure (ADR-015). The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md) has the services and the first claims.
 

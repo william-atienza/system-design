@@ -45,7 +45,9 @@ void test('each service of lessons/clouds.toml has a recorded icon, and no icon 
   const used = new Set<string>();
   for (const row of rows) {
     const icon = /^icon = "([^"]+)"$/m.exec(row)?.[1];
-    assert.equal(icon === undefined, /^own_code = true$/m.test(row), row);
+    // Google Cloud has no icons until Google gives its permission (ADR-018).
+    const none = /^(own_code = true|cloud = "gcp")$/m.test(row);
+    assert.equal(icon === undefined, none, row);
     if (icon !== undefined) used.add(icon);
   }
   assert.deepEqual([...used].sort(), record.icons.map((i) => i.name).sort());
@@ -60,7 +62,7 @@ void test('a page gets one symbol for each icon of its scene, on the base path o
     JSON.stringify({ scene: { actors: logos.map((logo) => ({ id: 'a', logo })) } });
   assert.equal(withLogos(sprite, page(undefined), '/'), sprite, 'General has the sprite as it was');
   const { symbols } = JSON.parse(
-    withLogos(sprite, page('aws-aurora', undefined, 'aws-aurora', 'gcp-spanner'), '/base/'),
+    withLogos(sprite, page('aws-aurora', undefined, 'aws-aurora', 'azure-cosmos-db'), '/base/'),
   ) as { symbols: unknown[] };
   assert.deepEqual(symbols.slice(1), [
     [
@@ -69,12 +71,18 @@ void test('a page gets one symbol for each icon of its scene, on the base path o
       [['image', { href: '/base/cloud-icons/aws-aurora.png', width: '24', height: '24' }]],
     ],
     [
-      'logo-gcp-spanner',
+      'logo-azure-cosmos-db',
       '',
       [
         [
           'image',
-          { href: '/base/cloud-icons/gcp-spanner.png', x: '2', y: '2', width: '20', height: '20' },
+          {
+            href: '/base/cloud-icons/azure-cosmos-db.png',
+            x: '2',
+            y: '2',
+            width: '20',
+            height: '20',
+          },
         ],
       ],
     ],

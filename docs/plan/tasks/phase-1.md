@@ -4875,6 +4875,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - `check-dist` accepts only a recorded file with its digest.
   - `icon` on the service rows of `lessons/clouds.toml`, and the check in `sdc check`: the cloud id at the start, none with `own_code`.
   - The credit paragraph under the table of each cloud page, and the icon lines of `NOTICE`.
+  - No Google icon, until Google gives its permission (the owner's choice of 2026-12-25, ADR-018).
   - Captures of one AWS, one Azure and one Google Cloud page, in Sheet and in Vault, each with a dimmed box.
 - **Implementation notes:**
   - Do not change an icon: no other colour, no crop, no turn, no rounded corner, no opacity.
@@ -4882,7 +4883,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - A row with no icon must show the neutral icon. A "Your code" box and a kept name always show it.
   - Row 1 of ADR-014 has 341 B free on A1, A2 and B1 before this task. Use 100 B at most.
   - Do not weaken `check-dist`. A page gets no `<img>`.
-  - A service with no own icon uses the icon of its parent service or product group. The record and the credit text say so.
+  - A service with no own icon uses the nearest official icon of the same provider. The record and the credit text say so.
   - The licence of the AWS files is an inference (ADR-018). The credit text must not state it as a fact of AWS.
   - The removal of the icons of one provider must need only its `icon` rows and its files.
 - **Acceptance checks:**
