@@ -145,8 +145,9 @@
   }
 }
 
-/* One column. The stage card is at the top edge, and it leaves the cards 260 px or more. */
-@media (max-aspect-ratio: 5/4), (max-width: 599px) {
+/* One column. The stage card is at the top edge, and it leaves the cards 260 px or more. The query is
+   `not` the wide one, because a window of exactly 5:4 must have one layout only. */
+@media not all and (min-aspect-ratio: 5/4), (max-width: 599px) {
   .bench:fullscreen:not([data-comparing]) {
     --full-scene: clamp(180px, max(100vw * 9 / 16, 486px), 100vh - 480px);
     padding-block-start: 0;
@@ -270,7 +271,8 @@
 
 /* A phone on its side: little height. The strip shows its text on one line, the route shows no name
    of a part, and the controls are icons in one row. */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px) {
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px),
+  (min-width: 600px) and (max-width: 899px) and (min-aspect-ratio: 5/4) and (max-height: 599px) {
   .bench:fullscreen {
     --full-pad: var(--ls-space-8);
     --full-rail: clamp(270px, 36vw, 400px);
@@ -345,7 +347,7 @@
 }
 
 /* The smallest of them have no room for the speed and Follow. The reader leaves the view to set them. */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px) and (max-width: 899px) {
+@media (min-width: 600px) and (max-width: 899px) and (min-aspect-ratio: 5/4) and (max-height: 599px) {
   .bench:fullscreen sd-player:not([data-compare]) :is(.ls-speed, [data-view='follow']) {
     display: none;
   }
