@@ -391,6 +391,7 @@
   position: absolute;
   inset-block-end: 100%;
   inset-inline-start: 0;
+  z-index: 2; /* over the stops of the route */
   padding: var(--ls-space-4) var(--ls-space-8);
   background: var(--ls-color-ink);
   border-radius: var(--ls-radius-chip);

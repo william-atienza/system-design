@@ -160,6 +160,48 @@ for (const [width, height] of [
     await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
   });
 
+// A laptop at a zoom of 300% or 400% (WCAG 1.4.10, FSV-3): all of the view scrolls.
+for (const [width, height] of [
+  [320, 180],
+  [320, 256],
+  [427, 240],
+  [480, 270],
+  [599, 337],
+] as const)
+  for (const compare of [false, true])
+    test(`a high zoom${compare ? ', Compare mode' : ''}: ${String(width)} by ${String(height)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await enter(page);
+      if (compare) await page.keyboard.press('c');
+      else await ask(page);
+      const stage = await page.locator('.ls-stage').boundingBox();
+      expect(stage?.width).toBeGreaterThan(width - 40);
+      const names = ['play', 'next', 'more', 'fullscreen'].map((n) => control(page, n));
+      const card = page.locator('[data-predict-card]').first();
+      if (!compare) names.push(card.getByRole('radio').first());
+      for (const target of names) {
+        await target.focus();
+        await expect(target).toBeInViewport({ ratio: 0.99 });
+        // Nothing covers it.
+        expect(
+          await target.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return e.contains(at) || at?.closest('label')?.contains(e) === true;
+          }),
+        ).toBe(true);
+      }
+      expect(
+        await page.evaluate(() => {
+          const b = document.fullscreenElement as HTMLElement;
+          return b.scrollWidth - b.clientWidth;
+        }),
+      ).toBeLessThanOrEqual(0);
+    });
+
 test('play goes on when the reader opens and leaves the view (FSV-4)', async ({ page }) => {
   await open(page);
   await seek(page, 6);

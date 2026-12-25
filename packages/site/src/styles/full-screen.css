@@ -6,7 +6,8 @@
  *
  * - A window that is wide for its height (5:4 or wider): the stage card at the left, and the cards in
  *   a column at the right.
- * - A narrower window: the stage card at the top, and the cards under it.
+ * - A narrower window, or less than 600 px wide: the stage card at the top, and the cards under it.
+ * - A small window, as at a zoom of 300% or more: the same order, and all of it scrolls.
  * - Compare mode: the two scenes, the strip and the cards in one column, and the deck at the bottom.
  */
 /* FSV-5: Tab must not go to a control behind the view. */
@@ -123,7 +124,7 @@
   aspect-ratio: 16 / 9;
 }
 
-@media (min-aspect-ratio: 5/4) {
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) {
   .bench:fullscreen:not([data-comparing]) {
     padding-inline-start: calc(var(--full-stage) + 2 * var(--full-pad));
   }
@@ -137,7 +138,7 @@
 }
 
 /* The scene is cropped where its card is narrower than 864 px (ID-7): it keeps its full height. */
-@media (min-aspect-ratio: 5/4) and (max-width: 1239px) {
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-width: 1239px) {
   .bench:fullscreen sd-player:not([data-compare]) .ls-scene-scroll {
     block-size: 486px;
     aspect-ratio: auto;
@@ -145,7 +146,7 @@
 }
 
 /* One column. The stage card is at the top edge, and it leaves the cards 260 px or more. */
-@media (max-aspect-ratio: 5/4) {
+@media (max-aspect-ratio: 5/4), (max-width: 599px) {
   .bench:fullscreen:not([data-comparing]) {
     --full-scene: clamp(180px, max(100vw * 9 / 16, 486px), 100vh - 480px);
     padding-block-start: 0;
@@ -269,7 +270,7 @@
 
 /* A phone on its side: little height. The strip shows its text on one line, the route shows no name
    of a part, and the controls are icons in one row. */
-@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px) {
   .bench:fullscreen {
     --full-pad: var(--ls-space-8);
     --full-rail: clamp(270px, 36vw, 400px);
@@ -344,7 +345,7 @@
 }
 
 /* The smallest of them have no room for the speed and Follow. The reader leaves the view to set them. */
-@media (min-aspect-ratio: 5/4) and (max-height: 520px) and (max-width: 899px) {
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 520px) and (max-width: 899px) {
   .bench:fullscreen sd-player:not([data-compare]) :is(.ls-speed, [data-view='follow']) {
     display: none;
   }
@@ -356,5 +357,21 @@
   .bench:fullscreen > .app-pane:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+  }
+}
+
+/* A small window, as at a zoom of 300% or more: the controls and a scene are higher than the window.
+   Nothing stays in place, so all of it scrolls and a control with the focus is never covered. */
+@media (max-width: 599px) and (max-height: 520px) {
+  .bench:fullscreen,
+  .bench:fullscreen:not([data-comparing]),
+  .bench:fullscreen[data-comparing] {
+    padding-block-end: var(--full-pad);
+    scroll-padding-block: 0;
+  }
+
+  .bench:fullscreen sd-player:not([data-compare]) > .ls-stage,
+  .bench:fullscreen sd-player[data-compare] > .ls-stage > .ls-transport {
+    position: static;
   }
 }
