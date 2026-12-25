@@ -64,6 +64,34 @@
   color: var(--ls-color-canvas);
 }
 
+/* As the theme switch (site.css): a forced palette removes the fill, so the current view needs one. */
+@media (forced-colors: active) {
+  .cloud-nav a[aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* The smallest phones: with wide text spacing (WCAG 1.4.12), a name can use two lines. */
+@media (max-width: 359px) {
+  .cloud-nav ul {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .cloud-nav li {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .cloud-nav a {
+    padding-inline: var(--ls-space-4);
+    text-align: center;
+    white-space: normal;
+  }
+}
+
 /* The ring of a link is above the fill of the next link (A11Y-25). */
 .cloud-nav a:focus-visible {
   position: relative;

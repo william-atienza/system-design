@@ -99,6 +99,8 @@ Lint: label length; source; date; a sentence for each claim that is not `same`; 
 
 ## Services, first reading
 
+"Open" in a cell: the task that adds the lesson selects the service.
+
 | Job | AWS | Azure | Google Cloud |
 |---|---|---|---|
 | Gateway | API Gateway | API Management | Apigee |
@@ -113,6 +115,8 @@ Lint: label length; source; date; a sentence for each claim that is not `same`; 
 | Payment HSM (F4, not built) | Payment Cryptography | Payment HSM | Open: read the Cloud HSM page of Google first (not [S6], a third party) |
 
 ## Pilot content
+
+This is the first reading, kept as a record. The current claims are in `lessons/clouds.toml`. In each cell, "not verified" means that no source was read at that time.
 
 ### A1: names only
 

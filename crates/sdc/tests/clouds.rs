@@ -188,6 +188,22 @@ fn each_broken_rule_has_its_code() {
             swap("step = \"reply-lost\"", "step = \"decide\""),
         ),
         (
+            "engine-of-a-service",
+            "SDC118",
+            swap(
+                "https://docs.aws.amazon.com/x",
+                "https://www.postgresql.org/x",
+            ),
+        ),
+        (
+            "engine-of-a-claim",
+            "SDC118",
+            swap(
+                "https://docs.aws.amazon.com/y",
+                "https://www.postgresql.org/x",
+            ),
+        ),
+        (
             "two-services",
             "SDC119",
             swap("cloud = \"azure\"", "cloud = \"aws\""),

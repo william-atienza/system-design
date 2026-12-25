@@ -4341,6 +4341,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Context:** ADR-017 rules 7, 8 and 13; `docs/plan/research/cloud-provider-view.md`; `lessons/c1-replication-and-rpo/` (model `ledger-replication`); `lessons/c2-consistency-for-balances/` (model `balance-consistency`); the pack of P1-311.
 - **Scope:** In: rows in `lessons/clouds.toml` for C1 and C2, with `claims` and `plays`; a source note. Out: model code; a new run; lesson text.
 - **Deliverables:**
+  - `plays` in the data file and in the build, if a lesson of this task needs another run for a part. P1-303 and P1-304 did not build it.
   - C1: the primary and the replica on each cloud. A claim for `async-good`, `async-crash`, `sync-crash` and `sync-replica-down`.
   - C1: the setting that gives a synchronous copy on each service, or the claim `absent`.
   - C2: a claim for `replica-good`, `replica-late`, `own-write-late`, `primary-late` and `primary-down`.

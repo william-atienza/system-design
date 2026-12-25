@@ -9,7 +9,7 @@ use std::path::Path;
 
 use lesson_schema::{
     Behaviour, ClaimKind, Cloud, CloudLesson, Clouds, Date, Lesson, MAX_CLAIM_WORDS, PartName,
-    Service, Treatment,
+    Service, Source, Treatment,
 };
 use toml::Spanned;
 use toml::de::DeTable;
@@ -25,6 +25,9 @@ pub const FILE: &str = "lessons/clouds.toml";
 pub const MAX_AGE_DAYS: i64 = 180;
 /// The days before that limit in which a row has a warning.
 const WARN_DAYS: i64 = 30;
+
+/// The documentation of `PostgreSQL`, one of the permitted hosts.
+const POSTGRES_DOCS: &str = "https://www.postgresql.org/";
 
 /// Whether a row checked on `checked` can be used on `today`.
 #[must_use]
@@ -93,6 +96,17 @@ impl Out<'_> {
                 path,
                 Code::CloudClaim,
                 &format!("the sentence has {n} words; the limit is {MAX_CLAIM_WORDS}"),
+            );
+        }
+    }
+
+    /// The documentation of `PostgreSQL` is a source only for a service that runs it (ADR-017 rule 9).
+    fn engine(&mut self, path: &str, source: &Source, runs_postgres: bool) {
+        if source.as_str().starts_with(POSTGRES_DOCS) && !runs_postgres {
+            self.problem(
+                path,
+                Code::CloudClaim,
+                "the PostgreSQL documentation is a source only for a service with PostgreSQL in its official name",
             );
         }
     }
@@ -231,7 +245,22 @@ fn service(out: &mut Out<'_>, path: &str, s: &Service, today: &str) {
             out.plain(&format!("{path}.{field}"), text);
         }
     }
+    out.engine(&format!("{path}.source"), &s.source, is_postgres(s));
     out.checked(&format!("{path}.checked"), &s.checked, today);
+}
+
+fn is_postgres(s: &Service) -> bool {
+    s.official
+        .as_ref()
+        .is_some_and(|o| o.as_str().contains("PostgreSQL"))
+}
+
+/// Does a service of this lesson on this cloud run `PostgreSQL`?
+fn lesson_runs_postgres(row: &CloudLesson, clouds: &Clouds, cloud: Cloud) -> bool {
+    row.boxes
+        .iter()
+        .filter_map(|b| clouds.service(&b.job, cloud))
+        .any(is_postgres)
 }
 
 fn one_lesson(
@@ -304,6 +333,11 @@ fn one_lesson(
     for (n, note) in row.notes.iter().enumerate() {
         let at = format!("{path}.notes[{n}]");
         out.words(&format!("{at}.text"), note.text.as_str());
+        out.engine(
+            &format!("{at}.source"),
+            &note.source,
+            lesson_runs_postgres(row, clouds, note.cloud),
+        );
         out.checked(&format!("{at}.checked"), &note.checked, today);
     }
 }
@@ -372,6 +406,11 @@ fn behaviour(
         if let Some(s) = &c.setting {
             out.plain(&format!("{at}.setting"), s.as_str());
         }
+        out.engine(
+            &format!("{at}.source"),
+            &c.source,
+            lesson_runs_postgres(row, clouds, *cloud),
+        );
         out.checked(&format!("{at}.checked"), &c.checked, today);
         if c.claim != ClaimKind::Same && row.treatment == Treatment::NamesOnly {
             out.problem(

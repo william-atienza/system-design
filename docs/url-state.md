@@ -25,7 +25,7 @@ A fragment that does not start with `v=` is not a run fragment. It is a step anc
 
 ## The step to open, and the stored cloud
 
-The cloud control (ADR-017) uses two more pieces of state. The code is in `packages/site/src/player/lesson-page.ts` and `home.ts`.
+The cloud control (ADR-017) uses two more pieces of state. The code is in `packages/site/src/player/reading-list.ts` and `cloud-home.ts`.
 
 - **`#at-step-<id>`.** The links of the control on a lesson page get this fragment, so another cloud opens at the same step. At load, the page compares the id with the ids of its own steps. A match goes to that step, paused. No match does nothing. The page never shows the fragment. The name is not `#step-<id>`, because a browser scrolls to that anchor and the scene goes out of view.
 - **`sda-cloud`.** The control stores the selected view in `localStorage` under this key: `general`, `aws`, `azure` or `gcp`. Only the General home page reads it. It opens the matching cloud home page through the link that is already on the page. Any other value does nothing. No URL comes from the stored text. With no storage, the control works, and the page forgets the selection.

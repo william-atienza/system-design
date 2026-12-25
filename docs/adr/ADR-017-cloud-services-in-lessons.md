@@ -84,6 +84,6 @@ A General page does not change: its URL, its scene, its text and its golden trac
 - The version number of the compiled lesson with the new optional fields: P1-304, with a ruling of the Solution Architect.
 - The room in row 1 for the box line and for the step in the link: P1-305. If the room is not there, the control opens the first step.
 - A run for serializable with locks in B3: the SME gate P1-310 says if it is necessary.
-- The name of the forwarder and of the lease store in G3 and G4: P1-316.
+- The name of the forwarder and of the lease store in G3 and G4: P1-316. The [design record](../plan/research/cloud-provider-view.md#words) says what each part does.
 - The service for the schema registry in D7: P1-312.
 - The Payment HSM row for lesson F4: the script task of F4. Google Cloud has no own service in the one source found, which is a third party.

@@ -292,6 +292,71 @@ test('with no script the control, the names and the table work', async ({ browse
   await context.close();
 });
 
+test('an unknown stored value and a hostile fragment change nothing', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sda-cloud', '//evil.example/"><img src=x>');
+  });
+  await page.goto('/en/');
+  await ready(page);
+  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(control(page).locator('[aria-current="page"]')).toHaveText('General');
+  await page.goto(`${A1}aws/#at-step-"><img src=x>`);
+  await ready(page);
+  expect(await position(page)).toBe(0);
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+});
+
+test('forced colours: the current view keeps a fill of its own', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const url of ['/en/cloud/azure/', `${B3}azure/`]) {
+    await page.goto(url);
+    const fill = (el: Element) => getComputedStyle(el).backgroundColor;
+    // The same fill as the selected theme, and not the fill of another link.
+    const selected = await page.locator('.theme-option input:checked + span').evaluate(fill);
+    const link = (name: string) => control(page).getByRole('link', { name, exact: true });
+    expect(await link('Azure').evaluate(fill)).toBe(selected);
+    expect(await link('AWS').evaluate(fill)).not.toBe(selected);
+  }
+});
+
+test('wide text spacing at 320 px: the control does not make the page scroll sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const url of ['/en/', `${B3}azure/`]) {
+    await page.goto(url);
+    await ready(page);
+    // The values of WCAG 1.4.12.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        '.cloud-nav a { letter-spacing: 0.12em; word-spacing: 0.16em; line-height: 1.5 }',
+      );
+      document.adoptedStyleSheets = [sheet];
+    });
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past, url).toBe(0);
+    for (const link of await control(page).getByRole('link').all()) {
+      const box = await link.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('reduced motion: a link of the control opens the step, and nothing moves', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${E2}gcp/#at-step-alt-fixed-quota`);
+  await ready(page);
+  await expect.poll(() => position(page)).toBeGreaterThan(0);
+  const at = await position(page);
+  await expect(page.locator('.ls-card').first()).toContainText('Apigee: a quota counts');
+  expect(await position(page)).toBe(at);
+});
+
 for (const url of ['/en/cloud/azure/', `${B3}azure/`, `${E2}gcp/`])
   for (const theme of ['sheet', 'vault'] as const)
     test(`axe at 375 px: ${url} in ${theme}`, async ({ page }) => {

@@ -74,8 +74,8 @@ boxes = [ { actor = "gateway", job = "gateway" }, { actor = "ledger", job = "rec
 [[lessons.behaviours]]
 name = "The gateway sends the payment on"
 runs = ["happy-path", "slow-core-nested-timeouts", "slow-core-flat-timeouts"]
-aws   = { claim = "same", setting = "Integration timeout: 50 ms to 29 s. Set it longer than the timeout of the payments service.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html", checked = "2026-12-24" }
-azure = { claim = "same", setting = "forward-request policy: timeout, default 300 s. Set it longer than the timeout of the payments service.", source = "https://learn.microsoft.com/en-us/azure/api-management/forward-request-policy", checked = "2026-12-24" }
+aws   = { claim = "same", setting = "Integration timeout: 50 ms to 29 s by default. Set it longer than the timeout of the payments service.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html", checked = "2026-12-24" }
+azure = { claim = "same", setting = "forward-request: timeout, default 300 s. Above 240 s can fail. Set it longer than the timeout of the payments service.", source = "https://learn.microsoft.com/en-us/azure/api-management/forward-request-policy", checked = "2026-12-24" }
 gcp   = { claim = "same", setting = "TargetEndpoint: io.timeout.millis, default 55000. Set it longer than the timeout of the payments service.", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference", checked = "2026-12-24" }
 
 # ---------------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ name = "One limit for all clients"
 runs = ["shared-limit-quiet", "shared-limit-burst"]
 aws   = { claim = "differs", sentence = "API Gateway: one token bucket holds the limit of all clients, and the limit is a target, not a maximum.", setting = "Stage throttling: rate 4 requests each second, burst 4", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html", checked = "2026-12-24" }
 azure = { claim = "differs", sentence = "API Management: each gateway counts alone, and the count is never completely accurate.", setting = "rate-limit-by-key with one counter-key for all clients: calls 4, renewal-period 1", source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy", checked = "2026-12-24" }
-gcp   = { claim = "differs", sentence = "Apigee: SpikeArrest counts a sliding window in each region, so two regions together can allow more requests.", setting = "SpikeArrest with no Identifier: Rate 4ps, UseEffectiveCount true", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy", checked = "2026-12-24" }
+gcp   = { claim = "differs", sentence = "Apigee: SpikeArrest counts a sliding window in each region, so 2 regions together can allow more requests.", setting = "SpikeArrest with no Identifier: Rate 4ps, UseEffectiveCount true", source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy", checked = "2026-12-24" }
 
 [[lessons.behaviours]]
 name = "A token bucket for each client"
