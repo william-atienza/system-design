@@ -28,13 +28,12 @@ export function builtPages(dist: string): string[] {
 export const LESSON_PAGE = /^\/[a-z]+\/lessons\/[^/]+\/$/;
 /** A page of the cloud view (ADR-017): a cloud home page, or a cloud page of a lesson. */
 export const CLOUD_PAGE = /^\/[a-z]+\/(cloud|lessons\/[^/]+)\/(aws|azure|gcp)\/$/;
-/** The pilot lessons, whose cloud pages show service names (P1-307). */
-export const NAMED_LESSONS = /\/lessons\/(a1|b3|e2)-/;
+/** The lessons whose cloud pages each suite opens: the pilot, and the two with the most boxes and rows. */
+export const NAMED_LESSONS = /\/lessons\/(a1|b3|d7|e2|g3)-/;
 
 /**
- * The pages that a suite must open one by one. A cloud page with no service names has the General scene
- * and one more sentence, so one lesson, A2, stands for all of them: 39 such pages would make each
- * suite two times as long and find nothing more.
+ * The pages that a suite must open one by one. a11y/cloud.spec.ts opens each cloud page of each lesson.
+ * The other suites open the lessons above and A2: all of them would make each suite two times as long.
  */
 export function distinctPages(dist: string): string[] {
   return builtPages(dist).filter(

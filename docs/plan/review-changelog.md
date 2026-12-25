@@ -1,5 +1,11 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: Tests and review packs of the cloud views
+
+- P1-318 and P1-319 are Under testing. The packs are `docs/reviews/a11y/m3b/cloud-rollout.md` and `docs/reviews/m3b/cloud-rollout.md`. A person has not signed them.
+- A new browser test opens the cloud pages of a lesson whose check dates are too old.
+- Issue #409 has the open follow-ups. It also has the check of the sources before 2027-05-23.
+
 ## 2026-12-25: Cloud views of the other lessons
 
 - Source: the owner's answer of 2026-12-25, "Yes, all other lessons", on the question of the cloud pilot. The answer is in `docs/reviews/m3a/cloud-pilot-owner.md`.

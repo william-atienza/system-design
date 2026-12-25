@@ -63,18 +63,28 @@ SITE_URL="$site_url" BASE_PATH="$base_path" pnpm --filter site build
 # P1-144). It is built as a site of its own, under the base path <base>_fixtures/<name>/, and placed
 # in dist/_fixtures/<name>/, so the e2e job, which has the artefact and no Rust, can drive the
 # feature on a real page. The Pages deployment never carries them.
+#
+# One more fixture, cloud-old, is not a file in the repository. It is lesson E2 compiled with a day
+# that is after the limit of each check date (ADR-017 rule 9), so its cloud pages show the General names.
 if [[ "$mode" == preview ]]; then
-  for lessons in packages/site/fixtures/*/lessons; do
+  old="$(mktemp -d)"
+  cargo run --quiet --locked -p sdc -- build --out "$old/all" --today 2099-01-01
+  mkdir -p "$old/cloud-old/lessons" "$old/cloud-old/traces"
+  cp -r "$old/all/lessons/e2" "$old/cloud-old/lessons/"
+  cp -r "$old/all/traces/e2" "$old/cloud-old/traces/"
+  for lessons in packages/site/fixtures/*/lessons "$old/cloud-old/lessons"; do
     [[ -d "$lessons" ]] || continue
+    lessons="$(cd "$lessons" && pwd)"
     name="$(basename "$(dirname "$lessons")")"
     [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "error: fixture name '$name' is not a slug" >&2; exit 1; }
     wasm="$(mktemp -d)"
     fixture_base="${base_path}_fixtures/$name/"
-    ASTRO_TELEMETRY_DISABLED=1 SDA_LESSONS_DIR="$PWD/$lessons/" SDA_WASM_DIR="$wasm" SITE_URL="$site_url" BASE_PATH="$fixture_base" \
+    ASTRO_TELEMETRY_DISABLED=1 SDA_LESSONS_DIR="$lessons/" SDA_WASM_DIR="$wasm" SITE_URL="$site_url" BASE_PATH="$fixture_base" \
       pnpm --filter site exec astro build --outDir "$PWD/packages/site/dist/_fixtures/$name"
     BASE_PATH="$fixture_base" node tools/csp-check/check.mjs "$PWD/packages/site/dist/_fixtures/$name"
     rm -rf "$wasm"
   done
+  rm -rf "$old"
 fi
 
 # The CSP step writes _headers for hosts that can set headers; Pages ignores it. Fail if it is missing.

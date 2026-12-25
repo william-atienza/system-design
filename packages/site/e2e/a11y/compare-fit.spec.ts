@@ -20,10 +20,10 @@ import { distinctPages, LESSON_PAGE } from '../support/pages.ts';
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const DIST = resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist');
 const html = (url: string): string => readFileSync(resolve(DIST, `.${url}index.html`), 'utf8');
-/** Each General page, and the Azure pages of the pilot: their boxes have the longest second lines. */
+/** Each General page, and 4 Azure pages: their boxes have the longest second lines. */
 const pages = distinctPages(DIST).filter(
   (url) =>
-    (LESSON_PAGE.test(url) || /\/lessons\/(b3|e2)-.*\/azure\/$/.test(url)) &&
+    (LESSON_PAGE.test(url) || /\/lessons\/(b3|d7|e2|g3)-.*\/azure\/$/.test(url)) &&
     html(url).includes('data-compare-toggle'),
 );
 /**

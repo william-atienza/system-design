@@ -4500,7 +4500,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-318 · Tests and accessibility of the cloud rollout
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 11
 - **Depends on:** P1-312, P1-313, P1-315, P1-317
 - **Goal:** A regression in a cloud page of each published lesson fails the build.
@@ -4529,7 +4529,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-319 · SME gate for the cloud claims of the rollout
 
-- **Status:** In progress
+- **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 11.1
 - **Depends on:** P1-312, P1-313, P1-315, P1-317
 - **Goal:** Verify each cloud claim of the rollout, and hand the pages to the SME Verifier.
