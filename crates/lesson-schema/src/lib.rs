@@ -86,8 +86,8 @@ mod step;
 pub use cloud::{
     Behaviour, Claim, ClaimKind, Cloud, CloudBox, CloudLesson, CloudNote, CloudOption, Clouds,
     CloudsVersion, MAX_BEHAVIOUR_LEN, MAX_BOXES, MAX_CLAIM_LEN, MAX_CLAIM_WORDS, MAX_CLOUD_NOTES,
-    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN, OPTIONS_PER_GROUP,
-    OWN_CODE_JOB, SOURCE_HOSTS, Service, Source, Treatment,
+    MAX_OFFICIAL_LEN, MAX_OPTION_GROUPS, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN,
+    OPTIONS_PER_GROUP, OWN_CODE_JOB, SOURCE_HOSTS, Service, Source, Treatment,
 };
 pub use fit::{FIT_SEPARATOR, FIT_SOURCE, FIT_TARGETS, Fit, FitLevel, OpsCost};
 pub use guide::{

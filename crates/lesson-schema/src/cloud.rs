@@ -42,6 +42,8 @@ pub const OWN_CODE_JOB: &str = "own-code";
 pub const MAX_CLOUD_LESSONS: usize = 96;
 /// Most boxes with a job in one lesson: the most nodes of a scene.
 pub const MAX_BOXES: usize = crate::limits::MAX_NODES;
+/// The most groups of options in one view: one for each box, and one for `own-code`.
+pub const MAX_OPTION_GROUPS: usize = MAX_BOXES + 1;
 /// Most notes under one lesson's table.
 pub const MAX_CLOUD_NOTES: usize = 3;
 

@@ -139,7 +139,8 @@ export function checkCloud(value: unknown, cloud: Cloud, where: string): CloudVi
     list(names, `${at}.names`).forEach((name, n) => {
       words(name, `${at}.names[${String(n)}]`);
     });
-    check(list(rows, `${at}.rows`).length > 1, `${at}.rows`, 'not a choice');
+    const { length } = list(rows, `${at}.rows`);
+    check(length === 2 || length === 3, `${at}.rows`, 'not a choice of 2 or 3');
     list(rows, `${at}.rows`).forEach((option, n) => {
       const w = `${at}.rows[${String(n)}]`;
       const row = object(option, w);

@@ -14,7 +14,8 @@ use serde_json::{Value, json};
 
 use crate::cloud::{
     ClaimKind, Cloud, MAX_BEHAVIOUR_LEN, MAX_BOXES, MAX_CLAIM_LEN, MAX_CLOUD_NOTES,
-    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN, OPTIONS_PER_GROUP,
+    MAX_OFFICIAL_LEN, MAX_OPTION_GROUPS, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN,
+    OPTIONS_PER_GROUP,
 };
 use crate::fit::{FitLevel, OpsCost};
 use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
@@ -879,7 +880,7 @@ fn cloud_defs() -> Value {
                 "jobs": list(r("cloudJob"), 0, MAX_BOXES, false),
                 "behaviours": list(r("cloudBehaviour"), 0, MAX_SCENARIOS, false),
                 "notes": list(r("cloudNote"), 0, MAX_CLOUD_NOTES, false),
-                "options": list(r("cloudOptions"), 0, MAX_BOXES + 1, false),
+                "options": list(r("cloudOptions"), 0, MAX_OPTION_GROUPS, false),
             }),
             &["id", "state", "services", "jobs", "behaviours", "notes", "options"],
         ),
