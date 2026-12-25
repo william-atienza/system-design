@@ -1127,6 +1127,67 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - [ ] Status label and this file updated.
 - **Escalate if:** a defect is in the model of P1-294 and not in the lab: `needs:lead`.
 
+#### P4-90 · Pod lifecycle lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 14.7
+- **Depends on:** P4-02, P4-03, P4-04, P4-11, P4-17, P4-25, P1-321
+- **Goal:** A reader can read, run and test a payment service that stops correctly, in each lab language, with manifests that a team can use.
+- **Context:** `docs/plan/research/kubernetes-lesson.md` ("How to build it", with the manifest); the lab template (P4-02); the golden traces of G8; `labs/k8s-hardening/manifests/hardened/` (P4-25).
+- **Scope:** In: `labs/pod-lifecycle/<language>/` for Java, Kotlin, Rust, Go and TypeScript, each with its `lab.toml`; `labs/pod-lifecycle/manifests/`. Out: a cluster in CI; a cloud account; cluster security (P4-25); a service mesh; money movement.
+- **Deliverables:**
+  - Java first: the failing test (a kill after the commit, then a retry on a second instance, gives 2 debits), then the payment record with the key in the transaction of the debit.
+  - The stop handler and the endpoints `/started`, `/ready` and `/live`, each with its test.
+  - `labs/pod-lifecycle/manifests/`: the Deployment, the disruption budget and the autoscaler. They start from the hardened manifests of P4-25.
+  - A policy test of the connection rule.
+  - The event log export, and the parity run against `week-fix`.
+  - `lab.toml`: the markers of the fix steps, and the rows of the build table, to lines.
+  - The same lab in the four other languages.
+- **Implementation notes:**
+  - The key has a unique constraint. A test sends a retry to the second instance while the first attempt is in progress, and gets one debit (MF-13).
+  - The kill is a real process kill in a test, not an exception. The database is the container of the lab template.
+  - A fake load balancer removes an instance 3 s late, on the fake clock.
+  - After the TERM signal, `/ready` is false, and the service starts no new payment. It completes the payments in flight, closes the pool and exits.
+  - `/live` never calls the database. A test with a database that answers in 3 s proves it.
+  - The policy test reads the manifests: (maximum pods + surge + pods that end) x pool <= connection limit - reserve.
+  - Use no sleep and no system clock in a test. Amounts are integer minor units.
+  - No cluster runs in CI. The README has the optional commands for a local cluster.
+- **Acceptance checks:**
+  - The lab CI matrix: each language passes its tests.
+  - The first commit of each language has the failing test, and CI shows it red.
+  - The manifests pass a strict check against the pinned Kubernetes schema, and the admission tests of P4-25.
+  - The parity checker: no difference for `week-fix`, in each language.
+  - `cargo run -p sdc -- check`: each marker of `lab.toml` has lines that exist.
+- **Definition of done:**
+  - [ ] Merged, one pull request for each language, Java first.
+  - [ ] Secure coding checklist of P4-17 completed.
+  - [ ] Lab queued for P4-26.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the test harness cannot kill a process and keep the database: `needs:arch`. The parity checker cannot compare a run with a kill: `needs:lead`.
+
+#### P4-91 · Expert review of the pod lifecycle lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.1
+- **Depends on:** P4-90
+- **Goal:** The lab is correct after a kill at each point and during a stop, and each language reads as its own idiom.
+- **Context:** the lab of P4-90; the review checklist of the first labs (P4-08); the design record ("The parts").
+- **Scope:** In: review of the five labs and the manifests; fixes; new tests for each defect. Out: new parts; cluster security (P4-26).
+- **Deliverables:**
+  - A review note for each language, in the pull request.
+  - Tests for: a kill before the commit; a kill after the commit; a kill after the reply; a TERM signal with 2 payments in flight; a payment longer than the grace period; a retry that arrives while the first attempt is in progress.
+- **Implementation notes:**
+  - Find each interleaving in which one key gives 2 debits. None must exist.
+  - Check that each runtime gets the TERM signal: a shell as the first process of a container can keep it.
+  - Check that no test depends on real time, and that no amount is a float.
+- **Acceptance checks:**
+  - The lab CI matrix: pass, with the new tests.
+  - The parity checker: no difference.
+- **Definition of done:**
+  - [ ] Review notes and fixes merged.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a defect is in the model of P1-321 and not in the lab: `needs:lead`.
+
 #### P4-15 · Labs for the remaining R1 designs
 
 - **Status:** Pending
@@ -1952,7 +2013,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
 - **Depends on:** P4-24
 - **Goal:** Show insecure and hardened manifests for the transfer service, with admission policy tests that fail then pass in CI.
 - **Context:** "S6. Security by stack" (Kubernetes row and closing note); lessons F8, F9.
-- **Scope:** In: `labs/k8s-hardening/` with manifests, Pod Security settings, NetworkPolicy, RBAC and admission policies with tests. Out: a managed cluster, service mesh, runtime detection.
+- **Scope:** In: `labs/k8s-hardening/` with manifests, Pod Security settings, NetworkPolicy, RBAC and admission policies with tests. Out: a managed cluster, service mesh, runtime detection; probes, the disruption budget and the autoscaler (P4-90).
 - **Deliverables:**
   - `manifests/naive/` and `manifests/hardened/`.
   - Admission policies with unit tests, in one policy engine.
@@ -1982,7 +2043,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
 
 - **Status:** Pending
 - **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 15.3
-- **Depends on:** P4-18, P4-22, P4-23, P4-25
+- **Depends on:** P4-18, P4-22, P4-23, P4-25, P4-90
 - **Goal:** Confirm the secure-coding and infrastructure labs teach correct, current practice and cannot be misread as attack guidance.
 - **Context:** "S5"; "S6. Security by stack"; "S4. Principles, patterns and new lessons" (content safety); `docs/labs/review-checklist.md`.
 - **Scope:** In: review of secure-coding labs in five languages, the React security lab, and the container and Kubernetes labs. Out: authoring fixes; runner sandbox (P4-20).
@@ -1995,6 +2056,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Check crypto use: vetted library, safe mode, no home-made composition, constant-time compare.
   - Check authorisation tests cover object-level access on every money action.
   - Check manifests and Containerfiles against the pitfalls listed in S6.
+  - Check the manifests of the pod lifecycle lab (P4-90) against the same list.
   - Check wording: defences and effects only; no compliance claim; benchmark names without copied text.
   - The reviewer authored none of these labs. P4-24 and P4-25 authors answer findings.
 - **Acceptance checks:**
@@ -2023,7 +2085,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - The `ObjectStore` port: `createIfAbsent`, `read` and `issueReadLink`, with the result types and the event-log fields.
   - The "not tested" list and the fixed label, as text that each lab copies.
 - **Implementation notes:**
-  - Apply the four statements of the demand test to all 105 lessons. Record one line for each part that passes or fails.
+  - Apply the four statements of the demand test to all 106 lessons. Record one line for each part that passes or fails.
   - A fifth part needs a new ruling by the Product and Team Lead. Do not add it here.
   - Give each rule a stable id, a naive value and a hardened value. A plan test names the rule id.
   - Open the provider documentation for each behaviour again. Give the page, the version or date, and the exact limit.
