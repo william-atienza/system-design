@@ -22,6 +22,8 @@ export interface NodeSpec {
   readonly name: string;
   /** CLD-5: the second line of the box in a cloud view: the General name, or "Your code". */
   readonly job?: string | undefined;
+  /** CLD-25: the icon of the service in a cloud view, a symbol `logo-<name>` of the page. */
+  readonly logo?: string | undefined;
   readonly icon: Icon;
   readonly zone: Zone;
   /** Centre on the scene grid (NEP-1). */

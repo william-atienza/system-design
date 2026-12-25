@@ -4858,6 +4858,49 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Status label and this file updated.
 - **Escalate if:** a finding needs a player API change: `needs:arch`.
 
+#### P1-330 · Provider icons on the boxes of the cloud views
+
+- **Status:** Under testing
+- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 11.4
+- **Depends on:** P1-318
+- **Goal:** In a cloud view, a service box shows the icon of its provider, and no icon is changed.
+- **Context:** The owner's request of 2026-12-25, verbatim in ADR-018; ADR-017 rules 14 and 18; ADR-006 rule 4; ADR-014; `docs/design-language.md` (**CLD-23**, **CLD-25** to **CLD-28**, **PAL-12**, **ICO-3**, **ICO-4**); the box of P1-305; the tests of P1-308 and P1-318.
+- **Scope:** In: the icon on a box of form 1; the white tile and its token; the icon files and their record; the field `icon` of the cloud file and `logo` of the compiled actor; the check in `sdc check` and in `check-dist`; the credit text; `NOTICE`. Out: an icon in the timeline, the transcript, the hop list, a home card or the table; a company logo in the control; a change of a General page; a change of a rule of `check-dist`.
+- **Deliverables:**
+  - The player draws the icon in the tile of a service box: 30 px in a node, 24 px in a store.
+  - An AWS icon fills the tile. An Azure or Google icon takes 20/24 of the tile, on `--ls-color-logo-tile`.
+  - A dimmed box and forced colours keep the icon in full colour (**CLD-27**).
+  - The files under `packages/site/public/cloud-icons/`, as PNG: the official file, or the Azure SVG drawn at 144 × 144 px.
+  - `packages/site/src/cloud-icons/icons.json`: for each archive its URL, SHA-256, download date and terms; for each file its path and SHA-256.
+  - `check-dist` accepts only a recorded file with its digest.
+  - `icon` on the service rows of `lessons/clouds.toml`, and the check in `sdc check`: the cloud id at the start, none with `own_code`.
+  - The credit paragraph under the table of each cloud page, and the icon lines of `NOTICE`.
+  - No Google icon, until Google gives its permission (the owner's choice of 2026-12-25, ADR-018).
+  - Captures of one AWS, one Azure and one Google Cloud page, in Sheet and in Vault, each with a dimmed box.
+- **Implementation notes:**
+  - Do not change an icon: no other colour, no crop, no turn, no rounded corner, no opacity.
+  - The icon is decorative. Give it `aria-hidden`. The accessible name of the box must not change (**CLD-11**).
+  - A row with no icon must show the neutral icon. A "Your code" box and a kept name always show it.
+  - Row 1 of ADR-014 has 341 B free on A1, A2 and B1 before this task. Use 100 B at most.
+  - Do not weaken `check-dist`. A page gets no `<img>`.
+  - A service with no own icon uses the nearest official icon of the same provider. The record and the credit text say so.
+  - The licence of the AWS files is an inference (ADR-018). The credit text must not state it as a fact of AWS.
+  - The removal of the icons of one provider must need only its `icon` rows and its files.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check && cargo run -p sdc -- build`: pass.
+  - `cargo test --workspace` and `pnpm -r test`: pass.
+  - `pnpm --filter site build && pnpm csp:check`: pass. A changed byte in one icon file fails the build.
+  - `pnpm budget:size`: row 1 is 60,000 B or less on each lesson page.
+  - `pnpm e2e`: pass, including axe, in both themes. Visual snapshots of the General pages: no change.
+  - Manual: a page opened with no network shows each box with its name, and no broken image sign.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Technical Writer key on the credit text.
+  - [ ] Review by the Product and Team Lead of the captures against **CLD-25** to **CLD-28**.
+  - [ ] The terms of the three providers are in ADR-018, with the date on which each was read.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a provider forbids this use, or an icon needs a change to fit: `needs:lead`. Row 1 goes over 60,000 B: `needs:arch`.
+
 ## Sub-phase 1d Security curriculum
 
 Purpose: deliver the security notes, the Security playbook, lessons F7 to F13 and the threat overlay (notes in M2; lessons in M3b).

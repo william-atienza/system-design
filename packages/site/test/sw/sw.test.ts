@@ -81,6 +81,17 @@ void test('hashed assets are cache-first and stored when they are plain 200 resp
   assert.equal(await second.response?.text(), 'body of https://site.test/_astro/new.abcdefgh.js');
 });
 
+void test('a provider icon is cache-first, and no other image is', async () => {
+  const sw = load(config);
+  await sw.fetchEvent(req('/cloud-icons/aws-aurora.png', 'no-cors'));
+  assert.deepEqual(
+    [...(sw.store.get('sda-runtime-B1')?.keys() ?? [])],
+    ['https://site.test/cloud-icons/aws-aurora.png'],
+  );
+  for (const path of ['/cloud-icons/x/a.png', '/icons/aws-aurora.png', '/cloud-icons/a.svg'])
+    assert.equal((await sw.fetchEvent(req(path, 'no-cors'))).response, undefined, path);
+});
+
 void test('opaque, error and cross-origin responses are never cached', async () => {
   const sw = load(config);
   sw.handler = () => opaque();

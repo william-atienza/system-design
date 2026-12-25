@@ -12,6 +12,7 @@ import {
   linkedStylesheets,
   stripBase,
 } from '../src/lib/dist-check.ts';
+import { checkCloudIcon } from '../src/lib/cloud-icons.ts';
 import { extractDisclaimer } from '../src/lib/disclaimer.ts';
 import en from '../src/i18n/en.json' with { type: 'json' };
 
@@ -87,7 +88,10 @@ const known =
   /\.(html|css|svg)$|^_astro\/[\w.-]+\.(js|woff2|wasm)$|^\.well-known\/security\.txt$|^_headers$|^csp-manifest\.json$|^sw\.js$|^version\.json$|^build\.json$/;
 for (const file of files(dist, '')) {
   const path = relative(dist, file).split(sep).join('/');
-  if (!known.test(path) && !ICONS.test(path))
+  if (path.startsWith('cloud-icons/')) {
+    // The provider icons (ADR-018): only a file of the record, with its digest, passes.
+    problems.push(...checkCloudIcon(path, readFileSync(file)).map((p) => `${path}: ${p}`));
+  } else if (!known.test(path) && !ICONS.test(path))
     problems.push(`${path}: a file kind check-dist does not check`);
 }
 // build.json (P0-40) is the deploy record: a schema number, the commit and the build id, nothing else.

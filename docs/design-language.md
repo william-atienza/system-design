@@ -37,7 +37,7 @@ The first 15 sections below carry the same names, in the same order, as the subs
 
 ### The sheet
 
-- **ID-1** A scene must be strict 2D. No element is skewed, shaded or blurred, and nothing has a soft shadow. Gradients must not be used. The one depth cue is the plate of **ID-24**: a second flat shape at a fixed offset, drawn without a filter (Live Rails, P1-151).
+- **ID-1** A scene must be strict 2D. No element is skewed, shaded or blurred, and nothing has a soft shadow. Gradients must not be used. The one exception is a gradient inside a provider icon (**CLD-27**). The one depth cue is the plate of **ID-24**: a second flat shape at a fixed offset, drawn without a filter (Live Rails, P1-151).
 - **ID-2** A scene must be authored on a grid of 1200 by 675 scene px. Every node centre, edge bend, zone rule and regulated-scope corner must sit on a multiple of 8 scene px.
 - **ID-3** **ID-2** governs positions on the scene grid only. A size or offset inside a component is whatever its rule or token gives, in px. Every such size that a rule states is normative, and is a named constant in the [Player constants](design-language/tokens.md#player-constants) table. A component must not use a size that is neither a token nor a constant.
 - **ID-4** The layers of a scene must be drawn in this order, back to front: regulated-scope hatch, zone bands and zone rules, zone labels, rails (bed, line, lit line, flow dashes), rail badges, node plates, nodes with their chips, packets with their tags and stamps, rings, order badges, focus ring (Live Rails, P1-151).
@@ -167,8 +167,9 @@ The five roles from In-flight to Waiting are the **state colours**. Ghost is a n
 | `--ls-color-mark`       | The fill of a touched row and of a marked fact (**PAL-19**)                      |
 | `--ls-color-plate`      | The plate of a primary button and of the play button (**ID-24**)                 |
 | `--ls-color-vault-band` | The background of the home hero band (**ID-26**)                                 |
+| `--ls-color-logo-tile`  | The tile behind the icon of a provider (**CLD-26**). White in each theme         |
 
-The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rails tokens (P1-149).
+The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rails tokens (P1-149). The row for logo-tile is a token of P1-330 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
 
 - **PAL-17** `--ls-color-accent` is the one marker. It must be used only for what the reader should act on or look at next in page chrome: a primary button, the play button, the current stop of the route (**LSN-5**) and of the lesson route (**LSN-14**), the phrase in the hero title (**HOME-2**) and the bar of the current step in the script (**LSN-10**). It has no state meaning and must never be used inside a scene, in a chip or for a card type. An accent fill that touches paper, the stage, a card or a band must carry a `--ls-stroke-line` outline in `--ls-color-accent-ink`, because the accent is 1.11:1 on paper; on the hero band, where it is 14:1, the outline may be left out. Text and glyphs on an accent fill must use `--ls-color-accent-ink` (Live Rails, P1-149).
 - **PAL-18** `--ls-color-dim` must not colour text that sits on `--ls-color-band` or on `--ls-color-mark`. On the band it is 4.31:1 in Sheet. On the mark it is 4.23:1 in Sheet and 3.59:1 in Vault. A dimmed node keeps its card fill, so its text sits on the card. The mark is never drawn on a dimmed node, and text on a mark is `--ls-color-ink`. One exception (**K-31**): the word and the cross of a failed row are `--ls-color-failed`, which is 4.74:1 in Sheet and 5.26:1 in Vault. A dimmed line may cross a band (Live Rails, P1-151).
@@ -179,7 +180,7 @@ The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rail
 One focal motion needs a quiet background. The quiet is a colour, not an opacity, because an opacity that keeps teal text at 4.5:1 would be invisible.
 
 - **PAL-11** An element is **lit** when the current step changed it or when the focal motion starts, ends or travels on it. Every other scene element is **dimmed**. When a step lights nothing, nothing is dimmed.
-- **PAL-12** A dimmed element must replace `--ls-color-ink`, `--ls-color-muted` and every state colour with `--ls-color-dim`, for text, strokes, icon tile and glyphs. A dimmed node keeps its card fill, takes a 1 px outline in `--ls-color-dim` and has no plate (**ID-24**). Its ghost outlines keep `--ls-color-ghost`. A dimmed key tag must use the `dim` twin of its swatch pattern (**MON-5**) (Live Rails, P1-151: until then a dimmed node keeps its outline width and its spine).
+- **PAL-12** A dimmed element must replace `--ls-color-ink`, `--ls-color-muted` and every state colour with `--ls-color-dim`, for text, strokes, icon tile and glyphs. A dimmed node keeps its card fill, takes a 1 px outline in `--ls-color-dim` and has no plate (**ID-24**). Its ghost outlines keep `--ls-color-ghost`. A dimmed key tag must use the `dim` twin of its swatch pattern (**MON-5**) (Live Rails, P1-151: until then a dimmed node keeps its outline width and its spine). Exception: the icon of a provider and its tile do not dim (**CLD-27**).
 - **PAL-13** A dimmed element must keep its geometry, chip word, glyph and outline style, so its state stays readable without colour.
 - **PAL-14** Dimming must be a discrete change that happens inside the 80 ms causal gap. It must not be an interpolated colour and it must not use opacity.
 
@@ -246,8 +247,8 @@ P0-07 draws the icons. This section fixes what the rest of the language needs fr
 
 - **ICO-1** There is one icon family of 21 actor icons. Each is drawn on a 24 px grid with a 1.5 px stroke, rounded joins and caps, one colour through `currentColor`, and no fill.
 - **ICO-2** An icon must be shown at 18 px inside the icon tile of a node (**NEP-2**) and at 16 px in the timeline, the transcript, the hop list and the state diff. It must stay recognisable at 16 px and distinguishable from every other icon without colour (Live Rails, P1-151: until then 24 px in a node).
-- **ICO-3** An icon in a node must be drawn in `--ls-color-card` on its tile, which is `--ls-color-ink` when the node is lit or at rest and `--ls-color-dim` when it is dimmed. Anywhere else an icon must take the colour of the text beside it. An icon must never take a state colour (Live Rails, P1-151).
-- **ICO-4** No icon may use a brand shape, a logo or a national currency symbol. The card network is a neutral hub with four spokes.
+- **ICO-3** An icon in a node must be drawn in `--ls-color-card` on its tile, which is `--ls-color-ink` when the node is lit or at rest and `--ls-color-dim` when it is dimmed. Anywhere else an icon must take the colour of the text beside it. An icon must never take a state colour (Live Rails, P1-151). Exception: the icon of a provider keeps its colours on its white tile (**CLD-25**, **CLD-27**).
+- **ICO-4** No icon may use a brand shape, a logo or a national currency symbol. The card network is a neutral hub with four spokes. Exception: a service box of a cloud view shows the icon of its provider (**CLD-25**). That icon is not one of the 21 actor icons.
 - **ICO-5** Each icon must ship as an SVG symbol with a `<title>` and the stable id `actor-<slug>`. The slugs are the 21 icon names of [`lesson-format.md`](lesson-format.md#fields).
 - **ICO-6** An icon in a node is decorative, because the node's name is beside it: it must be hidden from assistive technology there. An icon used without a visible name must expose its title.
 
@@ -834,7 +835,7 @@ A reader can put the lesson on the whole screen while it runs (P1-152). The styl
 
 ## Cloud view
 
-ADR-017, built by P1-305 (the box) and P1-306 (the site). A lesson has four views: General, AWS, Azure, Google Cloud. Each view is a static page. A General page changes only where **CLD-1** to **CLD-4** say so.
+ADR-017, built by P1-305 (the box) and P1-306 (the site). ADR-018 adds the icon of the provider, built by P1-330 (**CLD-25** to **CLD-28**). A lesson has four views: General, AWS, Azure, Google Cloud. Each view is a static page. A General page changes only where **CLD-1** to **CLD-4** say so.
 
 ### The control
 
@@ -845,7 +846,7 @@ ADR-017, built by P1-305 (the box) and P1-306 (the site). A lesson has four view
 
 ### The box
 
-- **CLD-5** **Three forms.** In a cloud view a box must have one of three forms. (1) Service: line 1 is the label of the service, line 2 is the General name of the box (the job). (2) Your code: line 1 is the General name, line 2 is "Your code". (3) Kept name: one line, drawn as today (**NEP-2**). The compiled lesson gives forms 1 and 2 as `name` and `job`; the renderer does not know which of the two it draws. A box of a General page, and a box with no `job`, has form 3 and must not change by one pixel. The icon, the tile, the size of the box, the chip and the table do not change in any form. A page with a box of form 2 must say what the words mean before the scene: "“Your code” on a box: no service of this cloud does this job. Your team builds it." The sentence is the last item of the meta line of the head, in the data type role.
+- **CLD-5** **Three forms.** In a cloud view a box must have one of three forms. (1) Service: line 1 is the label of the service, line 2 is the General name of the box (the job). (2) Your code: line 1 is the General name, line 2 is "Your code". (3) Kept name: one line, drawn as today (**NEP-2**). The compiled lesson gives forms 1 and 2 as `name` and `job`; the renderer does not know which of the two it draws. A box of a General page, and a box with no `job`, has form 3 and must not change by one pixel. The size of the tile, the size of the box, the chip and the table do not change in any form. The icon changes only in form 1, as **CLD-25** says. A page with a box of form 2 must say what the words mean before the scene: "“Your code” on a box: no service of this cloud does this job. Your team builds it." The sentence is the last item of the meta line of the head, in the data type role.
 - **CLD-6** **Type.** Line 1 uses the node-name type role as today: 14 / 20, and 12 / 16 below scale 0.86, weight 600, `--ls-color-ink`. Line 2 uses the 12 / 16 form of the node-name role at each scale, in `--ls-color-muted` and `--ls-weight-regular`. Muted on the card is 6.76:1 in Sheet and 7.32:1 in Vault. In a dimmed box the two lines take `--ls-color-dim` (**PAL-12**), 5.36:1 and 4.96:1. Each line has 20 characters at most (**NEP-4**) and gets the fit of the name (WCAG 1.4.12). No line is cut, and no line has an ellipsis.
 - **CLD-7** **Baselines.** The two lines start at the x of the name today: 48 px in a node, 42 px in a store. Let h be the height of the name row in px: 64 at scale 1, 46 at scale 0.72. The baselines must be:
 
@@ -891,8 +892,17 @@ ADR-017, built by P1-305 (the box) and P1-306 (the site). A lesson has four view
 
 ### Limits
 
-- **CLD-23** A service name must be plain text. No part of the cloud view may use a logo, a provider icon, a provider colour, a new token, a new icon, a new type size or the accent. The trademark line of the footer is on each page.
+- **CLD-23** A service name must be plain text. No part of the cloud view may use a company logo, a provider colour, a new actor icon or the accent. No part may use a new type size. The one provider icon is the icon of a service on its box (**CLD-25**). The one new token is `--ls-color-logo-tile` (**CLD-26**). The trademark line of the footer is on each page.
 - **CLD-24** No part of **CLD-1** to **CLD-22** may need script, but the stored selection and the step in the link of P1-306, which change only the `href` of the four links. With script, a link keeps the step in view, and the page opens at that step with its scroll place at the top.
+
+### The provider icon
+
+[ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md), built by P1-330. The owner asked for it on 2026-12-25. The terms of each provider permit its icons in a diagram and forbid a change of an icon.
+
+- **CLD-25** **Icon on the box.** In a cloud view, a box of form 1 (**CLD-5**) must show the icon of its service row in its tile. The icon is in the place of the actor icon. A box of form 2 or 3 keeps the actor icon on the ink tile (**NEP-2**). A box whose row has no icon keeps it too. This is so for each Google Cloud box, until Google permits its icons (ADR-018). The name of the service is always beside the icon. The icon is decorative: it has `aria-hidden="true"` and no title (**ICO-6**). The accessible name of the box does not change (**CLD-11**). The compiled lesson gives the icon as `logo` on the actor. The page adds one symbol `logo-<name>` to its sprite for each icon of its scene, and the renderer draws one `use` element.
+- **CLD-26** **Size, clear space and tile.** The tile must keep its size, its place and `--ls-radius-tile`. It is 30 px in a node and 24 px in a store (**NEP-2**, **NEP-10**). The tile of a provider icon is filled `--ls-color-logo-tile`, which is `#FFFFFF` in each theme. An AWS icon has its own square: it fills the tile. An Azure or Google icon has no background: it takes 20/24 of the tile, in the centre. So 1/12 of the tile is clear on each side. The icon is then 25 px in a node and 20 px in a store. The name keeps its x (**CLD-7**).
+- **CLD-27** **No change, and the dimmed box.** An icon of a provider must show as its file gives it. It must not get another colour, a crop, a turn, a rounded corner, an opacity, a filter or an outline. So the square of an AWS icon keeps its square corners on the tile. A dimmed box keeps its icon in full colour and its tile in `--ls-color-logo-tile`. Its name, its job and its outline take `--ls-color-dim`. Forced-colours mode gives the same result: the icon and its tile keep their colours. This is the one exception to **PAL-12** and **ICO-3**. The state of a box is never in its icon: the chip, the outline and the plate carry it (**PAL-13**).
+- **CLD-28** **Where not.** No provider icon may be in the timeline, the transcript, the hop list, the state diff, a home card (**CLD-21**) or the table (**CLD-15**). These keep text, and the actor icon where they have one. `check-dist` permits no `<img>` on a page, and this rule does not weaken it. The control keeps its four text links and gets no company logo (**CLD-2**). A General page does not change by one pixel. The panel of the table ends with one more paragraph after the text of **CLD-18**, in the same role and colour. It is the credit of the owners of the icons, with a link to the terms of each one. A page with no provider icon has no credit. The paper has no scene, so it has no icon and no credit. An icon file must have a row in `packages/site/src/cloud-icons/icons.json`, with its source and its digest. `check-dist` refuses each other file.
 
 ## Payload inspector
 
@@ -1243,6 +1253,21 @@ P1-289 and P1-290 made this change. Lesson G3 shows the payment router as its pa
 | **LSN-1**             | Back link, code, title, meta line                  | Back link, code, title, control, meta line (**CLD-4**)                                   |
 | **LSN-10**            | The outcomes and the model sentence end the script | On a cloud page the part of **CLD-14** is between them                                   |
 | **LSN-16**            | One printed page                                   | A cloud page prints two pages at most (**CLD-20**). A General page prints one            |
+
+### Amendments of 2026-12-25: provider icons
+
+P1-330 made these changes, on an owner request of 2026-12-25 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
+
+| Rule                  | Before                                                 | After                                                                                   |
+| --------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **CLD-23**            | No logo, no provider icon, no new token                | The icon of a service on its box, and the token `--ls-color-logo-tile`. No company logo |
+| **CLD-5**             | The icon and the tile do not change in any form        | A service box shows the icon of its provider (**CLD-25**). The size of the tile stays   |
+| **PAL-12**            | A dimmed element dims its icon tile and its glyphs     | The icon of a provider and its tile do not dim (**CLD-27**)                             |
+| **ICO-3**             | An icon in a node is card colour on an ink or dim tile | The icon of a provider keeps its colours on a white tile (**CLD-25**, **CLD-27**)       |
+| **ICO-4**             | No icon uses a brand shape or a logo                   | A service box of a cloud view shows the icon of its provider (**CLD-25**)               |
+| **NEP-2**, **NEP-10** | The tile is `--ls-color-ink` and holds the actor icon  | With a provider icon the tile is `--ls-color-logo-tile` and holds it as **CLD-26** says |
+| **CLD-18**            | The panel ends with the sentence on tests and sources  | One more paragraph follows: the credit of the icons (**CLD-28**)                        |
+| Surfaces and lines    | 15 tokens                                              | Adds `--ls-color-logo-tile`, `#FFFFFF` in Sheet and in Vault                            |
 
 ### Requests to other owners
 

@@ -60,6 +60,10 @@ id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
 <li><a
+href="#2026-12-25-provider-icons-on-the-boxes-of-the-cloud-views-owner-request"
+id="toc-2026-12-25-provider-icons-on-the-boxes-of-the-cloud-views-owner-request">2026-12-25:
+Provider icons on the boxes of the cloud views (owner request)</a></li>
+<li><a
 href="#2026-12-25-lesson-g8-run-a-payment-service-on-kubernetes-owner-request"
 id="toc-2026-12-25-lesson-g8-run-a-payment-service-on-kubernetes-owner-request">2026-12-25:
 Lesson G8, run a payment service on Kubernetes (owner request)</a></li>
@@ -1176,6 +1180,44 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2
+id="2026-12-25-provider-icons-on-the-boxes-of-the-cloud-views-owner-request">2026-12-25:
+Provider icons on the boxes of the cloud views (owner request)</h2>
+<ul>
+<li>Source: the owner's request of 2026-12-25, verbatim in ADR-018:
+"also, since we have AWS, Azure, GCP, maybe we use the logo/icon of
+their cloud services in the lesson." The Fable lead decided the details
+under delegation.</li>
+<li>In a cloud view, a service box shows the icon of its provider. The
+icon is not changed, so a dimmed box keeps it in full colour. A "Your
+code" box keeps the neutral icon.</li>
+<li>No icon is in the timeline, the transcript, the hop list, a home
+card, the table or the control. A General page does not change.</li>
+<li>New task (1, Under testing): P1-330 (M3b, Senior Front-End
+Developer, Opus 5.5, high, 8.6 h, after P1-318). The ID was unused. No
+existing ID changes.</li>
+<li>ADR-018 is new. It amends ADR-017 rule 14 (the logo part) and rule
+18 (one token). It amends ADR-006 rule 4 for this icon only. Each of the
+two has a dated amendment line.</li>
+<li>Design language: <strong>CLD-23</strong> changes;
+<strong>CLD-25</strong> to <strong>CLD-28</strong> are new;
+<strong>PAL-12</strong>, <strong>ICO-3</strong> and
+<strong>ICO-4</strong> name the exception. One new token:
+<code>--ls-color-logo-tile</code>.</li>
+<li>The player change takes 71 B of row 1. A1, A2 and B1 are at 59,730 B
+of 60,000 B.</li>
+<li>The owner chose "Drop the Google icons for now" after the first
+review. A Google Cloud box shows its name and the neutral icon. Google
+must give its permission first.</li>
+<li>Risk in ADR-018: the licence of the AWS files is an inference. The
+fallback removes the <code>icon</code> rows and the files. No lawyer
+read the terms.</li>
+<li>Counts are now 554 tasks (Phase 1: 308; M3b: 41) and 4,714
+agent-hours (4,705.625 + 8.625). M3b is 446 h (438 + 8.6). Effort split:
+311 high. Models: 154 Opus 5.5.</li>
+<li>No planned day of an existing task moves. P1-330 finishes on day
+11.4, before the end of M3b on day 12.2.</li>
+</ul>
 <h2
 id="2026-12-25-lesson-g8-run-a-payment-service-on-kubernetes-owner-request">2026-12-25:
 Lesson G8, run a payment service on Kubernetes (owner request)</h2>

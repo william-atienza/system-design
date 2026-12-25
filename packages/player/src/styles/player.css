@@ -105,6 +105,7 @@ sd-player {
   --ls-color-ghost: #75837d;
   --ls-color-dim: #5f6e68;
   --ls-color-on-state: #ffffff;
+  --ls-color-logo-tile: #ffffff;
   --ls-color-zone-rule: #75837d;
   --ls-color-focus-ring: #0b1f1b;
   --ls-color-rule: #cfd7d0;
@@ -133,6 +134,7 @@ sd-player {
   --ls-color-ghost: #6a8279;
   --ls-color-dim: #7f938b;
   --ls-color-on-state: #091412;
+  --ls-color-logo-tile: #ffffff;
   --ls-color-zone-rule: #6a8279;
   --ls-color-focus-ring: #e8f1ec;
   --ls-color-rule: #27403a;
@@ -280,6 +282,10 @@ sd-player {
 .ls-node__tile {
   fill: var(--ls-color-ink);
   rx: var(--ls-radius-tile);
+}
+/* CLD-25: the icon of a provider is on white in each theme, lit or dimmed. */
+.ls-node__tile--logo {
+  fill: var(--ls-color-logo-tile);
 }
 .ls-node__name {
   fill: var(--ls-color-ink);

@@ -64,7 +64,7 @@ void test('tokens.ts names exactly the tokens of tokens.md', () => {
 
 void test('every colour token has its Sheet and Vault value from tokens.md (ID-18)', () => {
   const colours = spec.filter((r) => r.section === 'Colour');
-  assert.equal(colours.length, 24);
+  assert.equal(colours.length, 25);
   for (const { name, cells } of colours) {
     assert.ok(same(sheet.decls.get(name), cells[0]), `Sheet ${name}`);
     assert.ok(same(vaultSystem.decls.get(name), cells[1]), `Vault (system) ${name}`);

@@ -16,6 +16,9 @@ interface Box {
   /** The count of hidden rows. */
   readonly hidden: VNode | undefined;
   readonly label: string;
+  readonly tile: VNode | undefined;
+  /** The icon in the tile. */
+  readonly icons: readonly VNode[];
 }
 
 /** The box of `id` in the last frame of a run, with the fields of its actor changed. */
@@ -29,6 +32,8 @@ function box(id: string, change: object, scale = 1): Box {
   } as Lesson;
   const timeline = buildTimeline({ trace: run.trace, lesson });
   const names: VNode[] = [];
+  const icons: VNode[] = [];
+  let tile: VNode | undefined;
   let hidden: VNode | undefined;
   let label = '';
   walk(sceneTree(frameAt(timeline, timeline.steps.length), { scale }), (node) => {
@@ -38,9 +43,11 @@ function box(id: string, change: object, scale = 1): Box {
       const c = attr(n, 'class') ?? '';
       if (c.startsWith('ls-node__name')) names.push(n);
       if (c === 'ls-node__hidden') hidden = n;
+      if (c.startsWith('ls-node__tile')) tile = n;
+      if (/#ls-(actor|logo)-/.test(attr(n, 'href') ?? '')) icons.push(n);
     });
   });
-  return { names, hidden, label };
+  return { names, hidden, label, tile, icons };
 }
 
 const texts = (b: Box) => b.names.map((n) => n.text);
@@ -56,6 +63,29 @@ void test('a job is the second line, on the baselines of CLD-7', () => {
   const small = box('wallets', cloud, 0.72);
   assert.deepEqual(ys(small).map(Math.round), [22, 36]);
   assert.equal(attr(small.names[0] as VNode, 'x'), attr(small.names[1] as VNode, 'x'));
+});
+
+void test('a service shows the icon of the provider in its tile, lit or not (CLD-25, CLD-26)', () => {
+  const cloud = { name: 'Aurora PostgreSQL', job: 'Wallets', logo: 'aws-aurora' };
+  for (const [id, size, y] of [
+    ['wallets', 24, 20],
+    ['api', 30, 17],
+  ] as const) {
+    const { tile, icons } = box(id, cloud);
+    assert.equal(attr(tile as VNode, 'class'), 'ls-node__tile ls-node__tile--logo');
+    assert.equal(icons.length, 1, 'the neutral icon is not there');
+    const icon = icons[0] as VNode;
+    assert.equal(attr(icon, 'href'), '#ls-logo-aws-aurora');
+    assert.equal(attr(icon, 'aria-hidden'), 'true');
+    assert.equal(attr(icon, 'class'), undefined, 'no class can change its colour');
+    assert.deepEqual(
+      ['x', 'y', 'width', 'height'].map((n) => Number(attr(icon, n))),
+      [8, y, size, size],
+    );
+  }
+  const own = box('wallets', { job: 'Your code' });
+  assert.equal(attr(own.tile as VNode, 'class'), 'ls-node__tile');
+  assert.match(attr(own.icons[0] as VNode, 'href') ?? '', /^#ls-actor-/);
 });
 
 void test('a box with no job has one line, at the place that it had', () => {

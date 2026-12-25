@@ -6,7 +6,7 @@
 - **Task:** P2-02
 - **Review date:** 2027-06-01
 - **Supersedes / Superseded by:** none
-- **Amendments:** 2026-12-22, rule 3: [ADR-011](ADR-011-python-for-ai-lessons.md) adds Python for the AI lessons of module Q only, on an owner request of 2026-12-21. It extends rule 3 and reverses no part of it. "The five lab languages" keeps its meaning, and C# stays out. 2026-12-22, rule 1: [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) adds the category "Object stores" and names three candidates, on an owner request of 2026-12-22. It supersedes only the category list of rule 1. The first list keeps 28 entries, and P2-63 applies the gate of rule 2.
+- **Amendments:** 2026-12-22, rule 3: [ADR-011](ADR-011-python-for-ai-lessons.md) adds Python for the AI lessons of module Q only, on an owner request of 2026-12-21. It extends rule 3 and reverses no part of it. "The five lab languages" keeps its meaning, and C# stays out. 2026-12-22, rule 1: [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) adds the category "Object stores" and names three candidates, on an owner request of 2026-12-22. It supersedes only the category list of rule 1. The first list keeps 28 entries, and P2-63 applies the gate of rule 2. 2026-12-25, rule 4: [ADR-018](ADR-018-provider-icons-in-cloud-views.md) permits the icon of a cloud service on a box of a cloud view. The owner asked for it on 2026-12-25. It supersedes "with no logos" only for that icon. Each other place keeps plain text, and no wording implies endorsement.
 
 ## Context
 

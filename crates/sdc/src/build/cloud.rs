@@ -123,6 +123,9 @@ fn name_boxes<'a>(
         if let Some(label) = &service.label {
             let general = actor.insert("name".into(), label.as_str().into());
             actor.insert("job".into(), general.unwrap_or_default());
+            if let Some(icon) = &service.icon {
+                actor.insert("logo".into(), icon.as_str().into());
+            }
             if !labels.contains(&label.as_str()) {
                 labels.push(label.as_str());
             }

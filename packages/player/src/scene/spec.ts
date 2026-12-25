@@ -191,6 +191,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       id: a.id,
       name: a.name,
       job: a.job,
+      logo: a.logo,
       icon: a.icon,
       zone: a.zone,
       x: a.x,

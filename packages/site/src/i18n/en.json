@@ -325,5 +325,7 @@
   "cloud.source": "Source",
   "cloud.source.name": "Source: {name}",
   "cloud.checked": "Checked",
+  "cloud.icons": "The icons on the boxes belong to Amazon Web Services and Microsoft. This site does not change their form or colour. Some services have no icon of their own. They show the nearest icon of the same provider. These companies do not endorse this site.",
+  "cloud.icons.terms": "Terms of the icons:",
   "cloud.table.foot": "No test of this site runs in a cloud account. Each statement comes from the documentation of the provider. Each date is the day of the last check."
 }

@@ -1,5 +1,19 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: Provider icons on the boxes of the cloud views (owner request)
+
+- Source: the owner's request of 2026-12-25, verbatim in ADR-018: "also, since we have AWS, Azure, GCP, maybe we use the logo/icon of their cloud services in the lesson." The Fable lead decided the details under delegation.
+- In a cloud view, a service box shows the icon of its provider. The icon is not changed, so a dimmed box keeps it in full colour. A "Your code" box keeps the neutral icon.
+- No icon is in the timeline, the transcript, the hop list, a home card, the table or the control. A General page does not change.
+- New task (1, Under testing): P1-330 (M3b, Senior Front-End Developer, Opus 5.5, high, 8.6 h, after P1-318). The ID was unused. No existing ID changes.
+- ADR-018 is new. It amends ADR-017 rule 14 (the logo part) and rule 18 (one token). It amends ADR-006 rule 4 for this icon only. Each of the two has a dated amendment line.
+- Design language: **CLD-23** changes; **CLD-25** to **CLD-28** are new; **PAL-12**, **ICO-3** and **ICO-4** name the exception. One new token: `--ls-color-logo-tile`.
+- The player change takes 71 B of row 1. A1, A2 and B1 are at 59,730 B of 60,000 B.
+- The owner chose "Drop the Google icons for now" after the first review. A Google Cloud box shows its name and the neutral icon. Google must give its permission first.
+- Risk in ADR-018: the licence of the AWS files is an inference. The fallback removes the `icon` rows and the files. No lawyer read the terms.
+- Counts are now 554 tasks (Phase 1: 308; M3b: 41) and 4,714 agent-hours (4,705.625 + 8.625). M3b is 446 h (438 + 8.6). Effort split: 311 high. Models: 154 Opus 5.5.
+- No planned day of an existing task moves. P1-330 finishes on day 11.4, before the end of M3b on day 12.2.
+
 ## 2026-12-25: Lesson G8, run a payment service on Kubernetes (owner request)
 
 - Source: the owner request of 2026-12-25, quoted under "Owner decisions"; `docs/plan/research/kubernetes-lesson.md` (the design record). The Fable lead decided the details under delegation.

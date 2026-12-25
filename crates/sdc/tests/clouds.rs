@@ -21,6 +21,7 @@ job = "server"
 cloud = "aws"
 label = "API Gateway"
 official = "Amazon API Gateway"
+icon = "aws-x"
 setting = "A REST API"
 source = "https://docs.aws.amazon.com/x"
 checked = "2026-12-01"
@@ -183,6 +184,16 @@ fn each_broken_rule_has_its_code() {
             swap("own_code = true", "own_code = true\nlabel = \"X\""),
         ),
         (
+            "own-and-icon",
+            "SDC118",
+            swap("own_code = true", "own_code = true\nicon = \"gcp-x\""),
+        ),
+        (
+            "icon-of-another-cloud",
+            "SDC118",
+            swap("icon = \"aws-x\"", "icon = \"azure-x\""),
+        ),
+        (
             "late-step",
             "SDC118",
             swap("step = \"reply-lost\"", "step = \"decide\""),
@@ -300,6 +311,8 @@ fn a_cloud_file_names_the_boxes_and_keeps_the_general_lesson() {
     let aws = compiled(&root, "aws.json");
     assert_eq!(server(&aws)["name"], "API Gateway");
     assert_eq!(server(&aws)["job"], server(&general)["name"]);
+    assert_eq!(server(&aws)["logo"], "aws-x");
+    assert!(server(&general).get("logo").is_none(), "no logo in General");
     assert_eq!(aws["cloud"]["state"], "named");
     assert_eq!(aws["cloud"]["services"], serde_json::json!(["API Gateway"]));
     let card = aws["prose"]["en"]["reply-lost"].as_array().unwrap();
@@ -326,6 +339,7 @@ fn a_cloud_file_names_the_boxes_and_keeps_the_general_lesson() {
     let gcp = compiled(&root, "gcp.json");
     assert_eq!(server(&gcp)["name"], server(&general)["name"]);
     assert_eq!(server(&gcp)["job"], "Your code");
+    assert!(server(&gcp).get("logo").is_none(), "no logo on own code");
     assert_eq!(gcp["cloud"]["services"], serde_json::json!([]));
     assert_eq!(gcp["cloud"]["jobs"][0]["cells"]["gcp"]["own_code"], true);
 }

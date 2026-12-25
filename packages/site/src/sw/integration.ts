@@ -15,10 +15,11 @@ export interface Shell {
 }
 
 /**
- * Assets of the app screen pane and the predict card. Only lesson pages load them, and no lesson
+ * Assets of the app screen pane and the predict card, and the provider icons of the cloud views
+ * (ADR-018). Only lesson pages load them, and no lesson
  * page is precached, so the worker stores them on first use with the page (P0-84, #275).
  */
-const ON_FIRST_USE = /^_astro\/(app-pane|AppScript|predict)\./i;
+const ON_FIRST_USE = /^(_astro\/(app-pane|AppScript|predict)\.|cloud-icons\/)/i;
 
 /**
  * The shell of a build: hashed files under _astro/ (but not the ON_FIRST_USE ones), the favicons
@@ -32,8 +33,9 @@ export function shellOf(dist: string, base: string): Shell {
   const precache: string[] = [];
   for (const path of listFiles(dist)) {
     const page = /^([a-z]{2}(-[A-Z]{2})?\/)?index\.html$/.test(path);
-    if (!path.startsWith('_astro/') && !SHELL_ICONS.has(path) && !page) continue;
-    if (!ON_FIRST_USE.test(path)) {
+    const later = ON_FIRST_USE.test(path);
+    if (!path.startsWith('_astro/') && !SHELL_ICONS.has(path) && !page && !later) continue;
+    if (!later) {
       precache.push(page ? `${prefix}${path.replace(/index\.html$/, '')}` : `${prefix}${path}`);
     }
     hash

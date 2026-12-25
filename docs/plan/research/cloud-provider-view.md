@@ -12,6 +12,7 @@ The owner asked on 2026-12-24: "I was thinking how we can present all lessons us
 | Lessons | 16 published. 13 change. B2, B7 and E1 show "This design is the same on each cloud." |
 | Pilot | The control, A1, B3 and E2. Then a stop for the owner's review |
 | Tasks | P1-302 to P1-320: about 137 agent-hours. Base 35.8, pilot 30.1, rollout 70.8 |
+| Icons | Added on 2026-12-25: the icon of the provider on each service box (ADR-018, P1-330: 8.6 agent-hours) |
 
 Build work starts after batch 25. Rollout waits for the owner's word.
 
@@ -57,6 +58,7 @@ These are the parts of the router in G3 and G4 ([payment-router-parts.md](paymen
 - **Home cards.** A card shows one line of service names, 3 at most. The preview does not change.
 - **Box.** Line 1: the service name. Line 2: the job, smaller. Own code, core banking, the card network, the processor and the mobile app keep their names. A job with no service shows the job name, then "Your code". The internal state of a named service keeps its name.
 - **Names are plain text.** No logo. The trademark line of ADR-006 rule 4 applies.
+  - Changed on 2026-12-25: a service box now shows the icon of its provider, on an owner request (ADR-018, P1-330). Names stay plain text. The control gets no company logo.
 - **Card text.** One text for all views. A cloud adds one sentence, 20 words at most, on the first step of each run that differs.
 - **Table.** Each cloud page ends with a table of the three clouds: job, service, setting, difference, source, check date.
 

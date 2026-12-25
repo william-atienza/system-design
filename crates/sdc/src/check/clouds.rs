@@ -230,6 +230,19 @@ fn service(out: &mut Out<'_>, path: &str, s: &Service, today: &str) {
             "a row has a label and an official name, or only own_code = true",
         );
     }
+    if let Some(icon) = &s.icon {
+        let ours = icon
+            .as_str()
+            .strip_prefix(s.cloud.as_str())
+            .is_some_and(|rest| rest.starts_with('-'));
+        if s.own_code || !ours {
+            out.problem(
+                &format!("{path}.icon"),
+                Code::CloudClaim,
+                "an icon starts with the id of its cloud, and a row with own_code = true has no icon",
+            );
+        }
+    }
     for (field, text) in [
         ("label", s.label.as_ref().map(lesson_schema::Text::as_str)),
         (
