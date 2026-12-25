@@ -440,39 +440,44 @@ for (const [name, width] of [
     expect(seen).toHaveLength(1);
   });
 
-test('first press: a script that does not load leaves a sentence, and the lesson still plays', async ({
-  page,
-}) => {
-  await page.route(MODE, (route) => route.abort());
-  await open(page, 'sheet', WIDTHS.wide);
-  const next = page.locator('[data-control="next"]');
-  await next.focus();
-  await page.keyboard.press('c');
-  const notice = page.locator('[data-player-notice]');
-  await expect(notice).toHaveText(FAILED);
-  await expect(notice).toBeVisible();
-  await expect(notice).toHaveAttribute('role', 'status');
-  await expect(next).toBeFocused();
-  await expect(page.locator('[data-compare-toggle]').first()).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/compare-failed.png`, fullPage: true });
-  await next.press('Enter');
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (document.querySelector('sd-player') as unknown as { player: { position: number } })
-            .player.position,
-      ),
-    )
-    .toBe(1);
-  // A new load of the page works again.
-  await page.unroute(MODE);
-  await page.reload();
-  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  await expect(notice).toHaveText('');
-  await pressCompare(page);
-  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
-});
+for (const width of [WIDTHS.wide, WIDTHS.tabs])
+  test(`first press: a script that does not load leaves a sentence in view: ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.route(MODE, (route) => route.abort());
+    await open(page, 'sheet', width);
+    const next = page.locator('[data-control="next"]');
+    await next.focus();
+    await page.keyboard.press('c');
+    const notice = page.locator('[data-player-notice]');
+    await expect(notice).toHaveText(FAILED);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(notice).toHaveAttribute('role', 'status');
+    await expect(next).toBeFocused();
+    await expect(page.locator('[data-compare-toggle]').first()).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    if (CAPTURES)
+      await page.screenshot({ path: `${CAPTURES}/compare-failed-${String(width)}.png` });
+    await next.press('Enter');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (document.querySelector('sd-player') as unknown as { player: { position: number } })
+              .player.position,
+        ),
+      )
+      .toBe(1);
+    // The next press tries again. In Chromium it works. A new load of the page works in each browser.
+    await page.unroute(MODE);
+    await next.press('c');
+    await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
+    await expect(notice).toHaveText('');
+    await page.reload();
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    await expect(notice).toHaveText('');
+    await pressCompare(page);
+    await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
+  });

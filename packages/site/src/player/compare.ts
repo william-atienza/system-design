@@ -32,7 +32,10 @@ export function wireCompare(root: HTMLElement, el: SdPlayerElement): void {
       },
       () => {
         loading = false;
-        if (notice) notice.textContent = failed;
+        if (!notice) return;
+        notice.textContent = failed;
+        // The notice is below the player, and below the card on a phone.
+        notice.scrollIntoView({ block: 'nearest' });
       },
     );
     return true;
