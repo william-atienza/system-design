@@ -249,6 +249,7 @@
   color: var(--ls-color-canvas);
   font-size: var(--ls-text-14);
   line-height: var(--ls-leading-14);
+  pointer-events: none;
 }
 
 .predict-wait::before {

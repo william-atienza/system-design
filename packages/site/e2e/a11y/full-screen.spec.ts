@@ -170,6 +170,8 @@ for (const [width, height] of [
   [427, 240],
   [480, 270],
   [599, 337],
+  [360, 560],
+  [640, 540], // 1280 by 1080 at 200%
 ] as const)
   for (const compare of [false, true])
     test(`a high zoom${compare ? ', Compare mode' : ''}: ${String(width)} by ${String(height)}`, async ({
@@ -204,6 +206,41 @@ for (const [width, height] of [
         }),
       ).toBeLessThanOrEqual(0);
     });
+
+// Lessons with a higher strip than B1.
+for (const width of [800, 768])
+  test(`A1 keeps a scene in a window of ${String(width)} by 600`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page, '/en/lessons/a1-anatomy-of-a-payment-request/');
+    await seek(page, 4);
+    await controlsInView(page);
+    expect((await page.locator('.ls-scene-scroll').boundingBox())?.height).toBeGreaterThan(150);
+  });
+
+for (const [width, height] of [
+  [640, 800],
+  [640, 1024],
+  [768, 1024],
+  [800, 600],
+] as const)
+  test(`the deck of Compare mode covers no card with the focus: D3, ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enter(page, '/en/lessons/d3-saga-for-transfers/');
+    await seek(page, 5);
+    await page.keyboard.press('c');
+    await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
+    const changed = page.locator('.ls-card-panel summary').first();
+    await changed.focus();
+    const [box, deck] = await Promise.all([
+      changed.boundingBox(),
+      page.locator('.ls-transport').boundingBox(),
+    ]);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((deck?.y ?? 0) + 0.5);
+  });
 
 test('play goes on when the reader opens and leaves the view (FSV-4)', async ({ page }) => {
   await open(page);
@@ -305,6 +342,8 @@ for (const [width, height] of [
   [1536, 864],
   [768, 1024],
   [844, 390],
+  [640, 360],
+  [667, 375],
 ] as const)
   test(`the inspector is a card of the view: ${String(width)} by ${String(height)}`, async ({
     page,
@@ -318,6 +357,8 @@ for (const [width, height] of [
     await expect(title).toBeInViewport({ ratio: 0.99 });
     expect(await isFull(page)).toBe(true);
     await controlsInView(page);
+    const close = await page.locator('.inspect-close').boundingBox();
+    expect((close?.x ?? 0) + (close?.width ?? 0)).toBeLessThan(width);
     // The title is not under the stage card.
     expect(
       await title.evaluate((e) => {
