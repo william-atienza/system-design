@@ -196,8 +196,9 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       `${String(planned)} s planned: ${measured.map(([lesson]) => lesson).join(', ')}`,
   );
   // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
-  // for about 87 s.
-  test.setTimeout(measured.length * 10 * 60_000);
+  // for about 87 s, and its row takes more than 10 minutes. A balanced shard can hold one row, so
+  // the limit of the test is also at least two times the planned time.
+  test.setTimeout(Math.max(measured.length * 10 * 60_000, planned * 2_000));
   for (const [lesson, path, kind] of measured) {
     const compare = kind === 'compare';
     for (const rate of RATES) {
