@@ -1,5 +1,14 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-25: The nearest service on a "Your code" box (owner request)
+
+- Source: the owner's question of 2026-12-25 on the forwarder and the failover controller, verbatim in ADR-018, and the owner's "ok" to the offer.
+- The box still says "Your code", because no service does the full job. Line 2 adds the nearest service and its icon: "Your code + Route 53", "Your code + Traffic Manager", "Your code + Load Balancing" and "Your code + ARC".
+- On Azure and Google Cloud, the failover controller of G3 names no service: the database that it calls is already on the page.
+- P1-330 gets this deliverable. No new task, no new estimate, no change of a count.
+- Google Cloud gets the name of the nearest service and no icon (ADR-018).
+- Design language: **CLD-29** is new. **CLD-5**, **CLD-6**, **CLD-16** and **CLD-25** name it.
+
 ## 2026-12-25: Provider icons on the boxes of the cloud views (owner request)
 
 - Source: the owner's request of 2026-12-25, verbatim in ADR-018: "also, since we have AWS, Azure, GCP, maybe we use the logo/icon of their cloud services in the lesson." The Fable lead decided the details under delegation.

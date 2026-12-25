@@ -36,6 +36,10 @@ export function nodeChip(ctx: DrawContext, node: NodeSpec, chip: Chip, id: strin
  * name.
  */
 export const NAME_MAX = 20;
+/** CLD-29: line 2 with a nearest service, "Your code + " and 15 characters at most. */
+const JOB_MAX = 27;
+/** CLD-29: the icon of the nearest service. */
+const NEAREST_SIZE = 16;
 
 /** A cut name's accessible name holds at most this many code points (AppSec #86). */
 export const NAME_LABEL_MAX = 256;
@@ -52,8 +56,15 @@ const NAME_CHAR_COMPACT = { plain: 6, spaced: 7.9 } as const;
  * `textLength` (with `lengthAdjust="spacing"`, so the glyphs keep their shape) of its plain
  * advance, capped at the room: user spacing then cannot move it off the node (WCAG 1.4.12).
  */
-function nameText(name: string, x: number, y: number, room: number, small: boolean): VNode {
-  const shown = cut(name, NAME_MAX);
+function nameText(
+  name: string,
+  x: number,
+  y: number,
+  room: number,
+  small: boolean,
+  max = NAME_MAX,
+): VNode {
+  const shown = cut(name, max);
   const n = codePoints(shown).length;
   const w = small ? NAME_CHAR_COMPACT : NAME_CHAR;
   const fixed = n * w.spaced > room;
@@ -167,7 +178,7 @@ function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
       height: tile,
     }),
     node.logo
-      ? useLogo(ctx, node.logo, (row - tile) / 2, tile)
+      ? useLogo(ctx, node.logo, TILE_X, (row - tile) / 2, tile)
       : useIcon(
           ctx,
           node.icon,
@@ -178,7 +189,21 @@ function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
     nameText(node.name, nameX, nameY, nameEnd - nameX, small),
   ];
   // CLD-10: the job is the second name text; player.css finds it by its place.
-  if (node.job) content.push(nameText(node.job, nameX, row / 2 + 13, nameEnd - nameX, true));
+  if (node.job) {
+    // CLD-29: the icon of the nearest service ends line 2, on white. It comes after the text, because
+    // player.css finds the job by its place.
+    const size = node.nearest ? NEAREST_SIZE : 0;
+    const x = px(ctx, box.width) - 8 - size;
+    const end = node.nearest ? x - 4 : nameEnd;
+    content.push(nameText(node.job, nameX, row / 2 + 13, end - nameX, true, JOB_MAX));
+    if (node.nearest) {
+      const y = row / 2 + 1;
+      content.push(
+        h('rect', { class: 'ls-node__tile ls-node__tile--logo', x, y, width: size, height: size }),
+        useLogo(ctx, node.nearest, x, y, size),
+      );
+    }
+  }
   if (node.kind !== 'node') {
     // NEP-10: a rule in ink between the name row and the table.
     content.push(

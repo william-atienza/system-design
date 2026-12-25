@@ -378,6 +378,11 @@
     display: none;
   }
 
+  .cloud-near,
+  .cloud-table td > .cloud-near {
+    display: none;
+  }
+
   .cloud-nav-label {
     position: static;
     width: auto;
@@ -438,7 +443,7 @@
     width: 16%;
   }
 
-  .cloud-table td > :is(span, p, strong):not(.cloud-col, .cloud-claim),
+  .cloud-table td > :is(span, p, strong):not(.cloud-col, .cloud-claim, .cloud-near),
   .cloud-table .cloud-here {
     display: inline;
   }

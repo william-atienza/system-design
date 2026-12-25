@@ -11611,8 +11611,12 @@ digest.</li>
 icon lines of <code>NOTICE</code>.</li>
 <li>No Google icon, until Google gives its permission (the owner's
 choice of 2026-12-25, ADR-018).</li>
+<li>Added on 2026-12-25, on the owner's word: the nearest service on a
+"Your code" box of G3 and G4, with its small icon
+(<strong>CLD-29</strong>, <code>nearest</code> in the cloud file).</li>
 <li>Captures of one AWS, one Azure and one Google Cloud page, in Sheet
-and in Vault, each with a dimmed box.</li>
+and in Vault, each with a dimmed box. The Google Cloud page shows the
+neutral icons.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -11622,7 +11626,7 @@ corner, no opacity.</li>
 accessible name of the box must not change
 (<strong>CLD-11</strong>).</li>
 <li>A row with no icon must show the neutral icon. A "Your code" box and
-a kept name always show it.</li>
+a kept name always show it in the tile.</li>
 <li>Row 1 of ADR-014 has 341 B free on A1, A2 and B1 before this task.
 Use 100 B at most.</li>
 <li>Do not weaken <code>check-dist</code>. A page gets no

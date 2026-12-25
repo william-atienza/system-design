@@ -758,6 +758,7 @@ checked = "2026-12-25"
 job = "forwarder"
 cloud = "aws"
 own_code = true
+nearest = { label = "Route 53", official = "Amazon Route 53", icon = "aws-route-53" }
 setting = "Route 53 only answers DNS queries. Your code knows the account, the region and the epoch."
 source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-global-table-design.prescriptive-guidance.request-routing.html"
 checked = "2026-12-25"
@@ -766,6 +767,7 @@ checked = "2026-12-25"
 job = "forwarder"
 cloud = "azure"
 own_code = true
+nearest = { label = "Traffic Manager", official = "Azure Traffic Manager", icon = "azure-traffic-manager" }
 setting = "Traffic Manager is DNS and handles no traffic. Your code knows the account, the region and the epoch."
 source = "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/load-balancing-overview"
 checked = "2026-12-25"
@@ -774,6 +776,7 @@ checked = "2026-12-25"
 job = "forwarder"
 cloud = "gcp"
 own_code = true
+nearest = { label = "Load Balancing", official = "Cloud Load Balancing" }
 setting = "A global load balancer routes by health and distance. Your code knows the account and the epoch."
 source = "https://docs.cloud.google.com/load-balancing/docs/https/global-applb-failover-overview"
 checked = "2026-12-25"
@@ -782,6 +785,7 @@ checked = "2026-12-25"
 job = "failover-controller"
 cloud = "aws"
 own_code = true
+nearest = { label = "ARC", official = "Amazon Application Recovery Controller (ARC)", icon = "aws-application-recovery-controller" }
 setting = "It calls FailoverGlobalCluster with AllowDataLoss. An ARC Region switch plan can run the steps."
 source = "https://docs.aws.amazon.com/r53recovery/latest/dg/aurora-global-database-block.html"
 checked = "2026-12-25"

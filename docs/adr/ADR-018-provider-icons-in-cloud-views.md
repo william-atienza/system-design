@@ -12,6 +12,8 @@
   - **Azure names.** The FAQ of the Azure icons asks for the full name of the service near its icon. The box shows a short label, for example "Blob Storage". The table of the page has the full name.
   - **Gradients.** Some provider icons have a gradient. This is an exception to **ID-1** and to rule 4 of ADR-009, only for the pixels of a provider icon. A redrawn icon would break rule 6.
   - **Field name.** `logo` is only the name of the compiled field. It holds the icon of a service, never a company logo.
+  - **The nearest service (rules 2 and 11).** The owner asked, verbatim: "How about the forwarder and failover controller? I thought there's an AWS/Azure/GCP counterpart? Why it has no icons?" Then the owner said "ok" to this offer: keep "Your code" and add the nearest service with its icon. A row with `own_code = true` can have `nearest` with a label, an official name and an optional icon. Line 2 of the box is then "Your code + Route 53", with the icon of 16 px at its end (**CLD-29**). The box keeps the neutral icon in its tile. The compiled actor has the optional field `nearest` for the icon. Google Cloud gets the name only.
+  - **The boxes with a nearest service.** The forwarder of G3 and G4: Amazon Route 53, Azure Traffic Manager, Cloud Load Balancing. The failover controller of G3 on AWS: Amazon Application Recovery Controller. On Azure and Google Cloud, the controller calls the failover function of the database. The database is already on two boxes, so the controller names no second service. The relay of D1 has no nearest service.
 
 ## Context
 
@@ -96,7 +98,7 @@ Three limits of this reading:
 
 - Easier: a reader who knows a cloud finds its services by their icons. A box of own code looks different from a service.
 - Harder: a dimmed box has one part in full colour. The white tile is bright in Vault. The scene is less quiet there.
-- Cost: the player change takes 71 B gzip of row 1. B1 has the least room: 59,890 B of 60,000 B, with the full screen view of P1-152.
+- Cost: the player change takes 71 B gzip of row 1. B1 has the least room: 59,967 B of 60,000 B, with the full screen view of P1-152 and the nearest service.
 - Cost: each icon is one more request for a PNG file on a cloud page.
 - Limit: the Google Cloud view has no provider icons until Google gives its permission.
 - Risk: the licence of the AWS files is an inference. If AWS objects, rule 14 applies.

@@ -230,18 +230,28 @@ fn service(out: &mut Out<'_>, path: &str, s: &Service, today: &str) {
             "a row has a label and an official name, or only own_code = true",
         );
     }
-    if let Some(icon) = &s.icon {
-        let ours = icon
-            .as_str()
+    let ours = |icon: &lesson_schema::Slug| {
+        icon.as_str()
             .strip_prefix(s.cloud.as_str())
-            .is_some_and(|rest| rest.starts_with('-'));
-        if s.own_code || !ours {
+            .is_some_and(|rest| rest.starts_with('-'))
+    };
+    if s.icon.as_ref().is_some_and(|i| s.own_code || !ours(i)) {
+        out.problem(
+            &format!("{path}.icon"),
+            Code::CloudClaim,
+            "an icon starts with the id of its cloud, and a row with own_code = true has no icon",
+        );
+    }
+    if let Some(near) = &s.nearest {
+        if !s.own_code || near.icon.as_ref().is_some_and(|i| !ours(i)) {
             out.problem(
-                &format!("{path}.icon"),
+                &format!("{path}.nearest"),
                 Code::CloudClaim,
-                "an icon starts with the id of its cloud, and a row with own_code = true has no icon",
+                "only a row with own_code = true has a nearest service, and its icon starts with the id of its cloud",
             );
         }
+        out.plain(&format!("{path}.nearest.label"), near.label.as_str());
+        out.plain(&format!("{path}.nearest.official"), near.official.as_str());
     }
     for (field, text) in [
         ("label", s.label.as_ref().map(lesson_schema::Text::as_str)),

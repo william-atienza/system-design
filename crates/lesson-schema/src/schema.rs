@@ -455,6 +455,7 @@ pub fn json_schema() -> Value {
     if let Some(o) = actor_json_fields.as_object_mut() {
         o.insert("job".into(), text(MAX_ACTOR_NAME_LEN));
         o.insert("logo".into(), r("slug"));
+        o.insert("nearest".into(), r("slug"));
     }
 
     let versions: Vec<String> = crate::LESSON_SCHEMA_VERSIONS
@@ -595,7 +596,7 @@ pub fn json_schema() -> Value {
                 &["id", "name", "icon", "zone", "x", "y"],
             ),
             "actorJson": object(
-                "An actor of a compiled lesson. In a cloud file (ADR-017) `name` is the service and `job` is what the box does: its General name, or Your code. `logo` is the icon of the service (ADR-018).",
+                "An actor of a compiled lesson. In a cloud file (ADR-017) `name` is the service and `job` is what the box does: its General name, or Your code. `logo` is the icon of the service, and `nearest` is the icon of the nearest service on a box of your code (ADR-018).",
                 actor_json_fields,
                 &["id", "name", "icon", "zone", "x", "y"],
             ),
@@ -892,6 +893,7 @@ fn cloud_defs() -> Value {
             json!({
                 "official": text(MAX_OFFICIAL_LEN),
                 "own_code": { "enum": [true] },
+                "nearest": text(MAX_OFFICIAL_LEN),
                 "setting": text(MAX_SETTING_LEN),
                 "source": source,
                 "checked": r("date"),

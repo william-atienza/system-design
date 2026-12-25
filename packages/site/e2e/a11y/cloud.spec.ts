@@ -49,8 +49,17 @@ const ICONS: Readonly<Record<string, string>> = {
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
 };
-/** No service does the job: the box keeps its General name, and line 2 says so. */
+/** No service does the full job: the box keeps its General name, and line 2 says so. */
 const OWN = undefined;
+/** The nearest service on line 2 of such a box, by its General name (CLD-29). */
+const NEAREST: Readonly<Record<string, Partial<Record<string, readonly [string, string?]>>>> = {
+  Forwarder: {
+    aws: ['Route 53', 'aws-route-53'],
+    azure: ['Traffic Manager', 'azure-traffic-manager'],
+    gcp: ['Load Balancing'],
+  },
+  'Failover controller': { aws: ['ARC', 'aws-application-recovery-controller'] },
+};
 
 /** Each lesson with cloud rows: its boxes with a service, by the General name, and a step with a sentence. */
 const LESSONS = [
@@ -318,7 +327,8 @@ for (const lesson of LESSONS)
       for (const [job, service] of Object.entries(lesson.boxes)) {
         const own = service === OWN;
         const top = own ? job : service[cloud];
-        const under = own ? 'Your code' : job;
+        const near = own ? NEAREST[job]?.[cloud] : undefined;
+        const under = !own ? job : near ? `Your code + ${near[0]}` : 'Your code';
         // A job that repeats the name of the service is said one time (CLD-11).
         const repeats = top.toLowerCase() === under.toLowerCase();
         const name = repeats ? `${top}, Services zone` : `${top}, ${under}, `;
@@ -327,7 +337,10 @@ for (const lesson of LESSONS)
         await expect(box.locator('.ls-node__name')).toHaveText([top, under]);
         // CLD-25: a service has its provider icon. Own code and Google Cloud keep the neutral icon.
         const icon = own || cloud === 'gcp' ? /^#ls-actor-/ : `#ls-logo-${ICONS[top] ?? 'missing'}`;
-        await expect(box.locator('.ls-node__tile + use')).toHaveAttribute('href', icon);
+        const icons = box.locator('.ls-node__tile + use');
+        await expect(icons).toHaveCount(near?.[1] ? 2 : 1);
+        await expect(icons.first()).toHaveAttribute('href', icon);
+        if (near?.[1]) await expect(icons.last()).toHaveAttribute('href', `#ls-logo-${near[1]}`);
       }
       // The other boxes keep the General name and have one line.
       const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
@@ -415,6 +428,10 @@ for (const lesson of LESSONS)
             for (const node of el.querySelectorAll('.ls-node')) {
               const lines = [...node.querySelectorAll('.ls-node__name')];
               if (lines.length < 2) continue;
+              const icon = node.querySelectorAll('.ls-node__tile')[1]?.getBoundingClientRect();
+              const under = lines[1]?.getBoundingClientRect();
+              if (icon && under && under.right > icon.left)
+                out.push(`${String(i)}: line 2 meets the icon of the nearest service`);
               const box = node.querySelector('.ls-node__box')?.getBoundingClientRect();
               const others = node.querySelectorAll('.ls-chip *, .ls-node__hidden');
               for (const line of lines) {
@@ -453,6 +470,7 @@ for (const lesson of LESSONS)
       await expect(control(page).getByText('General')).toBeHidden();
       await expect(control(page).locator('[aria-current]')).toBeVisible();
       await expect(page.locator('.cloud-table')).toBeVisible();
+      await expect(page.locator('.cloud-near:visible')).toHaveCount(0);
       const small = await page
         .locator('.clouds *')
         .evaluateAll(

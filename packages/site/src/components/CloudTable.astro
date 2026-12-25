@@ -71,6 +71,11 @@ const same = view.state === 'same';
                             {cell.own_code && (
                               <span class="cloud-set">{s('cloud.table.own.note')}</span>
                             )}
+                            {cell.nearest && (
+                              <span class="cloud-set cloud-near">
+                                {s('cloud.table.nearest', { name: cell.nearest })}
+                              </span>
+                            )}
                             {cell.setting && <span class="cloud-set">{cell.setting}</span>}
                             <CloudSource
                               lang={lang}

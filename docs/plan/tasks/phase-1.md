@@ -4876,11 +4876,12 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - `icon` on the service rows of `lessons/clouds.toml`, and the check in `sdc check`: the cloud id at the start, none with `own_code`.
   - The credit paragraph under the table of each cloud page, and the icon lines of `NOTICE`.
   - No Google icon, until Google gives its permission (the owner's choice of 2026-12-25, ADR-018).
-  - Captures of one AWS, one Azure and one Google Cloud page, in Sheet and in Vault, each with a dimmed box.
+  - Added on 2026-12-25, on the owner's word: the nearest service on a "Your code" box of G3 and G4, with its small icon (**CLD-29**, `nearest` in the cloud file).
+  - Captures of one AWS, one Azure and one Google Cloud page, in Sheet and in Vault, each with a dimmed box. The Google Cloud page shows the neutral icons.
 - **Implementation notes:**
   - Do not change an icon: no other colour, no crop, no turn, no rounded corner, no opacity.
   - The icon is decorative. Give it `aria-hidden`. The accessible name of the box must not change (**CLD-11**).
-  - A row with no icon must show the neutral icon. A "Your code" box and a kept name always show it.
+  - A row with no icon must show the neutral icon. A "Your code" box and a kept name always show it in the tile.
   - Row 1 of ADR-014 has 341 B free on A1, A2 and B1 before this task. Use 100 B at most.
   - Do not weaken `check-dist`. A page gets no `<img>`.
   - A service with no own icon uses the nearest official icon of the same provider. The record and the credit text say so.
