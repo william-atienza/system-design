@@ -239,6 +239,11 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
     font-size: calc(var(--ls-text-12) * var(--ls-cmp-type));
   }
 
+  /* CLD-7: the larger job line of a cloud view stays clear of the larger name. */
+  [data-compare='wide'] .ls-node__name + .ls-node__name {
+    translate: 0 3px;
+  }
+
   /* Each part grows from the origin of its chip or of its slip. The tags of a slip keep their size,
      because a row of larger tags is longer than some scenes have room for. They make room for the
      slip: 30 px and 11 px are half a slip of four letters. */

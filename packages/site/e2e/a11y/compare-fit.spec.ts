@@ -15,13 +15,16 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
-import { builtPages } from '../support/pages.ts';
+import { distinctPages, LESSON_PAGE } from '../support/pages.ts';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const DIST = resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist');
 const html = (url: string): string => readFileSync(resolve(DIST, `.${url}index.html`), 'utf8');
-const pages = builtPages(DIST).filter(
-  (url) => url.startsWith('/en/lessons/') && html(url).includes('data-compare-toggle'),
+/** Each General page, and the Azure pages of the pilot: their boxes have the longest second lines. */
+const pages = distinctPages(DIST).filter(
+  (url) =>
+    (LESSON_PAGE.test(url) || /\/lessons\/(b3|e2)-.*\/azure\/$/.test(url)) &&
+    html(url).includes('data-compare-toggle'),
 );
 /**
  * Each width with the height that a browser leaves of a common screen, and low windows: there the

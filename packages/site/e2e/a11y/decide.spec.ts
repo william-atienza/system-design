@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
-import { builtPages } from '../support/pages.ts';
+import { builtPages, LESSON_PAGE } from '../support/pages.ts';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist')).filter(
-  (p) => /^\/[a-z]+\/lessons\/./.test(p),
+  (p) => LESSON_PAGE.test(p),
 );
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

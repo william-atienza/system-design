@@ -28,12 +28,27 @@ Measured on the site build of `c7f20f6`, 2026-12-24 (`node tools/budget/size.mjs
 
 Rule 3b (P1-290) takes 27 B more. A1 then has 145 B free.
 
+The limit is budget row 1 of ADR-014: the scripts of the first load.
+
 1. **A switch in the page does not fit.** Its code costs more than 172 B. A cloud from the URL applies at load, so ADR-014 does not permit a feature script.
 2. **Thus each view is a page.** `sdc build` writes one compiled lesson for each cloud. The site builds `/en/lessons/<lesson>/<cloud>/` and `/en/cloud/<cloud>/`. Cloud ids: `aws`, `azure`, `gcp`. Names and table are HTML, so they work with no JavaScript and in print.
 3. **Names are lesson data.** They cost 0 B of script.
 4. **The second line fits the box.** The name row is 64 px high (`NODE_HEIGHT`). It holds a 14 px name and a 12 px job. At scale 0.72, 20 characters fit (NEP-4). Script ceiling: 120 B on each lesson page.
 5. **A name is for the page, not for a step.** The scene, the transcript and the timeline use one actor name. So a claim about a run is in the data file and on the card.
-6. **"Keeps the step" needs script.** The link gets `#step-<id>`, and the player goes to that step at load. Ceiling: 150 B. With the box line and rule 3b, A1 needs 297 B and has 172 B. P1-305 must free 200 B or more on A1, A2 and B1.
+6. **"Keeps the step" needs script.** The link gets `#at-step-<id>`, and the player goes to that step at load. Ceiling: 150 B. With the box line and rule 3b, A1 needs 297 B and has 172 B. P1-305 must leave 200 B free or more on A1, A2 and B1, after all of these costs.
+
+**Result of the build (P1-305).** A1, A2 and B1 have 341 B free, more than the goal of 200 B. The box line costs 46 B. Three small scripts of the lesson page are now one, `lesson-page.ts`, because one script is smaller after gzip than three.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| Forwarder | The part of the payment router that sends each payment to the region that owns the account |
+| Failover controller | The part that selects a new region when a region is down |
+| Lease store | The place that holds which region leads, and until when |
+| Fence | The check that refuses a write from a region that no longer leads |
+
+These are the parts of the router in G3 and G4 ([payment-router-parts.md](payment-router-parts.md)).
 
 ## Rules of the view
 
@@ -61,7 +76,7 @@ A service name on a box makes two claims. The service does this job. In each run
 | Treatment | Lessons | Work |
 |---|---|---|
 | Names only | A1, A2, B1, D7, G1 | Data rows, all `same` |
-| Existing runs | B3, C1, C2, E2 | A claim for each run. A part can play another declared run (`plays`) |
+| Existing runs | B3, C1, C2, E2 | A claim for each run. `plays`, another run for a part, waits for the first lesson that needs it (P1-312 or later) |
 | New run for each cloud | D1, D3, G3, G4 | Model parameters, scenarios, goldens, then data rows |
 
 Each task confirms this first reading.
@@ -76,8 +91,9 @@ Each task confirms this first reading.
 | `official`, `setting` | The full product name, and the setting that the claim needs |
 | `source`, `checked` | A URL of the provider, and the check date |
 | `boxes` | For each lesson: actor id to job |
-| `claims` | For each lesson, cloud and run: the claim, its sentence and its source |
-| `plays` | For a lesson, cloud and part: a declared run |
+| `behaviours` | For each lesson: a name, its runs, and for each cloud the claim, its sentence, its setting, its source and its check date |
+| `notes` | For each lesson, 3 lines at most under the table |
+| `plays` | Not built in the pilot |
 
 Lint: label length; source; date; a sentence for each claim that is not `same`; only `same` in a names-only lesson. The Technical Writer key applies to names and sentences. The Fintech SME Reviewer reviews each difference.
 
@@ -89,12 +105,12 @@ Lint: label length; source; date; a sentence for each claim that is not `same`; 
 | Records, ledger, key table | Aurora PostgreSQL | Azure SQL Database | Cloud SQL |
 | Broker | Amazon SQS | Service Bus | Pub/Sub |
 | Saga log | Step Functions | Durable Functions | Workflows |
-| Forwarder (G3) | ARC routing control | Front Door | Cloud DNS |
+| Forwarder (G3) | Open: one category for the three clouds | Open | Open |
 | Failover controller | ARC Region switch | SQL failover group | Your code |
 | Lease store | DynamoDB | Blob Storage lease | Spanner |
 | Regions, G3 | Aurora Global DB | Azure SQL Database | Cloud SQL |
 | Regions, G4 | Aurora DSQL | Cosmos DB | Spanner |
-| Payment HSM (F4, not built) | Payment Cryptography | Payment HSM | No own service found [S6] |
+| Payment HSM (F4, not built) | Payment Cryptography | Payment HSM | Open: read the Cloud HSM page of Google first (not [S6], a third party) |
 
 ## Pilot content
 
@@ -135,11 +151,23 @@ No page says that a gateway is an exact token bucket. With no source for a run, 
 
 ## Open points
 
-1. **Forwarder.** The router record says that the team builds the forwarder. A DNS service sends no payment and knows no account. In G4 the forwarder is "Your code" on each cloud. In G3 the table names are `differs` at best. P1-316 decides.
+1. **Forwarder.** The router record says that the team builds the forwarder. A DNS service sends no payment and knows no account. In G4 the forwarder is "Your code" on each cloud. In G3 the table names are `differs` at best. P1-316 decides. It uses one category in the row: DNS steering or a layer 7 proxy, not the two together. It names the region settings of G3, and the replica promotion of Cloud SQL.
    For the fence, AWS says that its own can fail [S8]. No document of a fence was found for SQL failover groups.
 2. **Lease store on Azure.** A blob lease gives no epoch number. P1-316 confirms or changes the row.
 3. **Row 1.** If P1-305 cannot free 200 B, the control opens the first step.
 4. **Future lessons.** P1-320 adds the rule. The lead adds one line to each open script task.
+
+## Changes in the build
+
+The pilot differs from the first design in these points. The first readings above stay as a record. The current claims are in `lessons/clouds.toml`, and their sources are in [cloud-pilot-sources.md](cloud-pilot-sources.md).
+
+- **Runs in groups.** A behaviour is a group of runs with one claim for each cloud. A group is one row of the table.
+- **Lessons that are not done.** A lesson with no row in the data file shows the General names and one sentence that says so. B2, B7 and E1 do so too, until P1-312.
+- **One bad row changes the whole lesson.** If one claim or service is missing or too old, each box of that lesson on that cloud shows its General name. `sdc check` gives a warning 30 days before.
+- **Sentences start with the service.** Example: "API Gateway: ...". The card text stays one text, so the reader sees what the cloud adds.
+- **PostgreSQL documentation.** It is a permitted source, because two of the services run this engine.
+- **E2 on Google Cloud.** Apigee supports SpikeArrest only as a sliding window for each region. The first reading said that it makes the rate smooth.
+- **Link to a step.** The fragment is `#at-step-<id>`. With `#step-<id>`, the browser scrolls to the text of the step and the scene goes out of view.
 
 ## Decisions
 
@@ -173,7 +201,7 @@ Read on 2026-12-24 through a tool that gives summaries. Each other claim has "(n
 - [S14] [Aurora PostgreSQL transactions](https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html)
 - [S15] [Azure SQL Database blocking](https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql)
 - [S16] [Spanner isolation levels](https://docs.cloud.google.com/spanner/docs/isolation-levels)
-- [S17] [Step Functions: Standard runs exactly once](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html)
+- [S17] [Step Functions: a Standard workflow runs exactly once, but a task can retry](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html)
 - [S18] [Durable Functions: activities run at least once](https://learn.microsoft.com/en-us/azure/azure-functions/durable/programming-model-overview)
 - [S19] [Workflows: an HTTP call runs at most once by default](https://docs.cloud.google.com/workflows/docs/understand-idempotency)
 - [S20] [API Gateway usage plans](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html)

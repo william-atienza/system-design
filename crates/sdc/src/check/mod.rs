@@ -8,6 +8,7 @@
 //! the output is the same bytes for the same tree.
 
 pub(crate) mod card;
+pub(crate) mod clouds;
 mod content;
 mod fields;
 mod guide;
@@ -25,7 +26,20 @@ pub(crate) use prose::options as prose_options;
 
 use std::path::Path;
 
+use lesson_schema::Clouds;
+
 use crate::diag::{Code, Diag};
+
+/// A problem that does not stop a check or a build: a review or a source check that is too old.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Warning {
+    /// The file.
+    pub file: String,
+    /// The line, from 1.
+    pub line: usize,
+    /// What is wrong.
+    pub message: String,
+}
 
 /// Largest content file read, in bytes.
 pub const MAX_FILE_BYTES: u64 = 256 * 1024;
@@ -254,8 +268,9 @@ pub(crate) fn read(root: &Path, rel: &str, out: &mut Vec<Diag>) -> Option<String
 
 /// Runs every check under `root` and returns the diagnostics, sorted and without duplicates.
 /// The root is made canonical once; every folder listed and file opened must stay under it.
-pub fn run(root: &Path) -> Vec<Diag> {
-    run_with_content(root).0
+/// `today` is `YYYY-MM-DD`, for the age of the cloud rows.
+pub fn run(root: &Path, today: &str) -> Vec<Diag> {
+    run_with_content(root, today).0
 }
 
 /// What `sdc build` compiles: the guides and lessons that have the right shape. Only
@@ -266,10 +281,14 @@ pub struct Content {
     pub guides: Vec<LoadedGuide>,
     /// Lessons, in folder order.
     pub lessons: Vec<LoadedLesson>,
+    /// `lessons/clouds.toml`, when the tree has one (ADR-017).
+    pub clouds: Option<Clouds>,
+    /// Problems that do not stop a build.
+    pub warnings: Vec<Warning>,
 }
 
 /// [`run`], and the content that has the right shape, for `sdc build` to compile.
-pub fn run_with_content(root: &Path) -> (Vec<Diag>, Content) {
+pub fn run_with_content(root: &Path, today: &str) -> (Vec<Diag>, Content) {
     let mut out = Vec::new();
     let root = match std::fs::canonicalize(root) {
         Ok(r) => r,
@@ -284,9 +303,19 @@ pub fn run_with_content(root: &Path) -> (Vec<Diag>, Content) {
     };
     let mut budget = MAX_ENTRIES;
     let lessons = lesson::check_all(&root, &mut budget, &mut out);
+    let mut warnings = Vec::new();
+    let clouds = clouds::check(&root, &lessons, today, &mut out, &mut warnings);
     let guides = guide::check_all(&root, &mut budget, &mut out);
     notes::check_all(&root, &mut budget, &mut out);
     out.sort();
     out.dedup();
-    (out, Content { guides, lessons })
+    (
+        out,
+        Content {
+            guides,
+            lessons,
+            clouds,
+            warnings,
+        },
+    )
 }

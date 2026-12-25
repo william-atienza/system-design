@@ -4,7 +4,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { builtPages } from '../support/pages.ts';
+import { distinctPages } from '../support/pages.ts';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
 
@@ -14,7 +14,7 @@ const THEMES = ['sheet', 'vault'] as const;
 const MOTION = ['no-preference', 'reduce'] as const;
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
-const pages = builtPages(resolve(REPO, DIST));
+const pages = distinctPages(resolve(REPO, DIST));
 
 /**
  * Rewrites the document at `url` on the local origin: any `<meta http-equiv="refresh">` is removed,

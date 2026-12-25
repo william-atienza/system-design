@@ -1,0 +1,414 @@
+/*
+ * The cloud view (ADR-017, P1-306; CLD-1 to CLD-24): the control, the service line of a home card and the
+ * table of a lesson page. Token variables only.
+ */
+
+/* ---- The control (CLD-1 to CLD-4) ---- */
+.cloud-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+}
+
+.cloud-nav-label {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  color: var(--ls-color-muted);
+}
+
+.cloud-nav ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--ls-stroke-line) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-control);
+  background: var(--ls-color-card);
+}
+
+.cloud-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ls-size-target);
+  min-height: var(--ls-size-target);
+  padding-inline: var(--ls-space-12);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cloud-nav li + li a {
+  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.cloud-nav li:first-child a {
+  border-start-start-radius: calc(var(--ls-radius-control) - var(--ls-stroke-line));
+  border-end-start-radius: calc(var(--ls-radius-control) - var(--ls-stroke-line));
+}
+
+.cloud-nav li:last-child a {
+  border-start-end-radius: calc(var(--ls-radius-control) - var(--ls-stroke-line));
+  border-end-end-radius: calc(var(--ls-radius-control) - var(--ls-stroke-line));
+}
+
+.cloud-nav a:hover {
+  background: var(--ls-color-band);
+}
+
+.cloud-nav a[aria-current] {
+  background: var(--ls-color-ink);
+  color: var(--ls-color-canvas);
+}
+
+/* The ring of a link is above the fill of the next link (A11Y-25). */
+.cloud-nav a:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* Home page, from 640 px: the control and the path share one grid row of the catalogue, so the
+   path does not move. The control is at the end of the row of the first group name. */
+@media (min-width: 640px) {
+  .catalogue > :is(.cloud-nav, .path) {
+    grid-area: 2 / 1;
+  }
+
+  .catalogue > .cloud-nav {
+    z-index: 2;
+    place-self: start end;
+    margin-block-start: calc(-1 * var(--ls-stroke-line));
+  }
+}
+
+@media (max-width: 639px) {
+  .cloud-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cloud-nav,
+  .cloud-nav ul {
+    flex: 1 0 100%;
+  }
+
+  .lesson-head > .cloud-nav {
+    margin-block-start: var(--ls-space-4);
+  }
+
+  .cloud-nav li {
+    flex: 1 1 auto;
+  }
+
+  .cloud-nav a {
+    padding-inline: var(--ls-space-8);
+  }
+}
+
+/* ---- Home card (CLD-21, CLD-22) ---- */
+.lesson-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ls-space-8);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  color: var(--ls-color-ink);
+}
+
+.lesson-cloud-name {
+  white-space: nowrap;
+}
+
+.lesson-cloud-name:not(:last-child)::after {
+  content: ' ·';
+  color: var(--ls-color-muted);
+}
+
+.lesson-cloud .lesson-cloud-more,
+.lesson-cloud-same {
+  color: var(--ls-color-muted);
+}
+
+/* ---- The table (CLD-14 to CLD-19) ---- */
+.cloud-table {
+  max-width: none;
+}
+
+.cloud-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.cloud-table :is(th, td) {
+  padding: var(--ls-space-12) var(--part-pad);
+  border-block-end: var(--ls-stroke-hair) solid var(--ls-color-rule);
+  text-align: start;
+  vertical-align: top;
+  font-weight: var(--ls-weight-regular);
+}
+
+.cloud-table td,
+.cloud-table thead th + th {
+  border-inline-start: var(--ls-stroke-hair) solid var(--ls-color-rule);
+}
+
+.cloud-table thead th:last-child {
+  border-start-end-radius: calc(var(--ls-radius-card) - var(--ls-stroke-hair));
+}
+
+.cloud-table thead th {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ls-color-muted);
+  border-block-end-color: var(--ls-color-ink);
+}
+
+.cloud-table tbody th,
+.cloud-table strong {
+  font-weight: var(--ls-weight-strong);
+}
+
+.cloud-table .cloud-group {
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  letter-spacing: var(--ls-tracking-wide);
+  text-transform: uppercase;
+  font-weight: var(--ls-weight-regular);
+  color: var(--ls-color-muted);
+  background: var(--ls-color-canvas);
+}
+
+/* The cloud of the page: a fill, an ink bar and the words "This page" (CLD-17). */
+.cloud-table [data-here] {
+  background: var(--ls-color-band);
+  box-shadow: inset var(--ls-stroke-lit) 0 0 var(--ls-color-ink);
+}
+
+.cloud-table thead [data-here] {
+  color: var(--ls-color-ink);
+}
+
+.cloud-here {
+  display: block;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ls-color-ink);
+}
+
+.cloud-table td > * {
+  display: block;
+  margin: 0;
+}
+
+.cloud-table td {
+  padding-block-end: 0;
+}
+
+.cloud-table td > .cloud-col {
+  display: none;
+}
+
+.cloud-set {
+  color: var(--ls-color-muted);
+}
+
+.cloud-table td > .cloud-claim {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ls-size-chip);
+  margin-block-end: var(--ls-space-4);
+  padding-inline: 6px;
+  border: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  font-weight: var(--ls-weight-strong);
+}
+
+/* The source link and the check date: one line, and the link is a target of 44 px (A11Y-27). */
+.cloud-table .cloud-src {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  font-family: var(--ls-font-mono);
+  font-size: var(--ls-text-12);
+  line-height: var(--ls-leading-12);
+  color: var(--ls-color-muted);
+  white-space: nowrap;
+}
+
+.cloud-src a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--ls-size-target);
+  min-height: var(--ls-size-target);
+  color: var(--ls-color-ink);
+}
+
+.cloud-notes {
+  margin: 0;
+  padding: var(--ls-space-4) var(--part-pad) 0;
+  list-style: none;
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.cloud-notes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ls-space-8);
+}
+
+.cloud-foot {
+  margin: 0;
+  padding: var(--ls-space-12) var(--part-pad);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+  color: var(--ls-color-muted);
+}
+
+.cloud-same {
+  max-width: var(--ls-measure-prose);
+}
+
+/* Below 640 px a row is a name with the three clouds under it. Its roles keep the semantics. */
+@media (max-width: 639px) {
+  .cloud-table :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .cloud-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cloud-table td {
+    border-inline-start: 0;
+  }
+
+  .cloud-table tbody th[scope='row'] {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+
+  .cloud-table td {
+    border-block-end-style: dashed;
+  }
+
+  .cloud-table tr > td:last-child {
+    border-block-end: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  }
+
+  .cloud-table.part-panel {
+    margin-inline-start: 0;
+  }
+
+  .cloud-table td > .cloud-col {
+    display: block;
+    font-family: var(--ls-font-mono);
+    font-size: var(--ls-text-12);
+    line-height: var(--ls-leading-12);
+    letter-spacing: var(--ls-tracking-wide);
+    text-transform: uppercase;
+    color: var(--ls-color-muted);
+  }
+
+  .cloud-col .cloud-here {
+    display: inline;
+  }
+
+  .cloud-col .cloud-here::before {
+    content: ' · ';
+  }
+}
+
+/* Print (CLD-20): the view name beside the title, and the table on its own page. */
+@media print {
+  .cloud-nav:not([data-view]),
+  .cloud-nav li:not(:has([aria-current])),
+  .cloud-src a,
+  .lesson-cloud {
+    display: none;
+  }
+
+  .cloud-nav-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .cloud-nav ul {
+    border: 0;
+    flex: none;
+  }
+
+  .cloud-nav a[aria-current] {
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ls-color-ink);
+    font-weight: var(--ls-weight-strong);
+  }
+
+  .part.clouds:not(#x) {
+    display: block;
+    break-before: page;
+    column-span: all;
+  }
+
+  .cloud-table [data-here] {
+    background: none;
+    box-shadow: none;
+  }
+
+  .cloud-table :is(th, td) {
+    padding: 2px var(--ls-space-8);
+  }
+
+  .cloud-table :is(th, td),
+  .cloud-notes,
+  .cloud-foot {
+    font-size: var(--ls-text-12);
+    line-height: var(--ls-leading-12);
+  }
+
+  .cloud-notes,
+  .cloud-foot {
+    padding: 2px var(--ls-space-8);
+  }
+
+  .cloud-table td > .cloud-claim {
+    margin-block-end: 0;
+  }
+
+  /* The date follows its note on the line. */
+  .cloud-notes li {
+    display: block;
+  }
+
+  .cloud-notes .cloud-src {
+    display: inline;
+  }
+}

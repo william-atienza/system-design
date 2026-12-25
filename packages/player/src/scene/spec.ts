@@ -4,7 +4,7 @@ import { words } from './vocabulary.ts';
 import { ERROR_TEXT, PlayerError, idText } from '../errors.ts';
 import { EDGES_MAX, NODES_MAX, SCENE_WIDTH } from '../scheduler/motion.ts';
 import type { CheckedTrace } from '../scheduler/trace-check.ts';
-import type { EdgeStyle, Icon, Lesson, Zone } from '../types/index.ts';
+import type { CompiledActor, EdgeStyle, Icon, Lesson, Zone } from '../types/index.ts';
 import type { EdgeSpec, InvariantSpec, NodeKind, NodeSpec, SceneSpec, ZoneSpec } from './types.ts';
 
 /** ID-9: zones top to bottom, with their labels. */
@@ -182,7 +182,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     }
   }
   // CMP-4: an actor that this run does not have is not drawn, and its rails have no route.
-  const drawn = lesson.scene.actors.filter((a) => traceKinds.has(a.id));
+  const drawn: readonly CompiledActor[] = lesson.scene.actors.filter((a) => traceKinds.has(a.id));
   const nodes: NodeSpec[] = drawn.map((a) => {
     const kind = nodeKind(a.id, traceKinds.get(a.id), use);
     // NEP-11: with named columns, each table after the first has a header line of its own.
@@ -190,6 +190,7 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
     return {
       id: a.id,
       name: a.name,
+      job: a.job,
       icon: a.icon,
       zone: a.zone,
       x: a.x,

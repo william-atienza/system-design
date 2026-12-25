@@ -9,26 +9,36 @@
 import Base from '../../../layouts/Base.astro';
 import AppPane from '../../../components/AppPane.astro';
 import AppScript from '../../../components/AppScript.astro';
+import CloudNav from '../../../components/CloudNav.astro';
+import CloudTable from '../../../components/CloudTable.astro';
 import ComplianceNote from '../../../components/ComplianceNote.astro';
 import Decide from '../../../components/Decide.astro';
 import Glyph from '../../../components/Glyph.astro';
 import Hops from '../../../components/Hops.astro';
 import LessonRoute from '../../../components/LessonRoute.astro';
 import LessonPlayer from '../../../components/LessonPlayer.astro';
+import LessonScript from '../../../components/LessonScript.astro';
 import Predict from '../../../components/Predict.astro';
 import Prose from '../../../components/Prose.astro';
-import ReadingListScript from '../../../components/ReadingListScript.astro';
 import StatusBadge from '../../../components/StatusBadge.astro';
 import TradeOffTable from '../../../components/TradeOffTable.astro';
 import WhenNotToUse from '../../../components/WhenNotToUse.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { appPane } from '../../../lib/app-pane.ts';
-import { buildLessons, lessonSegment, type SiteLesson } from '../../../lib/lessons.ts';
-import { cataloguePath } from '../../../lib/paths.ts';
+import { CLOUD_NAMES, type Cloud } from '../../../lib/cloud.ts';
+import {
+  buildClouds,
+  buildLessons,
+  isCurriculum,
+  lessonSegment,
+  type SiteLesson,
+} from '../../../lib/lessons.ts';
+import { cataloguePath, lessonPath } from '../../../lib/paths.ts';
 import { printedSteps } from '../../../lib/print-card.ts';
 import { stepLabel } from '../../../lib/step-label.ts';
 import { mayRerun } from '../../../player/wasm.ts';
 // Linked, not imported as a module: only a lesson page needs these rules.
+import cloudStyles from '../../../styles/cloud.css?url';
 import decideStyles from '../../../styles/decide.css?url';
 import lessonStyles from '../../../styles/lesson.css?url';
 import partStyles from '../../../styles/parts.css?url';
@@ -53,6 +63,15 @@ const { lesson, lessons } = Astro.props;
 const lang = Astro.params.lang as Locale;
 const s = strings(lang);
 const base = import.meta.env.BASE_URL;
+// The view of the page (ADR-017): a cloud, or General. The sample lesson has the General view only.
+const view = lesson.cloud;
+const cloud = view?.id;
+const views = buildClouds() && isCurriculum(lesson);
+const viewHref = (c: Cloud | undefined): string => lessonPath(base, lang, lessonSegment(lesson), c);
+const title =
+  cloud === undefined
+    ? lesson.title
+    : s('cloud.title', { title: lesson.title, cloud: s(CLOUD_NAMES[cloud]) });
 
 const KIND: Record<SiteLesson['kind'], StringKey> = {
   design: 'lesson.kind.design',
@@ -108,14 +127,17 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
   stepLabel(s, index, lesson.steps.length, stage);
 ---
 
-<Base lang={lang} title={lesson.title} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
+<Base lang={lang} title={title} cloud={cloud} description={lesson.prose.summary === '' ? lesson.title : lesson.prose.summary}>
+  {/* A cloud page that shows the General scene names the General page (P1-306). */}
+  {view && <link slot="head" rel="canonical" href={viewHref(view.state === 'named' ? cloud : undefined)} />}
   <link rel="stylesheet" href={lessonStyles} />
   <link rel="stylesheet" href={partStyles} />
   <link rel="stylesheet" href={decideStyles} />
   <link rel="stylesheet" href={printStyles} />
+  {views && <link rel="stylesheet" href={cloudStyles} />}
   <article class="lesson" data-lesson={lesson.id}>
     <header class="lesson-head">
-      <a class="back-link" href={`${cataloguePath(base, lang)}#lessons`}>
+      <a class="back-link" href={`${cataloguePath(base, lang, cloud)}#lessons`}>
         <Glyph name="back" />
         {s('lesson.back')}
       </a>
@@ -123,11 +145,15 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
         <span class="lesson-code" aria-hidden="true">{lesson.id}</span>
         <h1>{lesson.title}</h1>
       </div>
+      {views && <CloudNav lang={lang} cloud={cloud} href={viewHref} />}
       <p class="lesson-meta">
         <span>{s(KIND[lesson.kind])}</span>
         <span>{s(DIFFICULTY[lesson.difficulty])}</span>
         <span>{s('catalogue.minutes', { minutes: String(lesson.duration_minutes) })}</span>
         <StatusBadge lang={lang} status={lesson.status} />
+        {view && view.state !== 'named' && (
+          <span>{s(view.state === 'same' ? 'cloud.same' : 'cloud.unverified')}</span>
+        )}
         <span class="model-label" aria-describedby="model-note">{s('model.label')}</span>
       </p>
     </header>
@@ -275,9 +301,10 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
           </section>
         )
       }
+      {view && <CloudTable lang={lang} view={view} />}
       <p class="model-note" id="model-note">{s('model.sentence')}</p>
     </section>
     <LessonRoute lang={lang} id={lesson.id} lessons={lessons} />
-    <ReadingListScript />
+    <LessonScript />
   </article>
 </Base>

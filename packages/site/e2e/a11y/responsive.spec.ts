@@ -10,7 +10,7 @@ import { builtPages } from '../support/pages.ts';
 
 const DIST = process.env['E2E_DIST'] ?? 'packages/site/dist';
 const PAGES = builtPages(join(import.meta.dirname, '../../../..', DIST)).filter((url) =>
-  /^\/en\/(lessons\/.*)?$/.test(url),
+  /^\/en\/(lessons\/([^/]+|a[12]-[^/]+\/aws|b3-[^/]+\/azure)\/)?$/.test(url),
 );
 const WINDOWS = [
   [360, 660],

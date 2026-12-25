@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 
 use lesson_schema::{Content, NoteKind};
 
-use super::check::Warning;
 use super::resolve::Vault;
+use crate::check::Warning;
 
 /// The schema version of `graph.json` and `fit-matrix.json`.
 pub const VERSION: &str = "1.0";

@@ -1,0 +1,20 @@
+---
+// The home page of a cloud (ADR-017, P1-306): `/<lang>/cloud/<cloud>/`. It is the home page with the
+// service names on the cards, and each link goes to a page of the same cloud.
+import HomePage from '../index.astro';
+import { LOCALES } from '../../../i18n/index.ts';
+import { CLOUDS, type Cloud } from '../../../lib/cloud.ts';
+import { buildClouds } from '../../../lib/lessons.ts';
+
+export function getStaticPaths() {
+  if (!buildClouds()) return [];
+  return LOCALES.flatMap((lang) =>
+    CLOUDS.map((cloud) => ({ params: { lang, cloud }, props: { cloud } })),
+  );
+}
+interface Props {
+  cloud: Cloud;
+}
+---
+
+<HomePage cloud={Astro.props.cloud} />

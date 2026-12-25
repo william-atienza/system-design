@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Block, Inline } from '../../../player/src/generated/guide-v1.ts';
 import { STAGES } from '../../../player/src/generated/lesson-v1.ts';
+import { checkCloud, hasClouds, type Cloud, type CloudView } from './cloud.ts';
 import { formatAmount, parseMoney } from '../../../player/src/money.ts';
 import type {
   LessonJson,
@@ -87,6 +88,8 @@ export type SiteLesson = Pick<
    * key of `traces`.
    */
   readonly scenario: string;
+  /** The cloud of the page (ADR-017), on a lesson that comes from a cloud file. */
+  readonly cloud?: CloudView;
 };
 
 /** Lesson ids that are not part of the curriculum (P0-20: the toy lesson). */
@@ -397,7 +400,7 @@ function checkPredicts(steps: readonly Step[], texts: Json, where: string): read
 }
 
 /** Checks a parsed lesson.json and returns the fields the site reads. */
-export function checkLesson(value: unknown, where: string): SiteLesson {
+export function checkLesson(value: unknown, where: string, cloud?: Cloud): SiteLesson {
   const raw = object(value, where);
   const id = text(raw.id, `${where}.id`);
   const slug = text(raw.slug, `${where}.slug`);
@@ -500,29 +503,45 @@ export function checkLesson(value: unknown, where: string): SiteLesson {
     runValues,
     predicts,
     scenario,
+    ...(cloud === undefined ? {} : { cloud: checkCloud(raw.cloud, cloud, `${where}.cloud`) }),
   };
 }
 
 /**
  * Reads every `<dir>/<folder>/lesson.json`, in folder order. Draft lessons are not published
- * (plan, "Content status"), so they are left out.
+ * (plan, "Content status"), so they are left out. With `cloud`, it reads the `<cloud>.json` of each.
  */
-export function loadLessons(dir: string): SiteLesson[] {
+export function loadLessons(dir: string, cloud?: Cloud): SiteLesson[] {
   return readdirSync(dir)
     .filter((name) => statSync(join(dir, name)).isDirectory())
     .sort()
     .map((name) => {
-      const file = join(dir, name, 'lesson.json');
-      return checkLesson(JSON.parse(readFileSync(file, 'utf8')) as unknown, file);
+      const file = join(dir, name, lessonFile(cloud));
+      return checkLesson(JSON.parse(readFileSync(file, 'utf8')) as unknown, file, cloud);
     })
     .filter((lesson) => lesson.status !== 'draft');
 }
 
+/** The compiled file of a lesson: the General one, or the one of a cloud. */
+export function lessonFile(cloud: Cloud | undefined): string {
+  return `${cloud ?? 'lesson'}.json`;
+}
+
 /** The lessons of the build, from SDA_LESSONS_DIR (set by astro.config.mjs). */
-export function buildLessons(): SiteLesson[] {
+export function buildLessons(cloud?: Cloud): SiteLesson[] {
+  return loadLessons(buildDir(), cloud);
+}
+
+/** Whether this build has the cloud views: `sdc build` found lessons/clouds.toml (ADR-017). */
+export function buildClouds(): boolean {
+  const dir = buildDir();
+  return hasClouds(dir, readdirSync(dir));
+}
+
+function buildDir(): string {
   const dir = process.env.SDA_LESSONS_DIR;
   if (dir === undefined || dir === '') throw new Error('SDA_LESSONS_DIR is not set');
-  return loadLessons(dir);
+  return dir;
 }
 
 /** The route segment of a lesson: `<id>-<slug>` (P0-30 open question, default URL shape). */

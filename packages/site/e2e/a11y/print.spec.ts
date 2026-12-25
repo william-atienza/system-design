@@ -4,11 +4,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
-import { builtPages } from '../support/pages.ts';
+import { builtPages, LESSON_PAGE } from '../support/pages.ts';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site/dist')).filter(
-  (p) => /^\/[a-z]+\/lessons\/./.test(p),
+  (p) => LESSON_PAGE.test(p),
 );
 
 /** The page count of a PDF: its page objects, which Chromium does not compress. */

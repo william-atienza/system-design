@@ -65,6 +65,7 @@ macro_rules! words {
     };
 }
 
+mod cloud;
 mod fit;
 pub mod frontmatter;
 mod guide;
@@ -82,6 +83,12 @@ pub mod schema;
 mod status;
 mod step;
 
+pub use cloud::{
+    Behaviour, Claim, ClaimKind, Cloud, CloudBox, CloudLesson, CloudNote, Clouds, CloudsVersion,
+    MAX_BEHAVIOUR_LEN, MAX_BOXES, MAX_CLAIM_LEN, MAX_CLAIM_WORDS, MAX_CLOUD_NOTES,
+    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN, SOURCE_HOSTS,
+    Service, Source, Treatment,
+};
 pub use fit::{FIT_SEPARATOR, FIT_SOURCE, FIT_TARGETS, Fit, FitLevel, OpsCost};
 pub use guide::{
     Figure, GUIDE_SCHEMA_VERSION, Guide, GuideChecklist, GuideError, GuideId, GuidePart,

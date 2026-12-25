@@ -12,6 +12,10 @@
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::cloud::{
+    ClaimKind, Cloud, MAX_BEHAVIOUR_LEN, MAX_BOXES, MAX_CLAIM_LEN, MAX_CLOUD_NOTES,
+    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN,
+};
 use crate::fit::{FitLevel, OpsCost};
 use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
 use crate::lesson::{Difficulty, LessonKind};
@@ -287,6 +291,9 @@ pub fn json_schema() -> Value {
         o.insert("prose".into(), r("lessonProseByLanguage"));
         o.insert("steps".into(), list(r("stepJson"), 1, MAX_STEPS, false));
         o.insert("default_scenario".into(), r("slug"));
+        // ADR-017: only a cloud file (`lessons/<id>/<cloud>.json`) has a job or `cloud`.
+        o.insert("scene".into(), r("sceneJson"));
+        o.insert("cloud".into(), r("cloudView"));
         let titles = by_language("Step card titles", MAX_STEP_TITLE_LEN, MAX_STEPS);
         let texts = by_language("Outcome texts", MAX_OUTCOME_LEN, MAX_OUTCOMES);
         o.insert("titles".into(), titles);
@@ -429,6 +436,26 @@ pub fn json_schema() -> Value {
         o.insert("scenario".into(), r("slug"));
     }
 
+    let actor_fields = json!({
+        "id": r("slug"),
+        "name": text(MAX_ACTOR_NAME_LEN),
+        "icon": r("icon"),
+        "zone": r("zone"),
+        "x": coord(GRID_WIDTH),
+        "y": coord(GRID_HEIGHT),
+        "columns": {
+            "description": "The columns of each table of the store, in the order of the tables (P1-255). Without it the store is one table that takes status and the first amount (K-7).",
+            "type": "array",
+            "items": r("tableColumns"),
+            "minItems": 1,
+            "maxItems": STORE_TABLES,
+        },
+    });
+    let mut actor_json_fields = actor_fields.clone();
+    if let Some(o) = actor_json_fields.as_object_mut() {
+        o.insert("job".into(), text(MAX_ACTOR_NAME_LEN));
+    }
+
     let versions: Vec<String> = crate::LESSON_SCHEMA_VERSIONS
         .iter()
         .map(|v| v.replace('.', "\\."))
@@ -563,21 +590,12 @@ pub fn json_schema() -> Value {
             ),
             "actor": object(
                 "A node, positioned by its centre on the 8 px grid.",
-                json!({
-                    "id": r("slug"),
-                    "name": text(MAX_ACTOR_NAME_LEN),
-                    "icon": r("icon"),
-                    "zone": r("zone"),
-                    "x": coord(GRID_WIDTH),
-                    "y": coord(GRID_HEIGHT),
-                    "columns": {
-                        "description": "The columns of each table of the store, in the order of the tables (P1-255). Without it the store is one table that takes status and the first amount (K-7).",
-                        "type": "array",
-                        "items": r("tableColumns"),
-                        "minItems": 1,
-                        "maxItems": STORE_TABLES,
-                    },
-                }),
+                actor_fields,
+                &["id", "name", "icon", "zone", "x", "y"],
+            ),
+            "actorJson": object(
+                "An actor of a compiled lesson. In a cloud file (ADR-017) `name` is the service and `job` is what the box does: its General name, or Your code.",
+                actor_json_fields,
                 &["id", "name", "icon", "zone", "x", "y"],
             ),
             "edge": object(
@@ -589,6 +607,14 @@ pub fn json_schema() -> Value {
                 "At most 9 nodes and 12 edges.",
                 json!({
                     "actors": list(r("actor"), 1, MAX_NODES, false),
+                    "edges": list(r("edge"), 0, MAX_EDGES, false),
+                }),
+                &["actors"],
+            ),
+            "sceneJson": object(
+                "The scene of a compiled lesson.",
+                json!({
+                    "actors": list(r("actorJson"), 1, MAX_NODES, false),
                     "edges": list(r("edge"), 0, MAX_EDGES, false),
                 }),
                 &["actors"],
@@ -808,8 +834,96 @@ pub fn json_schema() -> Value {
         (schema.get_mut("$defs"), prose_defs())
     {
         defs.extend(prose);
+        if let Value::Object(cloud) = cloud_defs() {
+            defs.extend(cloud);
+        }
     }
     schema
+}
+
+/// The definitions of the `cloud` field of a cloud file (ADR-017): the view of the page, and the
+/// table of the three clouds, which is the same on each.
+fn cloud_defs() -> Value {
+    let source = json!({ "type": "string", "pattern": "^https://", "maxLength": MAX_SOURCE_LEN });
+    let by_cloud = |def: &str| {
+        let cells: serde_json::Map<String, Value> = Cloud::ALL
+            .iter()
+            .map(|c| (c.as_str().to_owned(), r(def)))
+            .collect();
+        object(
+            "One cell for each cloud. A cloud with no cell has no verified row.",
+            Value::Object(cells),
+            &[],
+        )
+    };
+    json!({
+        "cloud": { "description": "A cloud.", "enum": names(Cloud::ALL) },
+        "cloudState": {
+            "description": "What the scene shows: named, the services of the cloud; same, the General scene, because the design is the same on each cloud; general, the General scene, because a row is not there, not verified or too old.",
+            "enum": ["named", "same", "general"],
+        },
+        "claimKind": {
+            "description": "What the documentation of a service says about the runs.",
+            "enum": names(ClaimKind::ALL),
+        },
+        "cloudView": object(
+            "The cloud of a compiled lesson: lessons/<id>/<cloud>.json only (ADR-017).",
+            json!({
+                "id": r("cloud"),
+                "state": r("cloudState"),
+                "services": list(text(MAX_SERVICE_LABEL_LEN), 0, MAX_BOXES, true),
+                "jobs": list(r("cloudJob"), 0, MAX_BOXES, false),
+                "behaviours": list(r("cloudBehaviour"), 0, MAX_SCENARIOS, false),
+                "notes": list(r("cloudNote"), 0, MAX_CLOUD_NOTES, false),
+            }),
+            &["id", "state", "services", "jobs", "behaviours", "notes"],
+        ),
+        "cloudJob": object(
+            "A row of the table: the General names of the boxes with one job, and the service for it on each cloud.",
+            json!({
+                "names": list(text(MAX_ACTOR_NAME_LEN), 1, MAX_BOXES, false),
+                "cells": by_cloud("cloudService"),
+            }),
+            &["names", "cells"],
+        ),
+        "cloudService": object(
+            "A service, or own_code when the cloud has none for the job.",
+            json!({
+                "official": text(MAX_OFFICIAL_LEN),
+                "own_code": { "enum": [true] },
+                "setting": text(MAX_SETTING_LEN),
+                "source": source,
+                "checked": r("date"),
+            }),
+            &["source", "checked"],
+        ),
+        "cloudBehaviour": object(
+            "A row of the table: what the runs show, and the claim for each cloud.",
+            json!({ "name": text(MAX_BEHAVIOUR_LEN), "cells": by_cloud("cloudClaim") }),
+            &["name", "cells"],
+        ),
+        "cloudClaim": object(
+            "A claim. A claim that is not same has a sentence.",
+            json!({
+                "claim": r("claimKind"),
+                "sentence": text(MAX_CLAIM_LEN),
+                "setting": text(MAX_SETTING_LEN),
+                "source": source,
+                "checked": r("date"),
+            }),
+            &["claim", "source", "checked"],
+        ),
+        "cloudNote": object(
+            "A line under the table.",
+            json!({
+                "cloud": r("cloud"),
+                "text": text(MAX_CLAIM_LEN),
+                "source": source,
+                "checked": r("date"),
+            }),
+            &["cloud", "text", "source", "checked"],
+        ),
+    })
 }
 
 /// The `if` that matches a lesson of a version before 1.2: 1.0 or 1.1.

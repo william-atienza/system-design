@@ -9,12 +9,21 @@ import { join } from 'node:path';
 import type { CompiledLesson } from '@sda/player/core';
 import Base from '../../layouts/Base.astro';
 import Glyph, { type GlyphName } from '../../components/Glyph.astro';
+import CloudNav from '../../components/CloudNav.astro';
 import AccentCameraScript from '../../components/AccentCameraScript.astro';
+import CloudCardLine from '../../components/CloudCardLine.astro';
 import MountScript from '../../components/MountScript.astro';
 import Preview from '../../components/Preview.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../i18n/index.ts';
-import { buildLessons, isCurriculum, lessonSegment, type SiteLesson } from '../../lib/lessons.ts';
+import { CLOUD_NAMES, type Cloud } from '../../lib/cloud.ts';
+import {
+  buildClouds,
+  buildLessons,
+  isCurriculum,
+  lessonSegment,
+  type SiteLesson,
+} from '../../lib/lessons.ts';
 import {
   HERO_LESSON,
   HERO_SCENARIO,
@@ -25,17 +34,23 @@ import {
   traceFacts,
 } from '../../lib/home.ts';
 import { buildPreviews } from '../../lib/preview.ts';
-import { lessonPath } from '../../lib/paths.ts';
+import { cataloguePath, lessonPath } from '../../lib/paths.ts';
 import { lessonsDir, mountData } from '../../player/data.ts';
 import '@sda/player/styles/player.css';
 import '@sda/player/styles/a11y.css';
 import '../../styles/home.css';
+import '../../styles/cloud.css';
 import 'virtual:home-previews.css';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
 }
 
+interface Props {
+  /** The cloud of the page (pages/[lang]/cloud/[cloud].astro). Absent on the General page. */
+  cloud?: Cloud;
+}
+const { cloud } = Astro.props;
 const lang = Astro.params.lang as Locale;
 const s = strings(lang);
 const base = import.meta.env.BASE_URL;
@@ -43,7 +58,16 @@ const lessons = buildLessons();
 const cards = buildPreviews(lessonsDir());
 const planned = plannedLessons(lessons);
 const sample = lessons.find((l) => !isCurriculum(l));
-const href = (lesson: SiteLesson): string => lessonPath(base, lang, lessonSegment(lesson));
+const views = buildClouds();
+// The lessons of the cloud, for the links and the service line of the cards (CLD-21, CLD-22).
+const clouds = new Map((cloud ? buildLessons(cloud) : []).map((l) => [l.id, l.cloud]));
+const href = (lesson: SiteLesson): string =>
+  lessonPath(base, lang, lessonSegment(lesson), isCurriculum(lesson) ? cloud : undefined);
+const viewHref = (c: Cloud | undefined): string => `${cataloguePath(base, lang, c)}#lessons`;
+const title =
+  cloud === undefined
+    ? s('home.title')
+    : s('cloud.title', { title: s('home.title'), cloud: s(CLOUD_NAMES[cloud]) });
 
 // The hero (HOME-3, HOME-4). A build with only the sample lesson has no B1 and so no hero stage.
 const heroSource = lessons.find((l) => l.id === HERO_LESSON);
@@ -98,7 +122,8 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
 ];
 ---
 
-<Base lang={lang} title={s('home.title')}>
+<Base lang={lang} title={title} cloud={cloud}>
+  {cloud && <link slot="head" rel="canonical" href={cataloguePath(base, lang, cloud)} />}
   <section class="hero" data-theme="vault" aria-labelledby="hero-heading">
     <div class="shell hero-inner">
       <div class="hero-top">
@@ -230,6 +255,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
         }
       </p>
     </div>
+    {views && <CloudNav lang={lang} cloud={cloud} href={viewHref} />}
     {
       cards.length === 0 ? (
         <div class="empty-state">
@@ -264,6 +290,7 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
                           <a href={href(lesson)}>{lesson.title}</a>
                         </h4>
                         {card === 0 && lesson.prose.summary !== '' && <p>{lesson.prose.summary}</p>}
+                        <CloudCardLine lang={lang} view={clouds.get(lesson.id)} />
                         <p class="lesson-facts">
                           <span>{s(DIFFICULTY[lesson.difficulty])}</span>
                           <span>
@@ -318,5 +345,5 @@ const MOVES: { title: StringKey; body: StringKey; chips: (Chip | undefined)[] }[
 </Base>
 
 <script>
-  import '../../player/hero.ts';
+  import '../../player/home.ts';
 </script>

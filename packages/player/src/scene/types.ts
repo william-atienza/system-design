@@ -20,6 +20,8 @@ export type NodeKind = 'node' | 'store' | 'ledger';
 export interface NodeSpec {
   readonly id: string;
   readonly name: string;
+  /** CLD-5: the second line of the box in a cloud view: the General name, or "Your code". */
+  readonly job?: string | undefined;
   readonly icon: Icon;
   readonly zone: Zone;
   /** Centre on the scene grid (NEP-1). */

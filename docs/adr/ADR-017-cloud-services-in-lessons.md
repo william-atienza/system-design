@@ -6,7 +6,13 @@
 - **Task:** P1-302 to P1-320
 - **Review date:** 2027-06-24
 - **Supersedes / Superseded by:** none. It amends no accepted decision. It uses [ADR-006](ADR-006-technology-list-and-lab-languages.md) rule 4, [ADR-014](ADR-014-two-row-script-budget.md) and [ADR-015](ADR-015-cloud-code-for-infrastructure-parts.md) as they are.
-- **Amendments:** none (dated lines only; see README)
+- **Amendments:** dated lines only (see README). 2026-12-24, from the pilot build:
+  - Open point "version number" (P1-304): the compiled lesson keeps its version. The new fields `cloud` and `scene.actors[].job` are optional, and a General lesson does not have them. The Solution Architect confirms this in the review of the pilot.
+  - Open point "room in row 1" (P1-305): the room is there. A1, A2 and B1 have 341 B free. The link keeps the step, with the fragment `#at-step-<id>`.
+  - Rule 9: the documentation of PostgreSQL (`www.postgresql.org`) is a provider source for a service that runs this engine.
+  - Rules 5 and 9: a lesson with no row in the data file shows the General names and the sentence "This lesson does not have verified cloud names yet. It shows the General names."
+  - Rule 9: one missing or old row gives the General names on the whole lesson page of that cloud.
+  - Rule 13: a part that plays another declared run is not in the pilot. The first rollout task that needs it adds it.
 
 ## Context
 

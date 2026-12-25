@@ -100,7 +100,8 @@ export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): s
   const zoneText = `${zone.charAt(0)}${zone.slice(1).toLowerCase()} zone`;
   // The icon word says what kind of thing the node is; where it only repeats the name ("Ledger,
   // ledger") it is left out, so a screen reader does not say the same word twice.
-  const icon = words(node.icon);
+  // CLD-11: a job takes its place.
+  const icon = node.job ?? words(node.icon);
   const parts = [
     cut(node.name, NAME_LABEL_MAX),
     ...(icon.toLowerCase() === node.name.toLowerCase() ? [] : [icon]),
@@ -150,8 +151,9 @@ function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
   const row = px(ctx, NODE_HEIGHT);
   const tile = node.kind === 'node' ? ICON_TILE_SIZE : ICON_TILE_SIZE_STORE;
   const nameX = TILE_X + tile + NAME_GAP;
-  // The baseline that centres the 14 px role, or the 12 px one, in the row.
-  const nameY = row / 2 + (small ? 4 : 5);
+  // The baseline that centres the 14 px role, or the 12 px one, in the row. With a job, the two
+  // lines are centred as one (CLD-7).
+  const nameY = row / 2 + (node.job ? (small ? -1 : -4) : small ? 4 : 5);
   const hidden = node.kind === 'node' ? 0 : hiddenRows(ctx, node);
   const hiddenText = hidden > 0 ? `+${String(hidden)}` : '';
   // The name ends 8 px inside the box, or 4 px before the hidden-row count (NEP-12).
@@ -173,6 +175,8 @@ function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
     ),
     nameText(node.name, nameX, nameY, nameEnd - nameX, small),
   ];
+  // CLD-10: the job is the second name text; player.css finds it by its place.
+  if (node.job) content.push(nameText(node.job, nameX, row / 2 + 13, nameEnd - nameX, true));
   if (node.kind !== 'node') {
     // NEP-10: a rule in ink between the name row and the table.
     content.push(

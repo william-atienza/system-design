@@ -55,6 +55,13 @@ fn every_lesson_builds_byte_identical_to_its_pinned_digest() {
     );
     let mut got = Vec::new();
     files(&out, &out, &mut got);
+    // The cloud files (ADR-017) are made from `lesson.json`, `lessons/clouds.toml` and the day, so
+    // they have no pinned digest. `tests/clouds.rs` tests them.
+    got.retain(|l| {
+        !["/aws.json", "/azure.json", "/gcp.json"]
+            .iter()
+            .any(|c| l.ends_with(c))
+    });
     got.sort_by(|a, b| a.get(24..).cmp(&b.get(24..)));
     let pinned = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lesson-build-digests.txt"),

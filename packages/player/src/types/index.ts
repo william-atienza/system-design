@@ -29,6 +29,7 @@ export {
 } from '../generated/trace-v1.ts';
 export type {
   Actor as LessonActor,
+  ActorJson as CompiledActor,
   AppScreen,
   AppView,
   LensKind,

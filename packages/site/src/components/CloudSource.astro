@@ -1,0 +1,23 @@
+---
+// The source line of a cloud claim (ADR-017 rule 8; CLD-16): a link to the documentation of the
+// provider and the day of the last check. `name` completes the accessible name of the link.
+import { strings, type Locale } from '../i18n/index.ts';
+
+interface Props {
+  lang: Locale;
+  name: string;
+  row: { readonly source: string; readonly checked: string };
+}
+const { lang, name, row } = Astro.props;
+const s = strings(lang);
+---
+
+<span class="cloud-src">
+  <a href={row.source} rel="noopener noreferrer" aria-label={s('cloud.source.name', { name })}>
+    {s('cloud.source')}
+  </a>
+  <span>
+    <span class="visually-hidden">{s('cloud.checked')} </span>
+    <time datetime={row.checked}>{row.checked}</time>
+  </span>
+</span>
