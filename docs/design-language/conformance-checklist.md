@@ -210,7 +210,7 @@ The Content Author and the Fintech Domain SME use this part when they review a l
 | K6  | The hop list shows at most five hops, newest first, from events already played, and is not a live region             | LSN-8          | Test    |
 | K7  | The three meters follow the definitions of TL-13; numbers never count                                                | LSN-9, MOT-9   | Test    |
 | K8  | With script off the script holds the whole lesson; a step title seeks the player with script on                      | LSN-10, COM-5  | Test    |
-| K9  | The first-frame button is the only HTML over the scene and is gone after the first play                              | LSN-11, CAM-13 | Test    |
+| K9  | Before the first play, the first-frame button is the only HTML over the scene. It is gone after the first play       | LSN-11, CAM-13 | Test    |
 | K10 | A marked fact is an amount or a key that the sentence already states, and never wraps inside                         | TYP-16         | Inspect |
 | K11 | From 1280 by 680 px the strip, scene and deck fit in one view, from 800 px with the header; no page scrolls sideways | RSP-2, RSP-10  | Test    |
 

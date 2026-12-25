@@ -1,5 +1,5 @@
 ---
-// The predict card (P1-143; design: docs/design/lesson-companions.md, PRD-1 to PRD-26): one card
+// The predict card (P1-143; design: docs/design/lesson-companions.md, PRD-1 to PRD-27): one card
 // per question, as static HTML built from the lesson JSON (ruling 1), emitted only on a lesson with
 // a predict step. Every card is `hidden`: the script (src/player/predict.ts) shows the one whose
 // question is in view and picks what it shows with one `data-state` attribute (predict.css), so
@@ -46,7 +46,6 @@ const s = strings(lang);
           data-scenario={scenarios[n]}
           data-answer={q.answer}
           data-waits={s('predict.status.waits', { reveal })}
-          data-hold={s('predict.status.hold')}
           hidden
         >
           <p class="predict-head" id={`${id}-head`} data-head tabindex="-1">
@@ -103,6 +102,8 @@ const s = strings(lang);
       );
     })
   }
+  {/* PRD-27. The script puts it in the deck of the player. */}
+  <p class="predict-wait" data-predict-wait hidden>{s('predict.wait')}</p>
 </div>
 
 <script>
