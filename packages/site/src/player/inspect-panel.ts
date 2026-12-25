@@ -61,11 +61,7 @@ export function inspector(
       panel?.show(at);
       panel?.title.focus({ preventScroll: true });
     } else if (panel) close();
-    else if (!box.hidden) {
-      // Full screen shows the player only, so the panel leaves it.
-      if (document.fullscreenElement) void document.exitFullscreen().then(open);
-      else open();
-    }
+    else if (!box.hidden) open();
     return true;
   };
   button.onclick = el.onInspectKey = toggle;

@@ -223,6 +223,10 @@
   gap: var(--ls-space-8);
 }
 
+.ls-controls > .ls-button {
+  padding-inline: 10px;
+}
+
 .ls-button {
   position: relative;
   display: inline-flex;
@@ -377,7 +381,13 @@
 }
 
 /* An icon-only button: its name is a tooltip on hover and keyboard focus (A11Y-14). */
-.ls-button:is([data-control='restart'], [data-view='follow']) > .ls-label {
+.ls-button:is(
+    [data-control='restart'],
+    [data-view='follow'],
+    [data-control='more'],
+    [data-control='fullscreen']
+  )
+  > .ls-label {
   position: absolute;
   inset-block-end: 100%;
   inset-inline-start: 0;
@@ -393,13 +403,24 @@
 }
 
 .ls-transport:not([data-tips='off'])
-  .ls-button:is([data-control='restart'], [data-view='follow']):is(:hover, :focus-visible)
+  .ls-button:is(
+    [data-control='restart'],
+    [data-view='follow'],
+    [data-control='more'],
+    [data-control='fullscreen']
+  ):is(:hover, :focus-visible)
   > .ls-label {
   clip-path: none;
 }
 
-/* Follow is near the row's end, and its name is long in reduced motion (CAM-10). */
-.ls-controls > .ls-button[data-view='follow'][data-icon] > .ls-label {
+/* These are near the row's end, and the name of Follow is long in reduced motion (CAM-10). */
+.ls-controls
+  > .ls-button:is(
+    [data-view='follow'],
+    [data-control='more'],
+    [data-control='fullscreen']
+  )[data-icon]
+  > .ls-label {
   inset-inline: auto 0;
 }
 
@@ -453,7 +474,7 @@
 }
 
 /* A card narrower than the row, but wide enough for words: two whole rows, broken between the speed and the views. */
-@media (min-width: 640px) and (max-width: 863px), (min-width: 1000px) and (max-width: 1249px) {
+@media (min-width: 640px) and (max-width: 863px), (min-width: 1000px) and (max-width: 1259px) {
   .ls-controls::after {
     content: '';
     order: 1;
@@ -461,7 +482,7 @@
     margin-block-start: calc(-1 * var(--ls-space-8));
   }
 
-  .ls-controls > :is([data-wide], [data-control='more']) {
+  .ls-controls > :is([data-wide], [data-control='more'], [data-control='fullscreen']) {
     order: 2;
   }
 
@@ -528,10 +549,24 @@
   }
 }
 
-/* RSP-10: at 320 px "More" stays in the second row. */
-@media (max-width: 339px) {
+/* RSP-10: at 320 px the controls stay in two rows. Play shows its word only, and Full screen goes to
+   the first row. */
+@media (max-width: 359px) {
   .ls-controls {
     gap: 6px;
+  }
+
+  .ls-controls > .ls-button[data-control='play'] {
+    min-inline-size: 62px;
+    padding-inline: 6px;
+  }
+
+  .ls-mark-play {
+    display: none;
+  }
+
+  .ls-controls > :is(.ls-speed, [data-view='follow'], [data-control='more']) {
+    order: 1;
   }
 }
 
