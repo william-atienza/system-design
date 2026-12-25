@@ -92,3 +92,5 @@ Owner, 2026-12-25, on the decision card "Continue the AWS, Azure and Google Clou
 > Yes, all other lessons
 
 The card said: "I build the cloud views of the other lessons, A2, B1, D7 and G1 first, and add D2 to the plan."
+
+The words of the B3 row in the table above changed after this answer. The recommendation is the same.

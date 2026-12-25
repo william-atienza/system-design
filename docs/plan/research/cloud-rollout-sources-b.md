@@ -58,6 +58,8 @@ This note gives the source of each claim in `lessons/clouds.toml` for lessons D1
 | RM14 | [Blob Storage: manage concurrency](https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage) | 2026-12-23 |
 | RM15 | [Blob Storage REST API: Lease Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/lease-blob) | 2026-10-31 |
 | RM16 | [Azure Architecture Center: load balancing options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/load-balancing-overview) | 2026-12-09 |
+| RM17 | [Azure Storage: redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy) | 2026-12-20 |
+| RM18 | [Azure Storage: disaster recovery and failover](https://learn.microsoft.com/en-us/azure/storage/common/storage-disaster-recovery-guidance) | 2026-12-05 |
 | RG1 | [Pub/Sub: exactly-once delivery](https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery) | 2026-12-23 |
 | RG2 | [Pub/Sub: order messages](https://docs.cloud.google.com/pubsub/docs/ordering) | 2026-12-22 |
 | RG3 | [Pub/Sub: dead-letter topics](https://docs.cloud.google.com/pubsub/docs/dead-letter-topics) | 2026-12-22 |
@@ -75,6 +77,7 @@ This note gives the source of each claim in `lessons/clouds.toml` for lessons D1
 | RG15 | [Cloud Storage: request preconditions](https://docs.cloud.google.com/storage/docs/request-preconditions) | 2026-12-22 |
 | RG16 | [Cloud Storage: consistency](https://docs.cloud.google.com/storage/docs/consistency) | 2026-12-22 |
 | RG17 | [Cloud Load Balancing: failover for global external Application Load Balancers](https://docs.cloud.google.com/load-balancing/docs/https/global-applb-failover-overview) | 2026-12-04 |
+| RG18 | [Cloud Storage: availability and durability](https://docs.cloud.google.com/storage/docs/availability-durability) | 2026-12-20 |
 
 RA16 and RG10 are blog posts of the providers. RG10 is from 2022 and supports no claim alone. No page of `www.postgresql.org` is a source here.
 
@@ -251,11 +254,14 @@ Boxes: Region A and Region B get the database with more than one write region (j
 
 1. **Azure SQL, old primary.** RM10 states no fence for a forced failover. It also does not say that the old primary accepts writes. The claim `absent` rests on a page that says nothing. The SME must confirm.
 2. **Relay as a service.** DynamoDB Streams with a Lambda function, a Functions trigger and Datastream were not read as relays for these databases. If the lead wants a service name on the relay, a new check is necessary.
-3. **Lease store in a third place.** The lease store must work when region A is down. This is verified for DynamoDB (3 Regions) and Cloud Storage (dual-region). It is not verified for Blob Storage: no page on the availability of a storage account in a region outage was read.
+3. **Lease store in a third place. Closed on 2026-12-25 (SME review of pull request 408).** The lease store must accept epoch 2 when region A is down.
+   - **Azure.** The setting is now a zone-redundant account in a third region, not A and not B. With geo-redundancy, a failover can lose a write. Quotation, RM18: "any data written to the primary that doesn't yet exist within the secondary region is lost permanently." Then a second controller could write the same epoch. The cost is one more dependency: if the third region is down, region A cannot renew its lease, so its writes stop.
+   - **AWS.** 3 Regions. Quotation, RA19: a Region accepts writes "as long as there is a second Region that hosts a replica or witness to establish quorum."
+   - **Google Cloud.** Summary, RG18: the bucket accepts writes in the available regions during an outage. Quotation, RG18: "stale versions of the object won't be served."
 4. **Lease time.** The lesson's lease ends 150 ms after region A goes down. No store page gives a lease with a time and an epoch together. The time is a field that your code writes. Not verified against a provider pattern.
-5. **Aurora DSQL, one region down.** RA15 states availability but not what each region does. The words "the other region continues with each account" are an inference.
+5. **Aurora DSQL, one region down. Closed on 2026-12-25.** RA15 states availability but not what each region does. The sentence now says only that the database stays available.
 6. **Spanner leader.** RG13 states the automatic change of the leader, with no time for a multi-region configuration. For a dual-region configuration it says "might take up to 45 minutes". The proposal uses the multi-region configuration.
-7. **Cloud SQL, old primary.** RG11 and RG12 do not say in plain words that the old primary still accepts writes after a promotion. The claim rests on the instruction to make it inaccessible.
+7. **Cloud SQL, old primary.** RG11 and RG12 do not say in plain words that the old primary still accepts writes after a promotion. The claim rests on the instruction to make it inaccessible. The sentence now has the same form as the Azure one: "the documentation of a promotion states no fence".
 8. **Pub/Sub ordering.** RG2 says "expected to be received in order". It does not say that the next message waits for the confirmation of the first one.
 9. **Step Functions.** No page that was read says what the service does when the service itself fails in the middle of a step.
 10. **D2 box name.** The queue name is on the box in the log runs. The lead can select the log service for the box as an alternative. Then the queue runs need `absent` sentences.

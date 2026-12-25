@@ -92,14 +92,14 @@ One behaviour, "The gateway sends the payment on", holds the 5 runs. The model i
 | --- | --- | --- | --- |
 | AWS | `same` | A1 | Quotation: "50 milliseconds - 29 seconds for all integration types, including Lambda, Lambda proxy, HTTP, HTTP proxy, and AWS integrations." Summary: the page has no word on a retry to the integration |
 | Azure | `same` | M1 | Quotations: "The `forward-request` policy forwards the incoming request to the backend service specified in the request context." For `timeout`: "Values greater than 240 seconds may not be honored". Summary: the default is 300. The page names a retry only as a different policy |
-| Google Cloud | `same` | G1 | Summary: `io.timeout.millis` has the default 55000. Quotation: "Standard <URL> targets without a LoadBalancer do not automatically retry." |
+| Google Cloud | `same` | G1 | Summary: `io.timeout.millis` has the default 55000. Quotation: "Standard `<URL>` targets without a LoadBalancer do not automatically retry." |
 
 Inferences:
 
 - The default timeout of each gateway is longer than each timer of the runs. The longest is the 1 000 ms of `long-timeout-answer-lost`. So no run changes with the default.
 - A gateway that sends a request again by itself changes the lesson. On AWS and on Azure, no page that was read says that the gateway does this. That is an absence, not a quotation. The Azure setting says: no `retry` policy on this API.
 
-The note under the A2 table, for Google Cloud: "With a LoadBalancer and RetryEnabled true, Apigee tries a failed connection again, up to three times." Quotation, G1: "When a <LoadBalancer> is configured and <RetryEnabled> is true, Apigee automatically retries the connection up to three times." The number is a limit that the source states.
+The note under the A2 table, for Google Cloud: "With a LoadBalancer and RetryEnabled true, Apigee tries a failed connection again, up to three times." Quotation, G1: "When a `<LoadBalancer>` is configured and `<RetryEnabled>` is true, Apigee automatically retries the connection up to three times." The number is a limit that the source states.
 
 ## B1: names only
 
@@ -155,7 +155,7 @@ What the runs do, from `crates/sim-models/src/formats.rs` and `docs/models/forma
 | Cloud | Claim and sentence | Source | Support |
 | --- | --- | --- | --- |
 | AWS | `differs`: "Glue Schema Registry: the check is the same, but the serializer adds the schema version ID in its own form." | A7, A8 | Quotations. A7, FULL_ALL: "You can use this choice to check compatibility against all previous schema versions when you add or remove optional fields." A8: "the serializer decorates each record with the schema version ID" |
-| Azure | `differs`: "Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward or forward." | M8 | Quotations: "Schema evolution is supported for Avro schema format only." "Forward compatibility allows the consumer code to use an old schema version and read messages with the new schema." Summary: the modes are Backward, Forward and None |
+| Azure | `differs`: "Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none." | M8 | Quotations: "Schema evolution is supported for Avro schema format only." "Forward compatibility allows the consumer code to use an old schema version and read messages with the new schema." Summary: the modes are Backward, Forward and None |
 | Google Cloud | `differs`: "Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision." | G8, G9, G7 | Quotations. G8: "A new revision must follow the rules as though it is both the reader schema and the writer schema." G7: "If a specific message does not conform to the schema, the message is not published." G9: "googclient_schemarevisionid: The revision ID of the schema used to parse and validate the message." |
 
 Inferences:
@@ -193,13 +193,13 @@ The run plays only in the part "Trade-offs". `sdc check` accepts a sentence only
 
 | Cloud | Claim and sentence | Source | Support |
 | --- | --- | --- | --- |
-| AWS | `differs`: "Kinesis Data Streams: the stream sends no event again, so a reader that cannot read continues from its last checkpoint." | A11, A10, A8 | Quotations. A11: "KCL manages checkpointing of processed records, enabling applications to resume processing from their last successfully processed position." A10: "*Consumers* get records from Amazon Kinesis Data Streams and process them." A8: the deserializer will "cache the schema locally on the consumer." |
-| Azure | `differs`: "Event Hubs: the hub sends no event again, so a reader that cannot read continues from its stored checkpoint." | M10 | Quotations: "In AMQP, checkpointing is the consumer's responsibility." "If a consumer disconnects, it resumes from the last checkpoint" |
+| AWS | `differs`: "Kinesis Data Streams: a reader keeps its own position. A reader that cannot read continues from its last checkpoint." | A11, A10, A8 | Quotations. A11: "KCL manages checkpointing of processed records, enabling applications to resume processing from their last successfully processed position." A10: "*Consumers* get records from Amazon Kinesis Data Streams and process them." A8: the deserializer will "cache the schema locally on the consumer." |
+| Azure | `differs`: "Event Hubs: a reader keeps its own position. A reader that cannot read continues from its stored checkpoint." | M10 | Quotations: "In AMQP, checkpointing is the consumer's responsibility." "If a consumer disconnects, it resumes from the last checkpoint" |
 | Google Cloud | `same` | G10 | Quotation: "After the deadline passes, the message is no longer considered outstanding, and Pub/Sub attempts to redeliver the message." |
 
 Inferences:
 
-- AWS and Azure: "sends no event again" is a conclusion. The pages say that the reader gets the records and keeps its position. No page says the negative in these words.
+- AWS and Azure: the sentences say only what the pages say: the reader keeps its position. No page says that the service sends no event again, so the sentences do not say it.
 - Each cloud: the reader needs the registry for a schema that it does not have. A8 says it for Glue. For Azure and for Google Cloud, no page that was read says where the reader gets the schema.
 - Google Cloud: the schema service is a part of Pub/Sub. The pages do not say if it can be down while the topic is up.
 
@@ -406,7 +406,7 @@ For the SME gate (P1-319) and the lead.
 15. **Azure Schema Registry, where the schema ID is.** M8 and M9 do not say how the event names its schema. Also, M8 was a stored copy of 2026-11-22: check that no mode for both directions is new.
 16. **Pub/Sub, the check of a revision.** G8 gives the rules. One sentence of G8 says that the Validate step of the console does not check the older revisions. Confirm that a commit applies the rules.
 17. **Pub/Sub, an old revision.** A schema has 20 revisions at most. The lesson says to keep each version as long as its events. What a team does at 20 was not read.
-18. **Brokers, "sends no event again".** It is an inference for Kinesis Data Streams and Event Hubs. A Lambda function that reads a stream does retry, but that is a different service.
+18. **Brokers, a second delivery. Closed on 2026-12-25.** The words "sends no event again" were an inference, and they are not in the sentences now. A Lambda function that reads a stream does retry, but that is a different service.
 19. **API Gateway and API Management, no retry.** No page that was read says that the gateway retries, and none says that it does not.
 20. **B1, the gateway and the key.** No page was read on how each gateway sends the `Idempotency-Key` header on. A gateway sends a header on by default (not verified).
 21. **B1, Azure error number.** M5 gives no number for the unique violation. No row has one.

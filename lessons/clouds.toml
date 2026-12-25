@@ -397,7 +397,7 @@ gcp   = { claim = "same", setting = "A topic with no schema. A schema is an opti
 name = "Avro with a check of each change"
 runs = ["avro-rename-checked", "avro-old-events"]
 aws   = { claim = "differs", sentence = "Glue Schema Registry: the check is the same, but the serializer adds the schema version ID in its own form.", setting = "An Avro schema with the compatibility mode FULL_ALL. It compares with all earlier versions.", source = "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html", checked = "2026-12-25" }
-azure = { claim = "differs", sentence = "Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward or forward.", setting = "An Avro schema group with the mode Forward: an old reader can read a new event.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.", setting = "An Avro schema group with the mode Forward: an old reader can read a new event.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/schema-registry-concepts", checked = "2026-12-25" }
 gcp   = { claim = "differs", sentence = "Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.", setting = "An Avro schema on the topic. A new revision must obey the rules of a reader and of a writer.", source = "https://docs.cloud.google.com/pubsub/docs/commit-schema-revision", checked = "2026-12-25" }
 
 [[lessons.behaviours]]
@@ -419,8 +419,8 @@ gcp   = { claim = "same", setting = "A topic with no schema. With a Protocol Buf
 name = "The registry is down"
 runs = ["avro-registry-down"]
 step = "writer-schema"
-aws   = { claim = "differs", sentence = "Kinesis Data Streams: the stream sends no event again, so a reader that cannot read continues from its last checkpoint.", setting = "A reader with the Kinesis Client Library, which keeps the checkpoint.", source = "https://docs.aws.amazon.com/streams/latest/dev/kcl.html", checked = "2026-12-25" }
-azure = { claim = "differs", sentence = "Event Hubs: the hub sends no event again, so a reader that cannot read continues from its stored checkpoint.", setting = "The reader stores its checkpoint only after it posts the fee.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features", checked = "2026-12-25" }
+aws   = { claim = "differs", sentence = "Kinesis Data Streams: a reader keeps its own position. A reader that cannot read continues from its last checkpoint.", setting = "A reader with the Kinesis Client Library, which keeps the checkpoint.", source = "https://docs.aws.amazon.com/streams/latest/dev/kcl.html", checked = "2026-12-25" }
+azure = { claim = "differs", sentence = "Event Hubs: a reader keeps its own position. A reader that cannot read continues from its stored checkpoint.", setting = "The reader stores its checkpoint only after it posts the fee.", source = "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features", checked = "2026-12-25" }
 gcp   = { claim = "same", setting = "The reader sends no acknowledgement. After the deadline, Pub/Sub tries to deliver the message again.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
 
 [[lessons.notes]]
@@ -472,7 +472,7 @@ boxes = [ { actor = "primary", job = "records" }, { actor = "replica", job = "fa
 name = "Asynchronous replication"
 runs = ["async-good", "async-crash"]
 step = "two-databases"
-aws   = { claim = "absent", sentence = "Aurora PostgreSQL: the primary and the replica share one storage volume, so the replica needs no copy of a payment.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html", checked = "2026-12-25" }
+aws   = { claim = "absent", sentence = "Aurora PostgreSQL: the primary and the replica share one storage volume, so the replica needs no copy of a payment.", setting = "The cache of the replica can lag.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html", checked = "2026-12-25" }
 azure = { claim = "same", setting = "Active geo-replication with the secondary in the same region, and a forced failover.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview?view=azuresql", checked = "2026-12-25" }
 gcp   = { claim = "same", setting = "A read replica in the same region, which a person promotes. Cloud SQL does not promote it.", source = "https://docs.cloud.google.com/sql/docs/postgres/replication/manage-replicas", checked = "2026-12-25" }
 
@@ -798,7 +798,7 @@ job = "lease-store"
 cloud = "azure"
 label = "Blob Storage"
 official = "Azure Blob Storage"
-setting = "One blob holds the region and the epoch. Each change has If-Match with the ETag. Not a blob lease."
+setting = "One blob in a zone-redundant account in a third region. Each change has If-Match with the ETag. Not a blob lease."
 source = "https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage"
 checked = "2026-12-25"
 
@@ -955,7 +955,7 @@ name = "The event ID as the key"
 runs = ["log-event-key-late", "log-retry-late"]
 aws   = { claim = "same", setting = "The message group ID is the event ID. The visibility timeout is the time to the next delivery.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html", checked = "2026-12-25" }
 azure = { claim = "same", setting = "The session ID is the event ID. An abandoned message is available again.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions", checked = "2026-12-25" }
-gcp   = { claim = "same", setting = "The ordering key is the event ID. Pub/Sub delivers again after the acknowledgment deadline.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
+gcp   = { claim = "same", setting = "The ordering key is the event ID. Pub/Sub delivers again after the acknowledgement deadline.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-25" }
 
 [[lessons.behaviours]]
 name = "A limit with no dead-letter store"
@@ -1061,7 +1061,7 @@ runs = ["slow-unfenced", "slow-fenced"]
 step = "fence"
 aws   = { claim = "differs", sentence = "Aurora Global DB: a failover tries to stop writes in the old primary, but this fence is best effort.", setting = "A failover with data loss permitted. Keep the epoch check in your code.", source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html", checked = "2026-12-25" }
 azure = { claim = "absent", sentence = "Azure SQL Database: the documentation of a forced failover states no fence. Keep the epoch check in your code.", setting = "A forced failover. The listener name moves to the new primary.", source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db?view=azuresql", checked = "2026-12-25" }
-gcp   = { claim = "absent", sentence = "Cloud SQL: a promotion gives no fence. You must make the old primary inaccessible before clients use the new primary.", setting = "A promotion of the cross-region read replica", source = "https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery", checked = "2026-12-25" }
+gcp   = { claim = "absent", sentence = "Cloud SQL: the documentation of a promotion states no fence. First, make the old primary inaccessible to clients.", setting = "A promotion of the cross-region read replica", source = "https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery", checked = "2026-12-25" }
 
 [[lessons.behaviours]]
 name = "A longer wait before the failover"
@@ -1130,7 +1130,7 @@ gcp   = { claim = "differs", sentence = "Spanner: the database sends each write 
 name = "The home region is down"
 runs = ["home-down"]
 step = "agree"
-aws   = { claim = "absent", sentence = "Aurora DSQL: if one region is down, the other region continues with each account. A third region is the witness.", setting = "2 peer Regions and 1 witness Region", source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html", checked = "2026-12-25" }
+aws   = { claim = "absent", sentence = "Aurora DSQL: if one region is down, the database stays available. A third region is the witness.", setting = "2 peer Regions and 1 witness Region", source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html", checked = "2026-12-25" }
 azure = { claim = "same", setting = "Your forwarder waits for the home region. A different region does not have the last writes.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels", checked = "2026-12-25" }
 gcp   = { claim = "absent", sentence = "Spanner: if the leader region is down, a different region becomes the leader, and writes continue.", setting = "2 read-write regions and 1 witness region", source = "https://docs.cloud.google.com/spanner/docs/instance-configurations", checked = "2026-12-25" }
 

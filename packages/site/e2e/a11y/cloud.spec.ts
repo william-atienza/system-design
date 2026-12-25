@@ -138,7 +138,7 @@ const LESSONS = [
       step: 'check',
       aws: 'Glue Schema Registry: the check is the same, but the serializer adds the schema version ID in its own form.',
       azure:
-        'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward or forward.',
+        'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.',
       gcp: 'Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.',
     },
   },
@@ -161,7 +161,7 @@ const LESSONS = [
       aws: 'Aurora Global DB: a failover tries to stop writes in the old primary, but this fence is best effort.',
       azure:
         'Azure SQL Database: the documentation of a forced failover states no fence. Keep the epoch check in your code.',
-      gcp: 'Cloud SQL: a promotion gives no fence. You must make the old primary inaccessible before clients use the new primary.',
+      gcp: 'Cloud SQL: the documentation of a promotion states no fence. First, make the old primary inaccessible to clients.',
     },
   },
   {
@@ -308,6 +308,12 @@ for (const lesson of LESSONS)
       // The other boxes keep the General name and have one line.
       const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
       expect(jobs).toBe(Object.keys(lesson.boxes).length);
+
+      // The words "Your code" have an explanation before the scene, only on a page that needs it.
+      const owns = Object.values(lesson.boxes).includes(OWN);
+      await expect(page.locator('.lesson-meta').getByText('Your team builds it.')).toHaveCount(
+        owns ? 1 : 0,
+      );
 
       const said = lesson.sentence as Partial<Record<string, string>> | undefined;
       const sentence = said?.[cloud];

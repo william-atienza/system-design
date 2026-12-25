@@ -541,7 +541,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 
 - `same`: the documentation agrees with the run. Example: B3, snapshot isolation on Aurora PostgreSQL. Its setting is REPEATABLE READ.
 - `differs`: the service does the job in another way. Example: "API Gateway: a quota counts for a day, a week or a month, and is not a hard limit."
-- `absent`: the service does not do this. Example: "Apigee: the rate limit policy uses a sliding window, not a token bucket."
+- `absent`: the service does not do this, or the failure of the run does not occur on it. Example: "Apigee: the rate limit policy uses a sliding window, not a token bucket."
 - Own code has no service name. Example: the forwarder of G3 is "Your code" on each cloud.
 
 **Rules for a source:**
@@ -552,7 +552,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 - If no page supports a claim, write no service name. Never write that a limit is exact, or that a fence is sure, if the provider does not say so.
 - Do not put a number of a provider in a sentence, unless the page gives it as a limit.
 
-**The check of 180 days.** The Fintech SME Reviewer reads each source again and writes the new check date. `sdc check` gives a warning 30 days before the limit. After the limit, the page shows the General names, and the browser tests of the cloud pages fail. The first check is due before 2027-05-23.
+**The check of 180 days.** The Fintech SME Reviewer reads each source again and writes the new check date. `sdc check` gives a warning 30 days before the limit. After the limit, the page shows the General names, and the browser tests of the cloud pages fail. The warning for the first rows starts on 2027-05-23, and their limit is 2027-06-22. The reviewer checks them before the warning starts.
 
 The cloud code labs stay on AWS and Azure (ADR-015). For lesson F4, no own payment HSM service of Google Cloud was found ([design record](plan/research/cloud-provider-view.md)).
 

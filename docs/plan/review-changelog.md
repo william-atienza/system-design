@@ -8,6 +8,7 @@
 - P1-314 and P1-316 need no model code. No run of today is false on a cloud, so no golden trace changes. The rulings are in the specs of P1-312 and P1-314 to P1-317.
 - Under testing: P1-312 to P1-317 and P1-320. In progress: P1-318 and P1-319, until the accessibility check and the SME gate have a result.
 - P1-311 is Done: the owner's answer is recorded.
+- The head of a page with a "Your code" box says what the words mean (CLD-5, from the review of the Technical Writer).
 - 20 open script tasks have a new deliverable: the cloud rows of each new lesson (ADR-017 rule 17, P1-320).
 
 ## 2026-12-25: Review packs of the cloud pilot

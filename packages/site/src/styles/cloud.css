@@ -443,7 +443,8 @@
     content: ' ';
   }
 
-  .cloud-table .cloud-here::before {
+  .cloud-table .cloud-here::before,
+  .cloud-table td > .cloud-src::before {
     content: ' · ';
   }
 
