@@ -31,6 +31,7 @@
 import { strings, type Locale } from '../i18n/index.ts';
 import type { SiteLesson } from '../lib/lessons.ts';
 import { lessonsDir, mountData } from '../player/data.ts';
+import { withLogos } from '../lib/cloud-icons.ts';
 import { STAGE_KEYS } from '../lib/step-label.ts';
 import { moduleRef } from '../player/wasm.ts';
 import { NOTICE_OF } from '@sda/player/core';
@@ -81,9 +82,11 @@ const s = strings(lang);
 // The P0-07 icon sprite as data (#153), built by astro.config.mjs: the scene's actor icons and the
 // card's state glyphs are `<use href="#ls-...">` references into it, and mount.ts draws it once
 // per page with DOM calls, so the page carries no inline SVG beyond what check-dist allows.
-const sprite = process.env.SDA_ICON_SPRITE;
-if (sprite === undefined || sprite === '') throw new Error('SDA_ICON_SPRITE is not set');
+const icons = process.env.SDA_ICON_SPRITE;
+if (icons === undefined || icons === '') throw new Error('SDA_ICON_SPRITE is not set');
 const data = mountData(lesson, scenario, lessonsDir(), parts === true);
+// CLD-25: a cloud page adds one symbol for each provider icon of its scene.
+const sprite = withLogos(icons, data.lesson, import.meta.env.BASE_URL);
 // The fault kind labels of the deck (FLT-4); the presets are a separate group, not in this slice.
 const kinds = {
   'drop': s('lesson.deck.kind.drop'),

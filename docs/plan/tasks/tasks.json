@@ -4408,6 +4408,25 @@
   "Estimate": "3.8 agent-hours (elapsed about the same)"
  },
  {
+  "ID": "P1-321",
+  "Task": "The player draws the icon of the provider on each service box of a cloud view, from recorded files that the site build checks.",
+  "Owner persona": "Senior Front-End Developer",
+  "Model": "Opus 5.5",
+  "Effort": "high",
+  "Depends on": "P1-318",
+  "Milestone": "M3b",
+  "Status": "Under testing",
+  "phase": "Phase 1: general system design",
+  "subphase": "Sub-phase 1c Remaining core modules",
+  "epic": "E1.5 Remaining core modules.** Accountable: Product Engineer. Label: `epic:E1.5`.",
+  "Title": "Provider icons on the boxes of the cloud views",
+  "Estimate (agent-hours)": 8.6,
+  "Elapsed (hours)": 8.6,
+  "Planned start (day, 8 agents)": 11.0,
+  "Planned finish (day, 8 agents)": 11.4,
+  "Estimate": "8.6 agent-hours (elapsed about the same)"
+ },
+ {
   "ID": "P1-43",
   "Task": "Create framework, regulation and methodology notes with version, source and review date; add a regulatory change-log page.",
   "Owner persona": "Knowledge Curator",

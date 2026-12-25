@@ -117,6 +117,7 @@
   --ls-color-ghost: #75837d;
   --ls-color-dim: #5f6e68;
   --ls-color-on-state: #ffffff;
+  --ls-color-logo-tile: #ffffff;
   --ls-color-zone-rule: #75837d;
   --ls-color-focus-ring: #0b1f1b;
   --ls-color-rule: #cfd7d0;
@@ -147,6 +148,7 @@
     --ls-color-ghost: #6a8279;
     --ls-color-dim: #7f938b;
     --ls-color-on-state: #091412;
+    --ls-color-logo-tile: #ffffff;
     --ls-color-zone-rule: #6a8279;
     --ls-color-focus-ring: #e8f1ec;
     --ls-color-rule: #27403a;
@@ -177,6 +179,7 @@
   --ls-color-ghost: #6a8279;
   --ls-color-dim: #7f938b;
   --ls-color-on-state: #091412;
+  --ls-color-logo-tile: #ffffff;
   --ls-color-zone-rule: #6a8279;
   --ls-color-focus-ring: #e8f1ec;
   --ls-color-rule: #27403a;

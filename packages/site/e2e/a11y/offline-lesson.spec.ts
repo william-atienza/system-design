@@ -32,3 +32,32 @@ test('a visited lesson reloads offline with its app pane and predict card', asyn
   await expect(page.locator('[data-app-pane]')).toBeVisible();
   await expect(page.locator('[data-predict-text]').first()).toBeHidden();
 });
+
+test('a visited cloud page reloads offline with the icons of its services', async ({
+  page,
+  context,
+}) => {
+  await page.goto(`${LESSON}aws/`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled
+  const icons = page.locator('#ls-sprite image');
+  await expect(icons).toHaveCount(2);
+  const drawn = (): Promise<boolean[]> =>
+    icons.evaluateAll((all) =>
+      Promise.all(
+        all.map(async (el) => {
+          const image = new Image();
+          image.src = el.getAttribute('href') ?? '';
+          return image.decode().then(
+            () => true,
+            () => false,
+          );
+        }),
+      ),
+    );
+  expect(await drawn()).toEqual([true, true]);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible();
+  expect(await drawn()).toEqual([true, true]);
+});

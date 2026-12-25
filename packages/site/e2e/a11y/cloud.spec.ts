@@ -28,6 +28,34 @@ const WORKFLOW = { aws: 'Step Functions', azure: 'Durable Functions', gcp: 'Work
 const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
 const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
 const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
+/** The provider icon of each service (ADR-018), written by hand from the icon sets. */
+const ICONS: Readonly<Record<string, string>> = {
+  'API Gateway': 'aws-api-gateway',
+  'Aurora PostgreSQL': 'aws-aurora',
+  'Aurora Replica': 'aws-aurora',
+  'Aurora Global DB': 'aws-aurora',
+  'Aurora DSQL': 'aws-aurora',
+  'Amazon SQS': 'aws-simple-queue-service',
+  'Kinesis Data Streams': 'aws-kinesis-data-streams',
+  'Glue Schema Registry': 'aws-glue',
+  'Step Functions': 'aws-step-functions',
+  DynamoDB: 'aws-dynamodb',
+  'API Management': 'azure-api-management',
+  'Azure SQL Database': 'azure-sql-database',
+  'Service Bus': 'azure-service-bus',
+  'Event Hubs': 'azure-event-hubs',
+  'Schema Registry': 'azure-event-hubs',
+  'Durable Functions': 'azure-functions',
+  'Blob Storage': 'azure-blob-storage',
+  'Azure Cosmos DB': 'azure-cosmos-db',
+  Apigee: 'gcp-apigee',
+  'Cloud SQL': 'gcp-cloud-sql',
+  'Pub/Sub': 'gcp-data-analytics',
+  'Pub/Sub schema': 'gcp-data-analytics',
+  Workflows: 'gcp-integration-services',
+  'Cloud Storage': 'gcp-cloud-storage',
+  Spanner: 'gcp-spanner',
+};
 /** No service does the job: the box keeps its General name, and line 2 says so. */
 const OWN = undefined;
 
@@ -304,10 +332,27 @@ for (const lesson of LESSONS)
         const box = scene.getByRole('group', { name });
         await expect(box).toHaveCount(1);
         await expect(box.locator('.ls-node__name')).toHaveText([top, under]);
+        // CLD-25: a service has its provider icon, and own code keeps the neutral icon.
+        const icon = own ? /^#ls-actor-/ : `#ls-logo-${ICONS[top] ?? 'missing'}`;
+        await expect(box.locator('.ls-node__tile + use')).toHaveAttribute('href', icon);
       }
       // The other boxes keep the General name and have one line.
       const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
       expect(jobs).toBe(Object.keys(lesson.boxes).length);
+
+      // Each icon of the page is a file that the site serves and the browser can draw.
+      const widths = await page.evaluate(() =>
+        Promise.all(
+          [...document.querySelectorAll('#ls-sprite image')].map(async (el) => {
+            const image = new Image();
+            image.src = el.getAttribute('href') ?? '';
+            await image.decode();
+            return image.naturalWidth;
+          }),
+        ),
+      );
+      expect(widths.length).toBeGreaterThan(0);
+      expect(Math.min(...widths)).toBeGreaterThanOrEqual(80);
 
       // The words "Your code" have an explanation before the scene, only on a page that needs it.
       const owns = Object.values(lesson.boxes).includes(OWN);
@@ -331,12 +376,16 @@ for (const lesson of LESSONS)
       const here = table.locator('thead [data-here]');
       await expect(here).toHaveCount(1);
       await expect(here).toContainText('This page');
-      for (const link of await page.locator('.clouds a').all()) {
+      for (const link of await page.locator('.clouds .cloud-src a').all()) {
         await expect(link).toHaveAttribute('href', /^https:\/\//);
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         await expect(link).toHaveAccessibleName(/^Source: ./);
       }
-      await expect(page.locator('.cloud-foot')).toBeVisible();
+      await expect(page.locator('.cloud-foot').first()).toBeVisible();
+      // ADR-018 rule 13: the owners of the icons, and a link to the terms of each one.
+      const credit = page.locator('.cloud-credit');
+      await expect(credit).toContainText('belong to Amazon Web Services, Microsoft and Google');
+      await expect(credit.getByRole('link')).toHaveText(['AWS', 'Azure', 'Google Cloud']);
     });
 
     test(`${url}: no second line meets a chip, a count or the side of its box`, async ({

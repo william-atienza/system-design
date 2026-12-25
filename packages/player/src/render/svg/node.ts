@@ -16,7 +16,7 @@ import {
 import { classes, compact, litClass, px, spriteAt, type DrawContext } from './context.ts';
 import { drawChip } from './chip.ts';
 import { nodeBox, type Box } from './edge-router.ts';
-import { dataWidth, useIcon } from './glyphs.ts';
+import { dataWidth, useIcon, useLogo } from './glyphs.ts';
 import { storeTable, tAccount } from './store-table.ts';
 import { STORE_ROWS_MAX } from '../../scene/spec.ts';
 import { reuse } from './reuse.ts';
@@ -160,19 +160,21 @@ function nodeContent(ctx: DrawContext, node: NodeSpec): VNode[] {
   const nameEnd = px(ctx, box.width) - (hidden > 0 ? HIDDEN_END + dataWidth(hiddenText) + 4 : 8);
   const content: VNode[] = [
     h('rect', {
-      class: 'ls-node__tile',
+      class: classes('ls-node__tile', node.logo && 'ls-node__tile--logo'),
       x: TILE_X,
       y: (row - tile) / 2,
       width: tile,
       height: tile,
     }),
-    useIcon(
-      ctx,
-      node.icon,
-      TILE_X + (tile - TILE_ICON_SIZE) / 2,
-      (row - TILE_ICON_SIZE) / 2,
-      TILE_ICON_SIZE,
-    ),
+    node.logo
+      ? useLogo(ctx, node.logo, (row - tile) / 2, tile)
+      : useIcon(
+          ctx,
+          node.icon,
+          TILE_X + (tile - TILE_ICON_SIZE) / 2,
+          (row - TILE_ICON_SIZE) / 2,
+          TILE_ICON_SIZE,
+        ),
     nameText(node.name, nameX, nameY, nameEnd - nameX, small),
   ];
   // CLD-10: the job is the second name text; player.css finds it by its place.

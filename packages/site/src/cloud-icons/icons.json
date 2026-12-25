@@ -1,0 +1,193 @@
+{
+  "packs": {
+    "aws": {
+      "owner": "Amazon Web Services",
+      "release": "Icon-package_07312026",
+      "url": "https://d1.awsstatic.com/onedam/marketing-channels/website/public/shared/architecture-icon-release/Icon-package_07312026.5846e92413caa21490223536cc97f1269e44fa92.zip",
+      "sha256": "d2d166c453526471749d520e0db022c459abef759d2946cf2dd1d1c992dc6526",
+      "downloaded": "2026-12-25",
+      "terms": "https://aws.amazon.com/architecture/icons",
+      "permission": "AWS permits the icons in architecture diagrams, whitepapers, presentations, data sheets and posters. The archive names no licence. AWS Labs gives the icons of its project aws-icons-for-plantuml the licence CC BY-ND 2.0; that this applies here is an inference.",
+      "files": "The PNG of the archive, byte for byte."
+    },
+    "azure": {
+      "owner": "Microsoft",
+      "release": "Azure_Public_Service_Icons_V25",
+      "url": "https://arch-center.azureedge.net/icons/Azure_Public_Service_Icons_V25.zip",
+      "sha256": "f293d99252b3638557dd08ccbff9f2529083473d39b373fb2af29a7200351339",
+      "downloaded": "2026-12-25",
+      "terms": "https://learn.microsoft.com/en-us/azure/architecture/icons/",
+      "permission": "Microsoft permits the icons in architectural diagrams, training materials or documentation, and permits copies for that use. No crop, flip, turn or change of shape.",
+      "files": "Each PNG is the SVG of the archive drawn at 144 x 144 px, with no other change."
+    },
+    "gcp-core": {
+      "owner": "Google",
+      "release": "core-products-icons",
+      "url": "https://services.google.com/fh/files/misc/core-products-icons.zip",
+      "sha256": "6531a10f58bc599c24d9a455d81dd757c1a03c3c43da9cddf639b859c1c1eece",
+      "downloaded": "2026-12-25",
+      "terms": "https://about.google/brand-resource-center/guidance/",
+      "permission": "Google permits unaltered product icons for educational purposes in teaching materials. It does not speak of a public repository.",
+      "files": "The PNG of the archive, byte for byte."
+    },
+    "gcp-category": {
+      "owner": "Google",
+      "release": "category-icons",
+      "url": "https://services.google.com/fh/files/misc/category-icons.zip",
+      "sha256": "e5bc3abd3527dc2500e9bff7f15870783e2c764129c49b7cd4c1b4e105345002",
+      "downloaded": "2026-12-25",
+      "terms": "https://about.google/brand-resource-center/guidance/",
+      "permission": "Google permits unaltered product icons for educational purposes in teaching materials. It does not speak of a public repository.",
+      "files": "The PNG of the archive, byte for byte."
+    }
+  },
+  "icons": [
+    {
+      "name": "aws-api-gateway",
+      "shows": "Amazon API Gateway",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Networking-Content-Delivery/64/Arch_Amazon-API-Gateway_64.png",
+      "sha256": "072eb894f27027d2e3e38a6a5da00dba5f3fd73376d4ac5939861b2c612853fc"
+    },
+    {
+      "name": "aws-aurora",
+      "shows": "Amazon Aurora",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Databases/64/Arch_Amazon-Aurora_64.png",
+      "sha256": "bf0030ea88633be04184ab5399174b735100105b93b73be2aee1b1461c14e6cf"
+    },
+    {
+      "name": "aws-dynamodb",
+      "shows": "Amazon DynamoDB",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Databases/64/Arch_Amazon-DynamoDB_64.png",
+      "sha256": "e044947a855478352e2a6223fba5e2814da6dc4efd1b1af49eeb878ffb1b5b6b"
+    },
+    {
+      "name": "aws-glue",
+      "shows": "AWS Glue",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Analytics/64/Arch_AWS-Glue_64.png",
+      "sha256": "3d6cf53cd0f1235dec806ecc7901791ccc0bbc08787fc6417727e306f7138344"
+    },
+    {
+      "name": "aws-kinesis-data-streams",
+      "shows": "Amazon Kinesis Data Streams",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Analytics/64/Arch_Amazon-Kinesis-Data-Streams_64.png",
+      "sha256": "8f649c9b7f32ecf8fac8723cb579d62477c58d2bf99395803eefda1a5130af2e"
+    },
+    {
+      "name": "aws-simple-queue-service",
+      "shows": "Amazon Simple Queue Service",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Application-Integration/64/Arch_Amazon-Simple-Queue-Service_64.png",
+      "sha256": "e6ecbbca3194e6644f1d375ae78bc0bb611f8d907d0b405e50fd45bbd3fb8227"
+    },
+    {
+      "name": "aws-step-functions",
+      "shows": "AWS Step Functions",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Application-Integration/64/Arch_AWS-Step-Functions_64.png",
+      "sha256": "7029ff35d217e74f6646749c42fb2144d82e643941c65b37e7a174d2d5a76fe1"
+    },
+    {
+      "name": "azure-api-management",
+      "shows": "Azure API Management",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/integration/10042-icon-service-API-Management-Services.svg",
+      "sha256": "76248fef6a2e46edcb3f738e8e9d6a519d860c9d85a88e65722e7dd77d2a9ba2",
+      "original_sha256": "cf794288575f2f7b080c50aa8319d42b02a2f2ae5351e4712c574353fc801f9a"
+    },
+    {
+      "name": "azure-blob-storage",
+      "shows": "Azure Blob Storage, block blob",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/general/10780-icon-service-Blob-Block.svg",
+      "sha256": "8acb692c69ff5735a5b946612eb418af030fcf7a2cbcb1c0f37e8c5fd7c462d5",
+      "original_sha256": "649cdb593d0c7f56a227e4c28df40a3e5c489e303867d32502af2ee4b4865ea3"
+    },
+    {
+      "name": "azure-cosmos-db",
+      "shows": "Azure Cosmos DB",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/databases/10121-icon-service-Azure-Cosmos-DB.svg",
+      "sha256": "961a3df2d71dca6492f5d66fc0128fabe674c4da34f9d191c4bfedc6119417a7",
+      "original_sha256": "b6f1f2afac15762d1de44366d34984c5a3e6e58f94d9e81407ac01565212e8e3"
+    },
+    {
+      "name": "azure-event-hubs",
+      "shows": "Azure Event Hubs",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/analytics/00039-icon-service-Event-Hubs.svg",
+      "sha256": "09fdd61973400100d8bfc447f64a8b274d2119da489cd7c92ea77bc3fd35bfdd",
+      "original_sha256": "55187fecea1de7b135e53cc100bc765ad06ab419365263456bf548906c3107f8"
+    },
+    {
+      "name": "azure-functions",
+      "shows": "Azure Functions",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/compute/10029-icon-service-Function-Apps.svg",
+      "sha256": "56a838378ea6381a07a852ff4a9751fd44217285c03c2ef5c72609fdac993b45",
+      "original_sha256": "1a6c9c108d5f63f7b78bc6fbc464059acd2eaa8c1d111e9bcd28a8b2cdf470b9"
+    },
+    {
+      "name": "azure-service-bus",
+      "shows": "Azure Service Bus",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/integration/10836-icon-service-Azure-Service-Bus.svg",
+      "sha256": "73a89cd9c5bac5b5c91c7d3ad69de317f778b84ef4ae020deff511fe74dd922a",
+      "original_sha256": "eaf42cb87aedf608f60d40b601eb86491daaa71b8eab40a935e8e7fa2e62a2cf"
+    },
+    {
+      "name": "azure-sql-database",
+      "shows": "Azure SQL Database",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/databases/10130-icon-service-SQL-Database.svg",
+      "sha256": "e8e7ffff5e6273567d46dcb3531c63b821d043b7aa3220c3436be091c11c0609",
+      "original_sha256": "a26124a2b188ccf910520c935c726f7364e0f5935d7a4319ebcab9c80a40e475"
+    },
+    {
+      "name": "gcp-apigee",
+      "shows": "Apigee",
+      "pack": "gcp-core",
+      "path": "Unique Icons/Apigee/PNG/Apigee-512-color.png",
+      "sha256": "1a49f00eebecf44b9452fe41ee11c5041d9d1af3fe3811f6b2cbc8d6b791afce"
+    },
+    {
+      "name": "gcp-cloud-sql",
+      "shows": "Cloud SQL",
+      "pack": "gcp-core",
+      "path": "Unique Icons/Cloud SQL/PNG/CloudSQL-512-color.png",
+      "sha256": "a917d0d46ea9c12ed0df75efee501fbbfbeb70017a3c8d723b2ce6c44fa80e3d"
+    },
+    {
+      "name": "gcp-cloud-storage",
+      "shows": "Cloud Storage",
+      "pack": "gcp-core",
+      "path": "Unique Icons/Cloud Storage/PNG/Cloud_Storage-512-color.png",
+      "sha256": "c93e9108ffcca2685686bf144b32c1fe4fe237f27448516decf12980745c34b8"
+    },
+    {
+      "name": "gcp-data-analytics",
+      "shows": "Product group Data Analytics",
+      "pack": "gcp-category",
+      "path": "Category Icons/Data Analytics/PNG/DataAnalytics-512-color.png",
+      "sha256": "471ae55c18d3119afb4f0165ad11f622a72e18d5a81b7469428d48892b5d2c41"
+    },
+    {
+      "name": "gcp-integration-services",
+      "shows": "Product group Integration Services",
+      "pack": "gcp-category",
+      "path": "Category Icons/Integration Services/PNG/IntegrationServices-512-color.png",
+      "sha256": "758d90eec4a1478d2bf10c1593d84d27276b7f3c225c7bddeb5e21bab3fe2b3b"
+    },
+    {
+      "name": "gcp-spanner",
+      "shows": "Spanner",
+      "pack": "gcp-core",
+      "path": "Unique Icons/Cloud Spanner/PNG/CloudSpanner-512-color.png",
+      "sha256": "a82283c24b86f102e75e3faf63665c2c424263c41cd60325718a2523961fe9e4"
+    }
+  ]
+}

@@ -276,7 +276,7 @@ A reader that looks up a note must look at the own keys of the map only (`Object
 
 ## The cloud file
 
-`lessons/clouds.toml` holds the service names of AWS, Azure and Google Cloud and the claims about them, for all lessons ([ADR-017](adr/ADR-017-cloud-services-in-lessons.md)). No `lesson.toml` has a cloud field. The types are in `crates/lesson-schema/src/cloud.rs`.
+`lessons/clouds.toml` holds the service names of AWS, Azure and Google Cloud and the claims about them, for all lessons ([ADR-017](adr/ADR-017-cloud-services-in-lessons.md)). It also names the icon of each service ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)). No `lesson.toml` has a cloud field. The types are in `crates/lesson-schema/src/cloud.rs`.
 
 ```toml
 schema_version = "1.0"
@@ -286,6 +286,7 @@ job = "gateway"
 cloud = "aws" # aws, azure or gcp
 label = "API Gateway" # on the box, 20 characters at most
 official = "Amazon API Gateway" # the full product name
+icon = "aws-api-gateway" # optional: the icon of the provider on the box
 setting = "A REST API" # optional
 source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html"
 checked = "2026-12-24"
@@ -304,6 +305,8 @@ aws = { claim = "differs", sentence = "API Gateway: a quota is a target, not a h
 ```
 
 - **Service.** A row has `label` and `official`. If the cloud has no service for the job, it has `own_code = true` instead, and the box says "Your code".
+- **Icon.** Optional. A name of `packages/site/src/cloud-icons/icons.json` that starts with the cloud id and a hyphen: `aws-`, `azure-` or `gcp-`. The box then shows the icon of the provider in its tile ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md), **CLD-25**). A row with `own_code = true` has no icon. A row with no icon shows the neutral icon of the actor. `sdc check` refuses an icon that breaks these rules (SDC118). The compiled actor has the icon as the optional field `logo`.
+- **A new icon.** An icon needs a file in `packages/site/public/cloud-icons/` and a row in `icons.json` with its source and its SHA-256. The site build stops on a name or a file that the record does not have. The steps are in the [authoring guide](authoring-guide.md#cloud-views).
 - **Claim.** `same`: the documentation agrees with the runs, and there is no sentence. `differs`: the service does the job in another way. `absent`: the service does not have the behaviour. The two last have a sentence.
 - **Sentence.** 20 words at most, plain text. It starts with the label of a service of the lesson and a colon. It shows at the end of the card of `step`, or of the first step that plays one of the runs.
 - **Treatment.** `same`: the design is the same on each cloud, and the lesson has no other field. `names-only`: each claim is `same`. `existing-runs`: any claim.

@@ -5,7 +5,7 @@
 // Rules (plan S7, "Stale or poisoned offline cache"):
 //  - Only same-origin GET responses with status 200 and type "basic" are ever cached. No opaque or
 //    cross-origin response, no query string, no version.json, no embed or lab route.
-//  - Hashed files (_astro/x.HASH.js) are cache-first. HTML pages are network-first, with the cache
+//  - Hashed files (_astro/x.HASH.js) and the provider icons are cache-first. HTML pages are network-first, with the cache
 //    as the offline fallback. The shell is precached at install.
 //  - skipWaiting runs only when a page sends {type:"skip-waiting"} after the learner confirmed, so
 //    a page never mixes old and new assets. The first install claims open pages, since no older
@@ -57,6 +57,9 @@ const PREFIX = 'sda-';
 const SHELL = `${PREFIX}shell-${CONFIG.build}`;
 const RUNTIME = `${PREFIX}runtime-${CONFIG.build}`;
 const HASHED = /\.[A-Za-z0-9_-]{8,}\.(js|css|wasm|json|svg|woff2|bin)$/;
+// The provider icons of the cloud views (ADR-018). Their names have no hash, but the build id covers
+// their bytes, so a changed icon gets a new cache.
+const ICON = /^cloud-icons\/[a-z0-9-]+\.png$/;
 // Routes that never go through the cache: embeds (no storage, by the embed contract) and labs.
 const EXCLUDED = /^([a-z]{2}(-[A-Z]{2})?\/)?(embed|labs)(\/|$)/;
 
@@ -70,7 +73,7 @@ function classify(request: Request): Kind {
   if (!url.pathname.startsWith(CONFIG.base)) return 'skip';
   const rel = url.pathname.slice(CONFIG.base.length);
   if (rel === 'version.json' || rel === 'sw.js' || EXCLUDED.test(rel)) return 'skip';
-  if (HASHED.test(rel) || CONFIG.precache.includes(url.pathname)) {
+  if (HASHED.test(rel) || ICON.test(rel) || CONFIG.precache.includes(url.pathname)) {
     return request.mode === 'navigate' ? 'page' : 'asset';
   }
   if (request.mode === 'navigate' && (rel === '' || rel.endsWith('/') || rel.endsWith('.html'))) {

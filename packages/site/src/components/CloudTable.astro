@@ -4,6 +4,7 @@
 // The roles repeat the table's own semantics, because the narrow layout changes `display`.
 import { strings, type Locale, type StringKey } from '../i18n/index.ts';
 import { CLOUD_NAMES, CLOUDS, type Cloud, type CloudView } from '../lib/cloud.ts';
+import { ICON_TERMS } from '../lib/cloud-icons.ts';
 import CloudSource from './CloudSource.astro';
 
 interface Props {
@@ -149,6 +150,19 @@ const same = view.state === 'same';
             </ul>
           )}
           <p class="cloud-foot">{s('cloud.table.foot')}</p>
+          {view.state === 'named' && (
+            <p class="cloud-foot cloud-credit">
+              {s('cloud.icons')} {s('cloud.icons.terms')}{' '}
+              {CLOUDS.map((cloud, i) => (
+                <>
+                  {i > 0 && ', '}
+                  <a href={ICON_TERMS[cloud]} rel="noopener noreferrer">
+                    {nameOf(cloud)}
+                  </a>
+                </>
+              ))}
+            </p>
+          )}
         </div>
       )}
     </section>

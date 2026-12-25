@@ -21,6 +21,7 @@ export type ColorToken =
   | '--ls-color-ghost'
   | '--ls-color-dim'
   | '--ls-color-on-state'
+  | '--ls-color-logo-tile'
   | '--ls-color-zone-rule'
   | '--ls-color-focus-ring'
   | '--ls-color-rule'

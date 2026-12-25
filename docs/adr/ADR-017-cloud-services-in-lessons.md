@@ -13,6 +13,8 @@
   - Rules 5 and 9: a lesson with no row in the data file shows the General names and the sentence "This lesson does not have verified cloud names yet. It shows the General names."
   - Rule 9: one missing or old row gives the General names on the whole lesson page of that cloud.
   - Rule 13: a part that plays another declared run is not in the pilot. The first rollout task that needs it adds it.
+  - 2026-12-25, rule 14: [ADR-018](ADR-018-provider-icons-in-cloud-views.md) puts the icon of the provider on a service box of a cloud view. The owner asked for it on 2026-12-25. It supersedes only the words "with no logo" for that icon. Names stay plain text, and the trademark line applies.
+  - 2026-12-25, rule 18: ADR-018 adds one token, `--ls-color-logo-tile`. The plan gets no new actor icon and no new lesson.
 
 ## Context
 

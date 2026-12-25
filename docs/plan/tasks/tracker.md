@@ -285,6 +285,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-318 | Tests and accessibility of the cloud rollout | M3b | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11 | Under testing |
 | P1-319 | SME gate for the cloud claims of the rollout | M3b | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.1 | Under testing |
 | P1-320 | Authoring rule: a new lesson includes the three clouds | M3b | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 9.4 | Under testing |
+| P1-321 | Provider icons on the boxes of the cloud views | M3b | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 11.4 | Under testing |
 
 ### Sub-phase 1d Security curriculum
 

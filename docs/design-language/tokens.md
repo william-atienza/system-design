@@ -35,6 +35,7 @@ This page is the source of every token value. P0-06 copies each name verbatim in
 | `--ls-color-mark`         | `#D4F23E`              | `#2F3D0E`          | Fill of a touched row and of a marked fact in prose                                                                  |
 | `--ls-color-plate`        | `#0B1F1B`              | `#000000`          | The plate of a primary button and of the play button                                                                 |
 | `--ls-color-vault-band`   | `#0A1A17`              | `#050D0B`          | Background of the home hero band                                                                                     |
+| `--ls-color-logo-tile`    | `#FFFFFF`              | `#FFFFFF`          | The tile behind the icon of a provider in a cloud view (**CLD-26**). Never behind text                               |
 | `--ls-color-scrim`        | `rgb(11 31 27 / 0.48)` | `rgb(0 0 0 / 0.6)` | The veil behind a modal dialog                                                                                       |
 
 The eight palette roles of the plan are `ink`, `muted`, `in-flight`, `committed`, `failed`, `compensating`, `waiting` and `ghost`. The other tokens are defined by this specification.
@@ -46,6 +47,7 @@ How the values were chosen:
 - `ghost` and `zone-rule` are separate tokens because their meanings are different: a discarded message, and a solid structural line.
 - `on-state` is the card colour in Sheet and the paper colour in Vault.
 - `accent` and `accent-ink` are the same in both themes. `mark` is the accent in Sheet and a dark olive in Vault, where a chartreuse row would glare.
+- `logo-tile` is white in both themes (P1-321, ADR-018). The Azure and Google icons have no background of their own, and the site must not change an icon.
 - `plate` is the Sheet ink in Sheet and black in Vault. A node's plate does not use it: it is `ink` when the node is lit and `rule` at rest (**ID-24**).
 - Inside the home hero band every token takes its Vault value in both themes (**ID-26**). The background of the band is the `vault-band` value of the page theme.
 - `band`, `rule` and `hatch` are texture and carry no meaning alone.

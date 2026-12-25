@@ -10932,6 +10932,109 @@ updated.</label></li>
 <li><strong>Escalate if:</strong> the owner's answer of P1-311 changes a
 rule of the section: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p1-321--provider-icons-on-the-boxes-of-the-cloud-views">P1-321 ·
+Provider icons on the boxes of the cloud views</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M3b · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 11.4</li>
+<li><strong>Depends on:</strong> P1-318</li>
+<li><strong>Goal:</strong> In a cloud view, a service box shows the icon
+of its provider, and no icon is changed.</li>
+<li><strong>Context:</strong> The owner's request of 2026-12-25,
+verbatim in ADR-018; ADR-017 rules 14 and 18; ADR-006 rule 4; ADR-014;
+<code>docs/design-language.md</code> (<strong>CLD-23</strong>,
+<strong>CLD-25</strong> to <strong>CLD-28</strong>,
+<strong>PAL-12</strong>, <strong>ICO-3</strong>,
+<strong>ICO-4</strong>); the box of P1-305; the tests of P1-308 and
+P1-318.</li>
+<li><strong>Scope:</strong> In: the icon on a box of form 1; the white
+tile and its token; the icon files and their record; the field
+<code>icon</code> of the cloud file and <code>logo</code> of the
+compiled actor; the check in <code>sdc check</code> and in
+<code>check-dist</code>; the credit text; <code>NOTICE</code>. Out: an
+icon in the timeline, the transcript, the hop list, a home card or the
+table; a company logo in the control; a change of a General page; a
+change of a rule of <code>check-dist</code>.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The player draws the icon in the tile of a service box: 30 px in a
+node, 24 px in a store.</li>
+<li>An AWS icon fills the tile. An Azure or Google icon takes 20/24 of
+the tile, on <code>--ls-color-logo-tile</code>.</li>
+<li>A dimmed box and forced colours keep the icon in full colour
+(<strong>CLD-27</strong>).</li>
+<li>The files under <code>packages/site/public/cloud-icons/</code>, as
+PNG: the official file, or the Azure SVG drawn at 144 × 144 px.</li>
+<li><code>packages/site/src/cloud-icons/icons.json</code>: for each
+archive its URL, SHA-256, download date and terms; for each file its
+path and SHA-256.</li>
+<li><code>check-dist</code> accepts only a recorded file with its
+digest.</li>
+<li><code>icon</code> on the service rows of
+<code>lessons/clouds.toml</code>, and the check in
+<code>sdc check</code>: the cloud id at the start, none with
+<code>own_code</code>.</li>
+<li>The credit paragraph under the table of each cloud page, and the
+icon lines of <code>NOTICE</code>.</li>
+<li>Captures of one AWS, one Azure and one Google Cloud page, in Sheet
+and in Vault, each with a dimmed box.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Do not change an icon: no other colour, no crop, no turn, no rounded
+corner, no opacity.</li>
+<li>The icon is decorative. Give it <code>aria-hidden</code>. The
+accessible name of the box must not change
+(<strong>CLD-11</strong>).</li>
+<li>A row with no icon must show the neutral icon. A "Your code" box and
+a kept name always show it.</li>
+<li>Row 1 of ADR-014 has 341 B free on A1, A2 and B1 before this task.
+Use 100 B at most.</li>
+<li>Do not weaken <code>check-dist</code>. A page gets no
+<code>&lt;img&gt;</code>.</li>
+<li>A service with no own icon uses the icon of its parent service or
+product group. The record and the credit text say so.</li>
+<li>The licence of the AWS files is an inference (ADR-018). The credit
+text must not state it as a fact of AWS.</li>
+<li>The removal of the icons of one provider must need only its
+<code>icon</code> rows and its files.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check &amp;&amp; cargo run -p sdc -- build</code>:
+pass.</li>
+<li><code>cargo test --workspace</code> and <code>pnpm -r test</code>:
+pass.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>:
+pass. A changed byte in one icon file fails the build.</li>
+<li><code>pnpm budget:size</code>: row 1 is 60,000 B or less on each
+lesson page.</li>
+<li><code>pnpm e2e</code>: pass, including axe, in both themes. Visual
+snapshots of the General pages: no change.</li>
+<li>Manual: a page opened with no network shows each box with its name,
+and no broken image sign.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged with the two keys of a
+sensitive path.</label></li>
+<li><label><input type="checkbox" />Technical Writer key on the credit
+text.</label></li>
+<li><label><input type="checkbox" />Review by the Product and Team Lead
+of the captures against <strong>CLD-25</strong> to
+<strong>CLD-28</strong>.</label></li>
+<li><label><input type="checkbox" />The terms of the three providers are
+in ADR-018, with the date on which each was read.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a provider forbids this use, or an
+icon needs a change to fit: <code>needs:lead</code>. Row 1 goes over
+60,000 B: <code>needs:arch</code>.</li>
+</ul>
 <h2 id="sub-phase-1d-security-curriculum">Sub-phase 1d Security
 curriculum</h2>
 <p>Purpose: deliver the security notes, the Security playbook, lessons

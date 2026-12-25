@@ -392,6 +392,7 @@ Before you open a pull request:
 - [ ] The scene has at most 9 nodes and 12 edges, on the 8 px grid.
 - [ ] The text follows [Simplified Technical English](#simplified-technical-english), and the Technical Writer key is requested.
 - [ ] The lesson has its rows in `lessons/clouds.toml`, each with a source and a check date ([Cloud views](#cloud-views)).
+- [ ] Each `icon` of a service row is in `icons.json`, and no icon file changed ([Cloud views](#cloud-views)).
 - [ ] No "compliant". Uncertain rail or regulatory facts say "(verify with SME)".
 - [ ] `cargo run --locked -p sdc -- check` and `cargo run --locked -p sdc -- build` exit 0.
 - [ ] `make docs-lint` is clean (Vale and lychee).
@@ -536,6 +537,19 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 | A service       | The service name | The job          |
 | Own code        | The job          | "Your code"      |
 | Not in the file | The General name | There is no line |
+
+**Give the service its icon.** A service row can have `icon`. The box then shows the icon of the provider ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
+
+- Write a name that is in `packages/site/src/cloud-icons/icons.json`. It starts with `aws-`, `azure-` or `gcp-`.
+- Do not give an icon to a "Your code" row. With no `icon`, the box shows the neutral icon.
+- A new icon needs a row in `icons.json`. Add the file and the row in the same pull request:
+  1. Download the icon archive from the icon page of the provider. Use no other site.
+  2. Copy the official PNG with no change, as `packages/site/public/cloud-icons/<name>.png`. For Azure, draw the official SVG at 144 × 144 px with no other change.
+  3. Write the row: `name`, `shows`, `pack`, `path` in the archive and the `sha256` of the file.
+  4. If the archive is new, write its `packs` row: owner, release, URL, SHA-256, download date and terms.
+- Never change an icon: no other colour, no crop, no turn, no rounded corner.
+- If the provider has no icon for the service, use the icon of its parent service or product group. Say so in `shows`, and add it to the list in ADR-018.
+- A new provider, or new terms, needs a ruling of the lead before the pull request.
 
 **Write a claim.** Each run has one claim for each cloud:
 

@@ -422,6 +422,11 @@
     line-height: var(--ls-leading-12);
   }
 
+  /* The paper has no scene, so it has no provider icon and no credit for one (CLD-28). */
+  .cloud-table .cloud-credit {
+    display: none;
+  }
+
   .cloud-notes,
   .cloud-foot {
     padding: 2px var(--ls-space-8);

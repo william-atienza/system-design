@@ -174,6 +174,9 @@ pub struct Service {
     pub label: Option<Text<MAX_SERVICE_LABEL_LEN>>,
     /// The full product name. Absent only with `own_code`.
     pub official: Option<Text<MAX_OFFICIAL_LEN>>,
+    /// The icon of the provider: a name of `packages/site/src/cloud-icons/icons.json`, which starts
+    /// with the cloud (ADR-018). Never with `own_code`.
+    pub icon: Option<Slug>,
     /// The edition or the setting that the row needs.
     pub setting: Option<Text<MAX_SETTING_LEN>>,
     /// The cloud has no service for the job: the team writes it.
