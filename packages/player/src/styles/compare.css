@@ -286,7 +286,7 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
 }
 
 /* The deck is as wide as the shell, so its controls have room for one row from 1000 px. */
-@media (min-width: 1000px) and (max-width: 1249px) {
+@media (min-width: 1000px) and (max-width: 1259px) {
   [data-compare] .ls-controls::after {
     content: none;
   }

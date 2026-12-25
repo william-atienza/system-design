@@ -43,6 +43,7 @@ import decideStyles from '../../../styles/decide.css?url';
 import lessonStyles from '../../../styles/lesson.css?url';
 import partStyles from '../../../styles/parts.css?url';
 import printStyles from '../../../styles/print.css?url';
+import fullStyles from '../../../styles/full-screen.css?url';
 
 export function getStaticPaths() {
   const lessons = buildLessons();
@@ -137,6 +138,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
   <link rel="stylesheet" href={partStyles} />
   <link rel="stylesheet" href={decideStyles} />
   <link rel="stylesheet" href={printStyles} />
+  <link rel="stylesheet" href={fullStyles} />
   {views && <link rel="stylesheet" href={cloudStyles} />}
   <article class="lesson" data-lesson={lesson.id}>
     <header class="lesson-head">
@@ -163,7 +165,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
       </p>
     </header>
 
-    <div class="bench">
+    <div class="bench" data-fullscreen>
       <section class="lesson-player" aria-labelledby="player-heading">
         <h2 id="player-heading" class="visually-hidden">
           {s('lesson.player.heading')}

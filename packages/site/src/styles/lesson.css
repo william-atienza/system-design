@@ -111,15 +111,6 @@
   display: contents;
 }
 
-.bench sd-player.player:fullscreen {
-  display: grid;
-  align-content: start;
-  gap: var(--ls-space-16);
-  overflow-y: auto;
-  padding: var(--ls-space-24);
-  background: var(--ls-color-canvas);
-}
-
 .bench [data-state='failed'] sd-player.player {
   display: none;
 }
@@ -317,25 +308,6 @@
     grid-template-rows: auto auto 1fr;
     grid-template-columns: var(--bench-columns);
     column-gap: var(--ls-space-24);
-  }
-
-  /* Full screen has no header and no head, and the step card stays beside the scene. */
-  .bench sd-player.player:not([data-compare]):fullscreen {
-    --bench-chrome: 256px;
-    --bench-scene: clamp(864px, (100svh - var(--bench-chrome)) * 16 / 9, 1920px);
-    --bench-stage: calc(var(--bench-scene) + 2 * var(--ls-stroke-line));
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, var(--bench-stage)) minmax(320px, 480px);
-    justify-content: center;
-    column-gap: var(--ls-space-24);
-  }
-
-  .bench sd-player.player:not([data-compare]):fullscreen > .ls-card-panel {
-    align-self: start;
-    padding-block: var(--ls-space-16) var(--ls-space-8);
-    background: var(--ls-color-card);
-    border: var(--ls-stroke-line) solid var(--ls-color-ink);
-    border-radius: var(--ls-radius-card);
   }
 
   .bench .ls-stage,

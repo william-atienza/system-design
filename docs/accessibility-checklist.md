@@ -77,10 +77,12 @@ Use lesson E2 on Google Cloud, and the main page.
 - [ ] Changes are a crossfade of 120 ms at most (A11Y-2). The still frame holds every state, amount and order that full motion shows (A11Y-5).
 - [ ] Continuous play advances one step at a time and holds each at least 2 seconds of playing time (A11Y-6).
 
-## Fullscreen
+## Full screen
 
-- [ ] The Full screen button enters fullscreen. Every control still works by keyboard.
-- [ ] Tab moves through the player and out of it; Escape leaves fullscreen. There is no keyboard trap (A11Y-24).
+- [ ] The Full screen button and the key `W` open the full screen view. Every control still works by keyboard.
+- [ ] The view shows the scene, the step card, the question and the controls (FSV-2). The controls stay in view while the cards scroll (FSV-3).
+- [ ] Tab goes only to controls of the view. Escape, `W` and the button leave it. The focus is then on the button (FSV-4, FSV-5, A11Y-24).
+- [ ] The key list and the transcript open on top of the view.
 
 ## Colour and contrast
 
