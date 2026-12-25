@@ -10,6 +10,7 @@ import Base from '../../../layouts/Base.astro';
 import AppPane from '../../../components/AppPane.astro';
 import AppScript from '../../../components/AppScript.astro';
 import CloudNav from '../../../components/CloudNav.astro';
+import CloudOptions from '../../../components/CloudOptions.astro';
 import CloudTable from '../../../components/CloudTable.astro';
 import ComplianceNote from '../../../components/ComplianceNote.astro';
 import Decide from '../../../components/Decide.astro';
@@ -319,6 +320,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
         )
       }
       {view && <CloudTable lang={lang} view={view} />}
+      {view && <CloudOptions lang={lang} view={view} />}
       <p class="model-note" id="model-note">{s('model.sentence')}</p>
     </section>
     <LessonRoute lang={lang} id={lesson.id} lessons={lessons} />

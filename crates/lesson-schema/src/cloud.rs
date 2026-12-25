@@ -4,7 +4,7 @@
 //! One file holds every service name and every claim. A name on a box tells the reader that the
 //! service behaves as the run shows, so each row has its source and the day of its last check.
 //! These types are the shape; `sdc check` holds the rules that need the lessons (SDC117 to
-//! SDC120), and `sdc build` writes one compiled lesson for each cloud from the two.
+//! SDC121), and `sdc build` writes one compiled lesson for each cloud from the two.
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -30,6 +30,14 @@ pub const MAX_CLAIM_WORDS: usize = 20;
 pub const MAX_SOURCE_LEN: usize = 300;
 /// Most service rows in the file.
 pub const MAX_SERVICES: usize = 96;
+/// Most option rows in the file (ADR-019).
+pub const MAX_OPTIONS: usize = 160;
+/// Fewest and most options of one group: fewer give no choice, and more are hard to compare.
+pub const OPTIONS_PER_GROUP: core::ops::RangeInclusive<usize> = 2..=3;
+/// Most jobs that share one group of options.
+pub const MAX_OPTION_JOBS: usize = 4;
+/// The job of the group "Where your code runs". It is on no box and has no service row.
+pub const OWN_CODE_JOB: &str = "own-code";
 /// Most lessons in the file.
 pub const MAX_CLOUD_LESSONS: usize = 96;
 /// Most boxes with a job in one lesson: the most nodes of a scene.
@@ -204,6 +212,32 @@ pub struct Service {
     pub checked: Date,
 }
 
+/// A service that can do a job, with one pro and one con (ADR-019). The rows with the same `jobs`
+/// and `cloud` are one group. An option makes no claim about a run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloudOption {
+    /// The jobs that the group is for, or only [`OWN_CODE_JOB`].
+    pub jobs: List<Slug, 1, MAX_OPTION_JOBS>,
+    /// The cloud.
+    pub cloud: Cloud,
+    /// This is the service on the box: the first row of its group.
+    #[serde(default)]
+    pub lesson: bool,
+    /// The full product name, with its edition or form if the choice needs it.
+    pub official: Text<MAX_OFFICIAL_LEN>,
+    /// What is good about it for this job.
+    pub pro: Text<MAX_CLAIM_LEN>,
+    /// What it costs or does not do.
+    pub con: Text<MAX_CLAIM_LEN>,
+    /// The situation in which to select it.
+    pub when: Text<MAX_CLAIM_LEN>,
+    /// The page that supports the row.
+    pub source: Source,
+    /// The day of the last check.
+    pub checked: Date,
+}
+
 /// A box of a lesson and its job.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -313,6 +347,9 @@ pub struct Clouds {
     /// The service of each job on each cloud.
     #[serde(default)]
     pub services: List<Service, 0, MAX_SERVICES>,
+    /// The services to compare for a job (ADR-019).
+    #[serde(default)]
+    pub options: List<CloudOption, 0, MAX_OPTIONS>,
     /// The lessons that use the clouds.
     #[serde(default)]
     pub lessons: List<CloudLesson, 0, MAX_CLOUD_LESSONS>,

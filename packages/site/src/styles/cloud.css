@@ -255,7 +255,7 @@
   color: var(--ls-color-muted);
 }
 
-.cloud-table td > .cloud-claim {
+.cloud-table :is(td > .cloud-claim, .cloud-tag) {
   display: inline-flex;
   align-items: center;
   min-height: var(--ls-size-chip);
@@ -315,6 +315,54 @@
   max-width: var(--ls-measure-prose);
 }
 
+/* ---- The options (CLD-30 to CLD-35): one table for each job, with the look of the table above ---- */
+.cloud-options h4 {
+  margin: var(--ls-space-24) 0 var(--ls-space-8);
+  font-size: var(--ls-text-16);
+  line-height: var(--ls-leading-16);
+}
+
+.cloud-options-body > p {
+  max-width: var(--ls-measure-prose);
+  margin: 0;
+}
+
+.cloud-options .cloud-table tbody th > * {
+  display: block;
+}
+
+.cloud-options .cloud-table tbody th > .cloud-src {
+  display: flex;
+}
+
+.cloud-options .cloud-table .cloud-tag {
+  display: flex;
+  width: fit-content;
+  margin-block-start: var(--ls-space-4);
+}
+
+.cloud-options details {
+  margin-block-start: var(--ls-space-24);
+}
+
+@media (min-width: 640px) {
+  .cloud-options .cloud-table tr:last-child > :is(th, td):not(thead *) {
+    border-block-end: 0;
+  }
+}
+
+.cloud-options .cloud-table tbody :is(th, td) {
+  padding-block-end: var(--ls-space-4);
+}
+
+/* A list item, so the triangle of the browser shows that the group opens. */
+.cloud-options summary {
+  padding: calc((var(--ls-size-target) - var(--ls-leading-16)) / 2) var(--part-pad);
+  line-height: var(--ls-leading-16);
+  font-weight: var(--ls-weight-strong);
+  cursor: pointer;
+}
+
 /* Below 640 px a row is a name with the three clouds under it. Its roles keep the semantics. */
 @media (max-width: 639px) {
   .cloud-table :is(table, tbody, tr, th, td) {
@@ -344,6 +392,10 @@
 
   .cloud-table tr > td:last-child {
     border-block-end: var(--ls-stroke-hair) solid var(--ls-color-ink);
+  }
+
+  .cloud-options .cloud-table tr:last-child > td:last-child {
+    border-block-end: 0;
   }
 
   .cloud-table.part-panel {

@@ -16,6 +16,8 @@
   - 2026-12-25, rule 14: [ADR-018](ADR-018-provider-icons-in-cloud-views.md) puts the icon of the provider on a service box of a cloud view. The owner asked for it on 2026-12-25. It supersedes only the words "with no logo" for that icon. Names stay plain text, and the trademark line applies.
   - 2026-12-25, rule 6: a "Your code" box can name the nearest service on line 2, for example "Your code + Route 53" (ADR-018, **CLD-29**). The box still says that the team writes the code.
   - 2026-12-25, rule 18: ADR-018 adds one token, `--ls-color-logo-tile`. The plan gets no new actor icon and no new lesson.
+  - 2026-12-25, rule 6: a box can name a part of a service that a second box shows. In E2, "Client limits" is "Usage plans" on AWS, because the gateway holds the limits ([ADR-019](ADR-019-service-options-in-cloud-views.md)).
+  - 2026-12-25, rule 12: the part "Options on" the cloud of the page follows the table (ADR-019). The table stays the form for print.
 
 ## Context
 

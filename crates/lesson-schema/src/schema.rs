@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::cloud::{
     ClaimKind, Cloud, MAX_BEHAVIOUR_LEN, MAX_BOXES, MAX_CLAIM_LEN, MAX_CLOUD_NOTES,
-    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN,
+    MAX_OFFICIAL_LEN, MAX_SERVICE_LABEL_LEN, MAX_SETTING_LEN, MAX_SOURCE_LEN, OPTIONS_PER_GROUP,
 };
 use crate::fit::{FitLevel, OpsCost};
 use crate::guide::{GUIDE_SCHEMA_VERSION, GuidePart, GuideSet, MAX_FIGURES};
@@ -836,8 +836,10 @@ pub fn json_schema() -> Value {
         (schema.get_mut("$defs"), prose_defs())
     {
         defs.extend(prose);
-        if let Value::Object(cloud) = cloud_defs() {
-            defs.extend(cloud);
+        for part in [cloud_defs(), cloud_option_defs()] {
+            if let Value::Object(part) = part {
+                defs.extend(part);
+            }
         }
     }
     schema
@@ -877,8 +879,9 @@ fn cloud_defs() -> Value {
                 "jobs": list(r("cloudJob"), 0, MAX_BOXES, false),
                 "behaviours": list(r("cloudBehaviour"), 0, MAX_SCENARIOS, false),
                 "notes": list(r("cloudNote"), 0, MAX_CLOUD_NOTES, false),
+                "options": list(r("cloudOptions"), 0, MAX_BOXES + 1, false),
             }),
-            &["id", "state", "services", "jobs", "behaviours", "notes"],
+            &["id", "state", "services", "jobs", "behaviours", "notes", "options"],
         ),
         "cloudJob": object(
             "A row of the table: the General names of the boxes with one job, and the service for it on each cloud.",
@@ -925,6 +928,33 @@ fn cloud_defs() -> Value {
                 "checked": r("date"),
             }),
             &["cloud", "text", "source", "checked"],
+        ),
+    })
+}
+
+/// The definitions of the options of a cloud page (ADR-019).
+fn cloud_option_defs() -> Value {
+    json!({
+        "cloudOptions": object(
+            "The services to compare for one job on the cloud of the page (ADR-019). With no names, the group is about the code of the team.",
+            json!({
+                "names": list(text(MAX_ACTOR_NAME_LEN), 0, MAX_BOXES, false),
+                "rows": list(r("cloudOption"), *OPTIONS_PER_GROUP.start(), *OPTIONS_PER_GROUP.end(), false),
+            }),
+            &["names", "rows"],
+        ),
+        "cloudOption": object(
+            "A service that can do the job. lesson marks the service on the box.",
+            json!({
+                "official": text(MAX_OFFICIAL_LEN),
+                "lesson": { "enum": [true] },
+                "pro": text(MAX_CLAIM_LEN),
+                "con": text(MAX_CLAIM_LEN),
+                "when": text(MAX_CLAIM_LEN),
+                "source": { "type": "string", "pattern": "^https://", "maxLength": MAX_SOURCE_LEN },
+                "checked": r("date"),
+            }),
+            &["official", "pro", "con", "when", "source", "checked"],
         ),
     })
 }
