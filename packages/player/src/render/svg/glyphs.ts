@@ -5,7 +5,7 @@ import { formatAmount, type Money } from '../../money.ts';
 import type { Role } from '../../scene/types.ts';
 import { ICONS as SCHEMA_ICONS } from '../../generated/lesson-v1.ts';
 import type { Icon } from '../../types/index.ts';
-import { DATA_CHAR_WIDTH, TAG_HEIGHT, TILE_X } from './constants.ts';
+import { DATA_CHAR_WIDTH, TAG_HEIGHT } from './constants.ts';
 import type { DrawContext } from './context.ts';
 import { codePoints, h, t, type VNode } from './vtree.ts';
 
@@ -64,10 +64,10 @@ export function useIcon(ctx: DrawContext, icon: string, x: number, y: number, si
 }
 
 /** CLD-25: the icon of a provider, a symbol of the page. It fills its tile and is not changed. */
-export function useLogo(ctx: DrawContext, logo: string, y: number, size: number): VNode {
+export function useLogo(ctx: DrawContext, logo: string, x: number, y: number, size: number): VNode {
   return h('use', {
     href: `#${ctx.prefix}logo-${logo}`,
-    x: TILE_X,
+    x,
     y,
     width: size,
     height: size,

@@ -30,6 +30,13 @@
       "sha256": "072eb894f27027d2e3e38a6a5da00dba5f3fd73376d4ac5939861b2c612853fc"
     },
     {
+      "name": "aws-application-recovery-controller",
+      "shows": "Amazon Application Recovery Controller",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Networking-Content-Delivery/64/Arch_Amazon-Application-Recovery-Controller_64.png",
+      "sha256": "f48427876c183edc7f771d57684e1082b945423069bfed217c5d430b18ee6abd"
+    },
+    {
       "name": "aws-aurora",
       "shows": "Amazon Aurora",
       "pack": "aws",
@@ -56,6 +63,13 @@
       "pack": "aws",
       "path": "Architecture-Service-Icons_07312026/Arch_Analytics/64/Arch_Amazon-Kinesis-Data-Streams_64.png",
       "sha256": "8f649c9b7f32ecf8fac8723cb579d62477c58d2bf99395803eefda1a5130af2e"
+    },
+    {
+      "name": "aws-route-53",
+      "shows": "Amazon Route 53",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Networking-Content-Delivery/64/Arch_Amazon-Route-53_64.png",
+      "sha256": "eb225ec8e52459a15adf5447a0e2d45987b71a8889b1e46fe3941c63d8b62cf3"
     },
     {
       "name": "aws-simple-queue-service",
@@ -126,6 +140,14 @@
       "path": "Azure_Public_Service_Icons/Icons/databases/10130-icon-service-SQL-Database.svg",
       "sha256": "e8e7ffff5e6273567d46dcb3531c63b821d043b7aa3220c3436be091c11c0609",
       "original_sha256": "a26124a2b188ccf910520c935c726f7364e0f5935d7a4319ebcab9c80a40e475"
+    },
+    {
+      "name": "azure-traffic-manager",
+      "shows": "Azure Traffic Manager",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/networking/10065-icon-service-Traffic-Manager-Profiles.svg",
+      "sha256": "5b812d18c8bd97bd1836d7b82fd71fd5dbdb1630c20651616a0f3efe0f5ed6f8",
+      "original_sha256": "b4305970b3d623a9a7bd59d77df41cd9f6821128e2f95a2fb8d13f64c8ebe071"
     }
   ]
 }

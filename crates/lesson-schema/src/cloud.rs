@@ -17,6 +17,8 @@ pub const MAX_SERVICE_LABEL_LEN: usize = 20;
 pub const MAX_OFFICIAL_LEN: usize = 60;
 /// Longest setting, in characters.
 pub const MAX_SETTING_LEN: usize = 120;
+/// Longest label of the nearest service on a "Your code" box, in characters.
+pub const MAX_NEAREST_LABEL_LEN: usize = 15;
 /// Longest behaviour name, in characters.
 pub const MAX_BEHAVIOUR_LEN: usize = 40;
 /// Longest claim sentence or note, in characters: a backstop. The authoring limit is
@@ -162,6 +164,18 @@ impl<'de> Deserialize<'de> for Source {
     }
 }
 
+/// The service nearest to a job that the team must write.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nearest {
+    /// The short name on line 2 of the box.
+    pub label: Text<MAX_NEAREST_LABEL_LEN>,
+    /// The full product name.
+    pub official: Text<MAX_OFFICIAL_LEN>,
+    /// The icon of the provider, if the provider permits it.
+    pub icon: Option<Slug>,
+}
+
 /// The service that does a job on a cloud, or the statement that the cloud has none.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -182,6 +196,8 @@ pub struct Service {
     /// The cloud has no service for the job: the team writes it.
     #[serde(default)]
     pub own_code: bool,
+    /// The service of the cloud that does a part of the job. Only with `own_code` (ADR-018).
+    pub nearest: Option<Nearest>,
     /// The page that supports the row.
     pub source: Source,
     /// The day of the last check.

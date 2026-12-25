@@ -24,6 +24,8 @@ export interface NodeSpec {
   readonly job?: string | undefined;
   /** CLD-25: the icon of the service in a cloud view, a symbol `logo-<name>` of the page. */
   readonly logo?: string | undefined;
+  /** CLD-29: the icon of the nearest service, at the end of line 2 of a "Your code" box. */
+  readonly nearest?: string | undefined;
   readonly icon: Icon;
   readonly zone: Zone;
   /** Centre on the scene grid (NEP-1). */

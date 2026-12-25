@@ -38,6 +38,7 @@ checked = "2026-12-01"
 job = "server"
 cloud = "gcp"
 own_code = true
+nearest = { label = "Balancer", official = "Cloud Balancer", icon = "gcp-y" }
 source = "https://docs.cloud.google.com/x"
 checked = "2026-12-01"
 "#;
@@ -182,6 +183,19 @@ fn each_broken_rule_has_its_code() {
             "own-and-name",
             "SDC118",
             swap("own_code = true", "own_code = true\nlabel = \"X\""),
+        ),
+        (
+            "nearest-on-a-service",
+            "SDC118",
+            swap(
+                "icon = \"aws-x\"",
+                "nearest = { label = \"X\", official = \"X\", icon = \"aws-x\" }",
+            ),
+        ),
+        (
+            "nearest-of-another-cloud",
+            "SDC118",
+            swap("icon = \"gcp-y\"", "icon = \"aws-y\""),
         ),
         (
             "own-and-icon",
@@ -338,10 +352,15 @@ fn a_cloud_file_names_the_boxes_and_keeps_the_general_lesson() {
 
     let gcp = compiled(&root, "gcp.json");
     assert_eq!(server(&gcp)["name"], server(&general)["name"]);
-    assert_eq!(server(&gcp)["job"], "Your code");
+    assert_eq!(server(&gcp)["job"], "Your code + Balancer");
+    assert_eq!(server(&gcp)["nearest"], "gcp-y");
     assert!(server(&gcp).get("logo").is_none(), "no logo on own code");
     assert_eq!(gcp["cloud"]["services"], serde_json::json!([]));
     assert_eq!(gcp["cloud"]["jobs"][0]["cells"]["gcp"]["own_code"], true);
+    assert_eq!(
+        gcp["cloud"]["jobs"][0]["cells"]["gcp"]["nearest"],
+        "Cloud Balancer"
+    );
 }
 
 #[test]

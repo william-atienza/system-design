@@ -130,7 +130,14 @@ fn name_boxes<'a>(
                 labels.push(label.as_str());
             }
         } else {
-            actor.insert("job".into(), OWN_CODE.into());
+            let mut job = OWN_CODE.to_owned();
+            if let Some(near) = &service.nearest {
+                job = format!("{job} + {}", near.label.as_str());
+                if let Some(icon) = &near.icon {
+                    actor.insert("nearest".into(), icon.as_str().into());
+                }
+            }
+            actor.insert("job".into(), job.into());
         }
     }
 }
@@ -201,6 +208,9 @@ fn table(view: &View<'_>, row: &CloudLesson, lesson: &Lesson) -> (Vec<Json>, Vec
                     Some(name) => o.insert("official".into(), name.as_str().into()),
                     None => o.insert("own_code".into(), true.into()),
                 };
+                if let Some(near) = &s.nearest {
+                    o.insert("nearest".into(), near.official.as_str().into());
+                }
                 cells.insert(c.as_str().into(), Json::Object(o));
             }
             json!({ "names": names, "cells": cells })

@@ -43,7 +43,7 @@ function box(id: string, change: object, scale = 1): Box {
       const c = attr(n, 'class') ?? '';
       if (c.startsWith('ls-node__name')) names.push(n);
       if (c === 'ls-node__hidden') hidden = n;
-      if (c.startsWith('ls-node__tile')) tile = n;
+      if (c.startsWith('ls-node__tile')) tile ??= n;
       if (/#ls-(actor|logo)-/.test(attr(n, 'href') ?? '')) icons.push(n);
     });
   });
@@ -86,6 +86,19 @@ void test('a service shows the icon of the provider in its tile, lit or not (CLD
   const own = box('wallets', { job: 'Your code' });
   assert.equal(attr(own.tile as VNode, 'class'), 'ls-node__tile');
   assert.match(attr(own.icons[0] as VNode, 'href') ?? '', /^#ls-actor-/);
+});
+
+void test('your code shows the nearest service at the end of line 2 (CLD-29)', () => {
+  const job = 'Your code + Traffic Manager';
+  const own = box('wallets', { job, nearest: 'azure-traffic-manager' }, 0.72);
+  assert.deepEqual(texts(own)[1], job, 'the job is not cut');
+  const [neutral, nearest] = own.icons as [VNode, VNode];
+  assert.match(attr(neutral, 'href') ?? '', /^#ls-actor-/, 'the tile keeps the neutral icon');
+  assert.equal(attr(nearest, 'href'), '#ls-logo-azure-traffic-manager');
+  const line = own.names[1] as VNode;
+  const end = Number(attr(line, 'x')) + Number(attr(line, 'textLength') ?? job.length * 7.9);
+  assert.ok(end <= Number(attr(nearest, 'x')) - 3.9, 'the text ends before the icon');
+  assert.equal(Number(attr(nearest, 'x')) + 16, 352 * 0.72 - 8);
 });
 
 void test('a box with no job has one line, at the place that it had', () => {

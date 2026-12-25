@@ -532,17 +532,19 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 
 **Three forms of a box.** Line 1 has 20 characters at most.
 
-| Box             | Line 1           | Line 2           |
-| --------------- | ---------------- | ---------------- |
-| A service       | The service name | The job          |
-| Own code        | The job          | "Your code"      |
-| Not in the file | The General name | There is no line |
+| Box                      | Line 1           | Line 2                         |
+| ------------------------ | ---------------- | ------------------------------ |
+| A service                | The service name | The job                        |
+| Own code                 | The job          | "Your code"                    |
+| Own code, near a service | The job          | "Your code + " and the service |
+| Not in the file          | The General name | There is no line               |
 
 **Give the service its icon.** A service row can have `icon`. The box then shows the icon of the provider ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
 
 - Write a name that is in `packages/site/src/cloud-icons/icons.json`. It starts with `aws-`, `azure-` or `gcp-`.
 - Do not give an icon to a Google Cloud row. Google must give its permission first (ADR-018).
-- Do not give an icon to a "Your code" row. With no `icon`, the box shows the neutral icon.
+- Do not give `icon` to a "Your code" row. With no `icon`, the box shows the neutral icon.
+- Give a "Your code" row a `nearest` service only if that service does a part of the job, and no other box of the scene shows it. The `setting` must say which part it does, or what it does not do. The services of the three clouds can be of different kinds: Route 53 is DNS, and Cloud Load Balancing is a proxy.
 - A new icon needs a row in `icons.json`. Add the file and the row in the same pull request:
   1. Download the icon archive from the icon page of the provider. Use no other site.
   2. Copy the official PNG with no change, as `packages/site/public/cloud-icons/<name>.png`. For Azure, draw the official SVG at 144 × 144 px with no other change.
@@ -557,7 +559,7 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 - `same`: the documentation agrees with the run. Example: B3, snapshot isolation on Aurora PostgreSQL. Its setting is REPEATABLE READ.
 - `differs`: the service does the job in another way. Example: "API Gateway: a quota counts for a day, a week or a month, and is not a hard limit."
 - `absent`: the service does not do this, or the failure of the run does not occur on it. Example: "Apigee: the rate limit policy uses a sliding window, not a token bucket."
-- Own code has no service name. Example: the forwarder of G3 is "Your code" on each cloud.
+- Own code has no service name. Example: the forwarder of G3 is "Your code" on each cloud, and Route 53 is only its nearest service on AWS.
 
 **Rules for a source:**
 

@@ -71,6 +71,8 @@ const views = buildClouds() && isCurriculum(lesson);
 // CLD-5: a page with a "Your code" box says in its head what the words mean.
 const ownCode =
   view?.state === 'named' && view.jobs.some((job) => job.cells[view.id]?.own_code === true);
+const nearest =
+  ownCode && view.jobs.some((job) => job.cells[view.id]?.nearest !== undefined);
 const viewHref = (c: Cloud | undefined): string => lessonPath(base, lang, lessonSegment(lesson), c);
 const title =
   cloud === undefined
@@ -161,7 +163,15 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
         )}
         <span class="model-label" aria-describedby="model-note">{s('model.label')}</span>
         {/* The hidden full stop gives a screen reader a pause after the tag. */}
-        {ownCode && <span><span class="visually-hidden">. </span>{s('cloud.own')}</span>}
+        {
+          ownCode && (
+            <span>
+              <span class="visually-hidden">. </span>
+              {s('cloud.own')}
+              {nearest && <span class="cloud-near"> {s('cloud.own.nearest')}</span>}
+            </span>
+          )
+        }
       </p>
     </header>
 
