@@ -291,6 +291,16 @@
     display: none;
   }
 
+  /* One row of stops, which scrolls in itself where it is too long. */
+  .bench:fullscreen .ls-route-parts {
+    flex-wrap: nowrap;
+    inline-size: max-content;
+  }
+
+  .bench:fullscreen .ls-stop {
+    flex-shrink: 0;
+  }
+
   .bench:fullscreen .ls-transport {
     gap: 0;
     padding-block: 2px var(--ls-space-4);

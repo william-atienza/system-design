@@ -105,6 +105,11 @@ for (const [width, height] of SIZES)
       };
     });
     expect(boxes.stage).toBeLessThanOrEqual(height);
+    // On a phone on its side the route has one row, with the current stop in view.
+    if (height < 520) {
+      expect((await page.locator('.ls-transport').boundingBox())?.height).toBeLessThan(90);
+      await expect(page.locator('.ls-stop[data-at="now"]')).toBeInViewport({ ratio: 0.99 });
+    }
     // The scene takes at least half of the window's height, or a third on a phone.
     expect(boxes.h).toBeGreaterThan(height * (width < 1000 && height < 700 ? 0.25 : 0.4));
     if (width >= 1280) {
