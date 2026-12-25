@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Deciders:** the owner (request of 2026-12-25), Product and Team Lead (author), Solution Architect (architecture gate), Principal Software Engineer (peer review), Application Security Engineer (second key on `docs/adr/`)
-- **Task:** P1-321
+- **Task:** P1-330
 - **Review date:** 2027-06-25 (new icon releases of the three providers; a new reading of the terms)
 - **Supersedes / Superseded by:** none. It amends [ADR-017](ADR-017-cloud-services-in-lessons.md) rule 14 (the logo part) and rule 18 (one new token). It amends [ADR-006](ADR-006-technology-list-and-lab-languages.md) rule 4 only for the icon of a cloud service on a box of a cloud view.
 - **Amendments:** none (dated lines only; see README)
@@ -95,7 +95,7 @@ Three limits of this reading:
 - Risk: the permission of Google Cloud says nothing of a public repository. If Google objects, rule 14 removes its icons in one change.
 - Risk: the licence of the AWS files is an inference. If AWS objects, rule 14 applies.
 - Limit: seven names show an icon that is not the own icon of the service (rule 12).
-- Follow-up: P1-321 builds it. The check of 2027-06-25 reads the terms again and looks for new icon releases.
+- Follow-up: P1-330 builds it. The check of 2027-06-25 reads the terms again and looks for new icon releases.
 
 ## Compatibility
 

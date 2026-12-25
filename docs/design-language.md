@@ -169,7 +169,7 @@ The five roles from In-flight to Waiting are the **state colours**. Ghost is a n
 | `--ls-color-vault-band` | The background of the home hero band (**ID-26**)                                 |
 | `--ls-color-logo-tile`  | The tile behind the icon of a provider (**CLD-26**). White in each theme         |
 
-The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rails tokens (P1-149). The row for logo-tile is a token of P1-321 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
+The rows for paper, accent, accent-ink, mark, plate and vault-band are Live Rails tokens (P1-149). The row for logo-tile is a token of P1-330 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
 
 - **PAL-17** `--ls-color-accent` is the one marker. It must be used only for what the reader should act on or look at next in page chrome: a primary button, the play button, the current stop of the route (**LSN-5**) and of the lesson route (**LSN-14**), the phrase in the hero title (**HOME-2**) and the bar of the current step in the script (**LSN-10**). It has no state meaning and must never be used inside a scene, in a chip or for a card type. An accent fill that touches paper, the stage, a card or a band must carry a `--ls-stroke-line` outline in `--ls-color-accent-ink`, because the accent is 1.11:1 on paper; on the hero band, where it is 14:1, the outline may be left out. Text and glyphs on an accent fill must use `--ls-color-accent-ink` (Live Rails, P1-149).
 - **PAL-18** `--ls-color-dim` must not colour text that sits on `--ls-color-band` or on `--ls-color-mark`. On the band it is 4.31:1 in Sheet. On the mark it is 4.23:1 in Sheet and 3.59:1 in Vault. A dimmed node keeps its card fill, so its text sits on the card. The mark is never drawn on a dimmed node, and text on a mark is `--ls-color-ink`. One exception (**K-31**): the word and the cross of a failed row are `--ls-color-failed`, which is 4.74:1 in Sheet and 5.26:1 in Vault. A dimmed line may cross a band (Live Rails, P1-151).
@@ -812,7 +812,7 @@ Live Rails, built by P1-152 unless a rule names another task. Figure: the protot
 
 ## Cloud view
 
-ADR-017, built by P1-305 (the box) and P1-306 (the site). ADR-018 adds the icon of the provider, built by P1-321 (**CLD-25** to **CLD-28**). A lesson has four views: General, AWS, Azure, Google Cloud. Each view is a static page. A General page changes only where **CLD-1** to **CLD-4** say so.
+ADR-017, built by P1-305 (the box) and P1-306 (the site). ADR-018 adds the icon of the provider, built by P1-330 (**CLD-25** to **CLD-28**). A lesson has four views: General, AWS, Azure, Google Cloud. Each view is a static page. A General page changes only where **CLD-1** to **CLD-4** say so.
 
 ### The control
 
@@ -874,7 +874,7 @@ ADR-017, built by P1-305 (the box) and P1-306 (the site). ADR-018 adds the icon 
 
 ### The provider icon
 
-[ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md), built by P1-321. The owner asked for it on 2026-12-25. The terms of each provider permit its icons in a diagram and forbid a change of an icon.
+[ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md), built by P1-330. The owner asked for it on 2026-12-25. The terms of each provider permit its icons in a diagram and forbid a change of an icon.
 
 - **CLD-25** **Icon on the box.** In a cloud view, a box of form 1 (**CLD-5**) must show the icon of its service row in its tile. The icon is in the place of the actor icon. A box of form 2 or 3 keeps the actor icon on the ink tile (**NEP-2**). A box whose row has no icon keeps it too. The name of the service is always beside the icon. The icon is decorative: it has `aria-hidden="true"` and no title (**ICO-6**). The accessible name of the box does not change (**CLD-11**). The compiled lesson gives the icon as `logo` on the actor. The page adds one symbol `logo-<name>` to its sprite for each icon of its scene, and the renderer draws one `use` element.
 - **CLD-26** **Size, clear space and tile.** The tile must keep its size, its place and `--ls-radius-tile`. It is 30 px in a node and 24 px in a store (**NEP-2**, **NEP-10**). The tile of a provider icon is filled `--ls-color-logo-tile`, which is `#FFFFFF` in each theme. An AWS icon has its own square: it fills the tile. An Azure or Google icon has no background: it takes 20/24 of the tile, in the centre. So 1/12 of the tile is clear on each side. That is 25 px in a node and 20 px in a store. The name keeps its x (**CLD-7**).
@@ -1233,7 +1233,7 @@ P1-289 and P1-290 made this change. Lesson G3 shows the payment router as its pa
 
 ### Amendments of 2026-12-25: provider icons
 
-P1-321 made these changes, on an owner request of 2026-12-25 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
+P1-330 made these changes, on an owner request of 2026-12-25 ([ADR-018](adr/ADR-018-provider-icons-in-cloud-views.md)).
 
 | Rule                  | Before                                                 | After                                                                                   |
 | --------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- |

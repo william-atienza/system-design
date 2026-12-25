@@ -1,4 +1,4 @@
-// The provider icons (ADR-018, P1-321): each file is the recorded one, each row of the data file names
+// The provider icons (ADR-018, P1-330): each file is the recorded one, each row of the data file names
 // a recorded icon, and the page adds a symbol only for the icons of its scene.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

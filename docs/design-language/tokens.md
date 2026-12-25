@@ -47,7 +47,7 @@ How the values were chosen:
 - `ghost` and `zone-rule` are separate tokens because their meanings are different: a discarded message, and a solid structural line.
 - `on-state` is the card colour in Sheet and the paper colour in Vault.
 - `accent` and `accent-ink` are the same in both themes. `mark` is the accent in Sheet and a dark olive in Vault, where a chartreuse row would glare.
-- `logo-tile` is white in both themes (P1-321, ADR-018). The Azure and Google icons have no background of their own, and the site must not change an icon.
+- `logo-tile` is white in both themes (P1-330, ADR-018). The Azure and Google icons have no background of their own, and the site must not change an icon.
 - `plate` is the Sheet ink in Sheet and black in Vault. A node's plate does not use it: it is `ink` when the node is lit and `rule` at rest (**ID-24**).
 - Inside the home hero band every token takes its Vault value in both themes (**ID-26**). The background of the band is the `vault-band` value of the page theme.
 - `band`, `rule` and `hatch` are texture and carry no meaning alone.

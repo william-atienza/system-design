@@ -2824,6 +2824,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - Stakes is one sentence with an amount. Every step has exactly one card type and 60 words or fewer.
   - Sentences under 25 words. Money as a minor-unit string plus currency in TOML; displayed amounts such as `120.00 EUR` in prose.
   - B5 must not teach the seven race controls; link to B4. B6 links to D4 for the inbox.
+  - A4 is responsible for stateless services and load balancing. G8 applies them to a pod that stops on Kubernetes and links to A4.
   - Compliance notes say "commonly mapped to", carry the disclaimer and link control notes.
   - Trade-off numbers are labelled indicative, with a source or stated assumption.
   - Book insights: read A3 BK-18, BK-19; B6 BK-22 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
@@ -2932,6 +2933,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - G3 states RPO and RTO as numbers with a stated assumption. G4 explains why two regions cannot both debit one balance safely.
   - G4 links to A5 for CAP and to G1 for post-failover reconciliation.
   - G5 and G6 state the failure as money: wrong amounts written, or wrong fees posted before rollback.
+  - G6 teaches which version gets traffic. G8 teaches how one pod leaves and one pod joins in a release. G6 links to G8 for it.
   - Each lesson has at least one EVIDENCE step: what an auditor could verify.
   - Same prose, money and compliance-wording rules as P1-102.
   - Book insights: read G2 BK-41; G3 BK-42; G5 BK-43 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
@@ -4586,7 +4588,277 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Status label and this file updated.
 - **Escalate if:** the owner's answer of P1-311 changes a rule of the section: `needs:lead`.
 
-#### P1-321 · Provider icons on the boxes of the cloud views
+#### P1-321 · Model for G8: a payment service on Kubernetes
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 11
+- **Depends on:** P1-01, P1-02, P1-39
+- **Goal:** One model runs a payment service as 2 pods through the week of the design record. It reproduces MF-139 to MF-143 and shows the design that prevents them.
+- **Context:** `docs/plan/research/kubernetes-lesson.md` (read fully); "Coding standards per language" (Rust); "Compare mode"; "Scenarios and fault injection"; the faults `dependency-slow`, `crash-before-commit` and `crash-after-commit` in `crates/sim-core/src/fault/`; the idempotency model (P1-02); the A4 model (P1-39).
+- **Scope:** In: the model `pod-lifecycle` with 6 actors, the week, 2 designs, 6 scenarios and 4 invariants. Out: a third pod in the scene; a call to a processor; node autoscaling; a new fault kind; a change to another model.
+- **Deliverables:**
+  - `crates/sim-models/src/pod_lifecycle.rs` in the `module-g` bundle.
+  - `docs/models/pod-lifecycle.md`: parameters, actors, tables, markers, invariants, and the rows of "Where the lesson simplifies".
+  - Unit tests and snapshot traces for each scenario.
+- **Implementation notes:**
+  - Actors: `app`, `lb`, `pod-1`, `pod-2`, `kube`, `db`. `lb` and `db` have the trace kind `store` in each design (ST-6).
+  - Tables: `targets` on `lb` (`ready`, `out`) and `payments` on `db` (`status`, amount). Edges and `op` words are in the design record.
+  - Clock: day n starts at (n - 1) x 1 000 ms, and 1 s is 10 ms from the start of the incident. Use the times and the amounts of the design record. Amounts are integer minor units. Permit no float and no wall time.
+  - Parameter `design`: `naive` (one health check that runs a query, no stop handler, no budget, pool of 60, keys in memory) or `fix`. Parameter `ready`: `local` or `database`.
+  - Fix: liveness asks only the process. A stop has 3 parts: serve for 5 s, complete the payments in flight, exit. The budget refuses an eviction while one pod is not ready. The pool is 18 for each pod.
+  - The connection rule counts a pod that ends: (maximum pods + surge + pods that end) x pool <= connection limit - reserve. Pods 3 and 4 are a parameter of the rule, not actors.
+  - Friday: `crash-after-commit` on `pod-1` after the debit of p-7. The naive retry debits again. In the fix, the key and the outcome are in the transaction of the debit.
+  - Scenarios: `good`, `week-naive`, `week-fix`, `deep-ready`, `kill-before-commit`, `grace-short`. Publish the marker list in the model page.
+- **Acceptance checks:**
+  - `cargo test -p sim-models` passes. A test checks each amount and each time of the design record: 275.00 EUR failed, 240.00 EUR debited in `naive`, 395.00 EUR one time each in `fix`.
+  - `cargo insta test --workspace --check`: no existing golden differs.
+  - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+  - `pnpm wasm:build && pnpm budget:size` passes.
+- **Definition of done:**
+  - [ ] MF-139 to MF-143 each have a naive scenario, a fixed variant and a seed.
+  - [ ] The alternative `deep-ready` has the cost that the trace shows: no pod for 60 s.
+  - [ ] Native and WASM traces match byte for byte.
+  - [ ] QA gate passed; peer review approved by the Solution Architect.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a fault of `sim-core` cannot stop one pod and keep the other pod in service: `needs:arch`. The model needs a third pod or a processor: `needs:lead`, because the effort becomes xhigh.
+
+#### P1-322 · Script for G8 and catalogue entries MF-139 to MF-143
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 11.4
+- **Depends on:** P1-321, P1-102, P1-104, P1-105, P1-289, P1-11, P0-58
+- **Goal:** The G8 script helps a team to decide what its payment service tells Kubernetes, and what it must never keep in a pod.
+- **Context:** `docs/plan/research/kubernetes-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for G8; the scripts of A4, B1, E3, G5 and G6; `docs/authoring-guide.md` ("Simplified Technical English"); ADR-015. Catalogue: MF-139 to MF-143, MF-18.
+- **Scope:** In: the G8 script, all nine parts; the trade-off table; the build table; the manifest; four decide questions; three predict questions; `failure-mode` notes MF-139 to MF-143; new words in the word list. Out: cloud rows (P1-323), scene (P1-324), wiring (P1-325), the lab (P4-90), fit notes, cluster security (F8, F9, P2-18, P4-25).
+- **Deliverables:**
+  - `lessons/g8-payment-service-on-kubernetes/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisites `a4` and `b1`.
+  - `kb/failure-modes/mf-139.md` to `mf-143.md` with `status: planned`, and links to G8.
+  - The word list of the authoring guide: pod, node, probe, startup, readiness, liveness, stop signal, grace period, eviction, disruption budget, autoscaler, connection pool, connection pooler, release.
+  - The result of the cloud code test of ADR-015 for the manifest, in the design record.
+- **Implementation notes:**
+  - Use the 26 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
+  - Define each Kubernetes term where it first appears. The reader does not have to know Kubernetes.
+  - Do not teach again: stateless services and load balancing (A4), the key (B1), the unknown outcome (A2, I9), load shedding (E3), the circuit breaker (E1), the canary (G6), a schema change (G5). Give one line and a link.
+  - Say what pod 2 does with a retry while the first attempt is in progress: the key is unique in the database (MF-13). Link to B1.
+  - The step `build` is a still with the build table of 6 rows. The manifest is on this step. It has the values of the fix, and no registry or image that exists. Beside it, write "This manifest is not hardened", with links to F8, F9 and the lab of P4-25.
+  - Trade-off table: the fix and the 2 alternatives, 5 rows. It must fit a phone width. It has the tag "Indicative (verify with SME)".
+  - Say that a disruption budget does not stop a node failure, and does not limit a release.
+  - Each claim about Kubernetes has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: no error for G8 and the five entries.
+  - `cargo run -p sdc -- graph --check`: no broken link.
+  - `vale lessons/ kb/ docs/ && lychee --offline lessons/ kb/`: clean.
+  - The manifest passes a strict check against the pinned Kubernetes schema.
+  - Manual: each number equals the output of P1-321.
+- **Definition of done:**
+  - [ ] G8 script merged with all nine parts and catalogue links.
+  - [ ] Five entries merged with all eight columns.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Motion and Visual Designer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a card needs more than 60 words, or the scope grows past the design record: `needs:lead`. A claim does not agree with its source: `needs:sme`.
+
+#### P1-323 · Cloud rows for G8
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 11.6
+- **Depends on:** P1-322, P1-311, P1-320
+- **Goal:** The AWS, Azure and Google Cloud pages of G8 show the services of each cloud and say what differs for a payment when a pod stops.
+- **Context:** `docs/plan/research/kubernetes-lesson.md` ("In the AWS, Azure and Google Cloud views"); ADR-017; `docs/authoring-guide.md` ("Cloud views"); `lessons/clouds.toml`.
+- **Scope:** In: the rows for the 3 clouds, the claims, the notes under the table, the dated line for ADR-017 rule 9. Out: the card text (P1-322); the review of the claims (P1-327); a new run for one cloud.
+- **Deliverables:**
+  - Jobs `kubernetes` (Amazon EKS, AKS, GKE) and `load-balancer` (Application LB, Application Gateway, Cloud Load Balancing). The database uses the job `records`.
+  - A claim for each run on each cloud, with its setting, source and check date.
+  - Notes under the table, 3 lines at most: how a pod that ends leaves the load balancer; how a node upgrade obeys the budget; what sets the connection limit.
+  - A dated line in ADR-017: the documentation of Kubernetes (`kubernetes.io`) is a source for a managed service that runs Kubernetes.
+- **Implementation notes:**
+  - This task is separate from the script, because 2 jobs are new and 3 clouds differ. ADR-017 rule 17 still applies: G8 is not published before its rows are merged.
+  - The treatment is `existing-runs`. The pods are "Your code". The mobile app keeps its name.
+  - Close each "not verified" cell of the design record with the documentation of the provider. If no page supports a claim, write no service name.
+  - Do not say that a budget is sure on a cloud that has a time limit for it. The first reading says that GKE has a limit of one hour.
+  - A label has 20 characters at most. The full product name is in `official`.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: no error in `lessons/clouds.toml`.
+  - Manual: each row has a source that the author opened, with the words that support the claim in the source note.
+- **Definition of done:**
+  - [ ] The 3 clouds have a verified row for each named box.
+  - [ ] ADR-017 has the dated line, with the Solution Architect's review.
+  - [ ] Technical Writer key recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** one sentence cannot correct a difference: `needs:lead` for a new run.
+
+#### P1-324 · Scene and motion specification for G8
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 11.6
+- **Depends on:** P1-322, P1-12
+- **Goal:** A G8 scene that shows which pod can take a payment, and what happens to the payment when that pod stops.
+- **Context:** `docs/plan/research/kubernetes-lesson.md` ("The scene", "Steps and first card text"); `docs/design/scene-template.md`; `docs/design-language/kind-to-visual.md`; "Compare mode"; "Responsive behaviour".
+- **Scope:** In: the G8 scene page with its `[scene]` block, the per-step table for 26 steps, the compare layout, the reduced-motion variant, the phone windows. Out: new tokens, icons, glyphs or route rules; player code; wiring (P1-325).
+- **Deliverables:**
+  - `docs/design/scenes/g8-payment-service-on-kubernetes.md`, with the sections of ST-2.
+  - The `[scene]` section of `lessons/g8-payment-service-on-kubernetes/lesson.toml`: 6 actors and 8 edges, at the places of the design record.
+- **Implementation notes:**
+  - Start from the places of the design record: Mobile app 600, 64; Load balancer 600, 216; Payments pod 1 200, 368; Kubernetes 600, 368; Payments pod 2 1000, 368; Payments database 600, 544.
+  - Check on the renderer the 32 px that the 2 rails from the load balancer share, and the 16 px that the 2 rails to the database share.
+  - Check each chip word against the state vocabulary (ST-25): `starting`, `ready`, `not-ready`, `ending`, `ended`. Show each state with a word, not with colour alone.
+  - A pod that ends completes its payment on the screen before it goes away. This is the main image of the lesson.
+  - Measure the tag room at scale 0.72 with the largest amount, 120.00 EUR (ST-18, ST-19). Leave room for the second line of a box in a cloud view.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: the G8 scene validates; no SDC090 to SDC096; complexity limits pass.
+  - `pnpm e2e` for G8, when it is wired: both themes and reduced motion pass.
+  - Manual: design-language checklist signed in the pull request.
+- **Definition of done:**
+  - [ ] G8 scene and motion specification merged.
+  - [ ] Peer review by the Fintech SME Reviewer for meaning.
+  - [ ] Design gate recorded by the Product and Team Lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** no place of the boxes keeps each rail clear of a box, a chip and a zone label: `needs:lead`, propose a default.
+
+#### P1-325 · Wire G8
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.8
+- **Depends on:** P1-321, P1-323, P1-324
+- **Goal:** G8 plays end to end in the site, with each step bound to a trace marker, in the General view and in the 3 cloud views.
+- **Context:** "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "Content status"; the P1-110 spec (the same rules); the G8 scene page (P1-324).
+- **Scope:** In: step bindings, scenarios, supported faults, seeds, golden traces, catalogue bindings, page specs, home and route entries for G8. Out: model logic, script prose, scene design, cloud claims.
+- **Deliverables:**
+  - Completed `lessons/g8-payment-service-on-kubernetes/lesson.toml` and `golden/*.json`.
+  - The 6 scenarios of the design record, with one seed.
+  - MF-139 to MF-143 bound to G8 with scenario, fault and seed. G8 added to the lesson list of MF-18.
+  - Review state raised from `draft` to `unreviewed`.
+- **Implementation notes:**
+  - The break and the fix use the same seed and the same faults, so that Compare mode lines them up.
+  - The steps `build`, `alt-pooler`, `costs`, `when-not`, `evidence`, `rules` and the decide steps are stills (ST-29).
+  - Commit only new goldens.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: each scenario runs; each step binds.
+  - `cargo insta test --workspace --check`: committed goldens match.
+  - `pnpm budget:size && pnpm budget:perf`: all budgets pass. The compiled lesson data is below 20 KB.
+  - `pnpm e2e` passes in both themes and reduced motion, with the 3 cloud pages.
+  - `cargo run -p sdc -- graph --check` passes.
+- **Definition of done:**
+  - [ ] Golden traces committed for each authored scenario.
+  - [ ] Peer review by the Principal Software Engineer.
+  - [ ] QA gate and design gate passed; Technical Writer key recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a marker is missing, or a budget fails after three attempts: `needs:arch`.
+
+#### P1-326 · Property tests for G8 and MF-139 to MF-143
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.6
+- **Depends on:** P1-321, P1-322
+- **Goal:** Prove in both directions, over 1,000 seeds, that the naive design of G8 fails and the fixed design holds.
+- **Context:** "Quality strategy" (models); Phase 1 definition of done, item 2; the P1-321 marker list; MF-139 to MF-143.
+- **Scope:** In: `proptest` suites for the `pod-lifecycle` model and the five entries. Out: fixing defects; end-to-end tests.
+- **Deliverables:**
+  - `crates/sim-models/tests/prop_pod_lifecycle.rs`.
+  - Status change to `reproducible` for each entry, when its test and its lesson binding exist.
+- **Implementation notes:**
+  - The seed selects the time of the slow database, the release, the eviction, the kill and the retry.
+  - `fix`: each payment is debited one time, for a kill at each point: before the commit, after the commit, after the reply.
+  - `fix`: a retry on the other pod, while the first attempt is in progress, gives one debit (MF-13).
+  - `fix`: a slow database restarts no pod. A payment goes only to a pod that can serve. One pod or more is ready during a release and an eviction.
+  - `fix`: the sum of the connections, with one pod that ends, is never more than 90. With 2 pods that end together, the test shows the limit of the rule, and the model page says so.
+  - `naive`: each of the five failures occurs for one seed or more.
+  - A start that is slower than the liveness limit is not killed. A scale-in cuts no payment. A payment longer than the grace period gets KILL, and the retry gives one debit.
+- **Acceptance checks:**
+  - `cargo test -p sim-models --test prop_pod_lifecycle` passes.
+  - `cargo test --workspace` passes within the CI time budget.
+  - Manual: a fix that is broken on purpose makes at least one property fail. Do this for the stop handler and for the key.
+- **Definition of done:**
+  - [ ] Each of MF-139 to MF-143 has one property pair.
+  - [ ] Defects filed against P1-321.
+  - [ ] Peer review approved by the Principal Software Engineer; QA gate recorded by a lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a fixed variant fails for any seed: file a bug and label `needs:arch`.
+
+#### P1-327 · SME gate for G8 and its cloud claims
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 12.2
+- **Depends on:** P1-323, P1-325, P1-326
+- **Goal:** Verify each claim in G8, in MF-139 to MF-143 and in the cloud rows, and hand the lesson to the SME Verifier.
+- **Context:** "Review gates" (SME); "Content status"; "Independent verification in batches"; ADR-017 rules 7 to 9 and 15; the sources in `docs/plan/research/kubernetes-lesson.md`.
+- **Scope:** In: claims, sources, numbers, the "(verify with SME)" tags, each cloud claim, the overlap with A4, B1, E3, G5 and G6. Out: rewriting; compliance wording (P1-328); accessibility (P1-329).
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3c/g8.md`, with the cloud claims.
+  - Metadata update to `sme-reviewed`.
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open each source again. The design record has summaries, not quotations.
+  - Check these claims first: a failed startup or liveness probe restarts the container; a budget does not limit a release; the endpoint is removed while the stop starts; a new pod can start while the old pod ends.
+  - Check each cloud claim that is `differs`, and each limit: the time limit of a node upgrade, the drain of the load balancer, the connection limit.
+  - Check each amount against the goldens: 275.00 EUR, 240.00 EUR, 120.00 EUR, 395.00 EUR.
+  - The Platform Engineer co-signs the pack: the probe values, the grace period, the budget and the manifest.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after the metadata update.
+  - `cargo run -p sdc -- graph --check` passes.
+  - Manual: the pack lists a source or a tag for each claim.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier, with the co-sign of the Platform Engineer.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim has no primary source: `needs:sme` to the SME Verifier.
+
+#### P1-328 · Compliance wording review of G8
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 12.4
+- **Depends on:** P1-327
+- **Goal:** G8 makes no unsupported claim on evidence, operational resilience or cluster security.
+- **Context:** "Lesson anatomy" (part 8); "Review gates"; the P1-327 pack; "S6. Security by stack" (Kubernetes row).
+- **Scope:** In: the `evidence` and `rules` cards of G8, and the manifest text. Out: other claims (P1-327); rewriting; the lab (P4-26).
+- **Deliverables:**
+  - Review record at `docs/reviews/m3c/g8-compliance.md`.
+  - Findings filed as issues.
+- **Implementation notes:**
+  - Each claim about a rule has a source, or the tag "(verify with SME)".
+  - The lesson gives no legal advice and does not use the word that the prose lint rejects.
+  - The lesson says that the manifest is not a hardened manifest, and it links to F8, F9 and the lab of P4-25.
+  - The manifest has no secret, no real registry and no privilege setting.
+- **Acceptance checks:**
+  - `vale lessons/`: clean.
+  - Manual: each compliance note has a source or a tag.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Compliance gate recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a rule differs between jurisdictions: `needs:sme`.
+
+#### P1-329 · Accessibility pass on G8
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12
+- **Depends on:** P1-325
+- **Goal:** G8 meets WCAG 2.2 AA in the General view and in the 3 cloud views, by automated checks and a signed manual checklist.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy"; `docs/accessibility-checklist.md`.
+- **Scope:** In: one lesson with its compare view and its 3 cloud pages. Out: fixing defects; other lessons.
+- **Deliverables:**
+  - Findings filed as issues against P1-324 or P1-325.
+  - Signed checklist under `docs/reviews/a11y/m3c/`.
+- **Implementation notes:**
+  - The reviewer never builds what it reviews.
+  - The states `starting`, `ready`, `not-ready`, `ending` and `ended` have a text in the scene and in the transcript.
+  - The transcript says which pod did each payment, and which pod stopped.
+  - With reduced motion, each step still shows the same state change. The build table is a real table.
+  - The manifest scrolls in its own box at 320 px, and a keyboard can reach it.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe, in both themes and reduced motion.
+  - Manual: keyboard-only run with no trap; screen-reader pass with the transcript only.
+  - Manual: 200% and 400% zoom and phone width.
+- **Definition of done:**
+  - [ ] Checklist signed.
+  - [ ] Blocking findings fixed and checked again.
+  - [ ] Accessibility gate passed on the lesson issue.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a finding needs a player API change: `needs:arch`.
+
+#### P1-330 · Provider icons on the boxes of the cloud views
 
 - **Status:** Under testing
 - **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 11.4
@@ -5541,7 +5813,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 
 ## Sub-phase 1f Extension modules and curriculum completion
 
-Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, completing all 80 lessons and 77 catalogue entries for M3c.
+Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, completing all 81 lessons and 82 catalogue entries for M3c.
 
 ### E1.9 Napkin math
 
@@ -6575,7 +6847,7 @@ Goal: close Phase 1 with M3c property tests, the M3c accessibility pass, cheat s
 
 - **Status:** Pending
 - **Milestone:** M3c  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12.1
-- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297
+- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297, P1-325
 - **Goal:** One printable page per module, generated from the lessons' trade-off tables.
 - **Context:** "Lesson anatomy" (part 6 and part 7); "Phase 1: general system design" module table; "Responsive behaviour"; site build rules and CSP.
 - **Scope:** In: a generator, a page template, print styles, twelve module pages (A to K and N). Out: hand-written summaries; PDF hosting; guide sets NM and TK.
@@ -9788,7 +10060,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
   - `vale . && lychee --offline .` reports no error-level finding.
   - Manual: the overview table is in one note only.
-  - Manual: the full catalogue has 136 live entries if every other module Q entry is merged.
+  - Manual: the full catalogue has 141 live entries if every other module Q entry is merged.
 - **Definition of done:**
   - [ ] Four entries, the sign-up notes and the overview row merged.
   - [ ] Links for B2, B3, B5, N1, the Q lessons, MF-112 and MF-121 exist.

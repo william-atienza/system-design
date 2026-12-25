@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 543 tasks, 105 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 554 tasks, 106 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -402,7 +402,7 @@ Graphify.</li>
 F1 and F3 to F13), a "Security playbook" matrix, and a threat model,
 supply-chain controls and agent controls for the product itself.</li>
 <li><strong>Money failure catalogue.</strong> A searchable catalogue of
-136 failures, each reproducible in the simulator, plus seven transfer
+141 failures, each reproducible in the simulator, plus seven transfer
 flows taught in module I.</li>
 <li><strong>Decimals and rounding.</strong> Lesson B7, ten catalogue
 entries and a decimal lab; the product applies the same money rules to
@@ -450,7 +450,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Lessons</td>
-<td>105, in 13 modules (A to K, N and Q)</td>
+<td>106, in 13 modules (A to K, N and Q)</td>
 </tr>
 <tr class="even">
 <td>Guides</td>
@@ -462,7 +462,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Failure catalogue entries</td>
-<td>136 (MF-01 to MF-138; MF-49 and MF-56 are retired)</td>
+<td>141 (MF-01 to MF-143; MF-49 and MF-56 are retired)</td>
 </tr>
 <tr class="odd">
 <td>Design Lab challenges</td>
@@ -478,7 +478,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>543</td>
+<td>554</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -486,7 +486,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,646 agent-hours, including 25% contingency</td>
+<td>4,714 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -509,7 +509,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>299</td>
+<td>308</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -521,7 +521,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>71</td>
+<td>73</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -529,12 +529,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>543</strong></td>
+<td><strong>554</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,645.8125 hours), so rows may not add exactly.</p>
+rounded exact sum (4,714.25 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -549,7 +549,7 @@ rounded exact sum (4,645.8125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,728</td>
+<td>2,780</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -561,7 +561,7 @@ rounded exact sum (4,645.8125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>623</td>
+<td>640</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -569,11 +569,11 @@ rounded exact sum (4,645.8125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,646</strong></td>
+<td><strong>4,714</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -627,7 +627,7 @@ P.</td>
 <td><code>2c</code> Fit data</td>
 </tr>
 <tr class="even">
-<td><code>MF-01</code> to <code>MF-138</code></td>
+<td><code>MF-01</code> to <code>MF-143</code></td>
 <td>Failure catalogue entries</td>
 <td><code>MF-19</code></td>
 </tr>
@@ -945,6 +945,16 @@ the pilot". The pilot is built after batch 25, and then the work stops
 for the owner's review. The Fable lead decided the details under
 delegation. No decision number is new. The design record is <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md"><code>docs/plan/research/cloud-provider-view.md</code></a>.</p>
+<p><strong>Kubernetes lesson, the words of the owner.</strong> Verbatim,
+from the project chat on 2026-12-25: "do we have lesson for kubernetes?
+I think most payment services are using it", then "add it". The
+coordinator proposed the 4 subjects: health checks, safe updates,
+scaling, and a pod that stops in the middle of a payment. The Fable lead
+decided the ID, the place, the scene, the catalogue entries and the
+tasks under delegation. No decision number is new. The design record is
+<a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/kubernetes-lesson.md"><code>docs/plan/research/kubernetes-lesson.md</code></a>.
+No G8 task starts before the owner says continue.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -1315,7 +1325,7 @@ parts: stakes, worked example, template, checklist. A guide needs no
 simulation.</p>
 <h3 id="phase-1-general-system-design">Phase 1: general system
 design</h3>
-<p>Thirteen modules, 105 lessons, plus two guide sets with 10 guides.
+<p>Thirteen modules, 106 lessons, plus two guide sets with 10 guides.
 The first release slice is marked <strong>R1</strong>.</p>
 <table>
 <thead>
@@ -1389,8 +1399,10 @@ compromise.</td>
 across services. G3 Active-passive disaster recovery with RPO and RTO.
 G4 Active-active and why money makes it hard. G5 Safe schema migration
 with expand and contract. G6 Progressive delivery for payment services.
-G7 How to design reconciliation: runs, files, breaks and routing.</td>
-<td>7</td>
+G7 How to design reconciliation: runs, files, breaks and routing. G8 Run
+a payment service on Kubernetes: probes, updates, scale and a pod that
+stops.</td>
+<td>8</td>
 </tr>
 <tr class="even">
 <td>H. Whole systems</td>
@@ -1459,7 +1471,7 @@ check.</td>
 <tr class="even">
 <td><strong>Total</strong></td>
 <td></td>
-<td><strong>105</strong></td>
+<td><strong>106</strong></td>
 </tr>
 </tbody>
 </table>
@@ -1529,6 +1541,14 @@ the bank is closed.</li>
 is responsible for bank message standards. F10 is responsible for
 maker-checker. G7 applies them to one file and to a write-off through
 links, and it names a message type only as an example.</li>
+<li>A4 is responsible for stateless services and load balancing. B1 is
+responsible for the idempotency key, and A2 for the unknown outcome. G8
+applies them to a pod that stops on Kubernetes. It teaches only what a
+service tells Kubernetes and where the payment record must be.</li>
+<li>G6 is responsible for which version gets traffic, and G5 for a
+schema change in a release. E3 is responsible for load shedding. G8
+teaches how one pod leaves and one pod joins. Cluster security stays in
+F8, F9, P2-18 and P4-25.</li>
 <li>Module I teaches how money moves between parties. Module N teaches
 the banking products built on those movements, and links back for rails,
 holds and races.</li>
@@ -1743,7 +1763,7 @@ or no-go review.</td>
 <tr class="odd">
 <td>1c Remaining core modules</td>
 <td>The rest of modules A to H, including B7.</td>
-<td>M3a; H in M3b; D7 and G7 in M3c</td>
+<td>M3a; H in M3b; D7, G7 and G8 in M3c</td>
 </tr>
 <tr class="even">
 <td>1d Security curriculum</td>
@@ -1821,7 +1841,7 @@ for 180 days.</li>
 <li><strong>Pilot first.</strong> The control, A1, B3 and E2. The owner
 answered "Yes, all other lessons" on 2026-12-25.</li>
 <li><strong>Icons.</strong> A service box shows the icon of its
-provider, with no change of the icon (ADR-018, P1-321). The owner asked
+provider, with no change of the icon (ADR-018, P1-330). The owner asked
 for it on 2026-12-25. Names stay plain text.</li>
 </ul>
 <p>This view changes no cloud lab: the labs stay on AWS and Azure
@@ -1964,8 +1984,9 @@ operations</td>
 </tr>
 <tr class="odd">
 <td>M3c</td>
-<td>11. Core banking products, then the reconciliation design</td>
-<td>N1 to N4, then G7</td>
+<td>11. Core banking products, then the reconciliation design and
+Kubernetes</td>
+<td>N1 to N4, then G7, then G8</td>
 </tr>
 <tr class="even">
 <td>M3d</td>
@@ -1984,8 +2005,8 @@ operations</td>
 </tr>
 </tbody>
 </table>
-<p>M3a ships 29 lessons, M3b ships 23, M3c ships 18, M3d ships 12, M3e
-ships 4 and M3f ships 9. With the ten R1 lessons, that is 105.</p>
+<p>M3a ships 29 lessons, M3b ships 23, M3c ships 19, M3d ships 12, M3e
+ships 4 and M3f ships 9. With the ten R1 lessons, that is 106.</p>
 <h3 id="phase-2-design-to-technology-fit">Phase 2: design to technology
 fit</h3>
 <p>Question answered: "We run this stack. Which designs fit, and by
@@ -2109,8 +2130,9 @@ implement it; the in-browser runner.</td>
 <tr class="even">
 <td>4d Expansion</td>
 <td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
-payment router, reconciliation run, fitness-function, modernisation and
-financial-crime labs; the benchmark; then remaining R1 designs.</td>
+payment router, reconciliation run, pod lifecycle, fitness-function,
+modernisation and financial-crime labs; the benchmark; then remaining R1
+designs.</td>
 </tr>
 </tbody>
 </table>
@@ -4686,9 +4708,9 @@ has been exercised once, and the merge queue and status automation work.
 </tr>
 <tr class="even">
 <td>Phase 1</td>
-<td>1. All 105 lessons and the four NM guides are wired, with golden
+<td>1. All 106 lessons and the four NM guides are wired, with golden
 traces committed. 2. Every model has property tests in both directions
-over 1,000 seeds. 3. All 136 catalogue entries are reproducible and
+over 1,000 seeds. 3. All 141 catalogue entries are reproducible and
 linked to a lesson. 4. Every lesson has passed the QA, accessibility,
 SME and security gates, and carries a verification sign-off or a visible
 "unreviewed" badge. 5. The graph has no broken link or orphan, and open
@@ -4981,7 +5003,7 @@ label.</li>
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>299</td>
+<td>308</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -4999,7 +5021,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>71</td>
+<td>73</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -5011,7 +5033,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>543</strong></td>
+<td><strong>554</strong></td>
 </tr>
 </tbody>
 </table>
@@ -5045,7 +5067,7 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M3c</td>
-<td>52</td>
+<td>61</td>
 </tr>
 <tr class="odd">
 <td>M3d</td>
@@ -5065,7 +5087,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>65</td>
+<td>67</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -5081,12 +5103,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>543</strong></td>
+<td><strong>554</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Models: 131
-Fable 5.2, 151 Opus 5.5, 254 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Models: 135
+Fable 5.2, 154 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -8283,6 +8305,118 @@ from the first script, and each row gets a new check each 180 days.</td>
 </tr>
 <tr class="even">
 <td>P1-321</td>
+<td>Model for G8: a payment service on Kubernetes. Load balancer, 2
+pods, Kubernetes, database. The naive week, the fix, readiness with the
+database, 2 kill cases for tests.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-01, P1-02, P1-39</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-322</td>
+<td>Script for G8, all nine anatomy parts, with the build table and the
+trade-off table. Author catalogue entries MF-139 to MF-143. Do the cloud
+code test of ADR-015 for the manifest.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-321, P1-102, P1-104, P1-105, P1-289, P1-11, P0-58</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-323</td>
+<td>Cloud rows for G8 in <code>lessons/clouds.toml</code>: 2 new jobs,
+<code>kubernetes</code> and <code>load-balancer</code>, a claim for each
+run on AWS, Azure and Google Cloud, and what differs for a payment.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-322, P1-311, P1-320</td>
+<td>M3c</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-324</td>
+<td>Scene and motion specification for G8: 6 boxes and 8 edges, 2
+tables, pod state chips, the compare layout.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-322, P1-12</td>
+<td>M3c</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-325</td>
+<td>Wire G8: bindings, 6 scenarios, faults, golden traces, the 3 cloud
+pages.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-321, P1-323, P1-324</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-326</td>
+<td>Property tests for the G8 model and entries MF-139 to MF-143: both
+directions, 1,000 seeds, a kill at each point of a payment.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-321, P1-322</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-327</td>
+<td>SME gate for G8, entries MF-139 to MF-143 and the cloud claims:
+check each claim against its source; the Platform Engineer co-signs the
+Kubernetes facts; hand to the SME Verifier.</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-323, P1-325, P1-326</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-328</td>
+<td>Compliance wording review of G8: evidence and operational resilience
+claims.</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>P1-327</td>
+<td>M3c</td>
+<td>4.3 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-329</td>
+<td>Accessibility pass on G8 and its 3 cloud pages: 2 tables, chip
+words, compare view, transcript, reduced motion.</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-325</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-330</td>
 <td>The player draws the icon of the provider on each service box of a
 cloud view, from recorded files that the site build checks.</td>
 <td>Senior Front-End Developer</td>
@@ -9163,8 +9297,8 @@ trade-off tables.</td>
 <td>Technical Writer</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
-<td>P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273,
-P1-297</td>
+<td>P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297,
+P1-325</td>
 <td>M3c</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -12106,6 +12240,32 @@ concurrency and after a crash, and for idiom.</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
+<td>P4-90</td>
+<td>Pod lifecycle lab in the five lab languages, Java first: failing
+test for a kill after the commit and a retry on a second instance, then
+the payment record, stop handler and 3 probe endpoints; manifests with a
+schema check; parity with the G8 traces.</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-04, P4-11, P4-17, P4-25, P1-321</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-91</td>
+<td>Expert review of the pod lifecycle lab: correct after a kill at each
+point, a correct stop, and idiom.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-90</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P4-15</td>
 <td>Labs for the remaining R1 designs in the five lab languages, one
 sub-issue per language.</td>
@@ -12440,7 +12600,7 @@ labs.</td>
 <td>Application Security Engineer</td>
 <td>Opus 5.5</td>
 <td>high</td>
-<td>P4-18, P4-22, P4-23, P4-25</td>
+<td>P4-18, P4-22, P4-23, P4-25, P4-90</td>
 <td>M5</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -13660,7 +13820,7 @@ F11</td>
 </table>
 <p>Module F holds twelve lessons: F1 and F3 to F6 from the core plan,
 and F7 to F13 below. F2 is retired. Its open-banking content is merged
-into F12. Phase 1 holds 105 lessons in total.</p>
+into F12. Phase 1 holds 106 lessons in total.</p>
 <table>
 <thead>
 <tr class="header">
@@ -14193,8 +14353,8 @@ product, not an appendix. Every entry reproduces in the simulator with a
 named fault and a seed. Every entry links to the lesson that fixes it.
 It is also an entry point: teams search it by symptom during an
 incident.</p>
-<p>The catalogue has 136 live entries. MF-01 to MF-45 and MF-132 to
-MF-138 are below. MF-46 to MF-57 are in the decimal subsection, where
+<p>The catalogue has 141 live entries. MF-01 to MF-45 and MF-132 to
+MF-143 are below. MF-46 to MF-57 are in the decimal subsection, where
 MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking
 products". MF-73 to MF-131 are in "Financial crime detection (module
 Q)".</p>
@@ -14449,7 +14609,7 @@ retry.</td>
 <td>Sender logs show one failure, one success.</td>
 <td>Treat timeout as unknown; status inquiry before retry; same
 reference.</td>
-<td>A2, I9</td>
+<td>A2, I9, G8</td>
 </tr>
 <tr class="even">
 <td>MF-19</td>
@@ -14953,6 +15113,84 @@ with payee data.</td>
 <td>A route for each account, with no default; a check of the account in
 the file against the route; a receipt deadline.</td>
 <td>G7, F5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Services on Kubernetes</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Failure</th>
+<th>How it happens</th>
+<th>Symptom</th>
+<th>Hard to see</th>
+<th>Why hard to see</th>
+<th>Fix patterns</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MF-139</td>
+<td>A health check restarts healthy pods</td>
+<td>The liveness probe calls the database. The database becomes
+slow.</td>
+<td>All pods restart together, and payments fail for longer than the
+database fault.</td>
+<td>Partly</td>
+<td>The restarts look like the result of the database fault.</td>
+<td>Liveness asks the process only; a startup probe; readiness for "send
+me traffic".</td>
+<td>G8</td>
+</tr>
+<tr class="even">
+<td>MF-140</td>
+<td>A release cuts payments</td>
+<td>A pod exits on the stop signal, or gets traffic before it is ready.
+The load balancer removes and adds a pod late.</td>
+<td>Some payments fail at each release. A payment in flight has an
+outcome that the customer does not see.</td>
+<td>Yes</td>
+<td>The error rate of one release is small, and the release is
+successful.</td>
+<td>A wait before the stop; complete the payments in flight; a grace
+period longer than the longest payment; a readiness probe.</td>
+<td>G8</td>
+</tr>
+<tr class="odd">
+<td>MF-141</td>
+<td>All copies leave in one node upgrade</td>
+<td>The pods are on one node, and no disruption budget exists.</td>
+<td>No pod serves for the time of a start.</td>
+<td>Partly</td>
+<td>The upgrade is planned work, and it completes.</td>
+<td>A disruption budget; pods on different nodes and zones.</td>
+<td>G8</td>
+</tr>
+<tr class="even">
+<td>MF-142</td>
+<td>More pods than the database permits</td>
+<td>The autoscaler adds pods. Each pod opens its pool. The sum is larger
+than the connection limit.</td>
+<td>New pods cannot serve, and payments fail at the peak.</td>
+<td>Partly</td>
+<td>The autoscaler shows a successful scale-out.</td>
+<td>A maximum from the connection limit; a smaller pool; a connection
+pooler.</td>
+<td>G8</td>
+</tr>
+<tr class="odd">
+<td>MF-143</td>
+<td>The idempotency record is in the memory of a pod</td>
+<td>A pod keeps the keys that it saw. The pod stops after a commit. The
+retry goes to a different pod.</td>
+<td>The customer is debited twice.</td>
+<td>Yes</td>
+<td>Each test with one pod passes.</td>
+<td>The key and the outcome in the database, in the transaction of the
+debit.</td>
+<td>G8, B1, A4</td>
 </tr>
 </tbody>
 </table>
@@ -20221,10 +20459,10 @@ account. A level rises only on a stored evidence record.</td>
 <p>Q25 also reproduces two entries through links: MF-112 for results of
 different sessions and MF-121 for a sample with no capture-origin
 evidence. P1-246 adds those links.</p>
-<p>With these, the catalogue has 136 live entries: MF-01 to MF-138,
+<p>With these, the catalogue has 141 live entries: MF-01 to MF-143,
 without the retired MF-49 and MF-56. MF-132 to MF-134 are for lesson D7,
-and MF-135 to MF-138 for lesson G7. Each new entry has
-<code>status: planned</code> until its lesson exists.</p>
+MF-135 to MF-138 for lesson G7, and MF-139 to MF-143 for lesson G8. Each
+new entry has <code>status: planned</code> until its lesson exists.</p>
 <h3 id="content-safety-rules">Content safety rules</h3>
 <p>The rule of the plan in S4 stays. Lessons show defences and failure
 effects. They never show working exploit payloads, real bypass steps for
@@ -21806,7 +22044,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 543 tasks and 105 lessons</td>
+<td>The plan is large: 554 tasks and 106 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -22224,7 +22462,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,646 agent-hours</td>
+<td>4,714 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -22337,7 +22575,7 @@ the extraction. Decisions 7, 9 and 12 closed or defaulted at entry.</td>
 <td>F7 to F13 and the Security playbook. Module I, B4 and the race
 explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of
 the other published lessons (P1-312 to P1-320), only after the owner's
-word. The provider icons on the boxes (P1-321).</td>
+word. The provider icons on the boxes (P1-330).</td>
 <td>Each batch passes the same gates as R1. Every "(verify with SME)"
 tag in shipped content is cleared or badged. Graph has no broken links
 or orphans. Graphify audit triaged; advisory only.</td>
@@ -22345,22 +22583,22 @@ or orphans. Graphify audit triaged; advisory only.</td>
 </tr>
 <tr class="even">
 <td>M3c Extension modules</td>
-<td>52</td>
+<td>61</td>
 <td>Napkin math with the calculator. Lesson D7 on data formats. Lesson
-G7 on the reconciliation design. Modules J, K and N. Cheat sheets. One
-additional language if chosen.</td>
-<td>Each batch passes the same gates as R1. All 80 lessons of modules A
-to K and N live. The 70 entries from MF-01 to MF-72 and the 7 entries
-MF-132 to MF-138 live. Worked examples recomputed by
+G7 on the reconciliation design. Lesson G8 on Kubernetes. Modules J, K
+and N. Cheat sheets. One additional language if chosen.</td>
+<td>Each batch passes the same gates as R1. All 81 lessons of modules A
+to K and N live. The 70 entries from MF-01 to MF-72 and the 12 entries
+MF-132 to MF-143 live. Worked examples recomputed by
 <code>napkin</code>.</td>
-<td>431 h; days 1.6 to 12.1</td>
+<td>484 h; days 1.6 to 12.4</td>
 </tr>
 <tr class="odd">
 <td>M3d Fraud and detection</td>
 <td>27</td>
 <td>Q1 to Q12 of module Q, the Detection bench, the Python reference
 trainer.</td>
-<td>Q1 to Q12 and 98 catalogue entries live. Committed model tables
+<td>Q1 to Q12 and 103 catalogue entries live. Committed model tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>332 h; days 16 to 22</td>
 </tr>
@@ -22368,7 +22606,7 @@ reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>M3e Sanctions and monitoring</td>
 <td>14</td>
 <td>Q13 to Q16 of module Q.</td>
-<td>Q13 to Q16 and 109 catalogue entries live. Content-safety review and
+<td>Q13 to Q16 and 114 catalogue entries live. Content-safety review and
 Red-Team co-sign recorded.</td>
 <td>140 h; days 16.4 to 21</td>
 </tr>
@@ -22376,7 +22614,7 @@ Red-Team co-sign recorded.</td>
 <td>M3f Identity checks and deepfake defence</td>
 <td>60</td>
 <td>Q17 to Q25 of module Q.</td>
-<td>All 105 lessons and 136 catalogue entries live. Threshold tables
+<td>All 106 lessons and 141 catalogue entries live. Threshold tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>388 h; days 16.4 to 22.5</td>
 </tr>
@@ -22394,16 +22632,16 @@ accessibility gate. Scorecard target of 8 met.</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>65</td>
+<td>67</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
-infrastructure, cloud, payment router, reconciliation run, fitness and
-modernisation labs; code viewer with step linking; in-browser runner;
-benchmark.</td>
+infrastructure, cloud, payment router, reconciliation run, pod
+lifecycle, fitness and modernisation labs; code viewer with step
+linking; in-browser runner; benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
 pass. Expert and security reviews signed. Runner sandbox tests pass.
 Cloud labs keep the safety rules CS-1 to CS-14.</td>
-<td>555 h; days 4.5 to 22.4</td>
+<td>571 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -22416,13 +22654,13 @@ Accessibility, security and SME gates are signed.</td>
 </tr>
 </tbody>
 </table>
-<p>If M3f is released before M3e, the M3f gate has 101 lessons and 125
-entries. The M3e gate then has "All 105 lessons and 136 catalogue
+<p>If M3f is released before M3e, the M3f gate has 102 lessons and 130
+entries. The M3e gate then has "All 106 lessons and 141 catalogue
 entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 543 tasks and 4,646
+The six expansion tasks add 68 h. That makes 554 tasks and 4,714
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

@@ -15,7 +15,7 @@ Three opinions drive the plan.
 What the plan adds to that core:
 
 - **Security.** A security curriculum (module F, lessons F1 and F3 to F13), a "Security playbook" matrix, and a threat model, supply-chain controls and agent controls for the product itself.
-- **Money failure catalogue.** A searchable catalogue of 136 failures, each reproducible in the simulator, plus seven transfer flows taught in module I.
+- **Money failure catalogue.** A searchable catalogue of 141 failures, each reproducible in the simulator, plus seven transfer flows taught in module I.
 - **Decimals and rounding.** Lesson B7, ten catalogue entries and a decimal lab; the product applies the same money rules to its own trace and lesson files.
 - **Core banking products.** Module N teaches deposits, withdrawals, recurring payments and loans, each with postings, a state machine and its own failures. A product module template lets other banking products follow later.
 - **Financial crime detection.** Module Q teaches how payment fraud works. It teaches how to design, use and combine each detection technique. It also teaches how to build sanctions screening and anti-money-laundering monitoring. It teaches identity checks at onboarding: document verification, face matching, live face detection and AI selfie detection. It teaches the sign-up for a wallet or bank account as one decision, with links between sign-ups and graded trust. It teaches deepfake defence on calls and staff requests, as a prevention design and a detection design. A Detection bench compares fraud techniques on one simulated stream. Its AI lessons show training and evaluation code in Python.
@@ -28,41 +28,41 @@ What the plan adds to that core:
 
 | Item | Count |
 |---|---|
-| Lessons | 105, in 13 modules (A to K, N and Q) |
+| Lessons | 106, in 13 modules (A to K, N and Q) |
 | Guides | 10, in 2 guide sets (NM1 to NM4, TK1 to TK6) |
 | Release 1 lessons | 10 |
-| Failure catalogue entries | 136 (MF-01 to MF-138; MF-49 and MF-56 are retired) |
+| Failure catalogue entries | 141 (MF-01 to MF-143; MF-49 and MF-56 are retired) |
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 543 |
+| Tasks | 554 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,646 agent-hours, including 25% contingency |
+| Estimated effort | 4,714 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 89 |
-| Phase 1: general system design | 299 |
+| Phase 1: general system design | 308 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
-| Phase 4: best-practice sample code | 71 |
+| Phase 4: best-practice sample code | 73 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **543** |
+| **Total** | **554** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,645.8125 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,714.25 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 617 |
-| Phase 1: general system design | 2,728 |
+| Phase 1: general system design | 2,780 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
-| Phase 4: best-practice sample code | 623 |
+| Phase 4: best-practice sample code | 640 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,646** |
+| **Total** | **4,714** |
 
-Effort split: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -77,7 +77,7 @@ Every identifier has one meaning. Agents must never guess from a bare letter and
 | `P0-01` to `P5-19` | Tasks; the digit after P is the phase. Lesson IDs never start with P. | `P1-04` |
 | `E0.1` to `E5.4` | Epics (47); the first digit is the phase | `E1.6` Failure catalogue |
 | `0a` to `5d` | Sub-phases | `2c` Fit data |
-| `MF-01` to `MF-138` | Failure catalogue entries | `MF-19` |
+| `MF-01` to `MF-143` | Failure catalogue entries | `MF-19` |
 | `DL1` to `DL7` | Design Lab challenges | `DL4` |
 | `S1` to `S13` | Subsections of "Design and application security" | `S8` |
 | `R1` | The first release slice of ten lessons | |
@@ -141,6 +141,8 @@ Recorded in ADR-011 (`docs/adr/ADR-011-python-for-ai-lessons.md`) and ADR-012 (`
 **Reconciliation design lesson, the words of the owner.** Verbatim, from the project chat on 2026-12-24: "should Reconciliation has it's own "how-to-design"? I believe i real Payment/Accounting floor, there's so much to it like it considers the holidays when triggering the reconciliation, creating statements file and sending/routing to bank, etc..", then "add in the plan". The Fable lead decided the ID, the place, the parts, the scene, the catalogue entries and the tasks under delegation. No decision number is new. The design record is [`docs/plan/research/reconciliation-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/reconciliation-lesson.md). No G7 task starts before the owner says continue.
 
 **Cloud view of the lessons, the words of the owner.** The three requests of 2026-12-24 are verbatim in ADR-017 (`docs/adr/ADR-017-cloud-services-in-lessons.md`). In short: the boxes show the service of AWS, Azure or Google Cloud, not the general term. The reader selects the cloud on the main page. The lessons show what differs for a payment. The owner then chose "Add it, and build the pilot". The pilot is built after batch 25, and then the work stops for the owner's review. The Fable lead decided the details under delegation. No decision number is new. The design record is [`docs/plan/research/cloud-provider-view.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md).
+
+**Kubernetes lesson, the words of the owner.** Verbatim, from the project chat on 2026-12-25: "do we have lesson for kubernetes? I think most payment services are using it", then "add it". The coordinator proposed the 4 subjects: health checks, safe updates, scaling, and a pod that stops in the middle of a payment. The Fable lead decided the ID, the place, the scene, the catalogue entries and the tasks under delegation. No decision number is new. The design record is [`docs/plan/research/kubernetes-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/kubernetes-lesson.md). No G8 task starts before the owner says continue.
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
 Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
@@ -259,7 +261,7 @@ Guides are a separate content type, `guide`, with four parts: stakes, worked exa
 
 ### Phase 1: general system design
 
-Thirteen modules, 105 lessons, plus two guide sets with 10 guides. The first release slice is marked **R1**.
+Thirteen modules, 106 lessons, plus two guide sets with 10 guides. The first release slice is marked **R1**.
 
 | Module | Lessons | Count |
 |---|---|---|
@@ -269,14 +271,14 @@ Thirteen modules, 105 lessons, plus two guide sets with 10 guides. The first rel
 | D. Messaging and workflow | D1 Dual writes and the transactional outbox with CDC (**R1**). D2 Queues versus logs, ordering and dead letters. D3 Saga for transfers (**R1**). D4 Inbox pattern and idempotent consumers. D5 Two-phase commit and TCC compared with saga. D6 Batch versus real time, cut-off and end of day. D7 Data formats: JSON, Protobuf and Avro. | 7 |
 | E. Resilience | E1 Circuit breaker and bulkhead for core banking (**R1**). E2 Rate limiting mechanisms for open-banking APIs (**R1**). E3 Backpressure and load shedding. E4 Deadline propagation and hedged requests. E5 Stand-in processing and graceful degradation. | 5 |
 | F. Security and compliance | F1 Tokenisation and PCI scope reduction. F3 Tamper-evident audit logs. F4 Key management, envelope encryption and HSMs. F5 Data residency and personal data minimisation. F6 Request signing and non-repudiation. F7 Threat modelling a payment flow. F8 Zero trust and service identity. F9 Secure SDLC and supply chain. F10 Maker-checker and segregation of duties. F11 Fraud and account-takeover defences. F12 FAPI 2.0 access and consent for open banking. F13 Incident response for a payment compromise. | 12 |
-| G. Operations | G1 Reconciliation (**R1**). G2 Tracing one payment across services. G3 Active-passive disaster recovery with RPO and RTO. G4 Active-active and why money makes it hard. G5 Safe schema migration with expand and contract. G6 Progressive delivery for payment services. G7 How to design reconciliation: runs, files, breaks and routing. | 7 |
+| G. Operations | G1 Reconciliation (**R1**). G2 Tracing one payment across services. G3 Active-passive disaster recovery with RPO and RTO. G4 Active-active and why money makes it hard. G5 Safe schema migration with expand and contract. G6 Progressive delivery for payment services. G7 How to design reconciliation: runs, files, breaks and routing. G8 Run a payment service on Kubernetes: probes, updates, scale and a pod that stops. | 8 |
 | H. Whole systems | H1 Card authorisation and clearing. H2 Instant account-to-account payments. H3 Digital wallet. H4 Payment gateway. H5 Real-time fraud scoring in the path. H6 A ledger service at scale. | 6 |
 | I. Transfer flows and money failures | I1 Wallet to wallet, same provider. I2 Wallet to wallet across providers on a real-time rail. I3 Wallet to bank cash-out. I4 Bank to wallet cash-in: push and pull. I5 Bank to bank: instant versus batch. I6 Merchant QR payment. I7 Card top-up of a wallet. I8 Hot accounts: merchant, fee and settlement. I9 Unknown outcome and status inquiry. | 9 |
 | J. Domain-driven design for banking | J1 Event storming a payment. J2 Bounded contexts in a bank. J3 Context maps and team contracts. J4 Aggregates and invariants. J5 The ledger as its own context. J6 Modular monolith or microservices. | 6 |
 | K. Legacy and core-banking modernisation | K1 Strangler fig over the core. K2 Change data capture off the core. K3 The anti-corruption layer. K4 Parallel run and reconciliation. K5 Cutover, fallback and the point of no return. K6 SWIFT MT and ISO 20022 coexistence. | 6 |
 | N. Core banking products | N1 Deposits. N2 Withdrawals. N3 Recurring payments. N4 Loans. | 4 |
 | Q. Financial crime detection: fraud, sanctions and anti-money laundering | Q1 How payment fraud works: the lifecycle and the two families. Q2 Scams the customer authorises. Q3 The money trail: mule accounts and cash-out. Q4 Rules and lists. Q5 Velocity and streaming features. Q6 Anomaly detection: a customer's own baseline. Q7 Supervised scoring: scorecards, trees and deep models. Q8 Graph detection: mule networks and shared entities. Q9 Cross-bank and network signals. Q10 Layering, the decision and the alert queue. Q11 Labels, drift and the model lifecycle. Q12 LLM and agent assistance for investigators. Q13 Sanctions screening: when to screen, list versions and re-screening. Q14 Sanctions matching: fuzzy names, weak aliases and suppression entries. Q15 Anti-money-laundering monitoring: feeds, scenarios and alerts. Q16 From alert to report: cases, deadlines and keeping an investigation confidential. Q17 Document verification: what each check proves. Q18 Signed document data: trust chain, stale trust data and issuer lookup. Q19 Face matching: threshold, retries and another route. Q20 The verification session: bound results, consent and deletion. Q21 Live face detection: active, passive and hardware-assisted liveness. Q22 AI selfie detection: content analysis, capture origin and provenance. Q25 Sign-up for a digital wallet or bank account: session captures, one decision, links and graded trust. Q23 Payment requests by voice or video: prevention by design. Q24 Deepfake detection on calls: a streaming media check. | 25 |
-| **Total** | | **105** |
+| **Total** | | **106** |
 
 | Guide set | Guides | Count |
 |---|---|---|
@@ -296,6 +298,8 @@ Overlap rules, so no topic is taught twice:
 - G1 teaches how a reconciler matches lines and classifies breaks. G7 teaches the design around it: the run calendar, the file intake, the break queue and the file out. G7 uses the matcher of G1 through a link and in the model. It does not teach matching, tolerance or break classes again.
 - D6 is responsible for the business date and the cut-off. N3 is responsible for the run ledger and the catch-up of a scheduler. G7 applies them to a reconciliation run through links. It teaches only what they do not: a run that waits for a file, and a day with no run because the bank is closed.
 - I5 is responsible for the batch payment file and its duplicate. K6 is responsible for bank message standards. F10 is responsible for maker-checker. G7 applies them to one file and to a write-off through links, and it names a message type only as an example.
+- A4 is responsible for stateless services and load balancing. B1 is responsible for the idempotency key, and A2 for the unknown outcome. G8 applies them to a pod that stops on Kubernetes. It teaches only what a service tells Kubernetes and where the payment record must be.
+- G6 is responsible for which version gets traffic, and G5 for a schema change in a release. E3 is responsible for load shedding. G8 teaches how one pod leaves and one pod joins. Cluster security stays in F8, F9, P2-18 and P4-25.
 - Module I teaches how money moves between parties. Module N teaches the banking products built on those movements, and links back for rails, holds and races.
 - Module N is the first product module. Later products, such as cards, FX, trade finance and savings goals, follow the product module template.
 - F11 teaches authentication: is this the customer? Module Q starts where F11 ends. The customer is authenticated and the payment is still fraud. Or the question is what the money does next. Module Q never teaches SCA, dynamic linking, device binding or step-up again.
@@ -362,7 +366,7 @@ Phase 1 sub-phases:
 |---|---|---|
 | 1a Release 1 slice | Nine models, ten R1 lessons, invariant bar, fault deck, compare mode, embeddable player. | M1, M2 |
 | 1b Failure catalogue and Release 1 hardening | Catalogue page, break-it mode, extra R1 scenarios, gates and the go or no-go review. | M2 |
-| 1c Remaining core modules | The rest of modules A to H, including B7. | M3a; H in M3b; D7 and G7 in M3c |
+| 1c Remaining core modules | The rest of modules A to H, including B7. | M3a; H in M3b; D7, G7 and G8 in M3c |
 | 1d Security curriculum | Security notes, the playbook, F7 to F13 and the threat overlay. | M2 notes; M3b lessons |
 | 1e Transfer flows and race controls | Module I, B4 and the race explorer. | M3b |
 | 1f Extension modules and curriculum completion | Napkin math, module J, module K, module N, cheat sheets, translation. | M3c |
@@ -389,7 +393,7 @@ Each lesson has four views: General, AWS, Azure and Google Cloud (ADR-017). The 
 - **Three treatments.** Names only (A1, A2, B1, B2, B7, G1). Existing runs, with a claim for each run (B3, C1, C2, D1, D2, D3, D7, E2, G3, G4). A new run for each cloud: no lesson needs one. E1 is the same on each cloud.
 - **One data file.** `lessons/clouds.toml` holds each name, setting, claim, source and check date. A check is good for 180 days.
 - **Pilot first.** The control, A1, B3 and E2. The owner answered "Yes, all other lessons" on 2026-12-25.
-- **Icons.** A service box shows the icon of its provider, with no change of the icon (ADR-018, P1-321). The owner asked for it on 2026-12-25. Names stay plain text.
+- **Icons.** A service box shows the icon of its provider, with no change of the icon (ADR-018, P1-330). The owner asked for it on 2026-12-25. Names stay plain text.
 
 This view changes no cloud lab: the labs stay on AWS and Azure (ADR-015). The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md) has the services and the first claims.
 
@@ -424,12 +428,12 @@ After R1, lessons ship in fixed batches.
 | M3c | 8. Napkin math | NM1 to NM4, with the calculator |
 | M3c | 9. Data formats and domain-driven design | D7, then J1 to J6 |
 | M3c | 10. Modernisation | K1 to K6 |
-| M3c | 11. Core banking products, then the reconciliation design | N1 to N4, then G7 |
+| M3c | 11. Core banking products, then the reconciliation design and Kubernetes | N1 to N4, then G7, then G8 |
 | M3d | 12. Fraud and detection | Q1 to Q12, with the Detection bench |
 | M3e | 13. Sanctions and monitoring | Q13 to Q16 |
 | M3f | 14. Identity checks and deepfake defence | Q17 to Q22, Q25, Q23, Q24 |
 
-M3a ships 29 lessons, M3b ships 23, M3c ships 18, M3d ships 12, M3e ships 4 and M3f ships 9. With the ten R1 lessons, that is 105.
+M3a ships 29 lessons, M3b ships 23, M3c ships 19, M3d ships 12, M3e ships 4 and M3f ships 9. With the ten R1 lessons, that is 106.
 
 ### Phase 2: design to technology fit
 
@@ -471,7 +475,7 @@ One reference domain, "a small transfer service", is used in every lab.
 | 4a Harness | Lab template for the five languages, reference domain, shared test fixtures, CI matrix with containerised dependencies. |
 | 4b First labs | Idempotency, ledger, outbox and saga in Java, Kotlin, Rust, Go and TypeScript; the race lab. |
 | 4c Code viewer | In-app viewer where an animation step highlights the code lines that implement it; the in-browser runner. |
-| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
+| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
 
 Each lab contains a failing test that reproduces the money bug, the fix, and the named pattern. Patterns include Repository, Unit of Work, State, Strategy, Decorator for resilience, Outbox, Process Manager and Specification. A pattern is used only where it removes a real risk. Every lab that moves money exports a statement and reconciles it, mirroring G1.
 
@@ -1297,7 +1301,7 @@ A phase is done when its checklist holds. A milestone can close before its phase
 | Phase | Done when |
 |---|---|
 | Phase 0 | 1. Every Phase 0 task tagged M0 is Done, and the toy lesson is live on the custom domain. 2. `make verify` is green on `main`. 3. All budgets pass on the toy lesson. 4. Every gate has been exercised once, and the merge queue and status automation work. 5. ADR-001 to ADR-005, the threat model, `AGENTS.md` and `docs/standards.md` are merged. |
-| Phase 1 | 1. All 105 lessons and the four NM guides are wired, with golden traces committed. 2. Every model has property tests in both directions over 1,000 seeds. 3. All 136 catalogue entries are reproducible and linked to a lesson. 4. Every lesson has passed the QA, accessibility, SME and security gates, and carries a verification sign-off or a visible "unreviewed" badge. 5. The graph has no broken link or orphan, and open audit criticals are zero. |
+| Phase 1 | 1. All 106 lessons and the four NM guides are wired, with golden traces committed. 2. Every model has property tests in both directions over 1,000 seeds. 3. All 141 catalogue entries are reproducible and linked to a lesson. 4. Every lesson has passed the QA, accessibility, SME and security gates, and carries a verification sign-off or a visible "unreviewed" badge. 5. The graph has no broken link or orphan, and open audit criticals are zero. |
 | Phase 2 | 1. Every shipped fit edge has a reason, a caveat, evidence and a reviewer. 2. Every "native" and "avoid" rating is independently reviewed. 3. The matrix, wizard, route pages and map pass the accessibility gate. 4. Security profiles and runtime profiles are sourced and reviewed. 5. `sdc graph --check` is green and no fit note is older than twelve months. |
 | Phase 3 | 1. Shortlists, comparator and filters read only reviewed edges. 2. The decision record export and every toolkit export render from one escaping-safe library. 3. Guides TK1 to TK4 and TK6 are SME-reviewed. 4. Rankings and comparator text have passed architecture review. 5. All Phase 3 pages pass the accessibility gate. |
 | Phase 4 | 1. First labs are green in CI in all five languages. 2. Every bug test fails without the fix and passes with it. 3. Parity checks pass for every lab that has a simulation scenario. 4. Expert and security reviews are signed, and the runner sandbox tests pass. 5. Every lab that moves money exports a statement and reconciles it. |
@@ -1406,12 +1410,12 @@ How to read the tables:
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 89 |
-| Phase 1: general system design | 9 | 14 | 299 |
+| Phase 1: general system design | 9 | 14 | 308 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
-| Phase 4: best-practice sample code | 4 | 7 | 71 |
+| Phase 4: best-practice sample code | 4 | 7 | 73 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **543** |
+| **Total** | **34** | **47** | **554** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1420,18 +1424,18 @@ How to read the tables:
 | M2 | 69 |
 | M3a | 57 |
 | M3b | 41 |
-| M3c | 52 |
+| M3c | 61 |
 | M3d | 27 |
 | M3e | 14 |
 | M3f | 60 |
 | M4 | 61 |
-| M5 | 65 |
+| M5 | 67 |
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **543** |
+| **Total** | **554** |
 
-Effort: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Models: 131 Fable 5.2, 151 Opus 5.5, 254 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Models: 135 Fable 5.2, 154 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1761,7 +1765,16 @@ Effort: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Models: 131 Fable 5.2, 151
 | P1-318 | Tests, captures and accessibility checks of the cloud pages of the 14 lessons of the rollout. | QA and QE Lead | Sonnet 5.5 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 7.5 h | Pending |
 | P1-319 | SME gate for the cloud claims of the 14 rollout lessons: each name, setting and difference against the documentation of the provider. | Fintech SME Reviewer | Fable 5.2 | high | P1-312, P1-313, P1-315, P1-317 | M3b | 9.4 h | Pending |
 | P1-320 | Authoring guide and checklists: each new lesson has its cloud rows from the first script, and each row gets a new check each 180 days. | Technical Writer | Sonnet 5.5 | medium | P1-311, P0-22 | M3b | 3.8 h | Pending |
-| P1-321 | The player draws the icon of the provider on each service box of a cloud view, from recorded files that the site build checks. | Senior Front-End Developer | Opus 5.5 | high | P1-318 | M3b | 8.6 h | Pending |
+| P1-321 | Model for G8: a payment service on Kubernetes. Load balancer, 2 pods, Kubernetes, database. The naive week, the fix, readiness with the database, 2 kill cases for tests. | Principal Software Engineer | Opus 5.5 | high | P1-01, P1-02, P1-39 | M3c | 8.6 h | Pending |
+| P1-322 | Script for G8, all nine anatomy parts, with the build table and the trade-off table. Author catalogue entries MF-139 to MF-143. Do the cloud code test of ADR-015 for the manifest. | Fintech Domain SME and Content Author | Fable 5.2 | high | P1-321, P1-102, P1-104, P1-105, P1-289, P1-11, P0-58 | M3c | 9.4 h | Pending |
+| P1-323 | Cloud rows for G8 in `lessons/clouds.toml`: 2 new jobs, `kubernetes` and `load-balancer`, a claim for each run on AWS, Azure and Google Cloud, and what differs for a payment. | Fintech Domain SME and Content Author | Fable 5.2 | medium | P1-322, P1-311, P1-320 | M3c | 4.7 h | Pending |
+| P1-324 | Scene and motion specification for G8: 6 boxes and 8 edges, 2 tables, pod state chips, the compare layout. | Motion and Visual Designer | Fable 5.2 | medium | P1-322, P1-12 | M3c | 4.7 h | Pending |
+| P1-325 | Wire G8: bindings, 6 scenarios, faults, golden traces, the 3 cloud pages. | Product Engineer | Sonnet 5.5 | medium | P1-321, P1-323, P1-324 | M3c | 3.8 h | Pending |
+| P1-326 | Property tests for the G8 model and entries MF-139 to MF-143: both directions, 1,000 seeds, a kill at each point of a payment. | QA and QE Lead | Sonnet 5.5 | medium | P1-321, P1-322 | M3c | 3.8 h | Pending |
+| P1-327 | SME gate for G8, entries MF-139 to MF-143 and the cloud claims: check each claim against its source; the Platform Engineer co-signs the Kubernetes facts; hand to the SME Verifier. | Fintech SME Reviewer | Fable 5.2 | high | P1-323, P1-325, P1-326 | M3c | 9.4 h | Pending |
+| P1-328 | Compliance wording review of G8: evidence and operational resilience claims. | Security and Compliance Reviewer | Opus 5.5 | medium | P1-327 | M3c | 4.3 h | Pending |
+| P1-329 | Accessibility pass on G8 and its 3 cloud pages: 2 tables, chip words, compare view, transcript, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-325 | M3c | 3.8 h | Pending |
+| P1-330 | The player draws the icon of the provider on each service box of a cloud view, from recorded files that the site build checks. | Senior Front-End Developer | Opus 5.5 | high | P1-318 | M3b | 8.6 h | Pending |
 
 #### Sub-phase 1d Security curriculum
 
@@ -1863,7 +1876,7 @@ Effort: 3 max, 47 xhigh, 306 high, 181 medium, 6 low. Models: 131 Fable 5.2, 151
 |---|---|---|---|---|---|---|---|---|
 | P1-126 | Property tests for M3c models: aggregate boundary, legacy core and facade, message translator, parallel run. | QA and QE Lead | Sonnet 5.5 | high | P1-86, P1-87, P1-92 to P1-94 | M3c | 7.5 h | Pending |
 | P1-122 | Accessibility pass on modules J, K and N, the calculator and the guide template. | Accessibility Reviewer | Sonnet 5.5 | high | P1-89, P1-97, P1-83, P1-133 | M3c | 7.5 h | Pending |
-| P1-42 | Cheat sheets: one printable page per module, generated from trade-off tables. | Technical Writer | Sonnet 5.5 | medium | P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297 | M3c | 3.8 h | Pending |
+| P1-42 | Cheat sheets: one printable page per module, generated from trade-off tables. | Technical Writer | Sonnet 5.5 | medium | P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297, P1-325 | M3c | 3.8 h | Pending |
 | P1-124 | Translation workflow: string extraction, `steps.<lang>.md` files, glossary, reviewer rule, stale-translation check in `sdc`. | Technical Writer | Sonnet 5.5 | medium | P0-22, P0-80 | M3c | 3.8 h | Pending |
 | P1-125 | Translate the R1 lessons into the language chosen in owner decision 7; a back-translation reviewer agent reviews before release. | Technical Writer | Sonnet 5.5 | high | P1-124, owner decision 7 | M3c | 7.5 h | Pending |
 
@@ -2206,6 +2219,8 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-86 | Expert review of the payment router lab for correctness under concurrency and for idiom. | Principal Software Engineer | Opus 5.5 | high | P4-85 | M5 | 8.6 h | Pending |
 | P4-88 | Reconciliation run lab in the five lab languages, Java first: failing test for a lost receipt with a new file id, then file out, route table, file intake, calendar, scheduler and break queue; parity with the G7 traces. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-02, P4-03, P4-04, P4-11, P4-17, P1-294 | M5 | 7.5 h | Pending |
 | P4-89 | Expert review of the reconciliation run lab for correctness under concurrency and after a crash, and for idiom. | Principal Software Engineer | Opus 5.5 | high | P4-88 | M5 | 8.6 h | Pending |
+| P4-90 | Pod lifecycle lab in the five lab languages, Java first: failing test for a kill after the commit and a retry on a second instance, then the payment record, stop handler and 3 probe endpoints; manifests with a schema check; parity with the G8 traces. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-02, P4-03, P4-04, P4-11, P4-17, P4-25, P1-321 | M5 | 7.5 h | Pending |
+| P4-91 | Expert review of the pod lifecycle lab: correct after a kill at each point, a correct stop, and idiom. | Principal Software Engineer | Opus 5.5 | high | P4-90 | M5 | 8.6 h | Pending |
 | P4-15 | Labs for the remaining R1 designs in the five lab languages, one sub-issue per language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-08 | After M5 | 37.5 h | Pending |
 | P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P4-83, P2-64, P0-38 | After M5 | 0.9 h | Pending |
 | P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
@@ -2235,7 +2250,7 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-62 | Mobile client security lab in Swift: secure storage, certificate pinning with rotation, step-up signing with dynamic linking, app attestation, push as a hint. | Lab Engineer (Swift) | Sonnet 5.5 | high | P4-17, P4-61 | After M5 | 7.5 h | Pending |
 | P4-24 | Container hardening lab: Containerfiles for Docker and Podman, scan, SBOM and signature checks as CI policy tests. | Platform Engineer | Sonnet 5.5 | high | P4-19 | M5 | 7.5 h | Pending |
 | P4-25 | Kubernetes hardening lab: manifests with Pod Security, NetworkPolicy, RBAC and admission policy tests in CI. | Platform Engineer | Sonnet 5.5 | high | P4-24 | M5 | 7.5 h | Pending |
-| P4-26 | Expert security review of the stack, container and Kubernetes labs. | Application Security Engineer | Opus 5.5 | high | P4-18, P4-22, P4-23, P4-25 | M5 | 8.6 h | Pending |
+| P4-26 | Expert security review of the stack, container and Kubernetes labs. | Application Security Engineer | Opus 5.5 | high | P4-18, P4-22, P4-23, P4-25, P4-90 | M5 | 8.6 h | Pending |
 | P4-78 | Cloud lab specification. Apply the demand test to each lesson design and record the result. Define the four parts, the naive and hardened pair of each part, and the object-store port. Define the safety rules and the list of what CI cannot test. Cite each service behaviour. | Solution Architect | Opus 5.5 | high | P4-02, P4-17 | M5 | 8.6 h | Pending |
 | P4-79 | Cloud lab template and CI cell. Pin OpenTofu and the two providers with a lock file of hashes. Add the `LANG=tofu` path, an offline cell with no secret, the object-store emulators and the cloud safety check. | Platform Engineer | Sonnet 5.5 | high | P4-78, P4-03, P4-19 | M5 | 7.5 h | Pending |
 | P4-80 | AWS infrastructure code lab: object store, key, API gateway and queue as OpenTofu modules. A naive and a hardened variant, with plan tests that fail then pass with no account. | Platform Engineer | Sonnet 5.5 | high | P4-79 | M5 | 7.5 h | Pending |
@@ -2456,7 +2471,7 @@ Every principle is shown as an animation with an invariant. No principle is taug
 | Input validation at trust boundaries | F7, F12, Phase 4 labs |
 | Detect, respond and report | F13, linked to G1 |
 
-Module F holds twelve lessons: F1 and F3 to F6 from the core plan, and F7 to F13 below. F2 is retired. Its open-banking content is merged into F12. Phase 1 holds 105 lessons in total.
+Module F holds twelve lessons: F1 and F3 to F6 from the core plan, and F7 to F13 below. F2 is retired. Its open-banking content is merged into F12. Phase 1 holds 106 lessons in total.
 
 | New lesson | Content | Failure it prevents |
 |---|---|---|
@@ -2611,7 +2626,7 @@ Security adds owner decisions 9, 10 and 11. The custom domain is part of decisio
 
 The failure catalogue is a first-class, searchable part of the product, not an appendix. Every entry reproduces in the simulator with a named fault and a seed. Every entry links to the lesson that fixes it. It is also an entry point: teams search it by symptom during an incident.
 
-The catalogue has 136 live entries. MF-01 to MF-45 and MF-132 to MF-138 are below. MF-46 to MF-57 are in the decimal subsection, where MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking products". MF-73 to MF-131 are in "Financial crime detection (module Q)".
+The catalogue has 141 live entries. MF-01 to MF-45 and MF-132 to MF-143 are below. MF-46 to MF-57 are in the decimal subsection, where MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking products". MF-73 to MF-131 are in "Financial crime detection (module Q)".
 
 Scope is international. Rails are named generically, with Philippine examples in brackets. Rail-specific rules carry the tag "(verify with SME)" and pass the SME Verifier gate before release.
 
@@ -2650,7 +2665,7 @@ Each entry is a failure-mode note in the vault with an ID, flows affected, fault
 
 | ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
 |---|---|---|---|---|---|---|---|
-| MF-18 | Retry after timeout when the first attempt succeeded | Response is lost; caller treats timeout as failure and resends. | Recipient paid twice. | Partly | Sender logs show one failure, one success. | Treat timeout as unknown; status inquiry before retry; same reference. | A2, I9 |
+| MF-18 | Retry after timeout when the first attempt succeeded | Response is lost; caller treats timeout as failure and resends. | Recipient paid twice. | Partly | Sender logs show one failure, one success. | Treat timeout as unknown; status inquiry before retry; same reference. | A2, I9, G8 |
 | MF-19 | Local reversal, then the rail completes | Sender refunds the customer on timeout; the rail later confirms. | Customer keeps the refund and the recipient is paid. | Yes | Each system is internally consistent. | Never reverse on timeout; reverse only on a definite reject. | I3, I9 |
 | MF-20 | Non-atomic debit and credit | Debit commits; service crashes before the credit. | Money in limbo; total supply shrinks. | Yes | No error reaches anyone. | One ledger transaction; or saga with a clearing account. | B2, D3 |
 | MF-21 | Dual write of ledger and event | Ledger commits; event publish fails, or the reverse. | Downstream never learns, or acts on a phantom payment. | Yes | Both systems are healthy. | Transactional outbox with CDC. | D1 |
@@ -2720,6 +2735,16 @@ Each entry is a failure-mode note in the vault with an ID, flows affected, fault
 | MF-136 | A statement is read twice | The bank or the transfer tool delivers one statement 2 times. The intake has no file register. | Each line of the copy becomes a false break. Suspense shows money that the bank did not pay. | Partly | Each false break looks like an error of the bank. | A file register with the statement number and a hash; reject a file that is in the register. | G7 |
 | MF-137 | An incomplete file is read as complete | A transfer stops early, or the job reads a file that the sender still writes. No check compares the lines with the totals in the file. | The last lines of the day get no match. | Yes | Each line that the job read is correct. | Check the count, the sum and the closing balance before a line goes to the matcher; read only a file whose transfer is complete. | G7 |
 | MF-138 | A file goes to the wrong bank | A route table has a default row, or a release changes a route. | No receipt comes, and the payees wait. A different bank holds a file with payee data. | Partly | The transfer was successful, so the sender shows "sent". | A route for each account, with no default; a check of the account in the file against the route; a receipt deadline. | G7, F5 |
+
+**Services on Kubernetes**
+
+| ID | Failure | How it happens | Symptom | Hard to see | Why hard to see | Fix patterns | Lesson |
+|---|---|---|---|---|---|---|---|
+| MF-139 | A health check restarts healthy pods | The liveness probe calls the database. The database becomes slow. | All pods restart together, and payments fail for longer than the database fault. | Partly | The restarts look like the result of the database fault. | Liveness asks the process only; a startup probe; readiness for "send me traffic". | G8 |
+| MF-140 | A release cuts payments | A pod exits on the stop signal, or gets traffic before it is ready. The load balancer removes and adds a pod late. | Some payments fail at each release. A payment in flight has an outcome that the customer does not see. | Yes | The error rate of one release is small, and the release is successful. | A wait before the stop; complete the payments in flight; a grace period longer than the longest payment; a readiness probe. | G8 |
+| MF-141 | All copies leave in one node upgrade | The pods are on one node, and no disruption budget exists. | No pod serves for the time of a start. | Partly | The upgrade is planned work, and it completes. | A disruption budget; pods on different nodes and zones. | G8 |
+| MF-142 | More pods than the database permits | The autoscaler adds pods. Each pod opens its pool. The sum is larger than the connection limit. | New pods cannot serve, and payments fail at the peak. | Partly | The autoscaler shows a successful scale-out. | A maximum from the connection limit; a smaller pool; a connection pooler. | G8 |
+| MF-143 | The idempotency record is in the memory of a pod | A pod keeps the keys that it saw. The pod stops after a commit. The retry goes to a different pod. | The customer is debited twice. | Yes | Each test with one pod passes. | The key and the outcome in the database, in the transaction of the debit. | G8, B1, A4 |
 
 Catalogue rules:
 
@@ -3699,7 +3724,7 @@ Q24 also reproduces three entries through links: MF-81 for the threshold, MF-116
 
 Q25 also reproduces two entries through links: MF-112 for results of different sessions and MF-121 for a sample with no capture-origin evidence. P1-246 adds those links.
 
-With these, the catalogue has 136 live entries: MF-01 to MF-138, without the retired MF-49 and MF-56. MF-132 to MF-134 are for lesson D7, and MF-135 to MF-138 for lesson G7. Each new entry has `status: planned` until its lesson exists.
+With these, the catalogue has 141 live entries: MF-01 to MF-143, without the retired MF-49 and MF-56. MF-132 to MF-134 are for lesson D7, MF-135 to MF-138 for lesson G7, and MF-139 to MF-143 for lesson G8. Each new entry has `status: planned` until its lesson exists.
 
 ### Content safety rules
 
@@ -4195,7 +4220,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 543 tasks and 105 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 554 tasks and 106 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4268,7 +4293,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,646 agent-hours |
+| Total effort | 4,714 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4290,18 +4315,18 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 114 h; days 3.1 to 5.7 |
 | M2 Release 1 (public) | 69 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 527 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 57 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). The payment router as its parts in G3 and G4 (P1-289 to P1-293). The cloud view and its pilot, A1, B3 and E2 (P1-302 to P1-311). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 589 h; days 2.4 to 11.7 |
-| M3b Security, flows and systems | 41 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of the other published lessons (P1-312 to P1-320), only after the owner's word. The provider icons on the boxes (P1-321). | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 446 h; days 2.1 to 12.2 |
-| M3c Extension modules | 52 | Napkin math with the calculator. Lesson D7 on data formats. Lesson G7 on the reconciliation design. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 80 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 7 entries MF-132 to MF-138 live. Worked examples recomputed by `napkin`. | 431 h; days 1.6 to 12.1 |
-| M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 98 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
-| M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 109 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 21 |
-| M3f Identity checks and deepfake defence | 60 | Q17 to Q25 of module Q. | All 105 lessons and 136 catalogue entries live. Threshold tables reproduce. Content-safety review and Red-Team co-sign recorded. | 388 h; days 16.4 to 22.5 |
+| M3b Security, flows and systems | 41 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of the other published lessons (P1-312 to P1-320), only after the owner's word. The provider icons on the boxes (P1-330). | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 446 h; days 2.1 to 12.2 |
+| M3c Extension modules | 61 | Napkin math with the calculator. Lesson D7 on data formats. Lesson G7 on the reconciliation design. Lesson G8 on Kubernetes. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 81 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 12 entries MF-132 to MF-143 live. Worked examples recomputed by `napkin`. | 484 h; days 1.6 to 12.4 |
+| M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 103 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
+| M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 114 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 21 |
+| M3f Identity checks and deepfake defence | 60 | Q17 to Q25 of module Q. | All 106 lessons and 141 catalogue entries live. Threshold tables reproduce. Content-safety review and Red-Team co-sign recorded. | 388 h; days 16.4 to 22.5 |
 | M4 Fit lenses | 61 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. Notes and fit notes for the object stores and the added gateway. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 442 h; days 0 to 21.2 |
-| M5 Code labs | 65 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. Cloud labs keep the safety rules CS-1 to CS-14. | 555 h; days 4.5 to 22.4 |
+| M5 Code labs | 67 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. Cloud labs keep the safety rules CS-1 to CS-14. | 571 h; days 4.5 to 22.4 |
 | M6 Design Lab | 17 | Phase 5: sandbox, seven challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 158 h; days 12.1 to 19.3 |
 
-If M3f is released before M3e, the M3f gate has 101 lessons and 125 entries. The M3e gate then has "All 105 lessons and 136 catalogue entries live".
+If M3f is released before M3e, the M3f gate has 102 lessons and 130 entries. The M3e gate then has "All 106 lessons and 141 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 543 tasks and 4,646 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 554 tasks and 4,714 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
