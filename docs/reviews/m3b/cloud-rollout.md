@@ -2,14 +2,16 @@
 
 - **Content:** the rows of A2, B1, B2, B7, C1, C2, D1, D2, D3, D7, E1, G1, G3 and G4 in [`lessons/clouds.toml`](../../../lessons/clouds.toml).
 - **Reviewer:** the Fintech SME Reviewer persona, an AI agent. It did not write the rows.
-- **Date:** 2026-12-25. **Record:** reviews of [PR 408](https://github.com/william-atienza/system-design/pull/408).
+- **Date:** 2026-12-25. **Record:** reviews of [PR 408](https://github.com/william-atienza/system-design/pull/408) and [PR 410](https://github.com/william-atienza/system-design/pull/410).
 - **State:** a person has not verified the claims. The task stays Under testing until then.
 
 ## Sources
 
 The table on each cloud page has the source and the check date of each claim. The words that support each claim are in two notes: [part A](../../plan/research/cloud-rollout-sources-a.md) and [part B](../../plan/research/cloud-rollout-sources-b.md).
 
-There are 114 claims. The reviewer compared each `differs` and `absent` claim with the notes, and 15 `same` claims. It opened 7 provider pages again. It did not open the source of each claim again.
+There are 114 claims. The reviewer opened the source of each of the 42 `differs` and `absent` claims again. **All 42 hold.** The tool gave a stored copy of 30 of the 32 pages. The oldest copy is from 2026-10-31. The [review](https://github.com/william-atienza/system-design/pull/410#pullrequestreview-6504486751) has the result of each claim. For the 72 `same` claims, the reviewer compared 15 with the notes.
+
+The terms of the rulings (forwarder, lease store, epoch, fence) are in lesson G3. The term "General names" is in the [authoring guide](../../authoring-guide.md#cloud-views).
 
 | Lesson     | Claims                            | Note   |
 | ---------- | --------------------------------- | ------ |
@@ -28,11 +30,11 @@ There are 114 claims. The reviewer compared each `differs` and `absent` claim wi
 
 ## Findings
 
-| Finding                                                                                                 | State                                                           |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| G3 on Azure: the lease store had no place. In a failover of the storage account, an epoch could be lost | Corrected in PR 408: a zone-redundant account in a third region |
-| D7 on Azure: a schema group can also have no compatibility mode                                         | Corrected in PR 408: "backward, forward or none"                |
-| D7 on AWS and Azure, G3 on Google Cloud and G4 on AWS: the sentence said more than the page             | Corrected in PR 408: each sentence says only what the page says |
+| Finding                                                                                                 | State                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| G3 on Azure: the lease store had no place. In a failover of the storage account, an epoch could be lost | Corrected in PR 408: a zone-redundant account in a third region                    |
+| D7 on Azure: a schema group can also have no compatibility mode                                         | Corrected in PR 408: "backward, forward or none"                                   |
+| D7 on AWS and Azure, G3 on Google Cloud and G4 on AWS: the sentence said more than the page             | Corrected in PR 408: each sentence says only what the page says (Technical Writer) |
 
 ## Rulings
 
@@ -54,17 +56,18 @@ Read these first at the next check:
 
 ## Open items for the SME Verifier
 
-1. Read the page of each `differs` and `absent` claim in a browser. The tool of the author and the reviewer read stored copies and gives summaries.
+1. Read the page of each `differs` and `absent` claim in a browser. The tool of the author and of the reviewer reads stored copies and gives summaries.
 2. Read the lists "Open doubts" in the two notes. These are open:
    - Azure SQL Database: does the old primary accept writes after a forced failover?
    - Cloud SQL: do writes continue when the standby is down?
    - Spanner: how long is a change of the leader in a multi-region configuration?
-3. No service ran in a cloud account.
-4. G3 and G4: the Payments Operations Reviewer must also sign.
+3. In 6 claims, a part of the text is correct but is not on the cited page. They need a second source: the wire format of the Glue registry, the schema attributes of Pub/Sub, the retention of SQS, the expiry of Service Bus, the leader region of Spanner, and the region count of Aurora DSQL.
+4. No service ran in a cloud account.
+5. G3 and G4: the Payments Operations Reviewer must also sign.
 
 ## Next check
 
-The check date of each row is 2026-12-25. `sdc check` gives a warning from 2027-05-24, and one day earlier for the pilot. After 2027-06-23 the pages show the General names, and the browser tests of the cloud view fail. The Fintech SME Reviewer does the next check, before 2027-05-23 (issue [#409](https://github.com/william-atienza/system-design/issues/409)).
+The check date of each row is 2026-12-25. `sdc check` gives a warning from 2027-05-24, and one day earlier for the pilot. After 2027-06-23 (2027-06-22 for the pilot) the pages show the General names, and the browser tests of the cloud view fail. The Fintech SME Reviewer does the next check, before 2027-05-23 (issue [#409](https://github.com/william-atienza/system-design/issues/409)).
 
 ## Sign-off
 

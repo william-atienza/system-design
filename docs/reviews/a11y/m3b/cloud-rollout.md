@@ -3,8 +3,8 @@
 - **Pages:** the AWS, Azure and Google Cloud page of A2, B1, B2, B7, C1, C2, D1, D2, D3, D7, E1, G1, G3 and G4. These are 42 pages.
 - **Manual pass:** G3 on Azure. It has 5 boxes with a job line.
 - **Reviewer:** the Accessibility Reviewer persona, an AI agent, for the 42 pages. The lead of the build did the manual pass on G3, also an AI agent.
-- **Date and tools:** 2026-12-25. Chromium on Linux, Playwright 1.65.2, axe 4.14 (WCAG 2.2 AA).
-- **Record:** reviews of [PR 408](https://github.com/william-atienza/system-design/pull/408).
+- **Date and tools:** 2026-12-25. Chromium on Linux, Playwright 1.65.2, axe-core 4.14.1 (WCAG 2.2 AA).
+- **Record:** reviews of [PR 408](https://github.com/william-atienza/system-design/pull/408) and [PR 410](https://github.com/william-atienza/system-design/pull/410).
 
 **Result:** the automated checks and the keyboard checks pass. **No screen reader ran.** So this checklist is not signed. A person must do the lines marked "open".
 
@@ -13,9 +13,10 @@
 | Finding                                                                                    | State                                                                                                                                         |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | "Your code" had an explanation only in the table at the end of the page                    | Corrected in PR 408: the head of the page says what the words mean, with a test                                                               |
+| A screen reader made no pause before the "Your code" sentence                              | Corrected in PR 410: a hidden full stop. **Open** with a screen reader                                                                        |
 | C1 at 320 px with wide text spacing scrolls 40 px sideways. The General page does the same | Open. The cause is the route bar of the player, not the cloud view. Issue [#409](https://github.com/william-atienza/system-design/issues/409) |
 
-axe gave 0 violations in 168 runs: each page at 375 and 1280 px, in the two themes.
+axe gave 0 violations in 168 runs: each page at 375 and 1280 px, in the two themes. After the corrections, 36 more runs on G3, G4 and D1 gave 0 violations.
 
 ## Results by line
 
