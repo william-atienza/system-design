@@ -1,4 +1,4 @@
-/* The predict card (P1-143; design docs/design/lesson-companions.md, PRD-5 to PRD-26, LAY-2 to
+/* The predict card (P1-143; design docs/design/lesson-companions.md, PRD-5 to PRD-27, LAY-2 to
    LAY-8). Linked from Predict.astro, so only a lesson with a predict step carries it. The cards are
    `hidden` until the script shows one, so without script the page holds the static prose of
    PRD-24 and no card. A card's state is one attribute, `data-state`; the parts
@@ -228,6 +228,59 @@
 .predict-opt input:focus-visible {
   outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
   outline-offset: var(--ls-focus-offset);
+}
+
+/* PRD-27: a question waits. It is on the top edge of the deck, so it moves no control. The mark is
+   the diamond that a step with a question has on the route. */
+.predict-wait {
+  position: absolute;
+  inset-block-end: calc(100% - var(--ls-space-4));
+  inset-inline-start: var(--ls-space-12);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-8);
+  max-inline-size: calc(100% - 2 * var(--ls-space-12));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px var(--ls-space-12);
+  background: var(--ls-color-ink);
+  border-radius: var(--ls-radius-chip);
+  color: var(--ls-color-canvas);
+  font-size: var(--ls-text-14);
+  line-height: var(--ls-leading-14);
+}
+
+.predict-wait::before {
+  content: '';
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border: var(--ls-stroke-line) solid currentcolor;
+  transform: rotate(45deg);
+}
+
+.predict-wait[hidden] {
+  display: none;
+}
+
+/* A phone cuts the lower margin of the scene, and a table can be there. The line covers the names of
+   the parts, and no part of the scene. */
+@media (max-width: 639px) {
+  .predict-wait {
+    inset-block-end: calc(100% - var(--ls-space-24));
+    padding-block: 0;
+  }
+}
+
+/* At 320 px it stays one line. */
+@media (max-width: 359px) {
+  .predict-wait {
+    inset-inline-start: var(--ls-space-4);
+    max-inline-size: calc(100% - var(--ls-space-8));
+    padding-inline: var(--ls-space-4);
+    font-size: var(--ls-text-12);
+  }
 }
 
 /* Static prose of the question, in its step's item (PRD-24). The script hides it. */
