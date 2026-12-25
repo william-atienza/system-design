@@ -2,7 +2,7 @@
    LAY-8). Linked from Predict.astro, so only a lesson with a predict step carries it. The cards are
    `hidden` until the script shows one, so without script the page holds the static prose of
    PRD-24 and no card. A card's state is one attribute, `data-state`; the parts
-   in `data-s` are the states they show in. No colour carries a verdict (PRD-6), and nothing moves:
+   in `data-s` are the states they show in. A verdict is a sentence and a coloured mark (PRD-6), and nothing moves:
    a change of state is an opacity fade of --ls-motion-quick, 120 ms in reduced motion (PRD-9,
    PRD-23). */
 .predict {
@@ -210,6 +210,19 @@
 
 .predict-verdict[hidden] {
   display: none;
+}
+
+/* PRD-6: a green tick or a red cross. The sentence says the same, in ink. */
+.predict-verdict > .glyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ls-color-committed);
+  stroke-width: 2.5;
+}
+
+.predict-verdict[data-verdict='miss'] > .glyph {
+  color: var(--ls-color-failed);
 }
 
 .predict-what-label {

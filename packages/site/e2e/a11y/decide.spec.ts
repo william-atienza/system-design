@@ -14,8 +14,8 @@ const pages = builtPages(resolve(REPO, process.env['E2E_DIST'] ?? 'packages/site
 );
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-/** What the player says after a decide question: the answer is not in the player. */
-const WHERE = 'The answer is in the lesson text.';
+/** The link of the player after a decide question: the answer is not in the player. */
+const WHERE = 'See the answer here';
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** The authored text of the steps of a lesson page, by step id. */
@@ -127,6 +127,51 @@ for (const url of pages) {
       expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(
         `${ask} ${WHERE}`,
       );
+  });
+}
+
+const FULL = 'the full screen view';
+for (const from of [
+  'the card',
+  'the keyboard',
+  FULL,
+  'the transcript',
+  `the transcript in ${FULL}`,
+]) {
+  test(`the link after the question opens the answer and goes to it, from ${from}`, async ({
+    page,
+  }) => {
+    await page.goto(`${B1}#v=1`);
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    const at = await page
+      .locator('.step')
+      .evaluateAll((all) => all.findIndex((e) => e.querySelector('.decide') !== null));
+    await page.evaluate((n) => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(n);
+    }, at + 1);
+    const address = page.url();
+    if (from.includes(FULL)) {
+      await page.locator('[data-control="fullscreen"]').click();
+      await expect(page.locator('html')).toHaveAttribute('data-full', '');
+    }
+    if (from.startsWith('the transcript'))
+      await page.getByRole('button', { name: 'Transcript' }).click();
+    const link = page
+      .locator(from.startsWith('the transcript') ? '.ls-transcript-card' : '.ls-card')
+      .getByRole('link', { name: WHERE })
+      .first();
+    await link.scrollIntoViewIfNeeded();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(answer(page)).toBeHidden();
+    if (from === 'the keyboard') await link.press('Enter');
+    else await link.click();
+    await expect(answer(page)).toBeInViewport({ ratio: 1 });
+    await expect(answer(page)).toBeFocused();
+    await expect(cards(page).first().locator('.decide-question')).toBeInViewport();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+    // The address can hold a run, so it does not change.
+    expect(page.url()).toBe(address);
   });
 }
 

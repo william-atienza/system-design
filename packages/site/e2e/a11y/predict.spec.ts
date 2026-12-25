@@ -333,12 +333,12 @@ test('Check with the right answer: Answered, then play goes on, and the reveal s
   await expect(q).toHaveAttribute('data-state', 'revealed');
   await expect.poll(() => state(page)).toEqual({ status: 'paused', position: 5 });
   await expect(res).toBeFocused();
-  await expect(q.locator('[data-verdict]:visible')).toHaveText('You predicted this.');
+  await expect(q.locator('[data-verdict]:visible')).toHaveText('Your answer is correct!');
   await expect(q.locator('[data-verdict]:visible svg')).toHaveAttribute('aria-hidden', 'true');
   await expect(q.locator('[data-what]')).toHaveText(`What happens: ${A1}`);
   await expect(q).toContainText(R1);
   await expect(q.getByRole('button')).toHaveText(['Replay step 5']);
-  await expect(status(page)).toHaveText(`You predicted this. What happens: ${A1}`);
+  await expect(status(page)).toHaveText(`Your answer is correct! What happens: ${A1}`);
 });
 
 test('Check with another answer: the verdict is the cross and "The system did something else."', async ({
@@ -357,12 +357,21 @@ test('Check with another answer: the verdict is the cross and "The system did so
   );
   await expect(q.locator('[data-verdict]:visible')).toHaveText('The system did something else.');
   await expect(q.locator('[data-what]')).toHaveText(`What happens: ${A1}`);
-  // No state colour: the verdict is in the ink of the result line above it (PRD-6).
-  const colours = await q.evaluate((c) => ({
-    verdict: getComputedStyle(c.querySelector('[data-verdict]:not([hidden])') as Element).color,
-    line: getComputedStyle(c.querySelector('[data-res]') as Element).color,
-  }));
-  expect(colours.verdict).toBe(colours.line);
+  // The sentence is in ink and its cross is red; the tick of the other verdict is green (PRD-6).
+  const colours = await q.evaluate((c) => {
+    const of = (s: string): string => getComputedStyle(c.querySelector(s) as Element).color;
+    const token = (name: string): string => {
+      const hex = getComputedStyle(c).getPropertyValue(name).trim();
+      const part = (at: number): number => Number.parseInt(hex.slice(at, at + 2), 16);
+      return `rgb(${[1, 3, 5].map(part).join(', ')})`;
+    };
+    return {
+      sentence: of('[data-verdict="miss"]') === of('[data-res]'),
+      cross: of('[data-verdict="miss"] .glyph') === token('--ls-color-failed'),
+      tick: of('[data-verdict="match"] .glyph') === token('--ls-color-committed'),
+    };
+  });
+  expect(colours).toEqual({ sentence: true, cross: true, tick: true });
 });
 
 test('continuous play before the question: Check lets play go on through the reveal and past it, with the card kept while it holds focus', async ({
