@@ -342,12 +342,14 @@ export function mountTransport(options: TransportOptions): Transport {
   }
 
   // FSV-4: the name and the icon say what a press does. A reader who leaves is at the button again.
+  // FSV-5: `data-full` lets the page hide what is behind the view.
   const onFull = (): void => {
     if (!full) return;
     const on = doc.fullscreenElement === box;
     const [icon, label] = [...full.children];
     if (label) label.textContent = on ? 'Exit full screen' : 'Full screen';
     icon?.children[0]?.setAttribute('d', on ? PATH.exit : PATH.full);
+    flag(doc.documentElement, 'data-full', on);
     if (!on) full.focus();
   };
   box?.addEventListener('fullscreenchange', onFull);

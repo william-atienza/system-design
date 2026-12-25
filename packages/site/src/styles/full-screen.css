@@ -1,5 +1,5 @@
 /*
- * The full screen view of a lesson (P1-152; FSV-1 to FSV-7). The browser puts the bench on the whole
+ * The full screen view of a lesson (P1-152; FSV-1 to FSV-8). The browser puts the bench on the whole
  * screen, so the scene, the step card, the question, the inspector, the customer's app and the
  * controls are all there. The bench is the one scroll container. The stage card, or in Compare mode
  * its deck, stays in place while the cards scroll. Token variables only.
@@ -9,6 +9,15 @@
  * - A narrower window: the stage card at the top, and the cards under it.
  * - Compare mode: the two scenes, the strip and the cards in one column, and the deck at the bottom.
  */
+/* FSV-5: Tab must not go to a control behind the view. */
+:root[data-full] body {
+  visibility: hidden;
+}
+
+:root[data-full] .bench {
+  visibility: visible;
+}
+
 .bench:fullscreen {
   --full-pad: var(--ls-space-16);
   /* The strip, the deck and the space around the stage card. The cards take what the scene leaves. */
