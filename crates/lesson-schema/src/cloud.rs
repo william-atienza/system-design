@@ -102,6 +102,11 @@ read_words! {
     Treatment: "a treatment: same, names-only or existing-runs",
 }
 
+/// The host of an `https` URL: the text before the first `/`, `?` or `#`.
+fn https_host(s: &str) -> Option<&str> {
+    s.strip_prefix("https://")?.split(['/', '?', '#']).next()
+}
+
 fn check_source(s: &str) -> Result<(), String> {
     let why = |what: &str| {
         Err(format!(
@@ -119,10 +124,9 @@ fn check_source(s: &str) -> Result<(), String> {
     {
         return why("a URL has printable ASCII only, with no quote, angle bracket or backslash");
     }
-    let Some(rest) = s.strip_prefix("https://") else {
+    let Some(host) = https_host(s) else {
         return why("a source is an https URL");
     };
-    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
     if SOURCE_HOSTS.contains(&host) {
         Ok(())
     } else {
@@ -143,6 +147,12 @@ impl Source {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// The host of the URL: one of [`SOURCE_HOSTS`].
+    #[must_use]
+    pub fn host(&self) -> &str {
+        https_host(&self.0).unwrap_or_default()
     }
 }
 

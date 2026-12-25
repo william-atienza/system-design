@@ -355,6 +355,10 @@ test('reduced motion: a link of the control opens the step, and nothing moves', 
   const at = await position(page);
   await expect(page.locator('.ls-card').first()).toContainText('Apigee: a quota counts');
   expect(await position(page)).toBe(at);
+  const moving = await page.evaluate(
+    () => document.getAnimations().filter((a) => a.playState === 'running').length,
+  );
+  expect(moving).toBe(0);
 });
 
 for (const url of ['/en/cloud/azure/', `${B3}azure/`, `${E2}gcp/`])

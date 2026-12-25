@@ -27,7 +27,7 @@ pub const MAX_AGE_DAYS: i64 = 180;
 const WARN_DAYS: i64 = 30;
 
 /// The documentation of `PostgreSQL`, one of the permitted hosts.
-const POSTGRES_DOCS: &str = "https://www.postgresql.org/";
+const POSTGRES_DOCS: &str = "www.postgresql.org";
 
 /// Whether a row checked on `checked` can be used on `today`.
 #[must_use]
@@ -102,7 +102,7 @@ impl Out<'_> {
 
     /// The documentation of `PostgreSQL` is a source only for a service that runs it (ADR-017 rule 9).
     fn engine(&mut self, path: &str, source: &Source, runs_postgres: bool) {
-        if source.as_str().starts_with(POSTGRES_DOCS) && !runs_postgres {
+        if source.host() == POSTGRES_DOCS && !runs_postgres {
             self.problem(
                 path,
                 Code::CloudClaim,

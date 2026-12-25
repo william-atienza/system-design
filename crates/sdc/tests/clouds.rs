@@ -196,6 +196,30 @@ fn each_broken_rule_has_its_code() {
             ),
         ),
         (
+            "engine-with-no-path",
+            "SDC118",
+            swap(
+                "https://docs.aws.amazon.com/x",
+                "https://www.postgresql.org",
+            ),
+        ),
+        (
+            "engine-with-a-query",
+            "SDC118",
+            swap(
+                "https://docs.aws.amazon.com/x",
+                "https://www.postgresql.org?docs",
+            ),
+        ),
+        (
+            "engine-with-a-fragment",
+            "SDC118",
+            swap(
+                "https://docs.aws.amazon.com/x",
+                "https://www.postgresql.org#x",
+            ),
+        ),
+        (
             "engine-of-a-claim",
             "SDC118",
             swap(
