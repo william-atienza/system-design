@@ -8,7 +8,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, fast, test } from '../support/fixtures.ts';
-import { pressCompare } from '../support/more.ts';
+import { pressCompare, setCompare } from '../support/more.ts';
 import { visualLessons } from '../support/visual.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
@@ -82,6 +82,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: motion });
     await open(page, 'sheet', WIDTHS.wide);
+    await setCompare(page);
     const result = await page.evaluate(async () => {
       type P = {
         position: number;
@@ -92,9 +93,8 @@ for (const motion of ['no-preference', 'reduce'] as const) {
       };
       const el = document.querySelector('sd-player') as unknown as {
         player: P;
-        compare: { toggle(on?: boolean): boolean; side: (P & { status: string }) | null };
+        compare: { side: (P & { status: string }) | null };
       };
-      el.compare.toggle(true);
       const side = el.compare.side;
       if (!side) throw new Error('no side B');
       // Frames counted by the document timeline, as the clock's frame queue counts them.
@@ -141,17 +141,17 @@ for (const { id } of visualLessons())
       expect(id).toBe('toy-request-response');
       return;
     }
+    await setCompare(page);
     // Each design, at each step. The bar and the strip draw in the frames after a seek.
     const seen = await page.evaluate(async () => {
       const el = document.querySelector('sd-player') as unknown as HTMLElement & {
         player: { stepCount: number };
         seek(p: number): void;
-        compare: { toggle(on: boolean): boolean; choose(k: 0 | 1, scenario: string): void };
+        compare: { choose(k: 0 | 1, scenario: string): void };
       };
       const settle = async (): Promise<void> => {
         for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
       };
-      el.compare.toggle(true);
       const options = [...(el.querySelector('select')?.options ?? [])].map((o) => o.value);
       const all: { at: string; sides: { bar: string[]; cell: string }[]; diff: string }[] = [];
       for (const design of options) {
@@ -200,11 +200,7 @@ for (const { id } of visualLessons())
 test('the strip matches both traces at the end of the run', async ({ page }) => {
   await open(page, 'sheet', WIDTHS.wide);
   await fast(page);
-  await page.evaluate(() => {
-    (
-      document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }
-    ).compare.toggle();
-  });
+  await setCompare(page);
   await playToEnd(page);
   const strip = page.getByRole('table', { name: /Compare: Naive design and Fixed design/ });
   await expect(strip.getByRole('row', { name: /Latency/ })).toContainText(
@@ -232,11 +228,7 @@ for (const width of [WIDTHS.tabs, 360, 320])
     page,
   }) => {
     await open(page, 'sheet', width);
-    await page.evaluate(() => {
-      (
-        document.querySelector('sd-player') as unknown as { compare: { toggle(): void } }
-      ).compare.toggle();
-    });
+    await setCompare(page);
     const words = await page.locator('.ls-cmp-strip th').evaluateAll((cells) =>
       cells.flatMap((cell) => {
         const text = cell.firstChild;
@@ -382,4 +374,105 @@ test('at 320 px compare mode does not scroll sideways (A11Y-30)', async ({ page 
     }, position);
     expect(over, `position ${String(position)}`).toBe(0);
   }
+});
+
+// The mode is a script of its own, which loads at the first press (ADR-014).
+const MODE = '**/_astro/mode.*.js';
+const FAILED = 'Compare mode did not load. Load the page again.';
+/** Holds the script of the mode back until the result is called. */
+async function holdMode(page: Page): Promise<() => void> {
+  let go = (): void => undefined;
+  const free = new Promise<void>((resolve) => {
+    go = resolve;
+  });
+  await page.route(MODE, async (route) => {
+    await free;
+    await route.continue();
+  });
+  return () => {
+    go();
+  };
+}
+const loaded = (page: Page): string[] => {
+  const seen: string[] = [];
+  page.on('request', (r) => {
+    if (/\/_astro\/mode\./.test(r.url())) seen.push(r.url());
+  });
+  return seen;
+};
+
+for (const [name, width] of [
+  ['the button in the deck', 1280],
+  ['the entry in "More"', 375],
+] as const)
+  test(`first press: ${name} opens the mode, and two presses in a slow load are one`, async ({
+    page,
+  }) => {
+    const seen = loaded(page);
+    const go = await holdMode(page);
+    await open(page, 'sheet', width);
+    const player = page.locator('sd-player');
+    // The region is in the page, empty, before the mode writes its first text.
+    const region = page.locator('[data-compare-status]');
+    await expect(region).toHaveText('');
+    expect(seen).toEqual([]);
+    await pressCompare(page);
+    const focused = page.locator(':focus');
+    const at = await focused.getAttribute('data-control');
+    await pressCompare(page);
+    await page.locator('[data-control="play"]').focus();
+    await page.keyboard.press('c');
+    await expect(player).not.toHaveAttribute('data-compare');
+    go();
+    await expect(player).toHaveAttribute('data-compare', width < 768 ? 'tabs' : 'wide');
+    await expect(region).toHaveText('Compare mode on. Compare: Naive design and Fixed design.');
+    await expect(page.locator('sd-player [data-compare-status]')).toHaveCount(1);
+    // The focus stays where the reader has it: also when the parts move.
+    await expect(page.locator('[data-control="play"]')).toBeFocused();
+    if (width < 640) expect(at).toBe('more');
+    expect(seen).toHaveLength(1);
+    // After the load each press acts at once.
+    await page.keyboard.press('c');
+    await expect(player).not.toHaveAttribute('data-compare');
+    await expect(region).toHaveText('Compare mode off.');
+    await page.keyboard.press('c');
+    await expect(player).toHaveAttribute('data-compare', /wide|tabs/);
+    expect(seen).toHaveLength(1);
+  });
+
+test('first press: a script that does not load leaves a sentence, and the lesson still plays', async ({
+  page,
+}) => {
+  await page.route(MODE, (route) => route.abort());
+  await open(page, 'sheet', WIDTHS.wide);
+  const next = page.locator('[data-control="next"]');
+  await next.focus();
+  await page.keyboard.press('c');
+  const notice = page.locator('[data-player-notice]');
+  await expect(notice).toHaveText(FAILED);
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute('role', 'status');
+  await expect(next).toBeFocused();
+  await expect(page.locator('[data-compare-toggle]').first()).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/compare-failed.png`, fullPage: true });
+  await next.press('Enter');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (document.querySelector('sd-player') as unknown as { player: { position: number } })
+            .player.position,
+      ),
+    )
+    .toBe(1);
+  // A new load of the page works again.
+  await page.unroute(MODE);
+  await page.reload();
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await expect(notice).toHaveText('');
+  await pressCompare(page);
+  await expect(page.locator('sd-player')).toHaveAttribute('data-compare', 'wide');
 });

@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import type { SdPlayerElement } from '@sda/player/element';
 import { expect, test } from '../support/fixtures.ts';
+import { setCompare } from '../support/more.ts';
 
 const B1 = '/en/lessons/b1-idempotency-keys/';
 
@@ -178,12 +179,11 @@ test('resume carries on: a packet that has gone does not come back', async ({ pa
 
 test('compare mode has the badges on both sides and no accent moves', async ({ page }) => {
   await open(page);
-  await page.locator('[data-compare-toggle]:not([disabled])').first().waitFor();
+  await setCompare(page);
   const seen = await page.evaluate(async () => {
     const el = document.querySelector('sd-player') as unknown as Host & {
       compare: { toggle(on: boolean): boolean };
     };
-    const on = el.compare.toggle(true);
     /** Play step 3, and count the most elements that the accents have in the scenes at once. */
     const play = async () => {
       el.seek(3);
@@ -205,9 +205,8 @@ test('compare mode has the badges on both sides and no accent moves', async ({ p
     );
     el.compare.toggle(false);
     const after = await play();
-    return { on, most, badges, after };
+    return { most, badges, after };
   });
-  expect(seen.on).toBe(true);
   expect(seen.most).toBe(0);
   expect(seen.badges).toHaveLength(2);
   for (const n of seen.badges) expect(n).toBeGreaterThan(0);

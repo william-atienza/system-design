@@ -87,11 +87,6 @@ export async function open(page: Page, path: string = LESSON): Promise<void> {
   const response = await page.goto(path);
   expect(response?.ok(), `${path} is not in the built site (run sdc build first)`).toBe(true);
   await page.waitForSelector('[data-player-mount][data-state="ready"]', { timeout: 30_000 });
-  // Compare mode is a script of its own that runs after the mount is ready (P0-84): wait for it
-  // to enable its button, so `el.compare` exists.
-  await page.waitForFunction(
-    () => document.querySelector<HTMLButtonElement>('[data-compare-toggle]')?.disabled !== true,
-  );
   // Let the load settle: the first render, the sprite and layout are not playback.
   await page.waitForTimeout(500);
 }
