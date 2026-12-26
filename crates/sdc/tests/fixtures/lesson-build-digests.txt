@@ -135,7 +135,7 @@ a81989644b565d38   4821 traces/c1/sync-replica-down.json
 # P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
 # line changed.
 # P1-144 (C2 screen) changed the `lesson.json` of C2 (app views) and its five traces (new markers).
-2bd93b609b0c362c  27334 lessons/c2/lesson.json
+464217732d724bde  27551 lessons/c2/lesson.json
 cc2ba61a11dfa10d   6629 traces/c2/own-write-late.json
 b1c1087f33fe7de7   5256 traces/c2/primary-down.json
 12a475458c91320d   6101 traces/c2/primary-late.json

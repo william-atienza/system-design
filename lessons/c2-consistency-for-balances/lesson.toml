@@ -243,7 +243,7 @@ part = "alternatives"
 card = "decision"
 marker = "looked"
 stage = "inquiry"
-app = { screen = "balance", amounts = ["shown-own"], as_of = "first-balance" }
+app = { screen = "balance", amounts = ["shown-primary"], as_of = "first-balance" }
 
 [[steps]]
 id = "alt-fixed-replica"
@@ -329,6 +329,13 @@ field = "amount"
 name = "shown-own"
 money = { minor = "38000", currency = "EUR" }
 scenario = "own-write-late"
+marker = "first-balance"
+field = "amount"
+
+[[run_values]]
+name = "shown-primary"
+money = { minor = "38000", currency = "EUR" }
+scenario = "primary-late"
 marker = "first-balance"
 field = "amount"
 
