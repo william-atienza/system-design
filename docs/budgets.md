@@ -50,7 +50,7 @@ The frame rows play in real time, so CI runs them in twelve shards side by side.
 - **A change of the figures.** Measure them again when a shard is near 15 minutes. Take the time between the last line of one row and the last line of the next row in the job log. Use the median of six hosted runs, and name the runs in the file.
 - **Limit.** The limit of a shard is 25 minutes. When the longest shard takes more than 15 minutes, add a shard to the `ci.yml` list. A row that is alone in its shard is an exception (E5, 860 s). More shards do not make it shorter.
 
-With ten shards, the figures of the six runs in the file gave these times, without the setup of a job:
+With ten shards, the figures of the six runs gave these times. They do not include job setup.
 
 | Rows                                      | Longest shard, s | Shortest shard, s |
 | ----------------------------------------- | ---------------- | ----------------- |
