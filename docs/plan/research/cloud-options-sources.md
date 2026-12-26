@@ -62,7 +62,8 @@ An AI agent with the SME key opened each source on 2026-12-25 (review of pull re
 - **Memorystore.** The con about a part of the Redis commands is out: that note of the page is not about Valkey.
 - **Apigee and API Gateway** have the year of the source in their text.
 - **Service Bus dead letters.** A worker can also move a message: "applications can use the DLQ to explicitly reject unacceptable messages".
-- The texts of Azure Managed Redis, Logic Apps, DynamoDB global tables, Lambda, Cloud Run and Aurora PostgreSQL are more exact.
+- **Logic Apps.** The page names a designer, a JSON definition and a preview of C# workflows. The row now names all three, with the year.
+- The texts of Azure Managed Redis, DynamoDB global tables, Lambda, Cloud Run and Aurora PostgreSQL are more exact.
 
 ## Sources that are not documentation
 
