@@ -18,6 +18,8 @@ use sim_core::AnyModel;
 #[cfg(feature = "module-e")]
 pub mod breaker;
 #[cfg(feature = "module-c")]
+pub mod caching;
+#[cfg(feature = "module-c")]
 pub mod consistency;
 #[cfg(feature = "module-b")]
 pub mod decimals;
@@ -39,6 +41,7 @@ pub mod idempotency;
     feature = "module-b",
     feature = "module-b3",
     feature = "module-b5",
+    feature = "module-c",
     feature = "module-d",
     feature = "module-g"
 ))]
@@ -88,6 +91,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &replication::LedgerReplication,
     #[cfg(feature = "module-c")]
     &consistency::BalanceConsistency,
+    #[cfg(feature = "module-c")]
+    &caching::BalanceCaching,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-d")]
