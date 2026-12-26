@@ -2,7 +2,7 @@
 
 ## stakes: Core banking is down, and cards must still pay
 
-Core banking is down for 30 minutes. If the bank approves each card payment with no limit, one account ends 110.00 EUR below zero.
+Core banking is down for 30 minutes. The issuing bank (the cardholder's bank) can approve each payment with no limit. Then one account ends 110.00 EUR below zero.
 
 On a good day, the account has 200.00 EUR. Core banking approves 120.00 EUR, refuses a second 120.00 EUR, then approves 40.00 and 30.00 EUR. The balance is 10.00 EUR.
 
@@ -16,15 +16,15 @@ The breaker is open, so the service refuses payments 2, 3 and 4 immediately. The
 
 ## fail-open: The rule "refuse" fails open
 
-A fault changes the rule: with no reply, the service approves. It approves all 4 payments, 310.00 EUR, with no limit and no stand-in log. The bank agreed to risk 150.00 EUR for one account. This breaks "Stand-in exposure never exceeds the agreed limit".
+A fault changes the rule: with no reply, the service approves. It approves all 4 payments, 310.00 EUR, with no limit and no stand-in log. The issuing bank agreed to risk 150.00 EUR for one account. This breaks "Stand-in exposure never exceeds the agreed limit".
 
 ## below-zero: The account is 110.00 EUR below zero
 
-Core banking is back. An approval binds the bank, so core banking posts all 4 payments. The balance is −110.00 EUR. A longer fault can give a larger loss.
+Core banking is back. An approval binds the issuing bank, so core banking posts all 4 payments. The balance is −110.00 EUR. A longer fault can give a larger loss.
 
 ## stand-in: The fix: a stand-in service decides
 
-Core banking is down. A stand-in service decides in place of core banking, with limits that the bank agreed before the fault.
+Core banking is down. A stand-in service decides in its place. The issuing bank (the cardholder's bank) agreed the limits before the fault.
 
 ## in-limit: Payment 1 fits the limits
 
@@ -81,12 +81,12 @@ The replay posts 120.00 and 30.00 EUR, and the balance is 50.00 EUR. Then the br
 
 Indicative (verify with SME).
 
-| Dimension    | Stand-in with limits                                             |
-| ------------ | ---------------------------------------------------------------- |
-| Risk         | The bank can lose the limit in each period, for example each day |
-| Availability | The 2 stores must stay up                                        |
-| Latency      | A live payment waits for the replay                              |
-| Operations   | Set the used amount to zero at the start of each period          |
+| Dimension    | Stand-in with limits                                                 |
+| ------------ | -------------------------------------------------------------------- |
+| Risk         | The issuing bank can lose the limit in each period, such as each day |
+| Availability | The 2 stores must stay up                                            |
+| Latency      | A live payment waits for the replay                                  |
+| Operations   | Set the used amount to zero at the start of each period              |
 
 ## when-not: When not to use stand-in
 
@@ -100,7 +100,7 @@ The stand-in log shows each approval and its one posting. If stand-in skips a fr
 
 ## decide-no-limit: Decide: no refused payment
 
-Your limit is 150.00 EUR for each account. The business wants no refused payment while core banking is down. Approve all, or keep a limit? Keep a limit. It is the largest loss that the bank accepts for one account in one period.
+Your limit is 150.00 EUR for each account. The business wants no refused payment while core banking is down. Approve all, or keep a limit? Keep a limit. It is the largest loss that the issuing bank accepts for one account in one period.
 
 ## decide-return: Decide: core banking is back
 
@@ -108,7 +108,7 @@ The stand-in log has approvals that are not posted. Send live payments to core b
 
 ## decide-low-balance: Decide: the balance is too low
 
-The replay sends an approval of 120.00 EUR, and the balance is lower. Refuse it, or post it? Post it (verify with SME). The approval binds the bank.
+The replay sends an approval of 120.00 EUR, and the balance is lower. Refuse it, or post it? Post it (verify with SME). The approval binds the issuing bank.
 
 ## decide-stores: Decide: the place of the stores
 
@@ -133,7 +133,7 @@ Your limits and your log are tables in the core banking database. Keep them ther
   - refuses-all: It refuses all 4 payments.
   - posts-some: It posts payments until the balance is zero.
   - posts-all: It posts all 4 payments.
-  - Reason: An approval binds the bank.
+  - Reason: An approval binds the issuing bank.
 - limit-reached: Payment 4 is 30.00 EUR. What does the stand-in service do?
   - refuses: It refuses the payment.
   - approves: It approves the payment.
