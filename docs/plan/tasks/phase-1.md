@@ -4902,6 +4902,36 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - [ ] Status label and this file updated.
 - **Escalate if:** a provider forbids this use, or an icon needs a change to fit: `needs:lead`. Row 1 goes over 60,000 B: `needs:arch`.
 
+#### P1-331 · Service options with pros and cons in the cloud views
+
+- **Status:** Under testing
+- **Milestone:** M3b  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 11.8
+- **Depends on:** P1-330
+- **Goal:** A learner can select a cloud service for a similar design, from one pro, one con and one situation for each service.
+- **Context:** The owner's request of 2026-12-25, verbatim in ADR-019; ADR-017 rules 6, 7 and 12; `docs/design-language.md` (**CLD-14** to **CLD-20**, **CLD-30** to **CLD-35**); `docs/plan/research/cloud-options-sources.md`.
+- **Scope:** In: a service for "Client limits" (E2), "Dead letters" (D2) and "Wallet ledger" (D2, D3); the part "Options on" on each cloud page; `[[options]]` in the cloud file; SDC121. Out: prices; an icon in the part; an option on the paper; a new claim about a run; a service name on a box of own code.
+- **Deliverables:**
+  - `[[options]]` rows in `lessons/clouds.toml`, each with a source and a check date.
+  - `CloudOptions.astro`: one table for each job with a choice, and the closed group "Where your code runs".
+  - The rules of a group in `sdc check` (SDC121), and `options` in the compiled cloud file.
+  - The source note, with a quotation for each row.
+- **Implementation notes:**
+  - The part is static HTML. A1, A2 and B1 have 33 B of script left, so it must take 0 B.
+  - The first row of a group is the service on the box. It has the tag "In this lesson".
+  - An option is not a claim about a run. The part says so.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check && cargo run -p sdc -- build`: pass.
+  - `cargo test --workspace` and `pnpm -r test`: pass.
+  - `pnpm budget:size`: row 1 does not change.
+  - `pnpm e2e`: pass, with axe on the part at 375 px and 1280 px.
+  - A printed cloud page has two pages at most.
+- **Definition of done:**
+  - [ ] Merged with the two keys of a sensitive path.
+  - [ ] Technical Writer key on each text.
+  - [ ] Fintech SME key on each pro, con and situation.
+  - [ ] Status label and this file updated.
+- **Escalate if:** no provider page supports a pro or a con: leave the row out and tell the lead.
+
 ## Sub-phase 1d Security curriculum
 
 Purpose: deliver the security notes, the Security playbook, lessons F7 to F13 and the threat overlay (notes in M2; lessons in M3b).

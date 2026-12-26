@@ -4,10 +4,8 @@
 // The seed control and the deck are already disabled, with their reason, in the page itself.
 const note = document.querySelector<HTMLElement>('[data-state="ready"] > [data-player-notice]');
 const show = (): void => {
-  const text = note?.dataset['msgNoRerun'] ?? '';
-  if (note && text !== '' && location.hash.startsWith('#v=') && note.textContent !== text) {
-    note.textContent = text;
-  }
+  const text = note?.dataset['msgNoRerun'];
+  if (text && location.hash.startsWith('#v=') && note.textContent !== text) note.textContent = text;
 };
 show();
 addEventListener('hashchange', show);

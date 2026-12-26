@@ -1,15 +1,15 @@
 //! `lessons/clouds.toml` (ADR-017): the rules that need the lessons, and the age of each row.
 //!
-//! SDC117 a name that is not there, SDC118 a claim rule, SDC119 a second row for one key and
-//! SDC120 a check date that is not a day up to today are problems. A row that is not there or is
+//! SDC117 a name that is not there, SDC118 a claim rule, SDC119 a second row for one key, SDC120 a
+//! check date that is not a day up to today and SDC121 a rule for a group of options are problems. A row that is not there or is
 //! too old is a warning: the page of that cloud then shows the General names (rule 9).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use lesson_schema::{
-    Behaviour, ClaimKind, Cloud, CloudLesson, Clouds, Date, Lesson, MAX_CLAIM_WORDS, PartName,
-    Service, Source, Treatment,
+    Behaviour, ClaimKind, Cloud, CloudLesson, CloudOption, Clouds, Date, Lesson, MAX_CLAIM_WORDS,
+    OPTIONS_PER_GROUP, OWN_CODE_JOB, PartName, Service, Slug, Source, Treatment,
 };
 use toml::Spanned;
 use toml::de::DeTable;
@@ -112,7 +112,7 @@ impl Out<'_> {
     }
 
     /// The check date: a day of the calendar that is not after today, and its age.
-    fn checked(&mut self, path: &str, date: &Date, today: &str) {
+    fn checked(&mut self, path: &str, date: &Date, today: &str, then: &str) {
         let Some(now) = day::number(today) else {
             return;
         };
@@ -130,9 +130,7 @@ impl Out<'_> {
             ),
             Some(n) if n > MAX_AGE_DAYS => self.warn(
                 path,
-                &format!(
-                    "the last check was {n} days ago; the limit is {MAX_AGE_DAYS}. The page of this cloud shows the General names"
-                ),
+                &format!("the last check was {n} days ago; the limit is {MAX_AGE_DAYS}. {then}"),
             ),
             Some(n) if n > MAX_AGE_DAYS.saturating_sub(WARN_DAYS) => self.warn(
                 path,
@@ -145,6 +143,9 @@ impl Out<'_> {
         }
     }
 }
+
+/// What a page does when a service, a claim or a note is too old.
+const GENERAL: &str = "The page of this cloud shows the General names";
 
 /// Reads and checks the file. `None` when there is none, or it does not have the right shape.
 pub(super) fn check(
@@ -198,6 +199,7 @@ pub(super) fn check(
         }
         service(&mut out, &path, s, today);
     }
+    options(&mut out, &clouds, today);
     let mut ids = BTreeSet::new();
     for (n, l) in clouds.lessons.iter().enumerate() {
         let path = format!("lessons[{n}]");
@@ -269,7 +271,132 @@ fn service(out: &mut Out<'_>, path: &str, s: &Service, today: &str) {
         }
     }
     out.engine(&format!("{path}.source"), &s.source, is_postgres(s));
-    out.checked(&format!("{path}.checked"), &s.checked, today);
+    out.checked(&format!("{path}.checked"), &s.checked, today, GENERAL);
+}
+
+/// The rows of one group, with their places in the file.
+type Group<'a> = Vec<(usize, &'a CloudOption)>;
+
+/// The options (ADR-019): each row, then each group of rows with the same jobs and cloud.
+fn options(out: &mut Out<'_>, clouds: &Clouds, today: &str) {
+    let mut groups: BTreeMap<(Cloud, &[Slug]), Group<'_>> = BTreeMap::new();
+    for (n, o) in clouds.options.iter().enumerate() {
+        let path = format!("options[{n}]");
+        out.plain(&format!("{path}.official"), o.official.as_str());
+        for (field, text) in [("pro", &o.pro), ("con", &o.con), ("when", &o.when)] {
+            out.words(&format!("{path}.{field}"), text.as_str());
+        }
+        if !["When ", "For "]
+            .iter()
+            .any(|w| o.when.as_str().starts_with(w))
+        {
+            out.problem(
+                &format!("{path}.when"),
+                Code::CloudClaim,
+                "the text starts with \"When\" or \"For\"",
+            );
+        }
+        out.engine(
+            &format!("{path}.source"),
+            &o.source,
+            o.official.as_str().contains("PostgreSQL"),
+        );
+        out.checked(
+            &format!("{path}.checked"),
+            &o.checked,
+            today,
+            "The pages do not show this group of options",
+        );
+        groups
+            .entry((o.cloud, o.jobs.as_slice()))
+            .or_default()
+            .push((n, o));
+    }
+    let mut grouped = BTreeSet::new();
+    for ((cloud, jobs), rows) in &groups {
+        for job in *jobs {
+            if !grouped.insert((*cloud, job.as_str())) {
+                let first = rows.first().map_or(0, |(n, _)| *n);
+                out.problem(
+                    &format!("options[{first}].jobs"),
+                    Code::CloudDuplicate,
+                    &format!("job `{job}` is in two groups for `{cloud}`"),
+                );
+            }
+        }
+        group(out, clouds, *cloud, jobs, rows);
+    }
+}
+
+fn group(out: &mut Out<'_>, clouds: &Clouds, cloud: Cloud, jobs: &[Slug], rows: &Group<'_>) {
+    let Some((first, top)) = rows.first() else {
+        return;
+    };
+    let path = format!("options[{first}]");
+    if !OPTIONS_PER_GROUP.contains(&rows.len()) {
+        out.problem(
+            &format!("{path}.jobs"),
+            Code::CloudOptions,
+            &format!(
+                "the group has {} rows; a group has {} to {}",
+                rows.len(),
+                OPTIONS_PER_GROUP.start(),
+                OPTIONS_PER_GROUP.end()
+            ),
+        );
+    }
+    let mut names = BTreeSet::new();
+    for (n, o) in rows {
+        if !names.insert(o.official.as_str()) {
+            out.problem(
+                &format!("options[{n}].official"),
+                Code::CloudDuplicate,
+                &format!("the group has `{}` two times", o.official.as_str()),
+            );
+        }
+    }
+    let own = jobs.iter().any(|j| j.as_str() == OWN_CODE_JOB);
+    if own && jobs.len() > 1 {
+        out.problem(
+            &format!("{path}.jobs"),
+            Code::CloudOptions,
+            "`own-code` is alone in its group",
+        );
+    }
+    let marked: Vec<usize> = rows
+        .iter()
+        .filter(|(_, o)| o.lesson)
+        .map(|(n, _)| *n)
+        .collect();
+    let expected: &[usize] = if own { &[] } else { &[*first] };
+    if marked != expected {
+        out.problem(
+                &format!("{path}.lesson"),
+                Code::CloudOptions,
+                "the first row of a group has lesson = true, and no other row. A group of `own-code` has none",
+            );
+    }
+    if own {
+        return;
+    }
+    for job in jobs {
+        // The row of the lesson is the service on the box, perhaps with its edition or its form.
+        match clouds.service(job, cloud).map(|s| s.official.as_ref()) {
+            None => out.problem(
+                &format!("{path}.jobs"),
+                Code::CloudReference,
+                &format!("job `{job}` has no service row for `{cloud}`"),
+            ),
+            Some(Some(name)) if top.official.as_str().starts_with(name.as_str()) => {}
+            Some(_) => out.problem(
+                &format!("{path}.official"),
+                Code::CloudOptions,
+                &format!(
+                    "the first row starts with the official name of the service of job `{job}`"
+                ),
+            ),
+        }
+    }
 }
 
 fn is_postgres(s: &Service) -> bool {
@@ -361,7 +488,7 @@ fn one_lesson(
             &note.source,
             lesson_runs_postgres(row, clouds, note.cloud),
         );
-        out.checked(&format!("{at}.checked"), &note.checked, today);
+        out.checked(&format!("{at}.checked"), &note.checked, today, GENERAL);
     }
 }
 
@@ -434,7 +561,7 @@ fn behaviour(
             &c.source,
             lesson_runs_postgres(row, clouds, *cloud),
         );
-        out.checked(&format!("{at}.checked"), &c.checked, today);
+        out.checked(&format!("{at}.checked"), &c.checked, today, GENERAL);
         if c.claim != ClaimKind::Same && row.treatment == Treatment::NamesOnly {
             out.problem(
                 &format!("{at}.claim"),

@@ -209,10 +209,11 @@ jobs:
   # release checks on the reference machine (docs/budgets.md).
   # P0-41 slice 6: ten shards run side by side, because the lessons play in real time. Each row
   # is in one shard only. The shard total comes from the matrix, so an edit of the list cannot leave
-  # a row out.
+  # a row out. Slice 8: the shards are balanced by play time (tools/budget/frame-times.json), and all
+  # use the one site build of the preview job. perf.test.mjs runs in budget-perf, on the same changes.
   budget-perf-frame:
     name: budget-perf-frame (frame work at 1x and 4x CPU throttle, shard ${{ matrix.shard }} of ${{ strategy.job-total }})
-    needs: changes
+    needs: [changes, preview]
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
     strategy:
       fail-fast: false # a failed shard does not stop the others, so one run shows every failure
@@ -229,16 +230,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - name: Install the pinned toolchain from rust-toolchain.toml
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          cache-targets: false
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
+          name: site-preview
+          path: packages/site/dist
       - run: pnpm install --frozen-lockfile
+      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
       - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
-      - run: make budget-perf-frame
+      - run: pnpm budget:perf:frame
         env:
           PERF_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
@@ -277,12 +276,12 @@ jobs:
         run: tools/ci/install-doc-tools.sh actionlint
       - run: make ci-lint
 
-  # A built site as a downloadable artefact on every pull request (P0-40). It never deploys: this
-  # job has a read-only token, no environment and no secret, so a fork pull request gets the
-  # artefact and nothing more. Download it, then `tools/preview/serve.sh` (docs/ci.md).
+  # A built site as a downloadable artefact on every run (P0-40). It never deploys: this job has a
+  # read-only token, no environment and no secret, so a fork pull request gets the artefact and
+  # nothing more. Download it, then `tools/preview/serve.sh` (docs/ci.md). The frame shards, e2e and
+  # lighthouse use it, so it also runs on main and in the merge queue (P0-41 slice 8).
   preview:
     name: preview (site artefact)
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -367,7 +366,8 @@ jobs:
   # One stable required check. It fails if any job failed or was cancelled,
   # and passes when a job was skipped only because its paths did not change.
   # A matrix job has one result here: it is `success` only when every shard passed. The preview and
-  # e2e jobs have no path condition, so on a pull request a skip of one of them is a failure too.
+  # e2e jobs have no path condition, so on a pull request a skip of one of them is a failure too. A
+  # failed preview job skips the frame shards, and its own failure makes this job fail.
   ci-ok:
     name: ci-ok
     if: always()

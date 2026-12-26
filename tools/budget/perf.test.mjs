@@ -25,6 +25,7 @@ import {
   markedFrames,
   median,
   formatRow,
+  playSeconds,
   profileNodeIds,
   publishedLessons,
   ratchet,
@@ -62,6 +63,59 @@ test('shards: each item is in one shard only, and a shard that measures nothing 
   }
   for (const bad of ['0/8', '9/8', '1', 'a/b', '1/0', '19/19'])
     assert.throws(() => shardOf(items, bad));
+});
+
+test('shards: balanced by play time, each item in one shard only', () => {
+  // Each n-th item would give 3 and 27 in two shards, and 9, 12 and 9 in three.
+  const times = [1, 9, 2, 8, 3, 7];
+  const items = times.map((_, k) => k);
+  const weigh = (k) => times[k];
+  for (const [n, sums] of [
+    [2, [15, 15]],
+    [3, [10, 10, 10]],
+  ]) {
+    const shards = Array.from({ length: n }, (_, k) => shardOf(items, `${k + 1}/${n}`, weigh));
+    assert.deepEqual(
+      shards.flat().sort((a, b) => a - b),
+      items,
+    );
+    assert.deepEqual(
+      shards.map((s) => s.reduce((sum, k) => sum + times[k], 0)),
+      sums,
+    );
+    // A shard keeps the order of the items.
+    for (const s of shards)
+      assert.deepEqual(
+        s,
+        [...s].sort((a, b) => a - b),
+      );
+  }
+  assert.throws(() => shardOf(items, '1/3', () => 0));
+});
+
+test('play seconds: a row with no figure takes the largest figure of its kind', () => {
+  const times = { rows: { a: 20, b: 90, 'c-full': 600, 'd-full': 300, 'e-compare': 140 } };
+  assert.equal(playSeconds(times, 'd-full'), 300);
+  assert.equal(playSeconds(times, 'new-full'), 600);
+  assert.equal(playSeconds(times, 'new-compare'), 140);
+  assert.equal(playSeconds(times, 'new'), 90);
+  assert.throws(() => playSeconds({ rows: {} }, 'new'));
+});
+
+test('shards: each frame row of the repository is in one of the ten shards only', () => {
+  const times = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'frame-times.json'), 'utf8'));
+  const rows = [
+    ...new Set([
+      ...Object.keys(times.rows),
+      ...publishedLessons(join(root, 'lessons'))
+        .filter((id) => id !== 'toy-request-response')
+        .map((id) => `${id}${FULL_PLAY}`),
+    ]),
+  ];
+  const all = Array.from({ length: 10 }, (_, k) =>
+    shardOf(rows, `${k + 1}/10`, (name) => playSeconds(times, name)),
+  ).flat();
+  assert.deepEqual(all.sort(), rows.sort());
 });
 
 const thread = { ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } };
