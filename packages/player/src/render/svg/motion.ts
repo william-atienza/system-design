@@ -67,9 +67,11 @@ function updatedRow(
   const [node = '', table = '', ...rest] = target.slice('row:'.length).split('/');
   const key = rest.join('/');
   const is = (r: RowState) => r.table === table && r.key === key;
-  const row = (before.rows.get(node) ?? []).find(is);
+  const spec = ctx.nodes.get(node);
+  // A ledger shows its postings and not its rows.
+  const row = spec?.kind === 'store' && before.rows.get(node)?.find(is);
   if (row)
-    for (const group of tableGroups(ctx.state.rows.get(node) ?? [], ctx.nodes.get(node)?.columns)) {
+    for (const group of tableGroups(ctx.state.rows.get(node) ?? [], spec.columns)) {
       const index = group.rows.findIndex(is);
       if (index >= 0) return { node, row, group, line: group.line + index };
     }
