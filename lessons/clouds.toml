@@ -139,7 +139,7 @@ checked = "2026-12-24"
 [[lessons]]
 id = "e2"
 treatment = "existing-runs"
-boxes = [ { actor = "api", job = "gateway" } ]
+boxes = [ { actor = "api", job = "gateway" }, { actor = "limits", job = "client-limits" } ]
 
 [[lessons.behaviours]]
 name = "One limit for all clients"
@@ -962,7 +962,7 @@ checked = "2026-12-25"
 [[lessons]]
 id = "d2"
 treatment = "existing-runs"
-boxes = [ { actor = "broker", job = "queue" } ]
+boxes = [ { actor = "broker", job = "queue" }, { actor = "ledger", job = "records" }, { actor = "dead-letters", job = "dead-letters" } ]
 
 [[lessons.behaviours]]
 name = "A queue with 2 workers"
@@ -1019,7 +1019,7 @@ checked = "2026-12-25"
 [[lessons]]
 id = "d3"
 treatment = "existing-runs"
-boxes = [ { actor = "saga-log", job = "saga-log" } ]
+boxes = [ { actor = "saga-log", job = "saga-log" }, { actor = "ledger", job = "records" } ]
 
 [[lessons.behaviours]]
 name = "No saga"
@@ -1178,4 +1178,606 @@ checked = "2026-12-25"
 cloud = "gcp"
 text = "The scene has 2 regions. A multi-region Spanner configuration has a third region, the witness."
 source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+checked = "2026-12-25"
+
+# =============================================================================================
+# Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
+# rows with the same `jobs` and `cloud`. The first row, `lesson = true`, is the service on the box.
+# An option makes no claim about a run. The quotations are in
+# docs/plan/research/cloud-options-sources.md.
+# =============================================================================================
+
+# ---------------------------------------------------------------------------------------------
+# The boxes "Client limits" (E2) and "Dead letters" (D2). The gateway holds the limits and the counts,
+# so the box names that part of the gateway. The dead-letter store is a part of the queue service.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "client-limits"
+cloud = "aws"
+label = "Usage plans"
+official = "Amazon API Gateway"
+icon = "aws-api-gateway"
+setting = "A usage plan has the limits of each API key. API Gateway keeps the counts. You operate no store."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "client-limits"
+cloud = "azure"
+label = "rate-limit-by-key"
+official = "Azure API Management"
+icon = "azure-api-management"
+setting = "The policy has the limit. Each gateway keeps one counter for each key value. You operate no store."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-25"
+
+[[services]]
+job = "client-limits"
+cloud = "gcp"
+label = "SpikeArrest, Quota"
+official = "Apigee"
+setting = "The 2 policies have the limits. Apigee keeps the counts. You operate no store."
+source = "https://docs.cloud.google.com/architecture/best-practices-securing-applications-and-apis-using-apigee"
+checked = "2026-12-25"
+
+[[services]]
+job = "dead-letters"
+cloud = "aws"
+label = "Amazon SQS"
+official = "Amazon Simple Queue Service"
+icon = "aws-simple-queue-service"
+setting = "A second queue that you make. Amazon SQS moves a message there after maxReceiveCount receives."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+checked = "2026-12-25"
+
+[[services]]
+job = "dead-letters"
+cloud = "azure"
+label = "Service Bus"
+official = "Azure Service Bus"
+icon = "azure-service-bus"
+setting = "A subqueue of each queue. Service Bus moves a message after the delivery limit. A worker can also move one."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues"
+checked = "2026-12-25"
+
+[[services]]
+job = "dead-letters"
+cloud = "gcp"
+label = "Pub/Sub"
+official = "Pub/Sub"
+setting = "A dead-letter topic with a subscription. Pub/Sub forwards a message after 5 to 100 deliveries, not 3."
+source = "https://docs.cloud.google.com/pubsub/docs/dead-letter-topics"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Client limits (E2).
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "aws"
+lesson = true
+official = "Amazon API Gateway, usage plans"
+pro = "API Gateway keeps the counts, so you operate no store."
+con = "The limits are targets, not hard limits: a client can exceed its quota."
+when = "When a small error in a count does no damage."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "aws"
+official = "Amazon ElastiCache"
+pro = "A Lua script does the check and the count as one atomic step."
+con = "You write the limiter. A slow script makes the store unresponsive for each client."
+when = "When you need a rule or a count that the gateway does not have."
+source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.Clients.Redis.LuaScripts.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "azure"
+lesson = true
+official = "Azure API Management, rate-limit-by-key"
+pro = "The gateway keeps one counter for each key value, so you operate no store."
+con = "Each gateway and each region counts alone, and no count is completely accurate."
+when = "When a small error in a count does no damage."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "azure"
+official = "Azure Managed Redis"
+pro = "It runs a group of commands as one step."
+con = "You write the limiter. The counts are in memory, so a failure can lose the latest counts."
+when = "When you need a rule or a count that the gateway does not have."
+source = "https://learn.microsoft.com/en-us/azure/redis/overview"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "gcp"
+lesson = true
+official = "Apigee, Quota policy"
+pro = "With the Distributed setting, all message processors use one common counter."
+con = "With no Distributed setting, each message processor allows the full quota."
+when = "When a small error in a count does no damage."
+source = "https://docs.cloud.google.com/apigee/docs/api-platform/antipatterns/non-distributed-quota"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["client-limits"]
+cloud = "gcp"
+official = "Memorystore for Valkey"
+pro = "The counts are in memory, so the call to the store is short."
+con = "You write the limiter, and it is one more service to operate."
+when = "When you need a rule or a count that the gateway does not have."
+source = "https://cloud.google.com/memorystore"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# API gateway (A1, A2, B1, E2).
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["gateway"]
+cloud = "aws"
+lesson = true
+official = "Amazon API Gateway, REST API"
+pro = "It has API keys and a limit for each client."
+con = "It has more features than an HTTP API, so there is more to set."
+when = "When each client needs its own limit."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["gateway"]
+cloud = "aws"
+official = "Amazon API Gateway, HTTP API"
+pro = "It has fewer features than a REST API, so there is less to set."
+con = "It has no API keys and no limit for each client."
+when = "When a different part of your system limits each client."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["gateway"]
+cloud = "azure"
+lesson = true
+official = "Azure API Management, managed gateway"
+pro = "Microsoft operates the gateway, and a policy sets a limit for each key."
+con = "Each regional gateway counts alone."
+when = "When Microsoft can operate the gateway for you."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["gateway"]
+cloud = "azure"
+official = "Azure API Management, self-hosted gateway"
+pro = "Its instances in one cluster can share the rate limit counts."
+con = "Its counts do not synchronize with the managed gateway in the cloud."
+when = "When the gateway must run in your own cluster, near your services."
+source = "https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["gateway"]
+cloud = "gcp"
+lesson = true
+official = "Apigee"
+pro = "Google names it for APIs that third parties or partners use (Google, 2022)."
+con = "It is the full product. Google names API Gateway as the lightweight product."
+when = "When companies outside your company call the API."
+source = "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["gateway"]
+cloud = "gcp"
+official = "API Gateway"
+pro = "It is a lightweight product for the APIs of one project (Google, 2022)."
+con = "Google names it for backends on Google Cloud and for clients that need no developer portal."
+when = "When only your own apps call services such as Cloud Run."
+source = "https://cloud.google.com/blog/products/application-modernization/choosing-between-apigee-api-gateway-and-cloud-endpoints"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Records and ledgers.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["records"]
+cloud = "aws"
+lesson = true
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+pro = "It is a relational database with joins and PostgreSQL extensions."
+con = "A standard cluster has one instance for all writes."
+when = "For a ledger that needs transactions and joins."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "aws"
+official = "Amazon Aurora DSQL"
+pro = "It writes in more than one Region with strong consistency."
+con = "AWS names it for new workloads, not for the move of an old database."
+when = "When the writes do not fit one instance or one Region."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "aws"
+official = "Amazon DynamoDB"
+pro = "It reads and writes items by key at a very high request rate."
+con = "It has no joins."
+when = "For a table that your code reads only by key."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "azure"
+lesson = true
+official = "Azure SQL Database"
+pro = "In a new database, a read does not block a write."
+con = "2 writes can block one another, and a deadlock can occur."
+when = "When your code uses the SQL Server engine."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/understand-resolve-blocking?view=azuresql"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "azure"
+official = "Azure Database for PostgreSQL"
+pro = "It runs the community version of PostgreSQL."
+con = "Some regions do not have zone-redundant high availability."
+when = "When your code uses the PostgreSQL engine."
+source = "https://learn.microsoft.com/en-us/azure/postgresql/overview"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "gcp"
+lesson = true
+official = "Cloud SQL for PostgreSQL"
+pro = "With high availability, a commit is in 2 zones before the client gets its reply."
+con = "The primary and the standby are in one region."
+when = "When the PostgreSQL engine in one region is sufficient."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["records"]
+cloud = "gcp"
+official = "Spanner"
+pro = "Serializable isolation is the default isolation level."
+con = "If many transactions read and write the same rows, Spanner can abort a transaction."
+when = "When each transaction must be serializable, and your code can start again."
+source = "https://docs.cloud.google.com/spanner/docs/isolation-levels"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Queue (D2) and event queue (D1): one group for the 2 jobs.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "aws"
+lesson = true
+official = "Amazon Simple Queue Service"
+pro = "A standard queue takes a very high number of calls each second."
+con = "A standard queue can deliver a message more than once, and its order is best effort."
+when = "For new work queues between your services."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "aws"
+official = "Amazon MQ"
+pro = "It has the protocols JMS, AMQP, MQTT and STOMP."
+con = "AWS names it for migration and hybrid messaging, not for work queues."
+when = "When you move a system that uses one of these protocols."
+source = "https://aws.amazon.com/compare/mq-and-sqs/"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "azure"
+lesson = true
+official = "Azure Service Bus"
+pro = "It has sessions for order, duplicate detection and automatic dead-lettering."
+con = "Microsoft names it for a queue that stays below 80 GB."
+when = "When an event needs order or a dead-letter store."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-azure-and-service-bus-queues-compared-contrasted"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "azure"
+official = "Azure Queue Storage"
+pro = "One queue can keep more than 80 GB of messages."
+con = "It has no order, no duplicate detection and no automatic dead-lettering."
+when = "For simple tasks that need no order."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-azure-and-service-bus-queues-compared-contrasted"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "gcp"
+lesson = true
+official = "Pub/Sub"
+pro = "It keeps the order of the messages that have one ordering key."
+con = "It does not remove a message that a publisher publishes 2 times."
+when = "When the publisher must not know which services read the event."
+source = "https://docs.cloud.google.com/tasks/docs/comp-pub-sub"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["queue", "event-queue"]
+cloud = "gcp"
+official = "Cloud Tasks"
+pro = "It removes a task that is made 2 times, and it can deliver at a set time."
+con = "It keeps the order of tasks only as best effort."
+when = "When your code calls one known service at a rate that you set."
+source = "https://docs.cloud.google.com/tasks/docs/comp-pub-sub"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Event log (D7). Azure has one service that fits.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["event-log"]
+cloud = "aws"
+lesson = true
+official = "Amazon Kinesis Data Streams"
+pro = "In the on-demand mode, it scales by itself, with no capacity plan."
+con = "It is not Apache Kafka. A Kafka application needs changes."
+when = "For a new stream when your team does not use Apache Kafka."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["event-log"]
+cloud = "aws"
+official = "Amazon MSK"
+pro = "It runs open-source Apache Kafka, so Kafka applications work without changes."
+con = "With a provisioned cluster, you select the instance types and the versions."
+when = "When your team uses Apache Kafka now."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/analytics-on-aws-how-to-choose.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["event-log"]
+cloud = "gcp"
+lesson = true
+official = "Pub/Sub"
+pro = "It scales by itself, and you manage no cluster."
+con = "It keeps a message for 31 days at most."
+when = "When order for each key is sufficient and the team is small."
+source = "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/choose-kafka-pubsub"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["event-log"]
+cloud = "gcp"
+official = "Managed Service for Apache Kafka"
+pro = "It keeps order in each partition, and it can keep events with no time limit."
+con = "You manage the size of the cluster and the number of partitions."
+when = "When the same code must also run outside Google Cloud."
+source = "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/choose-kafka-pubsub"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Saga log (D3).
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "aws"
+lesson = true
+official = "AWS Step Functions, Standard workflow"
+pro = "Each step runs one time, unless you set Retry."
+con = "A workflow ends after 1 year at most."
+when = "For a saga that can wait for hours or days, such as a transfer in review. Make each step idempotent."
+source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "aws"
+official = "AWS Step Functions, Express workflow"
+pro = "AWS names it for idempotent steps."
+con = "It runs for 5 minutes at most, and an asynchronous workflow can run more than once."
+when = "For short work where a second run does no damage."
+source = "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "azure"
+lesson = true
+official = "Durable Functions, an extension of Azure Functions"
+pro = "You write the saga as code, and each step is a function."
+con = "It has few built-in bindings. You write code for each other connection."
+when = "When developers own the saga and test it as code."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-compare-logic-apps-ms-flow-webjobs"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "azure"
+official = "Azure Logic Apps"
+pro = "It has a visual designer and many connectors that are ready to use."
+con = "You edit the steps in a designer or as JSON. In 2026, C# workflows were a preview."
+when = "When each step is a call to a product that has a connector."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-compare-logic-apps-ms-flow-webjobs"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "gcp"
+lesson = true
+official = "Workflows"
+pro = "Google names it for a chain of microservices, with milliseconds between 2 steps."
+con = "You write it in its own YAML or JSON syntax, not in a programming language."
+when = "For a saga of calls to services."
+source = "https://docs.cloud.google.com/workflows/docs/choose-orchestration"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["saga-log"]
+cloud = "gcp"
+official = "Managed Service for Apache Airflow"
+pro = "You write the tasks in Python."
+con = "Google names it for batch work, with seconds between 2 tasks."
+when = "For batch work, not for a transfer that a customer waits for."
+source = "https://docs.cloud.google.com/workflows/docs/choose-orchestration"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Regions (G3 and G4). A job with one service that fits on a cloud has no group there.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["region-copy"]
+cloud = "aws"
+lesson = true
+official = "Amazon Aurora Global Database"
+pro = "The copy has little effect on the speed of the primary cluster."
+con = "The copy is behind the primary, usually by less than 1 second. A failover can lose those writes."
+when = "When one Region takes all writes, and you accept a small loss in a disaster."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["region-copy"]
+cloud = "aws"
+official = "Amazon Aurora DSQL"
+pro = "A commit is in the 2 active Regions, so a failover loses no write."
+con = "Each write takes longer when the Regions are far apart."
+when = "When the loss of one payment is not permitted."
+source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["region-copy"]
+cloud = "gcp"
+lesson = true
+official = "Cloud SQL for PostgreSQL"
+pro = "A person or your code starts each promotion, so no failover starts by itself."
+con = "The copy is asynchronous. A promotion can lose the last transactions."
+when = "When one region takes all writes, and you accept a small loss in a disaster."
+source = "https://docs.cloud.google.com/sql/docs/postgres/replication/cross-region-replicas"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["region-copy"]
+cloud = "gcp"
+official = "Spanner, multi-region configuration"
+pro = "If the leader region is down, a different region becomes the leader, and writes continue."
+con = "A write waits for replicas in more than one region, so it takes longer."
+when = "When writes must continue while one region is down."
+source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["region-write"]
+cloud = "aws"
+lesson = true
+official = "Amazon Aurora DSQL"
+pro = "Your code can read and write in each of the 2 Regions, with strong consistency."
+con = "Each write takes longer when the Regions are far apart."
+when = "When one transaction changes more than one row, such as a debit and a credit."
+source = "https://docs.aws.amazon.com/aurora-dsql/latest/userguide/disaster-recovery-resiliency.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["region-write"]
+cloud = "aws"
+official = "Amazon DynamoDB global tables, strong consistency"
+pro = "A strongly consistent read in each Region gives the latest version of an item."
+con = "This mode has no transactions, and it needs 3 Regions. One of them can be only a witness."
+when = "When each write changes only one item."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-global-table-design.html"
+checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Where your code runs: the last group of each lesson. No box has this job.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["own-code"]
+cloud = "aws"
+official = "AWS Fargate with Amazon ECS"
+pro = "A container has no time limit, and it keeps state in memory between requests."
+con = "You set the CPU, the memory and the number of tasks."
+when = "For a service that keeps a pool, a counter or a timer in memory."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/fargate-or-lambda.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "aws"
+official = "AWS Lambda"
+pro = "It runs your code for each event, and AWS manages the servers."
+con = "One call runs 15 minutes at most. By default, each concurrent request gets its own instance."
+when = "For short work that one event starts, such as one message of a queue."
+source = "https://docs.aws.amazon.com/decision-guides/latest/decision-guides/fargate-or-lambda.html"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "azure"
+official = "Azure Container Apps"
+pro = "It runs the containers of many microservices, and it scales on traffic or on a queue."
+con = "It gives no direct access to the Kubernetes APIs."
+when = "For most services and workers in containers."
+source = "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "azure"
+official = "Azure Kubernetes Service (AKS)"
+pro = "It gives direct access to the Kubernetes API, and it runs each Kubernetes workload."
+con = "With AKS Standard, you manage the configuration and the operations of the cluster."
+when = "When you need the Kubernetes API."
+source = "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "azure"
+official = "Azure Functions"
+pro = "An event starts a function, and bindings connect it to data sources."
+con = "Microsoft names it for functions that live for a short time."
+when = "For a small worker that one event starts."
+source = "https://learn.microsoft.com/en-us/azure/container-apps/compare-options"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "gcp"
+official = "Cloud Run"
+pro = "It scales with the traffic, and you manage no cluster."
+con = "You have only limited control of the infrastructure below your container."
+when = "For stateless services that a request or an event starts."
+source = "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gke-and-cloud-run"
+checked = "2026-12-25"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "gcp"
+official = "Google Kubernetes Engine (GKE)"
+pro = "It runs stateless and stateful applications, and you control the cluster."
+con = "You manage the cluster: the nodes, the network, the scaling and the upgrades."
+when = "When a service keeps state or needs special resources."
+source = "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gke-and-cloud-run"
 checked = "2026-12-25"

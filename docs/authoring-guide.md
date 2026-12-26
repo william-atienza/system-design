@@ -258,6 +258,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | allow, reject      | what an API does with a request at a rate limit                      | admit, pass, refuse, throttle      |
 | send again         | to send a request again after a reply that rejected it               | retry                              |
 | quota              | one client's part of a limit                                         | fair share, allowance              |
+| option             | a cloud service that can do the job of a box                         | alternative, choice, candidate     |
 | statement          | the processor's record of the payments of one day                    | report, settlement file            |
 | line               | one entry of a statement                                             | row, record, item                  |
 | break              | a difference that the reconciler records                             | exception, mismatch, discrepancy   |
@@ -560,6 +561,15 @@ Each lesson has a page for AWS, Azure and Google Cloud ([ADR-017](adr/ADR-017-cl
 - `differs`: the service does the job in another way. Example: "API Gateway: a quota counts for a day, a week or a month, and is not a hard limit."
 - `absent`: the service does not do this, or the failure of the run does not occur on it. Example: "Apigee: the rate limit policy uses a sliding window, not a token bucket."
 - Own code has no service name. Example: the forwarder of G3 is "Your code" on each cloud, and Route 53 is only its nearest service on AWS.
+
+**Write the options.** If a cloud has more than one good service for a job, add a group of `[[options]]` ([ADR-019](adr/ADR-019-service-options-in-cloud-views.md)):
+
+- Write 2 or 3 rows. The first row is the service on the box, with `lesson = true`.
+- Write one pro and one con for each service. The con must be a real cost for this job, not a small one.
+- Start `when` with "When" or "For", and name a situation that a payment team can have.
+- Do not write a price. Do not write that a service is the best one.
+- Do not give the answer to a question of the lesson.
+- If only one service fits, write no group. Do not add a weak option to fill a table.
 
 **Rules for a source:**
 

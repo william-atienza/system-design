@@ -133,5 +133,20 @@ export function checkCloud(value: unknown, cloud: Cloud, where: string): CloudVi
     words(row.text, `${at}.text`);
     proof(row, at);
   });
+  list(view.options, `${where}.options`).forEach((group, i) => {
+    const at = `${where}.options[${String(i)}]`;
+    const { names, rows } = object(group, at);
+    list(names, `${at}.names`).forEach((name, n) => {
+      words(name, `${at}.names[${String(n)}]`);
+    });
+    const { length } = list(rows, `${at}.rows`);
+    check(length === 2 || length === 3, `${at}.rows`, 'not a choice of 2 or 3');
+    list(rows, `${at}.rows`).forEach((option, n) => {
+      const w = `${at}.rows[${String(n)}]`;
+      const row = object(option, w);
+      for (const field of ['official', 'pro', 'con', 'when']) words(row[field], `${w}.${field}`);
+      proof(row, w);
+    });
+  });
   return view as unknown as CloudView;
 }

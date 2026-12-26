@@ -10,6 +10,7 @@ import { checkLesson } from '../src/lib/lessons.ts';
 import { cataloguePath, lessonPath } from '../src/lib/paths.ts';
 
 const proof = { source: 'https://docs.aws.amazon.com/x', checked: '2026-12-24' };
+const option = { official: 'X', pro: 'A pro.', con: 'A con.', when: 'Select it now.', ...proof };
 const view = {
   id: 'aws',
   state: 'named',
@@ -22,6 +23,7 @@ const view = {
     },
   ],
   notes: [{ cloud: 'gcp', text: 'A note.', ...proof }],
+  options: [{ names: ['API gateway'], rows: [option, { ...option, official: 'Y' }] }],
 };
 
 void test('the control has General and the three clouds, in this order', () => {
@@ -62,6 +64,10 @@ void test('a cloud file is checked, and bad data fails with its location', () =>
     /cells\.aws\.sentence/,
   );
   bad({ notes: [{ cloud: 'gcp', text: '', ...proof }] }, /notes\[0\]\.text/);
+  const options = (...rows: object[]) => ({ options: [{ names: [], rows }] });
+  bad(options(option), /options\[0\]\.rows/);
+  bad(options(option, { ...option, con: '' }), /rows\[1\]\.con/);
+  bad(options(option, { ...option, source: 'javascript:alert(1)' }), /rows\[1\]\.source/);
 });
 
 void test('a lesson has a cloud only when it is read as one', () => {
