@@ -60,6 +60,10 @@ id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
 <li><a
+href="#2026-12-26-lessons-n5-and-n6-credit-risk-rating-owner-request"
+id="toc-2026-12-26-lessons-n5-and-n6-credit-risk-rating-owner-request">2026-12-26:
+Lessons N5 and N6, credit risk rating (owner request)</a></li>
+<li><a
 href="#2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request"
 id="toc-2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request">2026-12-26:
 The place of the primary and the replica in C1 and C2 (owner
@@ -1193,6 +1197,41 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2
+id="2026-12-26-lessons-n5-and-n6-credit-risk-rating-owner-request">2026-12-26:
+Lessons N5 and N6, credit risk rating (owner request)</h2>
+<ul>
+<li>Source: the two owner messages of 2026-12-26, quoted under "Owner
+decisions"; <code>docs/plan/research/credit-risk-rating-lesson.md</code>
+and <code>docs/plan/research/ai-credit-rating-lesson.md</code> (the
+design records). The Fable lead decided the details under
+delegation.</li>
+<li>New lesson N5 "Credit risk rating: the decision, its record, and the
+grade for the life of a loan" in module N, milestone M3c, after N4. N4
+is the loan system design lesson, and it did not teach how the bank
+decides.</li>
+<li>New lesson N6 "AI for credit risk rating: build, compare, select and
+watch the model" in module N, milestone M3d, after Q12. It uses the
+scorers and the trainer of module Q.</li>
+<li>Eight new catalogue entries, MF-144 to MF-151.</li>
+<li>New tasks (22, all Pending): P1-332 to P1-339 (M3c), P1-340 to
+P1-349 (M3d), P4-92 to P4-95 (M5). All IDs were unused. No existing ID
+changes.</li>
+<li>ADR-011 gets a dated line: N6 is an AI lesson and has Python. The
+trainer stays the only one, and no package is added.</li>
+<li>"Risk rating" in the text of module Q is now "customer risk rating
+of due diligence". It stays out of module Q (ADR-012). The credit risk
+rating is a different rating.</li>
+<li>P1-42 gains the dependency P1-335, and P4-73 gains P1-343. Other
+tasks get one line each. Their estimates stay the same, and no planned
+day of an existing task moves.</li>
+<li>No new task starts until the owner says continue.</li>
+<li>Counts are now 108 lessons, 149 live entries, 577 tasks (Phase 1:
+327, Phase 4: 77; M3c: 69, M3d: 37, M5: 71) and 4,872 agent-hours
+(4,722.875 + 149.4375: Phase 1 117.1875, Phase 4 32.25). Effort split:
+325 high, 196 medium. Models: 142 Fable 5.2, 162 Opus 5.5, 266 Sonnet
+5.5.</li>
+</ul>
 <h2
 id="2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request">2026-12-26:
 The place of the primary and the replica in C1 and C2 (owner

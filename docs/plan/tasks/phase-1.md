@@ -5066,6 +5066,7 @@ Goal: security is taught as animated defences with invariants, backed by version
   - Named products are examples and each has at least one alternative in its technology note. Core-banking vendors stay generic.
   - Philippine teams add the BSP and privacy items to every row; model this as a jurisdiction relation, not duplicated rows.
   - Keep every "(verify with SME)" tag from S3.
+  - The rows "Lending and KYC onboarding" name N5 for the credit decision and N6 for the credit model.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: fourteen scenario notes validate.
   - `cargo run -p sdc -- graph --check`: every relation resolves; no orphan scenario, control or evidence note.
@@ -5845,7 +5846,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 
 ## Sub-phase 1f Extension modules and curriculum completion
 
-Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, completing all 81 lessons and 82 catalogue entries for M3c.
+Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, completing 82 lessons and 86 catalogue entries for M3c. N6 is in this sub-phase, but it ships in M3d.
 
 ### E1.9 Napkin math
 
@@ -6484,6 +6485,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - The chapter states the rule: a new product needs a new owner decision, a new module letter and new task IDs. Nothing is renumbered.
   - The issue form creates the task pattern as a checklist; it creates no IDs itself.
   - The issue form lives under `.github/`, a sensitive path. The Maintainer agent approves the pull request.
+  - A module N lesson can also be a decision design (N5, N6). It has no `product` note.
 - **Acceptance checks:**
   - `cargo test -p lesson-schema -p sdc` passes, with valid and invalid `product` fixtures.
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check` pass.
@@ -6574,7 +6576,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Depends on:** P0-12, P1-73, P1-03
 - **Goal:** A loan model covers origination to disbursement, amortisation, accrual with day-count conventions, the allocation waterfall, prepayment, delinquency and final-instalment rounding.
 - **Context:** "Core banking products (module N)": N4 Loans, MF-68 to MF-72; "Decimal and rounding problems in ledgers" (MF-33, MF-48, MF-50); lesson B7; `Money`, `Rate` and largest-remainder allocation from P0-12.
-- **Scope:** In: loan state machine; schedule generation; daily accrual; repayment allocation; penalty trigger; re-amortisation; write-off posting; booking and disbursement as one saga. Out: credit scoring; provisioning rules; collections workflow; the loan lab (P4-58).
+- **Scope:** In: loan state machine; schedule generation; daily accrual; repayment allocation; penalty trigger; re-amortisation; write-off posting; booking and disbursement as one saga. Out: credit scoring; provisioning rules; collections workflow; the loan lab (P4-58); how the bank decides an approval (P1-332).
 - **Deliverables:**
   - `crates/sim-models/src/loan.rs` with schedule, accrual and allocation submodules.
   - Export in the module N bundle.
@@ -6622,6 +6624,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - `PENDING_AUTHORISATION` is a mandate state. State this once, so it is not confused with a transfer state.
   - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (N3).
   - N3 is responsible for the run ledger and the catch-up (MF-63, MF-64). G7 applies them to a reconciliation run and links to N3. Do not teach a run that waits for a file.
+  - N4 links to N5 two times: at the approval, and at the write-off for the allowance.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -6718,6 +6721,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - New accounts include Cash in vault or ATM, Agent settlement receivable, Cheques in clearing, ATM network clearing, Direct debit clearing, Loan principal receivable, Accrued interest receivable, Fees and penalties receivable, Penalty income, Interest income, Deferred fee income and Loan loss allowance.
   - Each account has a type and normal side. A loan is an asset; a customer deposit is a liability.
   - Rules cited need `version`, `jurisdiction`, `source` and `reviewed_on`. Local rules keep "(verify with SME)".
+  - "Loan loss allowance" is one account for N4 and N5. P1-333 adds "Credit loss expense".
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes; every module N posting set balances against the chart.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
@@ -6737,7 +6741,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Depends on:** P1-128, P1-129, P1-130, P1-134
 - **Goal:** Prove, over 1,000 seeds and in both directions, that module N models and entries MF-58 to MF-72 break when naive and hold when fixed.
 - **Context:** "Quality strategy" (models, catalogue); N1 to N4 invariant lists; "New catalogue entries"; P0-61 `Money` properties; P1-69 and P1-120 as patterns.
-- **Scope:** In: `proptest` suites for channels, scheduler and loan; one property pair per entry; entry status updates. Out: fixing model defects; lab tests.
+- **Scope:** In: `proptest` suites for channels, scheduler and loan; one property pair per entry; entry status updates. Out: fixing model defects; lab tests; N5 (P1-336) and N6 (P1-346).
 - **Deliverables:**
   - `crates/sim-models/tests/prop_channels.rs`, `prop_scheduler.rs` and `prop_loan.rs`.
   - MF-to-test mapping in the test module headers.
@@ -6768,7 +6772,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Depends on:** P1-133, P1-134
 - **Goal:** Verify every claim in N1 to N4 and MF-58 to MF-72. The SME Verifier and the Payments Operations Reviewer clear every "(verify with SME)" flag.
 - **Context:** "Review gates" (SME); "Content status"; "Independent verification in batches"; module N compliance notes; owner decisions 4, 9 and 14.
-- **Scope:** In: claim, posting and number checks; sources; sign-off pack; flag resolution. Out: compliance wording (P1-138); rewriting.
+- **Scope:** In: claim, posting and number checks; sources; sign-off pack; flag resolution. Out: compliance wording (P1-138); rewriting; N5 (P1-337) and N6 (P1-347).
 - **Deliverables:**
   - Findings filed as issues per lesson and entry.
   - Sign-off pack under `docs/reviews/m3c/module-n.md`.
@@ -6797,7 +6801,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Depends on:** P1-137
 - **Goal:** No unsupported lending, consumer-protection or mandate claim remains in module N.
 - **Context:** "Review gates" (security and compliance: content); module N compliance notes; S1 framework landscape; S4 content-safety rules; owner decisions 8 and 9.
-- **Scope:** In: part 8 of N1 to N4; catalogue and product-note wording; disclaimers; lending, disclosure, overdraft, mandate and cancellation claims. Out: banking-practice accuracy (P1-137).
+- **Scope:** In: part 8 of N1 to N4; catalogue and product-note wording; disclaimers; lending, disclosure, overdraft, mandate and cancellation claims. Out: banking-practice accuracy (P1-137); N5 (P1-338) and N6 (P1-348).
 - **Deliverables:**
   - Findings filed as issues per lesson.
   - Signed review record in the P1-138 issue.
@@ -6816,6 +6820,555 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - [ ] Findings closed or accepted by the Fable lead with a reason.
   - [ ] Content half of the security gate passed on each lesson issue.
 - **Escalate if:** a lending claim's jurisdiction is outside owner decision 9: `needs:supervisor`. A claim could be read as consumer advice: `needs:lead`.
+
+#### P1-332 · Model for N5: the credit decision
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 6.9
+- **Depends on:** P0-12, P1-02, P1-03, P1-130
+- **Goal:** One model runs the credit decisions of a bank through the quarter of the design record. It reproduces MF-144 to MF-147 and shows the design that prevents them.
+- **Context:** `docs/plan/research/credit-risk-rating-lesson.md` (read fully); "Coding standards per language" (Rust); "Compare mode"; "Scenarios and fault injection"; the faults `dependency-down`, `delay`, `concurrent-pair`, `inject-message` and `drop` in `crates/sim-core/src/fault/`; the ledger model (P1-03); the loan model (P1-130).
+- **Scope:** In: the model `credit-decision` with 6 actors, the quarter, 2 designs, 7 scenarios and 4 invariants. Out: the loan schedule and interest (P1-130); a fit of a model (P1-341); a fraud check; a new fault kind.
+- **Deliverables:**
+  - `crates/sim-models/src/credit_decision.rs` in the `module-n` bundle.
+  - `docs/models/credit-decision.md`: parameters, actors, tables, markers, invariants, and the rows of "Where the lesson simplifies".
+  - Unit tests and snapshot traces for each scenario.
+- **Implementation notes:**
+  - Actors: `borrower`, `loans`, `decision`, `ledger`, `decisions`, `bureau`. `ledger` has the trace kind `ledger`, and `decisions` has the kind `store` (ST-6).
+  - Parameters: `design` (`naive`, `fix`), `scoring` (`scorecard`, `rules`) and `rating` (`first-day`, `monthly`, `event`).
+  - The scorecard is a fixed table of integer points with exact reason codes. No input is a protected attribute.
+  - Expected loss: EAD in minor units x PD in bp x LGD in bp / 10^8. Round half up one time, at the posting. Permit no float and no wall time.
+  - The fix writes the decision and the reservation in one step of the `concurrent-pair` schedule.
+  - A policy names its model version. The decision service refuses a pair that does not agree (MF-81).
+  - The allowance posting is the difference, with a key of loan and rating date. A second run posts nothing (MF-63).
+  - Scenarios: `good`, `quarter-naive`, `quarter-fix`, `rules-only`, `event-rating`, `retry-apply`, `rerun`. Publish the marker list in the model page.
+- **Acceptance checks:**
+  - `cargo test -p sim-models` passes. A test checks each amount, ratio and day of the design record: 14,000.00 EUR paid against the policy and an allowance 3,492.00 EUR short in `naive`; an allowance of 3,600.00 EUR in `fix`.
+  - `cargo insta test --workspace --check`: no existing golden differs.
+  - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+  - `pnpm wasm:build && pnpm budget:size` passes.
+- **Definition of done:**
+  - [ ] MF-144 to MF-147 each have a naive scenario, a fixed variant and a seed.
+  - [ ] Native and WASM traces match byte for byte.
+  - [ ] QA gate passed; peer review approved by the Solution Architect.
+  - [ ] Status label and this file updated.
+- **Escalate if:** `concurrent-pair` or `inject-message` cannot do its case in a run of 120 days: `needs:arch`. The model needs one more box: `needs:lead`.
+
+#### P1-333 · Script for N5 and catalogue entries MF-144 to MF-147
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 11.2
+- **Depends on:** P1-332, P1-131, P1-134, P1-127, P1-320, P1-11, P0-58
+- **Goal:** The N5 script helps a team to decide what a bank must store with a credit decision, and when it must decide again.
+- **Context:** `docs/plan/research/credit-risk-rating-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for N5; the scripts of N4, B4 and F10; `docs/authoring-guide.md` ("Simplified Technical English", "Cloud views"); ADR-017. Catalogue: MF-144 to MF-147, MF-11, MF-18, MF-63, MF-81.
+- **Scope:** In: the N5 script, all nine parts; the trade-off table; the build table; the record sketch; four decide questions; three predict questions; `failure-mode` notes MF-144 to MF-147; the N5 cloud rows; the new account; new words in the word list. Out: how to fit or select a model (N6, P1-342); scene (P1-334); wiring (P1-335); the lab (P4-92).
+- **Deliverables:**
+  - `lessons/n5-credit-risk-rating/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisite `n4`.
+  - `kb/failure-modes/mf-144.md` to `mf-147.md` with `status: planned`, and links to N5.
+  - The N5 rows in `lessons/clouds.toml`, with treatment `names-only` and the existing job `records`.
+  - The account "Credit loss expense" in the chart of accounts.
+  - The word list of the authoring guide: credit bureau, probability of default, loss given default, exposure at default, expected loss, grade, allowance, referral.
+- **Implementation notes:**
+  - Use the 28 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
+  - Say in one line that this rating is not the customer risk rating of due diligence.
+  - Say that the fraud check comes first, with links to Q25 and Q10.
+  - Do not teach again: the loan (N4), the limit race (B3, B4), the hold (B5), the key (B1), maker-checker (F10), the run ledger (N3). Give one line and a link.
+  - Write no link to N6. P1-342 adds the links when N6 exists.
+  - Say that each PD, LGD, limit and threshold is invented. Name no real bureau, vendor or score product. Give no advice.
+  - Each claim on a rule has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
+  - Check one more cloud claim: 2 transactions that reserve for one borrower do not both commit above the limit.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: no error for N5 and the four entries.
+  - `cargo run -p sdc -- graph --check`: no broken link.
+  - `vale lessons/ kb/ docs/ && lychee --offline lessons/ kb/`: clean.
+  - The record sketch is valid JSON.
+  - Manual: each number equals the output of P1-332.
+- **Definition of done:**
+  - [ ] N5 script merged with all nine parts and catalogue links.
+  - [ ] Four entries merged with all eight columns.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Motion and Visual Designer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a card needs more than 60 words, or a link to a Q lesson fails the graph check before M3d: `needs:lead`. A claim does not agree with its source: `needs:sme`.
+
+#### P1-334 · Scene and motion specification for N5
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 11.4
+- **Depends on:** P1-333, P1-12
+- **Goal:** An N5 scene that shows what the bank knew when it decided, and how the allowance follows the grade.
+- **Context:** `docs/plan/research/credit-risk-rating-lesson.md` ("The scene", "Steps and first card text"); `docs/design/scene-template.md`; `docs/design-language/kind-to-visual.md`; "Compare mode"; "Responsive behaviour".
+- **Scope:** In: the N5 scene page with its `[scene]` block, the per-step table for 28 steps, the compare layout, the reduced-motion variant, the phone windows. Out: new tokens, glyphs or route rules; player code; wiring (P1-335).
+- **Deliverables:**
+  - `docs/design/scenes/n5-credit-risk-rating.md`, with the sections of ST-2.
+  - The `[scene]` section of `lessons/n5-credit-risk-rating/lesson.toml`: 6 actors and 7 edges, at the places of the design record.
+- **Implementation notes:**
+  - Start from the places of the design record.
+  - Measure the decision store with 2 tables, and the tags on the rail to the bureau, at scale 0.72.
+  - Keep the rows in focus inside the 4 rows that the store shows (ST-7).
+  - Check each state word against the state vocabulary (ST-25): `approved`, `referred`, `expired`, `not-available`. Show each state with a word, not with colour alone.
+  - `not-available` and `no-record` must look different. This is the main image of the lesson.
+  - Leave room for the second line of a box in a cloud view.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: the N5 scene validates; no SDC090 to SDC096; complexity limits pass.
+  - `pnpm e2e` for N5, when it is wired: both themes and reduced motion pass.
+  - Manual: design-language checklist signed in the pull request.
+- **Definition of done:**
+  - [ ] N5 scene and motion specification merged.
+  - [ ] Peer review by the Fintech SME Reviewer for meaning.
+  - [ ] Design gate recorded by the Product and Team Lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the 2 tables of the decision store do not fit: `needs:lead`, propose a default.
+
+#### P1-335 · Wire N5
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.6
+- **Depends on:** P1-332, P1-333, P1-334
+- **Goal:** N5 plays end to end in the site, with each step bound to a trace marker, in the General view and in the 3 cloud views.
+- **Context:** "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "Content status"; the P1-110 spec (the same rules); the N5 scene page (P1-334).
+- **Scope:** In: step bindings, scenarios, supported faults, seeds, golden traces, catalogue bindings, page specs, home and route entries for N5. Out: model logic, script prose, scene design, cloud claims.
+- **Deliverables:**
+  - Completed `lessons/n5-credit-risk-rating/lesson.toml` and `golden/*.json`.
+  - The 7 scenarios of the design record, with one seed.
+  - MF-144 to MF-147 bound to N5 with scenario, fault and seed. N5 added to the lesson lists of MF-11, MF-18, MF-63 and MF-81.
+  - Review state raised from `draft` to `unreviewed`.
+- **Implementation notes:**
+  - The break and the fix use the same seed and the same faults, so that Compare mode lines them up.
+  - The steps `build`, `costs`, `when-not`, `evidence`, `rules` and the decide steps are stills (ST-29).
+  - MF-81 has its entry in M3d. If it does not exist, record the binding on the P1-176 issue.
+  - Commit only new goldens.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: each scenario runs; each step binds.
+  - `cargo insta test --workspace --check`: committed goldens match.
+  - `pnpm budget:size && pnpm budget:perf`: all budgets pass. The compiled lesson data is below 20 KB.
+  - `pnpm e2e` passes in both themes and reduced motion, with the 3 cloud pages.
+  - `cargo run -p sdc -- graph --check` passes.
+- **Definition of done:**
+  - [ ] Golden traces committed for each authored scenario.
+  - [ ] Peer review by the Principal Software Engineer.
+  - [ ] QA gate and design gate passed; Technical Writer key recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a step holds no events (ST-27): `needs:lead`. A marker is missing, or a budget fails after three attempts: `needs:arch`.
+
+#### P1-336 · Property tests for N5 and MF-144 to MF-147
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.4
+- **Depends on:** P1-332, P1-333
+- **Goal:** Prove in both directions, over 1,000 seeds, that the naive design of N5 fails and the fixed design holds.
+- **Context:** "Quality strategy" (models); Phase 1 definition of done, item 2; the P1-332 marker list; MF-144 to MF-147.
+- **Scope:** In: `proptest` suites for the `credit-decision` model and the four entries. Out: fixing defects; end-to-end tests; N6 (P1-346).
+- **Deliverables:**
+  - `crates/sim-models/tests/prop_credit_decision.rs`.
+  - Status change to `reproducible` for each entry, when its test and its lesson binding exist.
+- **Implementation notes:**
+  - Test each order of the 2 applications. The sum of loans and reservations is never above the borrower limit.
+  - Put a bureau outage at each point of an application. No decision uses the result `not-available`.
+  - Put a policy change at each point of a referral. A replay gives the same score, result and reasons.
+  - Put a second run at each point of a rating run. The allowance is the expected loss of the grade.
+  - A reservation ends when its decision ends or its loan is repaid (MF-24).
+  - The bureau result `no-record` is not `not-available`.
+  - Check that the scorecard table has no protected attribute as an input.
+  - `naive`: each of the four failures occurs for one seed or more.
+- **Acceptance checks:**
+  - `cargo test -p sim-models --test prop_credit_decision` passes.
+  - `cargo test --workspace` passes within the CI time budget.
+  - Manual: a fix that is broken on purpose makes at least one property fail. Do this for the reservation and for the end date.
+- **Definition of done:**
+  - [ ] Each of MF-144 to MF-147 has one property pair.
+  - [ ] Defects filed against P1-332.
+  - [ ] Peer review approved by the Principal Software Engineer; QA gate recorded by a lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** an invariant fails in `fix` for any seed: file a bug and label `needs:arch`.
+
+#### P1-337 · SME gate for N5
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 12
+- **Depends on:** P1-335, P1-336
+- **Goal:** Verify each claim in N5, in MF-144 to MF-147 and in the cloud rows, and hand the lesson to the SME Verifier.
+- **Context:** "Review gates" (SME); "Content status"; "Independent verification in batches"; ADR-017; the sources in `docs/plan/research/credit-risk-rating-lesson.md`.
+- **Scope:** In: claims, sources, numbers, postings, the "(verify with SME)" tags, the overlap with N4, B4, F10, Q4, Q7 and Q11. Out: rewriting; compliance wording (P1-338); accessibility (P1-339).
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3c/n5.md`.
+  - Metadata update to `sme-reviewed`.
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open each source again. The design record has summaries, not the pages.
+  - Check each row of "Sources" and each "not verified": the version of the Basel chapters in force, IFRS 9 B5.5.37, the articles of the EU rules, and each rule of the BSP.
+  - Check the postings of the allowance and the account "Credit loss expense" with the Payments Operations Reviewer.
+  - Check each amount against the goldens.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after the metadata update.
+  - `cargo run -p sdc -- graph --check` passes.
+  - Manual: each "(verify with SME)" tag is cleared or has a badge.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier, with the co-sign of the Payments Operations Reviewer.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a source changed after 2026-12-26: `needs:lead`. A claim has no primary source: `needs:sme` to the SME Verifier.
+
+#### P1-338 · Compliance wording review of N5
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 12.4
+- **Depends on:** P1-337
+- **Goal:** N5 makes no unsupported claim on automated decisions, reasons, fairness, capital or accounting.
+- **Context:** "Lesson anatomy" (part 8); "Review gates"; the P1-337 pack; the "Lending and KYC onboarding" rows of the Security playbook.
+- **Scope:** In: the cards `fair-inputs`, `evidence` and `rules` of N5, the compliance notes, and the text of MF-144 to MF-147. Out: other claims (P1-337); rewriting; N6 (P1-348).
+- **Deliverables:**
+  - Review record at `docs/reviews/m3c/n5-compliance.md`.
+  - Findings filed as issues.
+- **Implementation notes:**
+  - No sentence gives advice, or says that a design meets a law.
+  - The card `fair-inputs` names no group as a risk.
+  - Each claim about a rule has its country, its source and its date, or the tag "(verify with SME)".
+  - The text separates the credit risk rating from the customer risk rating of due diligence.
+- **Acceptance checks:**
+  - `vale lessons/ kb/`: clean.
+  - Manual: each compliance note has a source or a tag.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Compliance gate recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim needs a lawyer: `needs:supervisor`. A rule differs between jurisdictions: `needs:sme`.
+
+#### P1-339 · Accessibility pass on N5
+
+- **Status:** Pending
+- **Milestone:** M3c  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.8
+- **Depends on:** P1-335
+- **Goal:** N5 meets WCAG 2.2 AA in the General view and in the 3 cloud views, by automated checks and a signed manual checklist.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy"; `docs/accessibility-checklist.md`.
+- **Scope:** In: one lesson with its compare view and its 3 cloud pages. Out: fixing defects; other lessons.
+- **Deliverables:**
+  - Findings filed as issues against P1-334 or P1-335.
+  - Signed checklist under `docs/reviews/a11y/m3c/`.
+- **Implementation notes:**
+  - The reviewer never builds what it reviews.
+  - Each decision state has a text in the scene and in the transcript.
+  - The transcript gives the grade and the allowance of each of the 4 rating runs.
+  - With reduced motion, each step still shows the same state change. The build table and the trade-off table are real tables.
+  - The record sketch scrolls in its own box at 320 px, and a keyboard can reach it.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe, in both themes and reduced motion.
+  - Manual: keyboard-only run with no trap; screen-reader pass with the transcript only.
+  - Manual: 200% and 400% zoom and phone width.
+- **Definition of done:**
+  - [ ] Checklist signed.
+  - [ ] Blocking findings fixed and checked again.
+  - [ ] Accessibility gate passed on the lesson issue.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a finding needs a player API change: `needs:arch`.
+
+#### P1-340 · Model and fixture for N6: the credit model
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 18.9
+- **Depends on:** P0-12, P0-86, P0-87, P1-02, P1-03, P1-165, P1-332
+- **Goal:** One model runs the build, the gate, the approval and the backtest of a credit model. It reproduces MF-148 to MF-151 and shows the design that prevents them.
+- **Context:** `docs/plan/research/ai-credit-rating-lesson.md` (read fully); the integer scorers and the threshold bond (P1-165); the N5 model (P1-332); the meter format (P0-86); the faults `delay`, `inject-message` and `policy-bypass` in `crates/sim-core/src/fault/`; ADR-011; ADR-012 rule 4.
+- **Scope:** In: the model `credit-model` with 6 actors, 2 designs, 7 scenarios, 4 invariants and 4 meters; the committed fixture. Out: a fit (P1-341); a deep model; a language model; a new fault kind; the decision system (P1-332).
+- **Deliverables:**
+  - `crates/sim-models/src/credit_model.rs` in the `module-n` bundle.
+  - `docs/models/credit-model.md`: parameters, actors, tables, markers, invariants, and the rows of "Where the lesson simplifies".
+  - The committed fixture of the loan history, with the group label in a different file.
+  - Unit tests and snapshot traces for each scenario.
+- **Implementation notes:**
+  - Actors: `loans`, `decision`, `jobs`, `validation`, `history`, `registry`. `history` and `registry` have the trace kind `store` (ST-6).
+  - Parameters: `design` (`naive`, `fix`) and `model` (`m-1` to `m-4`).
+  - The fixture has opaque ids and invented inputs. No input of a table is a protected attribute.
+  - First use hand-set tables in the format of P1-165. P1-341 replaces them.
+  - A score is an integer, a rate is in bp, and an amount is in minor units. Permit no float and no wall time.
+  - The decision service takes a table only with 2 approvals and the hash of the gate results. It compares the hash of the table (MF-104).
+  - Each meter has the label simulated. No meter is on the invariant bar.
+  - Scenarios: `good-quarter`, `year-naive`, `year-fix`, `scorecard`, `hand-set`, `bypass`, `hash-mismatch`. Publish the marker list in the model page.
+- **Acceptance checks:**
+  - `cargo test -p sim-models` passes. A test checks each count, rate and amount of the design record that does not come from a fit: an allowance of 180,000.00 EUR in `fix`, and 58,800.00 EUR short in `naive`.
+  - `cargo insta test --workspace --check`: no existing golden differs.
+  - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+  - `pnpm wasm:build && pnpm budget:size` passes.
+- **Definition of done:**
+  - [ ] MF-148 to MF-151 each have a naive scenario, a fixed variant and a seed.
+  - [ ] Native and WASM traces match byte for byte.
+  - [ ] QA gate passed; peer review approved by the Solution Architect.
+  - [ ] Status label and this file updated.
+- **Escalate if:** `inject-message` or `policy-bypass` cannot do its case, or the meters need a schema change after P0-86: `needs:arch`.
+
+#### P1-341 · Python credit module of the reference trainer
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 19.6
+- **Depends on:** P1-340, P1-166, P0-88
+- **Goal:** The one reference trainer fits the credit models of N6 and writes the tables, the gate results and the calibration table that the lesson shows.
+- **Context:** `docs/plan/research/ai-credit-rating-lesson.md` ("The story", "How to build it"); ADR-011 with its line of 2026-12-26; "Python in the AI lessons"; the trainer (P1-166); the toolchain (P0-88).
+- **Scope:** In: the `credit` module, its tests, the committed tables and the gate result file. Out: a second trainer; a deep model; serving code; the walkthrough (P1-343); the lab (P4-94).
+- **Deliverables:**
+  - The `credit` module in the reference trainer package, with unit tests.
+  - Committed integer tables of `m-2`, `m-3` and `m-4`, and the calibration table, each with a version and a hash.
+  - The gate result file, with its hash.
+  - Rust constants that the existing table tooling generates.
+- **Implementation notes:**
+  - Read only the fixture of P1-340. Use fixed seeds and one thread.
+  - The search has a fixed list of 36 fits or fewer. The search code has no path to the test set.
+  - The direction rules are a parameter of the fit. A higher income never gives a lower score.
+  - Use only loans with 12 months of outcome in a fit or a test (MF-89).
+  - Evaluate the exported integer tables, not the float models (MF-104).
+  - Add no package. Make no network call. Write no pickle file.
+- **Acceptance checks:**
+  - The Python CI job of P0-88 passes: format, lint, types, tests and table hash.
+  - `m-2` and `m-3` pass the gate. `m-4` fails checks 1, 3, 4 and 5.
+  - The order of the 4 models in rank order is the order of the design record.
+  - `cargo test --workspace` passes with the generated constants.
+  - Manual: run the module two times in the pinned image. The hashes are equal.
+- **Definition of done:**
+  - [ ] CI reproduces each committed hash.
+  - [ ] N6 constants come from the tables and not from hand-set values.
+  - [ ] QA gate passed; peer review approved by the Solution Architect.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the fit does not give the order of the design record on the fixture: `needs:lead`. The lead then changes the fixture or the card text, never the gate. A new package is necessary: `needs:arch`.
+
+#### P1-342 · Script for N6 and catalogue entries MF-148 to MF-151
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 20.6
+- **Depends on:** P1-340, P1-341, P1-333, P1-170, P1-171, P1-320, P1-11, P0-58
+- **Goal:** The N6 script helps a bank or a fintech to use AI to build and select its credit model, and to know who must approve it.
+- **Context:** `docs/plan/research/ai-credit-rating-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for N6; the scripts of N5, Q7, Q11, Q12 and F10; `docs/authoring-guide.md`; content safety rules 2, 3, 7, 8, 11, 22, 29 and 30 of module Q. Catalogue: MF-148 to MF-151, MF-79, MF-81, MF-89, MF-104, MF-111.
+- **Scope:** In: the N6 script, all nine parts; the gate table; the trade-off table; the build table; the registry sketch; three decide questions; three predict questions; `failure-mode` notes MF-148 to MF-151; the N6 cloud rows; the links from N5 to N6. Out: how a scorecard or a tree is fitted (Q7); the Python text (P1-343); scene (P1-344); wiring (P1-345).
+- **Deliverables:**
+  - `lessons/n6-ai-credit-rating/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisites `n5` and `q7`.
+  - `kb/failure-modes/mf-148.md` to `mf-151.md` with `status: planned`, and links to N6.
+  - The N6 rows in `lessons/clouds.toml`, with treatment `names-only` and the existing job `records`.
+  - The word list of the authoring guide: model search, rank order, calibration, out-of-time test, champion, challenger.
+  - The links from N5 to N6.
+- **Implementation notes:**
+  - Use the 29 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
+  - Replace each placeholder of the gate with the output of P1-341. Each result has the label simulated.
+  - Say what AI does and what it does not do: a search proposes models, and 2 persons approve one.
+  - Keep the honest case for the scorecard. It is the correct choice when the history is short.
+  - The language model has one step. It drafts text that a person approves. It sees no application and sets no score, PD, grade or decision.
+  - Do not teach again: the fit, the reason codes and the threshold bond (Q7), matured labels, drift and the shadow run (Q11), the assistant (Q12), maker-checker (F10). Give one line and a link.
+  - Name no real bureau, vendor, package, model product or group of people. Give no advice.
+  - Each claim on a rule has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: no error for N6 and the four entries.
+  - `cargo run -p sdc -- graph --check`: no broken link.
+  - `vale lessons/ kb/ docs/ && lychee --offline lessons/ kb/`: clean.
+  - The registry sketch is valid JSON.
+  - Manual: each number equals the output of P1-340 or P1-341.
+- **Definition of done:**
+  - [ ] N6 script merged with all nine parts and catalogue links.
+  - [ ] Four entries merged with all eight columns.
+  - [ ] Technical Writer key recorded.
+  - [ ] Peer review by the Motion and Visual Designer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a card needs more than 60 words: `needs:lead`. A claim does not agree with its source: `needs:sme`.
+
+#### P1-343 · Python walkthrough for N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.8
+- **Depends on:** P1-341, P1-342, P4-10
+- **Goal:** N6 shows real, annotated excerpts of the `credit` module, and each excerpt connects to a lesson step.
+- **Context:** `docs/plan/research/ai-credit-rating-lesson.md` ("How to build it"); "Python in the AI lessons"; ADR-011; P1-196 as the pattern; P4-10 for the viewer.
+- **Scope:** In: excerpts, annotations and step links for N6. Out: changes to the `credit` module (P1-341); changes to the script (P1-342); step links in the viewer (P4-73); the lab (P4-94).
+- **Deliverables:**
+  - Excerpt and annotation files in `lessons/n6-ai-credit-rating/`, in the P1-196 format.
+  - Step links from the lesson steps to the excerpt line ranges.
+- **Implementation notes:**
+  - Each excerpt is an exact line range of the `credit` module. Never write the code again by hand.
+  - Cover five ideas: the data set of loans with 12 months of outcome, the fit with direction rules, the gate, the calibration table, and the export with a hash.
+  - Label each view "training code, not serving code". The browser shows text and runs no Python.
+  - Show no figure as real performance.
+  - Use one idea in each annotation. Keep each sentence at 20 words or fewer.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build` pass, with the excerpt match.
+  - `vale . && lychee --offline .` reports no error-level finding.
+  - Manual: change one source line on a scratch branch; `sdc check` then fails.
+- **Definition of done:**
+  - [ ] Excerpts, annotations and step links merged.
+  - [ ] Technical Writer key recorded.
+  - [ ] Code correctness review approved by the Principal Software Engineer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the code viewer is not built: show static highlighted text, as P1-196, and label `needs:lead`. An excerpt needs a code change to be readable: file it against P1-341.
+
+#### P1-344 · Scene and motion specification for N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** medium  ·  **Estimate:** 4.7 agent-hours (elapsed about the same); planned finish day 20.8
+- **Depends on:** P1-342, P1-12, P1-162
+- **Goal:** An N6 scene that shows which model decides, which checks it passed, and who approved it.
+- **Context:** `docs/plan/research/ai-credit-rating-lesson.md` ("The scene", "Steps and first card text"); `docs/design/scene-template.md`; the detection grammar (P1-162); "Compare mode"; "Responsive behaviour".
+- **Scope:** In: the N6 scene page with its `[scene]` block, the per-step table for 29 steps, the meter strip, the compare layout, the reduced-motion variant, the phone windows. Out: new tokens, glyphs or route rules; player code; wiring (P1-345).
+- **Deliverables:**
+  - `docs/design/scenes/n6-ai-credit-rating.md`, with the sections of ST-2.
+  - The `[scene]` section of `lessons/n6-ai-credit-rating/lesson.toml`: 6 actors and 7 edges, at the places of the design record.
+- **Implementation notes:**
+  - Start from the places of the design record.
+  - Measure the registry with 2 tables of 4 rows at scale 0.72. Check the 3 routes with a bend on the renderer.
+  - Check each state word against the state vocabulary (ST-25): `champion`, `shadow`, `refused`, `labelled`, `none`.
+  - Select the icons from the sprite. Ask for a new icon only through the design owner (ST-26).
+  - Use the meter strip of P1-162 again. Add no new colour role.
+  - A model with no approval must look different from a champion without colour.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check`: the N6 scene validates; no SDC090 to SDC096; complexity limits pass.
+  - `pnpm e2e` for N6, when it is wired: both themes and reduced motion pass.
+  - Manual: design-language checklist signed in the pull request.
+- **Definition of done:**
+  - [ ] N6 scene and motion specification merged.
+  - [ ] Peer review by the Fintech SME Reviewer for meaning.
+  - [ ] Design gate recorded by the Product and Team Lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** the 2 tables of the registry do not fit: `needs:lead`, propose a default.
+
+#### P1-345 · Wire N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21
+- **Depends on:** P1-340, P1-341, P1-342, P1-344, P1-173
+- **Goal:** N6 plays end to end in the site, with each step bound to a trace marker, in the General view and in the 3 cloud views.
+- **Context:** "Trace contract"; "Golden trace and schema policy"; "Scenarios and fault injection"; "Performance budget"; "Content status"; the P1-110 spec (the same rules); the N6 scene page (P1-344); the meter renderers (P1-173).
+- **Scope:** In: step bindings, scenarios, supported faults, seeds, meters, golden traces, catalogue bindings, page specs, home and route entries for N6; the cheat sheet of module N. Out: model logic, script prose, scene design, Python text.
+- **Deliverables:**
+  - Completed `lessons/n6-ai-credit-rating/lesson.toml` and `golden/*.json`.
+  - The 7 scenarios of the design record, with one seed.
+  - MF-148 to MF-151 bound to N6 with scenario, fault and seed. N6 added to the lesson lists of MF-79, MF-81, MF-89, MF-104 and MF-111.
+  - The cheat sheet of module N, with N6.
+  - Review state stays `draft` on merge. A small pull request changes it to `unreviewed` after the content-safety review (P1-348).
+- **Implementation notes:**
+  - The break and the fix use the same seed and the same faults, so that Compare mode lines them up.
+  - Declare the 4 credit meters with the label simulated.
+  - The steps `build`, `costs`, `when-not`, `evidence` and the decide steps are stills (ST-29).
+  - MF-111 has its entry in M3f. If it does not exist, record the binding on the P1-207 issue.
+  - Commit only new goldens.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` and `cargo run -p sdc -- build`: each scenario runs; each step binds.
+  - `cargo insta test --workspace --check`: committed goldens match.
+  - `pnpm budget:size && pnpm budget:perf`: all budgets pass. The compiled lesson data is below 20 KB.
+  - `pnpm e2e` passes in both themes and reduced motion, with the 3 cloud pages.
+  - `cargo run -p sdc -- graph --check` passes.
+- **Definition of done:**
+  - [ ] Golden traces committed for each authored scenario.
+  - [ ] Peer review by the Principal Software Engineer.
+  - [ ] QA gate and design gate passed; Technical Writer key recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a marker is missing, or a budget fails after three attempts: `needs:arch`.
+
+#### P1-346 · Property tests for N6 and MF-148 to MF-151
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 20.8
+- **Depends on:** P1-340, P1-341, P1-342
+- **Goal:** Prove in both directions, over 1,000 seeds, that the naive design of N6 fails and the fixed design holds.
+- **Context:** "Quality strategy" (models); Phase 1 definition of done, item 2; the P1-340 marker list; MF-148 to MF-151.
+- **Scope:** In: `proptest` suites for the `credit-model` model and the four entries; a float check. Out: fixing defects; end-to-end tests; the Python tests (P1-341).
+- **Deliverables:**
+  - `crates/sim-models/tests/prop_credit_model.rs`.
+  - Status change to `reproducible` for each entry, when its test and its lesson binding exist.
+- **Implementation notes:**
+  - Put a young loan in each data set. No fit and no test counts it.
+  - Send a table with one approval, a wrong hash, or the calibration table of a different model. The decision service refuses each one.
+  - Send an applicant at each side of the tested range. No automatic approval is outside it.
+  - Each PD in an allowance comes from the calibration table of the model that gave the score.
+  - Each input of a served model is on the approved list.
+  - `naive`: each of the four failures occurs for one seed or more.
+- **Acceptance checks:**
+  - `cargo test -p sim-models --test prop_credit_model` passes.
+  - `cargo test --workspace` passes within the CI time budget.
+  - Manual: a fix that is broken on purpose makes at least one property fail. Do this for the second approval and for the calibration table.
+- **Definition of done:**
+  - [ ] Each of MF-148 to MF-151 has one property pair.
+  - [ ] Defects filed against P1-340 or P1-341.
+  - [ ] Peer review approved by the Principal Software Engineer; QA gate recorded by a lead.
+  - [ ] Status label and this file updated.
+- **Escalate if:** an invariant fails in `fix` for any seed: file a bug and label `needs:arch`.
+
+#### P1-347 · SME gate for N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Fintech SME Reviewer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 21.4
+- **Depends on:** P1-343, P1-345, P1-346
+- **Goal:** Verify each claim in N6, in its Python walkthrough, in MF-148 to MF-151 and in the cloud rows, and hand the lesson to the SME Verifier.
+- **Context:** "Review gates" (SME); "Content status"; "Independent verification in batches"; the sources in `docs/plan/research/ai-credit-rating-lesson.md` and `docs/plan/research/credit-risk-rating-lesson.md`.
+- **Scope:** In: claims, sources, numbers, the gate, the "(verify with SME)" tags, the overlap with N5, Q5, Q7, Q11, Q12, Q19 and F10. Out: rewriting; compliance wording (P1-348); accessibility (P1-349).
+- **Deliverables:**
+  - Findings filed as issues.
+  - Sign-off pack at `docs/reviews/m3d/n6.md`.
+  - Metadata update to `sme-reviewed`.
+- **Implementation notes:**
+  - The reviewer never reviews content that it authored.
+  - Open each source again. The design record has summaries, and some items are copies on a different site or abstracts only.
+  - Check the 4 items with no primary source: champion and challenger, the rule on a group label, the budget outside the tested range, and the number of defaults that a grade needs.
+  - Check that no sentence says that an invented result is real performance.
+  - Check each amount against the goldens and the gate result file.
+- **Acceptance checks:**
+  - `cargo run -p sdc -- check` passes after the metadata update.
+  - `cargo run -p sdc -- graph --check` passes.
+  - Manual: each "(verify with SME)" tag is cleared or has a badge.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Pack delivered to the SME Verifier.
+  - [ ] Task stays Under testing until the verification sign-off is recorded.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a source changed after 2026-12-26: `needs:lead`. A claim has no primary source: `needs:sme` to the SME Verifier.
+
+#### P1-348 · Compliance and content-safety review of N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 21.8
+- **Depends on:** P1-347
+- **Goal:** N6 makes no unsupported claim on AI rules, fairness or model approval, and it does not teach how to get a higher score.
+- **Context:** "Lesson anatomy" (part 8); "Review gates"; the P1-347 pack; "Content safety rules" of module Q.
+- **Scope:** In: the full N6 text, the walkthrough, and the text of MF-148 to MF-151. Out: other claims (P1-347); rewriting; the lab (P4-95).
+- **Deliverables:**
+  - Review record at `docs/reviews/m3d/n6-compliance.md`.
+  - Findings filed as issues.
+- **Implementation notes:**
+  - No sentence says that a model, a gate or a limit is sufficient or meets a law.
+  - No text says how an applicant gets a higher score.
+  - Check content safety rules 2, 3, 7, 8, 11, 22, 29 and 30 of module Q.
+  - `G1` and `G2` are invented groups. No text connects them with real people.
+  - Each claim about a rule has its country, its source and its date, or the tag "(verify with SME)".
+- **Acceptance checks:**
+  - `vale lessons/ kb/`: clean.
+  - Manual: each compliance note has a source or a tag.
+- **Definition of done:**
+  - [ ] Findings closed or accepted by the Fable lead.
+  - [ ] Compliance gate and `gate:security-content` recorded. N6 is not published before this.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a claim needs a lawyer: `needs:supervisor`. A text can help a person to deceive a lender: `needs:security`.
+
+#### P1-349 · Accessibility pass on N6
+
+- **Status:** Pending
+- **Milestone:** M3d  ·  **Owner:** Accessibility Reviewer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 21.2
+- **Depends on:** P1-343, P1-345
+- **Goal:** N6 meets WCAG 2.2 AA in the General view and in the 3 cloud views, by automated checks and a signed manual checklist.
+- **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy"; `docs/accessibility-checklist.md`.
+- **Scope:** In: one lesson with its compare view, its Python view and its 3 cloud pages. Out: fixing defects; other lessons.
+- **Deliverables:**
+  - Findings filed as issues against P1-343, P1-344 or P1-345.
+  - Signed checklist under `docs/reviews/a11y/m3d/`.
+- **Implementation notes:**
+  - The reviewer never builds what it reviews.
+  - Each model state has a text in the scene and in the transcript.
+  - The gate table is a real table. "Pass" and "fail" are words, not colour alone.
+  - The transcript gives the values of the 4 meters and the label simulated.
+  - The Python view and the registry sketch scroll in their own box at 320 px, and a keyboard can reach them.
+- **Acceptance checks:**
+  - `pnpm e2e` passes, including axe, in both themes and reduced motion.
+  - Manual: keyboard-only run with no trap; screen-reader pass with the transcript only.
+  - Manual: 200% and 400% zoom and phone width.
+- **Definition of done:**
+  - [ ] Checklist signed.
+  - [ ] Blocking findings fixed and checked again.
+  - [ ] Accessibility gate passed on the lesson issue.
+  - [ ] Status label and this file updated.
+- **Escalate if:** a finding needs a player API change: `needs:arch`.
 
 ### E1.12 Curriculum completion
 
@@ -6855,7 +7408,7 @@ Goal: close Phase 1 with M3c property tests, the M3c accessibility pass, cheat s
 - **Depends on:** P1-89, P1-97, P1-83, P1-133
 - **Goal:** Modules J, K and N, the calculator and the guide template meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; "Quality strategy" (accessibility); design notes in "Extensions" 3, 4 and 5.
-- **Scope:** In: sixteen lessons, six calculator sheets, the guide page template with NM guides. Out: fixing defects; the map filter (gated in P1-90).
+- **Scope:** In: sixteen lessons, six calculator sheets, the guide page template with NM guides. Out: fixing defects; the map filter (gated in P1-90); N5 (P1-339) and N6 (P1-349).
 - **Deliverables:**
   - Findings filed as issues against the building tasks.
   - Signed checklists under `docs/reviews/a11y/m3c/`.
@@ -6879,7 +7432,7 @@ Goal: close Phase 1 with M3c property tests, the M3c accessibility pass, cheat s
 
 - **Status:** Pending
 - **Milestone:** M3c  ·  **Owner:** Technical Writer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 12.1
-- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297, P1-325
+- **Depends on:** P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297, P1-325, P1-335
 - **Goal:** One printable page per module, generated from the lessons' trade-off tables.
 - **Context:** "Lesson anatomy" (part 6 and part 7); "Phase 1: general system design" module table; "Responsive behaviour"; site build rules and CSP.
 - **Scope:** In: a generator, a page template, print styles, twelve module pages (A to K and N). Out: hand-written summaries; PDF hosting; guide sets NM and TK.
@@ -7171,7 +7724,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-163, P1-164
 - **Goal:** Four integer scorers give the same score and reasons on every run, and a threshold works only with its own model version.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Python in the AI lessons"; the detection-simulation ADR (P0-85) for the table format and hash; "Coding standards per language" (Rust); entries MF-80, MF-81 and MF-104.
-- **Scope:** In: customer and peer baselines, scorecard, tree table, small sequence network, reason codes, table loader, hash check and threshold bond. Out: fitting and final tables (P1-166); shadow run and drift (P1-168); graph features (P1-167).
+- **Scope:** In: customer and peer baselines, scorecard, tree table, small sequence network, reason codes, table loader, hash check and threshold bond. Out: fitting and final tables (P1-166); shadow run and drift (P1-168); graph features (P1-167); the calibration table and the tested-range guard of N6 (P1-340).
 - **Deliverables:**
   - `crates/sim-models/src/fraud/scorers.rs` and `model_table.rs`.
   - Hand-set tables in the ADR format, as the first input and the fallback.
@@ -7226,6 +7779,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - The build of the site and the simulation calls no Python. Rust tooling reads the committed file only.
   - The package also holds the graph training columns of Q8 and the citation-check harness of Q12. The Solution Architect confirmed this. Read the Q8 graph features from a committed fixture, when P1-167 is Done.
   - Write short functions with clear names, because learners read these lines.
+  - The package also gets a `credit` module (P1-341). It reads the fixture of P1-340. Keep the package open for it.
 - **Acceptance checks:**
   - The trainer format, lint, type, test and lockfile commands of P0-88 pass.
   - The CI trainer job reproduces the committed table hash and the golden scores.
@@ -7335,6 +7889,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Reimbursement and hold rules appear only in the UK, EU, US and Philippine compliance toggles.
   - Q4 cites the OCC bulletin only as sourced. Q4 is not an AI lesson and has no Python.
   - For Q4, write the script first, because the first slice uses it.
+  - Q4 links to N5 as a second use of versioned rules.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -7373,6 +7928,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Technique limits use the form "this layer cannot see X". The same step shows the layer that can see it.
   - Q5 links to E2, B3 and MF-43. Q8 shows links between accounts and never operations (safety rule 6).
   - The Q7 "alternatives" part names the model exchange format with its "(verify with SME)" flag.
+  - Q7 links to N5 as a second use of a score, and to N6 for the use in credit.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -7410,6 +7966,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Show injected text only as `INJ` (safety rule 9). Never show working prompt text.
   - Reimbursement, data-sharing and hold claims stay in the jurisdiction toggles with their flags.
   - Q10 says in one line that sanctions, monitoring and identity checks are not on the bench.
+  - Q10 and Q11 link to N5. Q11 and Q12 link to N6 for the use in credit.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -7574,7 +8131,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P0-58, P1-169 to P1-171
 - **Goal:** Author twenty-one catalogue entries and the technique notes, and link the existing fraud content to module Q.
 - **Context:** "Financial crime detection (module Q): Module Q catalogue entries"; "Financial crime detection (module Q): Detection techniques compared"; "Financial crime detection (module Q): Content safety rules"; "Failure catalogue"; `docs/knowledge-model.md`; "S3. Scenario to combination matrix"; "Overlap rules, so no topic is taught twice"; P1-134 as the pattern.
-- **Scope:** In: `failure-mode` notes MF-73 to MF-92 and MF-104, technique note links, and cross-links from F11, H5 and the S3 fraud-platform rows. Out: property tests (P1-177); entries MF-93 to MF-103 (P1-190); lesson text; fit notes.
+- **Scope:** In: `failure-mode` notes MF-73 to MF-92 and MF-104, technique note links, and cross-links from F11, H5 and the S3 fraud-platform rows. Out: property tests (P1-177); entries MF-93 to MF-103 (P1-190); lesson text; fit notes; entries MF-148 to MF-151 (P1-342).
 - **Deliverables:**
   - `kb/failure-modes/mf-73.md` to `mf-92.md`, and `mf-104.md`.
   - Complete technique notes that link each design to its lesson and entries.
@@ -7608,7 +8165,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-163 to P1-168, P1-176
 - **Goal:** Prove over 1,000 seeds, in both directions, that the part 1 models and entries break when naive and hold when fixed.
 - **Context:** "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Module Q catalogue entries"; "Quality strategy"; P1-120 and P1-136 as patterns.
-- **Scope:** In: property suites for the P1-163 to P1-168 models, entry-to-test mapping, scorer determinism, golden scores and the no-float rule. Out: model repairs; part 2 suites (P1-191); lab tests.
+- **Scope:** In: property suites for the P1-163 to P1-168 models, entry-to-test mapping, scorer determinism, golden scores and the no-float rule. Out: model repairs; part 2 suites (P1-191); lab tests; N6 (P1-346).
 - **Deliverables:**
   - Property suites under `crates/sim-models/tests/`: `prop_fraud_decision.rs`, `prop_fraud_features.rs`, `prop_fraud_scorers.rs`, `prop_fraud_graph.rs` and `prop_fraud_lifecycle.rs`.
   - A map from each MF ID to its test, in the test module headers.
@@ -7644,7 +8201,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-174, P1-176
 - **Goal:** Check every claim in Q1 to Q12 and entries MF-73 to MF-92 and MF-104. The verifiers clear every "(verify with SME)" flag or keep it.
 - **Context:** "Financial crime detection (module Q): Sourced facts per lesson"; "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): Module Q catalogue entries"; "Content status"; "Independent verification in batches"; the sign-off pack of P1-160; owner decisions 4, 9 and 18.
-- **Scope:** In: claims, sources, numbers, invariants, state machines and flags of Q1 to Q12, the bench text and 21 entries. Out: compliance wording and content safety (P1-179); Q13 to Q16 (P1-192); rewriting.
+- **Scope:** In: claims, sources, numbers, invariants, state machines and flags of Q1 to Q12, the bench text and 21 entries. Out: compliance wording and content safety (P1-179); Q13 to Q16 (P1-192); rewriting; N6 (P1-347).
 - **Deliverables:**
   - Findings filed as issues per lesson and entry.
   - Sign-off pack at `docs/reviews/m3d/module-q-fraud.md`.
@@ -7676,7 +8233,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-174, P1-175, P1-176
 - **Goal:** No part of Q1 to Q12, the bench, the attack deck or the Python walkthroughs breaks a safety rule or makes an unsupported claim.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): Python in the AI lessons"; "S4. Principles, patterns and new lessons"; ADR-011; ADR-012; owner decisions 8 and 9.
-- **Scope:** In: safety rules 1 to 13 and 22, compliance wording, disclaimers, labels, fixtures and learner controls of part 1. Out: factual accuracy (P1-178); the adversarial read (P1-180); rules 14 to 21 (P1-193); repairs.
+- **Scope:** In: safety rules 1 to 13 and 22, compliance wording, disclaimers, labels, fixtures and learner controls of part 1. Out: factual accuracy (P1-178); the adversarial read (P1-180); rules 14 to 21 (P1-193); repairs; N6 (P1-348).
 - **Deliverables:**
   - Findings filed as issues per lesson, fixture and tool.
   - `docs/reviews/m3d/module-q-content-safety.md`: a signed record with one line per rule and item.
@@ -7710,7 +8267,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-179
 - **Goal:** An independent reviewer tries to use each lesson, fixture and control as fraud guidance, then co-signs or returns findings.
 - **Context:** "Financial crime detection (module Q): Content safety rules"; "Financial crime detection (module Q): Lesson table, part 1: fraud"; "Financial crime detection (module Q): The Detection bench"; the signed record of P1-179; `docs/security/agent-security-policy.md`; ADR-012.
-- **Scope:** In: Q1 to Q12, the attack deck, the stream fixture, the bench, 21 entries and the Python code that learners read. Out: compliance wording (P1-179); part 2 (P1-194); tests against real systems; repairs.
+- **Scope:** In: Q1 to Q12, the attack deck, the stream fixture, the bench, 21 entries and the Python code that learners read. Out: compliance wording (P1-179); part 2 (P1-194); tests against real systems; repairs; N6 (P1-348).
 - **Deliverables:**
   - Findings filed as issues. Each describes the risk and the rule in general terms.
   - A co-signature or a return, added to `docs/reviews/m3d/module-q-content-safety.md`.
@@ -7740,7 +8297,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-174, P1-175
 - **Goal:** Q1 to Q12 and the Detection bench meet WCAG 2.2 AA, by automated checks and a signed manual checklist.
 - **Context:** "Financial crime detection (module Q): Invariants and meters"; "Financial crime detection (module Q): The Detection bench"; "Financial crime detection (module Q): How module Q reuses the engine"; "Reduced motion, keyboard and screen readers"; "Responsive behaviour"; `docs/accessibility-checklist.md`; P1-122 as the pattern.
-- **Scope:** In: twelve lessons, the meter strip, decision stamps, reason tags, window strip, graph sub-scenes, matrix and list view. Out: repairs; Q13 to Q16 (P1-195); the code viewer (P4-10).
+- **Scope:** In: twelve lessons, the meter strip, decision stamps, reason tags, window strip, graph sub-scenes, matrix and list view. Out: repairs; Q13 to Q16 (P1-195); the code viewer (P4-10); N6 (P1-349).
 - **Deliverables:**
   - Findings filed as issues against the task that built the item.
   - Signed checklists under `docs/reviews/a11y/m3d/`.
@@ -7770,7 +8327,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
 - **Depends on:** P1-166, P1-170, P1-171, P4-10
 - **Goal:** Learners read real lines of the reference trainer next to the lesson step that each excerpt supports.
 - **Context:** "Financial crime detection (module Q): Python in the AI lessons"; "Financial crime detection (module Q): Content safety rules"; ADR-011 "Python for AI lessons"; the trainer (P1-166); the code viewer (P4-10); scripts Q5 to Q8 (P1-170), Q11 and Q12 (P1-171).
-- **Scope:** In: annotated excerpts and step connections for Q5 (training join only), Q6, Q7, Q8, Q11 and Q12. Out: trainer changes; the Python labs (P4-71, P4-72); step links in the viewer (P4-73); Q19, Q22 and Q24 walkthroughs.
+- **Scope:** In: annotated excerpts and step connections for Q5 (training join only), Q6, Q7, Q8, Q11 and Q12. Out: trainer changes; the Python labs (P4-71, P4-72); step links in the viewer (P4-73); Q19, Q22 and Q24 walkthroughs; the N6 walkthrough (P1-343).
 - **Deliverables:**
   - Excerpt definitions and annotations in the folders of the six lessons.
   - A map from each excerpt to its trainer file, line range and lesson step.
@@ -8698,6 +9255,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Entries start as `planned`. They become `reproducible` when the lesson, scenario, fault and seed are bound and the property tests pass.
   - Describe the harm and the defence. Never describe how to cause the failure.
   - Each cited rule has `version`, `jurisdiction`, `source` and `reviewed_on`. Keep each "(verify with SME)" flag.
+  - Use the words "customer risk rating of due diligence" for the rating that module Q does not teach. N5 teaches the credit risk rating.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
@@ -10092,7 +10650,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
   - `vale . && lychee --offline .` reports no error-level finding.
   - Manual: the overview table is in one note only.
-  - Manual: the full catalogue has 141 live entries if every other module Q entry is merged.
+  - Manual: the full catalogue has 149 live entries if every other module Q entry is merged.
 - **Definition of done:**
   - [ ] Four entries, the sign-up notes and the overview row merged.
   - [ ] Links for B2, B3, B5, N1, the Q lessons, MF-112 and MF-121 exist.

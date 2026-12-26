@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 555 tasks, 106 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 577 tasks, 108 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -299,6 +299,11 @@ Withdrawals</a></li>
 <li><a href="#n3-recurring-payments" id="toc-n3-recurring-payments">N3
 Recurring payments</a></li>
 <li><a href="#n4-loans" id="toc-n4-loans">N4 Loans</a></li>
+<li><a href="#n5-credit-risk-rating" id="toc-n5-credit-risk-rating">N5
+Credit risk rating</a></li>
+<li><a href="#n6-ai-for-credit-risk-rating"
+id="toc-n6-ai-for-credit-risk-rating">N6 AI for credit risk
+rating</a></li>
 <li><a href="#new-catalogue-entries" id="toc-new-catalogue-entries">New
 catalogue entries</a></li>
 <li><a href="#how-module-n-reuses-the-engine"
@@ -402,15 +407,17 @@ Graphify.</li>
 F1 and F3 to F13), a "Security playbook" matrix, and a threat model,
 supply-chain controls and agent controls for the product itself.</li>
 <li><strong>Money failure catalogue.</strong> A searchable catalogue of
-141 failures, each reproducible in the simulator, plus seven transfer
+149 failures, each reproducible in the simulator, plus seven transfer
 flows taught in module I.</li>
 <li><strong>Decimals and rounding.</strong> Lesson B7, ten catalogue
 entries and a decimal lab; the product applies the same money rules to
 its own trace and lesson files.</li>
 <li><strong>Core banking products.</strong> Module N teaches deposits,
 withdrawals, recurring payments and loans, each with postings, a state
-machine and its own failures. A product module template lets other
-banking products follow later.</li>
+machine and its own failures. It then teaches the credit decision behind
+a loan (N5), and how AI helps a bank to build and select its credit risk
+rating model (N6). A product module template lets other banking products
+follow later.</li>
 <li><strong>Financial crime detection.</strong> Module Q teaches how
 payment fraud works. It teaches how to design, use and combine each
 detection technique. It also teaches how to build sanctions screening
@@ -450,7 +457,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Lessons</td>
-<td>106, in 13 modules (A to K, N and Q)</td>
+<td>108, in 13 modules (A to K, N and Q)</td>
 </tr>
 <tr class="even">
 <td>Guides</td>
@@ -462,7 +469,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Failure catalogue entries</td>
-<td>141 (MF-01 to MF-143; MF-49 and MF-56 are retired)</td>
+<td>149 (MF-01 to MF-151; MF-49 and MF-56 are retired)</td>
 </tr>
 <tr class="odd">
 <td>Design Lab challenges</td>
@@ -478,7 +485,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>555</td>
+<td>577</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -486,7 +493,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,723 agent-hours, including 25% contingency</td>
+<td>4,872 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -509,7 +516,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>309</td>
+<td>327</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -521,7 +528,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>73</td>
+<td>77</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -529,12 +536,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>555</strong></td>
+<td><strong>577</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,722.875 hours), so rows may not add exactly.</p>
+rounded exact sum (4,872.3125 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -549,7 +556,7 @@ rounded exact sum (4,722.875 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,789</td>
+<td>2,906</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -561,7 +568,7 @@ rounded exact sum (4,722.875 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>640</td>
+<td>672</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -569,11 +576,11 @@ rounded exact sum (4,722.875 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,723</strong></td>
+<td><strong>4,872</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -627,7 +634,7 @@ P.</td>
 <td><code>2c</code> Fit data</td>
 </tr>
 <tr class="even">
-<td><code>MF-01</code> to <code>MF-143</code></td>
+<td><code>MF-01</code> to <code>MF-151</code></td>
 <td>Failure catalogue entries</td>
 <td><code>MF-19</code></td>
 </tr>
@@ -826,12 +833,12 @@ escalation step.</td>
 <td>Java, Kotlin, Rust, Go and TypeScript, in that order. Front-end labs
 use TypeScript with React. Mobile client labs use Swift for iOS, with
 Kotlin parity for Android (owner request of 2026-12-01; ADR-008). The AI
-lessons of module Q use Python only for model training and evaluation
-code (owner request of 2026-12-21; ADR-011). Cloud code for four
-infrastructure parts uses OpenTofu configuration, which is not a lab
-language. Its SDK code uses the five lab languages (owner request of
-2026-12-22; ADR-015). C# is not included. Add it only if the audience
-asks.</td>
+lessons of module Q and lesson N6 of module N use Python only for model
+training and evaluation code (owner requests of 2026-12-21 and
+2026-12-26; ADR-011). Cloud code for four infrastructure parts uses
+OpenTofu configuration, which is not a lab language. Its SDK code uses
+the five lab languages (owner request of 2026-12-22; ADR-015). C# is not
+included. Add it only if the audience asks.</td>
 <td>Decided</td>
 <td>Decided; Swift added 2026-12-01; Python for AI lessons added
 2026-12-21; cloud code added 2026-12-22</td>
@@ -955,6 +962,19 @@ tasks under delegation. No decision number is new. The design record is
 <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/kubernetes-lesson.md"><code>docs/plan/research/kubernetes-lesson.md</code></a>.
 No G8 task starts before the owner says continue.</p>
+<p><strong>Credit risk rating lessons, the words of the owner.</strong>
+Verbatim, from the project chat on 2026-12-26: "together with fraud
+detection design, create a lesson for credit risk rating. this will be a
+very good accompanying lesson for loan system design", then "should use
+AI to determine the credit risk rating model to help fintechs/banks".
+The loan system design lesson is N4. The Fable lead decided under
+delegation: 2 lessons (N5 and N6), the places, the scenes, the catalogue
+entries and the tasks. No decision number is new. N6 is an AI lesson, so
+it has Python (ADR-011, line of 2026-12-26). The design records are <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/credit-risk-rating-lesson.md"><code>docs/plan/research/credit-risk-rating-lesson.md</code></a>
+and <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/ai-credit-rating-lesson.md"><code>docs/plan/research/ai-credit-rating-lesson.md</code></a>.
+No N5 or N6 task starts before the owner says continue.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -1325,7 +1345,7 @@ parts: stakes, worked example, template, checklist. A guide needs no
 simulation.</p>
 <h3 id="phase-1-general-system-design">Phase 1: general system
 design</h3>
-<p>Thirteen modules, 106 lessons, plus two guide sets with 10 guides.
+<p>Thirteen modules, 108 lessons, plus two guide sets with 10 guides.
 The first release slice is marked <strong>R1</strong>.</p>
 <table>
 <thead>
@@ -1438,8 +1458,11 @@ coexistence.</td>
 </tr>
 <tr class="even">
 <td>N. Core banking products</td>
-<td>N1 Deposits. N2 Withdrawals. N3 Recurring payments. N4 Loans.</td>
-<td>4</td>
+<td>N1 Deposits. N2 Withdrawals. N3 Recurring payments. N4 Loans. N5
+Credit risk rating: the decision, its record, and the grade for the life
+of a loan. N6 AI for credit risk rating: build, compare, select and
+watch the model.</td>
+<td>6</td>
 </tr>
 <tr class="odd">
 <td>Q. Financial crime detection: fraud, sanctions and anti-money
@@ -1471,7 +1494,7 @@ check.</td>
 <tr class="even">
 <td><strong>Total</strong></td>
 <td></td>
-<td><strong>106</strong></td>
+<td><strong>108</strong></td>
 </tr>
 </tbody>
 </table>
@@ -1552,6 +1575,27 @@ F8, F9, P2-18 and P4-25.</li>
 <li>Module I teaches how money moves between parties. Module N teaches
 the banking products built on those movements, and links back for rails,
 holds and races.</li>
+<li>N4 is responsible for the loan: the schedule, the interest, the
+repayment and the write-off. N5 teaches how the bank decides, and how
+the allowance gets its amount. It teaches no schedule and no
+interest.</li>
+<li>Fraud asks if the applicant is genuine. Credit asks if a genuine
+borrower will repay. Module Q is responsible for the first question, and
+N5 and N6 for the second. The fraud check comes first (Q25, Q10).</li>
+<li>B3 and B4 are responsible for the race on a limit, B5 for the hold,
+Q4 for versioned rules, and F10 for maker-checker. N5 applies them to a
+borrower limit, a policy and a referral through links.</li>
+<li>Q7 is responsible for scorecards, trees, training, reason codes and
+the threshold bond. Q11 is responsible for labels, drift and the shadow
+run. N6 teaches only what is different in credit: a label of 12 months,
+no outcome for a declined applicant, calibration to a PD, the group test
+and the allowance.</li>
+<li>N5 is responsible for the decision record, the policy, the grade and
+the allowance posting. N6 teaches where the model, the PD and the grade
+table come from.</li>
+<li>Q5 is responsible for the point-in-time join, Q19 for error rates by
+group, and Q12 for the limits of an assistant. N6 has one link for
+each.</li>
 <li>Module N is the first product module. Later products, such as cards,
 FX, trade finance and savings goals, follow the product module
 template.</li>
@@ -1732,8 +1776,10 @@ B2: a payment screenshot is not proof of payment; the ledger is.</li>
 <li>Module Q teaches document and face checks at onboarding (Q17 to
 Q22). The face checks are the match, the session, liveness and AI selfie
 detection. It also teaches the sign-up that joins them (Q25). It does
-not teach wider customer due diligence, beneficial ownership or risk
-rating.</li>
+not teach wider customer due diligence, beneficial ownership or the
+customer risk rating of due diligence. That is the money laundering risk
+of a customer. N5 teaches the credit risk rating: will this borrower
+repay?</li>
 <li>Module Q also teaches deepfake defence on calls and staff requests
 (Q23, Q24). Staff are bank staff or the finance team of a company
 customer.</li>
@@ -1779,7 +1825,7 @@ or no-go review.</td>
 <td>1f Extension modules and curriculum completion</td>
 <td>Napkin math, module J, module K, module N, cheat sheets,
 translation.</td>
-<td>M3c</td>
+<td>M3c; N6 in M3d</td>
 </tr>
 <tr class="odd">
 <td>1g Financial crime detection: fraud</td>
@@ -1990,12 +2036,12 @@ operations</td>
 <td>M3c</td>
 <td>11. Core banking products, then the reconciliation design and
 Kubernetes</td>
-<td>N1 to N4, then G7, then G8</td>
+<td>N1 to N4, then N5, then G7, then G8</td>
 </tr>
 <tr class="even">
 <td>M3d</td>
-<td>12. Fraud and detection</td>
-<td>Q1 to Q12, with the Detection bench</td>
+<td>12. Fraud and detection, then the credit model</td>
+<td>Q1 to Q12, with the Detection bench, then N6</td>
 </tr>
 <tr class="odd">
 <td>M3e</td>
@@ -2009,8 +2055,8 @@ Kubernetes</td>
 </tr>
 </tbody>
 </table>
-<p>M3a ships 29 lessons, M3b ships 23, M3c ships 19, M3d ships 12, M3e
-ships 4 and M3f ships 9. With the ten R1 lessons, that is 106.</p>
+<p>M3a ships 29 lessons, M3b ships 23, M3c ships 20, M3d ships 13, M3e
+ships 4 and M3f ships 9. With the ten R1 lessons, that is 108.</p>
 <h3 id="phase-2-design-to-technology-fit">Phase 2: design to technology
 fit</h3>
 <p>Question answered: "We run this stack. Which designs fit, and by
@@ -2134,9 +2180,9 @@ implement it; the in-browser runner.</td>
 <tr class="even">
 <td>4d Expansion</td>
 <td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
-payment router, reconciliation run, pod lifecycle, fitness-function,
-modernisation and financial-crime labs; the benchmark; then remaining R1
-designs.</td>
+payment router, reconciliation run, pod lifecycle, credit decision,
+credit model, fitness-function, modernisation and financial-crime labs;
+the benchmark; then remaining R1 designs.</td>
 </tr>
 </tbody>
 </table>
@@ -2190,8 +2236,8 @@ runner.</td>
 <tr class="odd">
 <td>7</td>
 <td>Python</td>
-<td>Model training and evaluation code for the AI lessons of module Q
-only. Not a service-side language.</td>
+<td>Model training and evaluation code for the AI lessons only: module Q
+and lesson N6. Not a service-side language.</td>
 </tr>
 </tbody>
 </table>
@@ -2214,9 +2260,10 @@ services such as the keychain and attestation sit behind protocols with
 fakes, and no lab or CI image uses a proprietary SDK. Objective-C is
 legacy context in the Swift note, not a lab language.</p>
 <p>The AI lessons of module Q use Python, added at the owner's request
-on 2026-12-21 (ADR-011). Python is only model training and evaluation
-code. "The five lab languages" keeps its meaning. No Python runs in the
-browser or in the site build.</p>
+on 2026-12-21 (ADR-011). Lesson N6 of module N is also an AI lesson
+(owner request of 2026-12-26). Python is only model training and
+evaluation code. "The five lab languages" keeps its meaning. No Python
+runs in the browser or in the site build.</p>
 <p>Four infrastructure parts have cloud code for AWS and Azure, added at
 the owner's request on 2026-12-22 (ADR-015). The infrastructure code is
 OpenTofu configuration. It is a format, not a lab language. The SDK code
@@ -4712,9 +4759,9 @@ has been exercised once, and the merge queue and status automation work.
 </tr>
 <tr class="even">
 <td>Phase 1</td>
-<td>1. All 106 lessons and the four NM guides are wired, with golden
+<td>1. All 108 lessons and the four NM guides are wired, with golden
 traces committed. 2. Every model has property tests in both directions
-over 1,000 seeds. 3. All 141 catalogue entries are reproducible and
+over 1,000 seeds. 3. All 149 catalogue entries are reproducible and
 linked to a lesson. 4. Every lesson has passed the QA, accessibility,
 SME and security gates, and carries a verification sign-off or a visible
 "unreviewed" badge. 5. The graph has no broken link or orphan, and open
@@ -5007,7 +5054,7 @@ label.</li>
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>309</td>
+<td>327</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -5025,7 +5072,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>73</td>
+<td>77</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -5037,7 +5084,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>555</strong></td>
+<td><strong>577</strong></td>
 </tr>
 </tbody>
 </table>
@@ -5071,11 +5118,11 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M3c</td>
-<td>61</td>
+<td>69</td>
 </tr>
 <tr class="odd">
 <td>M3d</td>
-<td>27</td>
+<td>37</td>
 </tr>
 <tr class="even">
 <td>M3e</td>
@@ -5091,7 +5138,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>67</td>
+<td>71</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -5107,12 +5154,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>555</strong></td>
+<td><strong>577</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Models: 135
-Fable 5.2, 155 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Models: 142
+Fable 5.2, 162 Opus 5.5, 266 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -9264,6 +9311,231 @@ and mandate claims.</td>
 <td>8.6 h</td>
 <td>Pending</td>
 </tr>
+<tr class="even">
+<td>P1-332</td>
+<td>Model for N5: the credit decision. 6 actors, one quarter, 2 designs,
+7 scenarios, 4 invariants: bureau result, end date, limit reservation,
+decision record, monthly rating and allowance.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P0-12, P1-02, P1-03, P1-130</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-333</td>
+<td>Script for N5, all nine anatomy parts, with the build table, the
+trade-off table and the decision record sketch. Author catalogue entries
+MF-144 to MF-147, the cloud rows and the account "Credit loss
+expense".</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-332, P1-131, P1-134, P1-127, P1-320, P1-11, P0-58</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-334</td>
+<td>Scene and motion specification for N5: 6 boxes and 7 edges, a
+ledger, a store with 2 tables, state chips, the compare layout.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-333, P1-12</td>
+<td>M3c</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-335</td>
+<td>Wire N5: bindings, 7 scenarios, faults, golden traces, the 3 cloud
+pages.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-332, P1-333, P1-334</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-336</td>
+<td>Property tests for the N5 model and entries MF-144 to MF-147: both
+directions, 1,000 seeds, each order of 2 applications.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-332, P1-333</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-337</td>
+<td>SME gate for N5 and entries MF-144 to MF-147: check each claim
+against its source; the Payments Operations Reviewer co-signs the
+postings and the limit; hand to the SME Verifier.</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-335, P1-336</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-338</td>
+<td>Compliance wording review of N5: automated decisions, reasons for a
+decline, fair inputs and accounting words.</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-337</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-339</td>
+<td>Accessibility pass on N5 and its 3 cloud pages: the ledger, 2
+tables, chip words, compare view, transcript, reduced motion.</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-335</td>
+<td>M3c</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-340</td>
+<td>Fixture and model for N6: an invented loan history of 10,000
+applications, 6 actors, 2 designs, 7 scenarios, 4 invariants and 4
+outcome meters.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P0-12, P0-86, P0-87, P1-02, P1-03, P1-165, P1-332</td>
+<td>M3d</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-341</td>
+<td>Python <code>credit</code> module of the reference trainer: data set
+of loans with 12 months of outcome, fit of 3 models, the 5 checks of the
+gate, the calibration table, and integer tables with version and
+hash.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-340, P1-166, P0-88</td>
+<td>M3d</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-342</td>
+<td>Script for N6, all nine anatomy parts, with the gate table, the
+build table, the trade-off table and the registry sketch. Author
+catalogue entries MF-148 to MF-151, the cloud rows and the links from
+N5.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-340, P1-341, P1-333, P1-170, P1-171, P1-320, P1-11, P0-58</td>
+<td>M3d</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-343</td>
+<td>Python walkthrough for N6 from annotated excerpts of the
+<code>credit</code> module. Connect each excerpt to a lesson step.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-341, P1-342, P4-10</td>
+<td>M3d</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-344</td>
+<td>Scene and motion specification for N6: 6 boxes and 7 edges, 2
+stores, state chips, the meter strip, the compare layout.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-342, P1-12, P1-162</td>
+<td>M3d</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-345</td>
+<td>Wire N6: bindings, 7 scenarios, faults, meters, golden traces, the 3
+cloud pages. Make the cheat sheet of module N again.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-340, P1-341, P1-342, P1-344, P1-173</td>
+<td>M3d</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-346</td>
+<td>Property tests for the N6 model and entries MF-148 to MF-151: both
+directions, 1,000 seeds, no float on the scoring path.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-340, P1-341, P1-342</td>
+<td>M3d</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-347</td>
+<td>SME gate for N6 and entries MF-148 to MF-151: check each claim
+against its source; the SME Verifier checks the credit terms.</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-343, P1-345, P1-346</td>
+<td>M3d</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-348</td>
+<td>Compliance wording and content-safety review of N6 and its Python
+walkthrough: AI rules, bias, reasons, model approval.</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-347</td>
+<td>M3d</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-349</td>
+<td>Accessibility pass on N6 and its 3 cloud pages: 2 stores, the meter
+strip, chip words, the gate table, transcript, reduced motion.</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-343, P1-345</td>
+<td>M3d</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
 </tbody>
 </table>
 <p><strong>E1.12 Curriculum completion.</strong> Accountable: Technical
@@ -9315,7 +9587,7 @@ trade-off tables.</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
 <td>P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297,
-P1-325</td>
+P1-325, P1-335</td>
 <td>M3c</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -12071,13 +12343,13 @@ network, resource limits.</td>
 <tr class="even">
 <td>P4-73</td>
 <td>Python view in the code viewer for the AI lessons. Add step links to
-the excerpts of P1-196, P1-202, P1-217 and P1-231, and a "training code,
-not serving code" label. Add a test that the runner has no run control
-for Python.</td>
+the excerpts of P1-196, P1-202, P1-217, P1-231 and P1-343, and a
+"training code, not serving code" label. Add a test that the runner has
+no run control for Python.</td>
 <td>Senior Front-End Developer</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
-<td>P4-10, P4-11, P1-196, P1-202, P1-217, P1-231</td>
+<td>P4-10, P4-11, P1-196, P1-202, P1-217, P1-231, P1-343</td>
 <td>M5</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -12278,6 +12550,56 @@ point, a correct stop, and idiom.</td>
 <td>Opus 5.5</td>
 <td>high</td>
 <td>P4-90</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-92</td>
+<td>Credit decision lab in the five lab languages, Java first: failing
+test for 2 applications above one limit, then the reservation, 3 bureau
+results, the decision record with its replay, the pay-out guard and the
+allowance posting; parity with the N5 traces.</td>
+<td>Lab Engineer (Java, Kotlin, Rust, Go, TypeScript)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-04, P4-17, P4-32, P1-332</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-93</td>
+<td>Expert review of the credit decision lab: correct in each order of
+steps, correct money, and idiom.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-92</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-94</td>
+<td>Python credit model lab: failing tests for MF-148, MF-89 and MF-150,
+then the fix. The exported tables must match the committed hash.</td>
+<td>Lab Engineer (Python)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-64, P4-70, P1-341</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-95</td>
+<td>Expert review of the credit model lab: correct integers, a correct
+data set rule, content safety, no new dependency, and idiom.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-94</td>
 <td>M5</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -13585,7 +13907,7 @@ teaming with fraud</td>
 </tr>
 <tr class="even">
 <td>Lending and KYC onboarding (document, face and sign-up checks: Q17
-to Q22 and Q25)</td>
+to Q22 and Q25; credit decision and credit model: N5 and N6)</td>
 <td>GDPR, RA 10173, AML and KYC rules, ISO 27701</td>
 <td>LINDDUN, privacy impact assessment, STRIDE on document upload</td>
 </tr>
@@ -13709,7 +14031,7 @@ safeguarded-funds ledger</td>
 </tr>
 <tr class="even">
 <td>Lending and KYC onboarding (document, face and sign-up checks: Q17
-to Q22 and Q25)</td>
+to Q22 and Q25; credit decision and credit model: N5 and N6)</td>
 <td>Data minimisation, field-level encryption, retention timers,
 purpose-bound access</td>
 <td>ASVS L2; file upload chapter in full</td>
@@ -13760,9 +14082,10 @@ requirements. Few teams adopt level 3 in full. Named products are
 examples under owner decision 3. Each has at least one alternative in
 its technology note.</p>
 <p>Module Q teaches document checks, face checks and the sign-up. Wider
-customer due diligence, beneficial ownership and risk rating are not
-taught. They stay named topics in the "Lending and KYC onboarding"
-rows.</p>
+customer due diligence, beneficial ownership and the customer risk
+rating of due diligence are not taught. They stay named topics in the
+"Lending and KYC onboarding" rows. N5 and N6 teach the credit risk
+rating, which is a different rating.</p>
 <h3 id="s4-principles-patterns-and-new-lessons">S4. Principles, patterns
 and new lessons</h3>
 <p>Every principle is shown as an animation with an invariant. No
@@ -13837,7 +14160,7 @@ F11</td>
 </table>
 <p>Module F holds twelve lessons: F1 and F3 to F6 from the core plan,
 and F7 to F13 below. F2 is retired. Its open-banking content is merged
-into F12. Phase 1 holds 106 lessons in total.</p>
+into F12. Phase 1 holds 108 lessons in total.</p>
 <table>
 <thead>
 <tr class="header">
@@ -14370,11 +14693,11 @@ product, not an appendix. Every entry reproduces in the simulator with a
 named fault and a seed. Every entry links to the lesson that fixes it.
 It is also an entry point: teams search it by symptom during an
 incident.</p>
-<p>The catalogue has 141 live entries. MF-01 to MF-45 and MF-132 to
+<p>The catalogue has 149 live entries. MF-01 to MF-45 and MF-132 to
 MF-143 are below. MF-46 to MF-57 are in the decimal subsection, where
-MF-49 and MF-56 are retired. MF-58 to MF-72 are in "Core banking
-products". MF-73 to MF-131 are in "Financial crime detection (module
-Q)".</p>
+MF-49 and MF-56 are retired. MF-58 to MF-72 and MF-144 to MF-151 are in
+"Core banking products". MF-73 to MF-131 are in "Financial crime
+detection (module Q)".</p>
 <p>Scope is international. Rails are named generically, with Philippine
 examples in brackets. Rail-specific rules carry the tag "(verify with
 SME)" and pass the SME Verifier gate before release.</p>
@@ -16120,6 +16443,7 @@ rules).</li>
 <p>Stakes: "The last instalment was 0.37 short on 90,000 loans. None of
 them closed."</p>
 <ul>
+<li><strong>Approval:</strong> N5 teaches how the bank decides it.</li>
 <li><strong>Lifecycle:</strong> application, approval, booking,
 disbursement, repayment, early or partial repayment, delinquency,
 closure or write-off.</li>
@@ -16179,6 +16503,94 @@ charges. Allocation order, penalties and prepayment terms are contract
 terms. Delinquency status feeds provisioning and credit reporting.
 Disclosure, penalty caps and credit-reporting duties are local (verify
 with SME for BSP and Philippine lending and disclosure rules).</li>
+</ul>
+<h3 id="n5-credit-risk-rating">N5 Credit risk rating</h3>
+<p>Stakes: "The credit bureau did not reply, and the bank lent 5,000.00
+EUR."</p>
+<p>N5 teaches the decision behind the approval of N4. It is a decision
+design, not a product, so it has no channel list. The full design is in
+<code>docs/plan/research/credit-risk-rating-lesson.md</code>.</p>
+<ul>
+<li><strong>Actors:</strong> borrower, loan service, decision service,
+credit bureau, decision records, ledger.</li>
+<li><strong>Flow:</strong> the fraud check passes (module Q), then a
+bureau report, a score, a grade, the policy rules, a decision or a
+referral, and the pay-out of N4. Each month, each loan gets its grade
+again.</li>
+<li><strong>Expected loss:</strong> probability of default x loss given
+default x exposure at default. The ledger holds it as the loan loss
+allowance, which N4 uses at a write-off.</li>
+<li><strong>Postings, allowance up:</strong> Dr Credit loss expense, Cr
+Loan loss allowance, for the difference only. Allowance down: the
+reverse.</li>
+<li><strong>State machine:</strong> <code>RECEIVED</code>,
+<code>CHECKED</code>, <code>PENDING</code>, <code>REFERRED</code>,
+<code>APPROVED</code>, <code>DECLINED</code>, <code>EXPIRED</code>.
+These states are between <code>APPLIED</code> and <code>APPROVED</code>
+of N4.</li>
+<li><strong>Existing failures that apply:</strong> MF-11 (two
+transactions pass one limit check), MF-18 (retry after timeout), MF-63
+(a run that repeats), MF-81 (old threshold on a new model).</li>
+<li><strong>New failures:</strong> MF-144, MF-145, MF-146, MF-147.</li>
+<li><strong>Fix patterns:</strong> three bureau results: found, no
+record, not available. An end date on each decision. The limit
+reservation in the transaction of the decision. A decision record with
+inputs, versions and reasons that nobody updates. A monthly rating run
+that posts the difference.</li>
+<li><strong>Invariants:</strong> each decision used a bureau report that
+arrived; each pay-out has a valid decision inside the borrower limit; a
+replay of each decision gives the same result; at each month end, the
+allowance of each loan is the expected loss of its grade.</li>
+<li><strong>Alternatives:</strong> policy rules with no score; a new
+grade at each event.</li>
+<li><strong>Compliance notes (generic):</strong> a decline needs
+specific reasons in some countries. A person can ask for a human review
+of an automated decision in the EU. Local credit risk and allowance
+rules are flagged (verify with SME for BSP rules). N5 is not legal or
+accounting advice.</li>
+</ul>
+<h3 id="n6-ai-for-credit-risk-rating">N6 AI for credit risk rating</h3>
+<p>Stakes: "The best test number, and an allowance 58,800.00 EUR
+short."</p>
+<p>N6 teaches how a bank or a fintech uses AI to build, compare, select
+and watch the model behind the score of N5. AI proposes a model, and 2
+persons approve it. The full design is in
+<code>docs/plan/research/ai-credit-rating-lesson.md</code>. N6 ships in
+M3d, because it uses the scorers and the trainer of module Q.</p>
+<ul>
+<li><strong>Actors:</strong> loan service, decision service, model jobs,
+validation team, loan history, model registry.</li>
+<li><strong>Models compared:</strong> a hand-set scorecard, a fitted
+scorecard, trees with direction rules, and trees with 40 inputs and no
+rules. A deep network is a row in the table and has no run.</li>
+<li><strong>The gate, 5 checks, written before the search:</strong>
+out-of-time rank order, calibration, stability, reasons, and inputs with
+a group test.</li>
+<li><strong>Existing failures that apply:</strong> MF-79 (features see
+the future), MF-81 (old threshold on a new model), MF-89 (immature
+labels), MF-104 (exported model differs), MF-111 (error rates by
+group).</li>
+<li><strong>New failures:</strong> MF-148, MF-149, MF-150, MF-151.</li>
+<li><strong>Fix patterns:</strong> only loans with 12 months of outcome.
+A list of approved inputs with directions. A fixed gate, independent
+validation and 2 approvals. A calibration table that gives a measured
+probability of default for each grade. A referral outside the tested
+range. A shadow run and a backtest each quarter.</li>
+<li><strong>Invariants:</strong> a model version decides only after each
+gate check passed and 2 persons approved; each probability of default
+comes from the calibration table of its model version; no automatic
+approval is outside the tested range; a test counts only loans with 12
+months of outcome.</li>
+<li><strong>The language model:</strong> it drafts the model document
+and the text of reasons, and a person approves each draft. It never sets
+a score, a grade or a decision. No language model and no Python run in
+the product.</li>
+<li><strong>Meters:</strong> four outcome meters with the label
+simulated. The lesson makes no claim on real performance.</li>
+<li><strong>Compliance notes (generic):</strong> the EU puts credit
+scoring of persons in its high-risk class of AI. Principles for AI in
+finance exist in Singapore and in the Philippines (verify with SME). N6
+is not legal advice.</li>
 </ul>
 <h3 id="new-catalogue-entries">New catalogue entries</h3>
 <p>These fifteen entries continue the catalogue. They follow the same
@@ -16384,6 +16796,132 @@ idempotency key; daily tie-out of disbursed against booked.</td>
 </table>
 <p>With these, the catalogue holds 70 live entries: MF-01 to MF-72, less
 the retired MF-49 and MF-56.</p>
+<p>N5 and N6 add eight entries. They come after the entries of module Q
+and of lessons D7, G7 and G8 in number.</p>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Failure</th>
+<th>How it happens</th>
+<th>Symptom</th>
+<th>Hard to see</th>
+<th>Why hard to see</th>
+<th>Fix patterns</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MF-144</td>
+<td>No bureau reply is read as "no debt"</td>
+<td>The bureau call gets no reply. The service makes an empty report. An
+empty report is also the correct reply for a person with no debt.</td>
+<td>The bank approves borrowers who have large debts, in each bureau
+outage.</td>
+<td>Yes</td>
+<td>The score is higher, and each decision looks correct.</td>
+<td>3 results: found, no record, not available. No decision on "not
+available". An alarm on the rate of each result.</td>
+<td>N5, H5</td>
+</tr>
+<tr class="even">
+<td>MF-145</td>
+<td>An approval has no end date</td>
+<td>The bank approves and makes an offer. The borrower accepts weeks
+later. The pay-out uses the first decision.</td>
+<td>Money goes to a borrower whose debts changed after the
+decision.</td>
+<td>Yes</td>
+<td>The pay-out has a valid approval.</td>
+<td>An end date on each decision. A guard on the pay-out. A new report
+and a new decision after the end date.</td>
+<td>N5, N4</td>
+</tr>
+<tr class="odd">
+<td>MF-146</td>
+<td>A credit decision that no person can replay</td>
+<td>The record keeps the result only. The model, the policy or the
+bureau data change later.</td>
+<td>The bank cannot give the reasons for a decline. A new run gives a
+different result.</td>
+<td>Yes</td>
+<td>No function fails until a person asks.</td>
+<td>A decision record with the inputs, the versions, the rule, the
+reasons and the 2 officers. No update. A replay test.</td>
+<td>N5, F3, Q7</td>
+</tr>
+<tr class="even">
+<td>MF-147</td>
+<td>A loan keeps the grade of its first day</td>
+<td>The bank rates a loan one time. The borrower pays late. No run rates
+the loan again.</td>
+<td>The allowance is too small. The loss arrives in one day, at the
+write-off.</td>
+<td>Yes</td>
+<td>Each posting of the first day is correct.</td>
+<td>A rating run each month or at each event. The posting is the
+difference from the allowance, with a key of loan and rating date.</td>
+<td>N5, N4</td>
+</tr>
+<tr class="odd">
+<td>MF-148</td>
+<td>A score is used as a probability of default</td>
+<td>The team reads the raw output of a model as the PD. No table
+compares it with measured default rates.</td>
+<td>The allowance is wrong in money. It is wrong for each loan of a
+grade.</td>
+<td>Yes</td>
+<td>The model has a good rank order, and each posting follows its
+PD.</td>
+<td>A calibration table for each model version, from loans with 12
+months of outcome. A backtest of each grade each quarter.</td>
+<td>N6, N5</td>
+</tr>
+<tr class="even">
+<td>MF-149</td>
+<td>A model rates applicants that it never saw</td>
+<td>The bank has outcomes only for approved loans. The team fits and
+tests on them. Then the model approves applicants whom the old model
+declined.</td>
+<td>Losses are above the allowance for the new approvals, 12 months
+later.</td>
+<td>Yes</td>
+<td>Each test value is good, because each test loan is an approved
+loan.</td>
+<td>Store the tested range with the model. Refer an applicant outside
+it. Lend outside it only inside an approved budget.</td>
+<td>N6</td>
+</tr>
+<tr class="odd">
+<td>MF-150</td>
+<td>A model is selected on one test number</td>
+<td>A search fits many models. The team takes the best rank order on the
+fit period. No fixed gate exists.</td>
+<td>The value decreases on later loans. Reasons contradict. The bank
+cannot defend a decline.</td>
+<td>Yes</td>
+<td>The one number that the team reads is the best of all models.</td>
+<td>A gate with fixed checks and limits, written before the search. A
+test set that the search cannot read. Independent validation and 2
+approvals.</td>
+<td>N6, F10, Q7</td>
+</tr>
+<tr class="even">
+<td>MF-151</td>
+<td>An input that nobody approved carries a group</td>
+<td>A search or a person adds an input. The input changes with a
+protected attribute. No test compares groups.</td>
+<td>One group gets fewer approvals with the same default rate.</td>
+<td>Yes</td>
+<td>The model has no protected attribute, and its rank order is
+good.</td>
+<td>A list of approved inputs, each with a direction and an owner. A
+group test in the gate, on a label that is never an input.</td>
+<td>N6, Q19, F5</td>
+</tr>
+</tbody>
+</table>
 <h3 id="how-module-n-reuses-the-engine">How module N reuses the
 engine</h3>
 <ul>
@@ -16396,6 +16934,10 @@ module I.</li>
 <li>N4 adds a loan model (P1-130). It reuses <code>Money</code>,
 <code>Rate</code> and largest-remainder allocation from P0-12 and the
 accrual scenarios from B7.</li>
+<li>N5 adds a credit decision model (P1-332). It uses the ledger, the
+idempotency key and the loan model. N6 adds a credit model lifecycle
+model (P1-340). It uses the integer scorers and the trainer of module Q
+(P1-165, P1-166).</li>
 <li>No new fault is needed. Scheduler restart uses crash points; double
 execution uses the concurrent-pair preset; missed runs use dependency
 down; dates use clock skew.</li>
@@ -16416,6 +16958,13 @@ mandate transitions.</li>
 languages. Failing tests reproduce MF-68, MF-69, MF-70 and MF-71. The
 fix adds one allocation function, a typed day-count convention and a
 balancing final instalment.</li>
+<li><strong>Credit decision lab (P4-92)</strong> in the same five
+languages. The first failing test approves 2 applications above one
+limit. The fix adds the reservation, 3 bureau results, a decision record
+with a replay, and the allowance posting.</li>
+<li><strong>Credit model lab (P4-94)</strong> in Python only. Failing
+tests reproduce MF-148, MF-89 and MF-150. The fix adds the calibration
+table, the data set rule and the gate.</li>
 <li><strong>React front-end lab (P4-59).</strong> A recurring payment
 set-up form previews the next due dates under the business-day rule. A
 repayment schedule table shows server-computed amounts and never
@@ -16610,8 +17159,8 @@ has a client side</td>
 authoring-guide chapter and an issue template.</p>
 <h3 id="tasks">Tasks</h3>
 <p>Module N tasks are in "Epics and tasks per phase": E1.13 for the
-lessons and catalogue entries (M3c), E2.4 for fit notes (M4), and E4.5
-for labs (M5).</p>
+lessons and catalogue entries (M3c, and M3d for N6), E2.4 for fit notes
+(M4), and E4.5 for labs (M5).</p>
 <h2 id="financial-crime-detection-module-q">Financial crime detection
 (module Q)</h2>
 <p>The owner asked for lessons that show how fraud works and how
@@ -17060,8 +17609,8 @@ pipeline. A scenario is an opaque ID with a version, such as
 <code>SCN-04 v3</code>.</td>
 </tr>
 <tr class="even">
-<td>Wider customer due diligence, beneficial ownership and risk
-rating</td>
+<td>Wider customer due diligence, beneficial ownership and the customer
+risk rating of due diligence</td>
 <td>The owner requests of 2026-12-22 add document and face checks as
 part 3. The other topics stay named related topics in the S1 to S3
 "Lending and KYC onboarding" rows.</td>
@@ -17417,8 +17966,8 @@ why</h4>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Wider customer due diligence, beneficial ownership and risk
-rating</td>
+<td>Wider customer due diligence, beneficial ownership and the customer
+risk rating of due diligence</td>
 <td>The owner asked for document and face checks only. The other topics
 stay named related topics in the S1 to S3 "Lending and KYC onboarding"
 rows.</td>
@@ -19481,6 +20030,15 @@ date and the channel classes. No audio, no video, no real detector and
 no fit.</td>
 <td>Code viewer only</td>
 </tr>
+<tr class="even">
+<td>N6 AI for credit risk rating (module N)</td>
+<td>Yes</td>
+<td>Code that builds the data set of loans with 12 months of outcome. It
+fits a scorecard and trees with direction rules. It runs the 5 checks of
+the gate and makes the calibration table. It writes integer tables with
+a version and a hash.</td>
+<td>Code viewer; credit model lab</td>
+</tr>
 </tbody>
 </table>
 <p>These are not AI lessons, so they have no Python: Q1 to Q4, Q9, Q10,
@@ -19535,7 +20093,7 @@ lessons" follows the pattern of ADR-008 for Swift. Its rules are:</p>
 <li>Python is a limited-role language. Its id is <code>python</code>,
 with a note at <code>kb/languages/python.md</code>. Its one use is model
 training and evaluation code in the AI lessons listed above and in their
-two labs.</li>
+three labs.</li>
 <li>"The five lab languages" still means Java, Kotlin, Rust, Go and
 TypeScript, in the plan and in every task spec. Python gets no cell in a
 service-side, front-end, mobile, secure-coding or infrastructure lab. It
@@ -19547,8 +20105,8 @@ text.</li>
 builds of other languages. The trainer and the Python labs run in their
 own CI job on an image pinned by digest.</li>
 <li>One trainer. The reference trainer under <code>labs/</code> is the
-only code that fits a module Q model. There is no second tool for the
-fit in Rust or a different language.</li>
+only code that fits a model of module Q or of N6. There is no second
+tool for the fit in Rust or a different language.</li>
 <li>Models go from Python to serving only as one integer table file with
 a version and a hash. No pickle file, float model or Python object
 passes between them.</li>
@@ -19568,15 +20126,16 @@ and this decision does not change them.</p>
 <ul>
 <li><p><strong>In the lesson.</strong> Each AI lesson has a Python view
 in the code viewer. A lesson step highlights the trainer lines that
-implement it, through the step links of P4-11. P1-196, P1-202, P1-217
-and P1-231 author the excerpts.</p>
+implement it, through the step links of P4-11. P1-196, P1-202, P1-217,
+P1-231 and P1-343 author the excerpts.</p>
 <p>They are real lines of the reference trainer, and <code>sdc</code>
 checks them. The viewer is possibly not built when M3d is complete. In
 that case, the lesson shows the same excerpts as static highlighted
 text. That needs only P4-10.</p></li>
-<li><p><strong>In the labs.</strong> There are two Python labs. Each has
-a failing test that reproduces a catalogue entry, then the fix. "Phase
-2, 3, 4 and 5 impact" lists them.</p></li>
+<li><p><strong>In the labs.</strong> There are three Python labs: two
+for module Q and one for N6 (P4-94). Each has a failing test that
+reproduces a catalogue entry, then the fix. "Phase 2, 3, 4 and 5 impact"
+lists them.</p></li>
 <li><p><strong>In the notes.</strong> A <code>python</code> language
 note with its narrow role, and one fit note on the hand-over from
 training to serving (P2-56).</p></li>
@@ -20476,10 +21035,11 @@ account. A level rises only on a stored evidence record.</td>
 <p>Q25 also reproduces two entries through links: MF-112 for results of
 different sessions and MF-121 for a sample with no capture-origin
 evidence. P1-246 adds those links.</p>
-<p>With these, the catalogue has 141 live entries: MF-01 to MF-143,
+<p>With these, the catalogue has 149 live entries: MF-01 to MF-151,
 without the retired MF-49 and MF-56. MF-132 to MF-134 are for lesson D7,
-MF-135 to MF-138 for lesson G7, and MF-139 to MF-143 for lesson G8. Each
-new entry has <code>status: planned</code> until its lesson exists.</p>
+MF-135 to MF-138 for lesson G7, MF-139 to MF-143 for lesson G8, MF-144
+to MF-147 for lesson N5, and MF-148 to MF-151 for lesson N6. Each new
+entry has <code>status: planned</code> until its lesson exists.</p>
 <h3 id="content-safety-rules">Content safety rules</h3>
 <p>The rule of the plan in S4 stays. Lessons show defences and failure
 effects. They never show working exploit payloads, real bypass steps for
@@ -21200,6 +21760,20 @@ and does not run it.</td>
 </tr>
 <tr class="odd">
 <td>17</td>
+<td>P4-94, P4-95, with cut 16</td>
+<td>16.1 h</td>
+<td>The credit model lab, which needs P4-70. N6 keeps its Python
+view.</td>
+</tr>
+<tr class="even">
+<td>18</td>
+<td>N6, after cut 17: P1-340 to P1-349</td>
+<td>65.3 h</td>
+<td>Module N has no lesson on AI for the credit model. N5 keeps its
+hand-set scorecard.</td>
+</tr>
+<tr class="odd">
+<td>19</td>
 <td>The remaining Phase 4 tasks</td>
 <td>About 52 h after cuts 2, 3, 4 and 16</td>
 <td>No code that can run for module Q. Lessons and bench stay.</td>
@@ -22061,7 +22635,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 555 tasks and 106 lessons</td>
+<td>The plan is large: 577 tasks and 108 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -22479,7 +23053,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,723 agent-hours</td>
+<td>4,872 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -22601,30 +23175,31 @@ or orphans. Graphify audit triaged; advisory only.</td>
 </tr>
 <tr class="even">
 <td>M3c Extension modules</td>
-<td>61</td>
+<td>69</td>
 <td>Napkin math with the calculator. Lesson D7 on data formats. Lesson
 G7 on the reconciliation design. Lesson G8 on Kubernetes. Modules J, K
-and N. Cheat sheets. One additional language if chosen.</td>
-<td>Each batch passes the same gates as R1. All 81 lessons of modules A
-to K and N live. The 70 entries from MF-01 to MF-72 and the 12 entries
-MF-132 to MF-143 live. Worked examples recomputed by
+and N, without N6. Lesson N5 on the credit decision. Cheat sheets. One
+additional language if chosen.</td>
+<td>Each batch passes the same gates as R1. All 82 lessons of modules A
+to K and N, without N6, live. The 70 entries from MF-01 to MF-72 and the
+16 entries MF-132 to MF-147 live. Worked examples recomputed by
 <code>napkin</code>.</td>
-<td>484 h; days 1.6 to 12.4</td>
+<td>536 h; days 1.6 to 12.4</td>
 </tr>
 <tr class="odd">
 <td>M3d Fraud and detection</td>
-<td>27</td>
+<td>37</td>
 <td>Q1 to Q12 of module Q, the Detection bench, the Python reference
-trainer.</td>
-<td>Q1 to Q12 and 103 catalogue entries live. Committed model tables
+trainer. Lesson N6 on AI for the credit model.</td>
+<td>Q1 to Q12, N6 and 111 catalogue entries live. Committed model tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
-<td>332 h; days 16 to 22</td>
+<td>397 h; days 16 to 22</td>
 </tr>
 <tr class="even">
 <td>M3e Sanctions and monitoring</td>
 <td>14</td>
 <td>Q13 to Q16 of module Q.</td>
-<td>Q13 to Q16 and 114 catalogue entries live. Content-safety review and
+<td>Q13 to Q16 and 122 catalogue entries live. Content-safety review and
 Red-Team co-sign recorded.</td>
 <td>140 h; days 16.4 to 21</td>
 </tr>
@@ -22632,7 +23207,7 @@ Red-Team co-sign recorded.</td>
 <td>M3f Identity checks and deepfake defence</td>
 <td>60</td>
 <td>Q17 to Q25 of module Q.</td>
-<td>All 106 lessons and 141 catalogue entries live. Threshold tables
+<td>All 108 lessons and 149 catalogue entries live. Threshold tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>388 h; days 16.4 to 22.5</td>
 </tr>
@@ -22650,16 +23225,16 @@ accessibility gate. Scorecard target of 8 met.</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>67</td>
+<td>71</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
 infrastructure, cloud, payment router, reconciliation run, pod
-lifecycle, fitness and modernisation labs; code viewer with step
-linking; in-browser runner; benchmark.</td>
+lifecycle, credit decision, credit model, fitness and modernisation
+labs; code viewer with step linking; in-browser runner; benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
 pass. Expert and security reviews signed. Runner sandbox tests pass.
 Cloud labs keep the safety rules CS-1 to CS-14.</td>
-<td>571 h; days 4.5 to 22.4</td>
+<td>603 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -22672,13 +23247,13 @@ Accessibility, security and SME gates are signed.</td>
 </tr>
 </tbody>
 </table>
-<p>If M3f is released before M3e, the M3f gate has 102 lessons and 130
-entries. The M3e gate then has "All 106 lessons and 141 catalogue
+<p>If M3f is released before M3e, the M3f gate has 104 lessons and 138
+entries. The M3e gate then has "All 108 lessons and 149 catalogue
 entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 555 tasks and 4,723
+The six expansion tasks add 68 h. That makes 577 tasks and 4,872
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

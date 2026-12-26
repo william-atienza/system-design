@@ -369,6 +369,24 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-136 | Property tests for module N | M3c | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11.1 | Pending |
 | P1-137 | SME gate for module N | M3c | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 11.5 | Pending |
 | P1-138 | Compliance wording review of module N | M3c | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 11.9 | Pending |
+| P1-332 | Model for N5: the credit decision | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 6.9 | Pending |
+| P1-333 | Script for N5 and catalogue entries MF-144 to MF-147 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 11.2 | Pending |
+| P1-334 | Scene and motion specification for N5 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 11.4 | Pending |
+| P1-335 | Wire N5 | M3c | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 11.6 | Pending |
+| P1-336 | Property tests for N5 and MF-144 to MF-147 | M3c | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 11.4 | Pending |
+| P1-337 | SME gate for N5 | M3c | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 12 | Pending |
+| P1-338 | Compliance wording review of N5 | M3c | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 12.4 | Pending |
+| P1-339 | Accessibility pass on N5 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 11.8 | Pending |
+| P1-340 | Model and fixture for N6: the credit model | M3d | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 18.9 | Pending |
+| P1-341 | Python credit module of the reference trainer | M3d | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 19.6 | Pending |
+| P1-342 | Script for N6 and catalogue entries MF-148 to MF-151 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 20.6 | Pending |
+| P1-343 | Python walkthrough for N6 | M3d | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 20.8 | Pending |
+| P1-344 | Scene and motion specification for N6 | M3d | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 20.8 | Pending |
+| P1-345 | Wire N6 | M3d | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 21 | Pending |
+| P1-346 | Property tests for N6 and MF-148 to MF-151 | M3d | QA and QE Lead | Sonnet 5.5 | medium | 3.8 h | 20.8 | Pending |
+| P1-347 | SME gate for N6 | M3d | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 21.4 | Pending |
+| P1-348 | Compliance and content-safety review of N6 | M3d | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 21.8 | Pending |
+| P1-349 | Accessibility pass on N6 | M3d | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 21.2 | Pending |
 | P1-126 | Property tests for M3c models | M3c | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 7.2 | Pending |
 | P1-122 | Accessibility pass on J, K, N, calculator and guide template | M3c | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 11.5 | Pending |
 | P1-42 | Cheat sheets | M3c | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 12.1 | Pending |
@@ -667,6 +685,10 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-89 | Expert review of the reconciliation run lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.8 | Pending |
 | P4-90 | Pod lifecycle lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.7 | Pending |
 | P4-91 | Expert review of the pod lifecycle lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 15.1 | Pending |
+| P4-92 | Credit decision lab | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.1 | Pending |
+| P4-93 | Expert review of the credit decision lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.5 | Pending |
+| P4-94 | Python credit model lab | M5 | Lab Engineer (Python) | Sonnet 5.5 | high | 7.5 h | 19.9 | Pending |
+| P4-95 | Expert review of the credit model lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 20.3 | Pending |
 | P4-15 | Labs for the remaining R1 designs | After M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 37.5 h | 15.5 | Pending |
 | P4-16 | Link labs into the knowledge graph | After M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 15.5 | Pending |
 | P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |

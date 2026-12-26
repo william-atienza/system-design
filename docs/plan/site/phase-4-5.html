@@ -1660,7 +1660,7 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> medium · <strong>Estimate:</strong> 3.8
 agent-hours (elapsed about the same); planned finish day 21.3</li>
 <li><strong>Depends on:</strong> P4-10, P4-11, P1-196, P1-202, P1-217,
-P1-231</li>
+P1-231, P1-343</li>
 <li><strong>Goal:</strong> Each AI lesson shows its trainer excerpts in
 the code viewer, linked to lesson steps and labelled as training code.
 Python never has a run control.</li>
@@ -1694,6 +1694,7 @@ The page never shows both.</li>
 also fails if the site ships a Python interpreter.</li>
 <li>A screen reader hears the label before the code. Colour never
 carries the meaning alone.</li>
+<li>Add the step links to the excerpts of P1-343 (N6) also.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -2101,7 +2102,8 @@ a balancing final instalment.</li>
 (module N); MF-68, MF-69, MF-70, MF-71, MF-50; lessons N4 and B7.</li>
 <li><strong>Scope:</strong> In: <code>labs/loan/&lt;language&gt;/</code>
 for five languages. Out: credit decisions, collections, the schedule
-table UI (P4-59). One sub-issue per language.</li>
+table UI (P4-59). One sub-issue per language; how the bank decides an
+approval (P4-92).</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>Failing tests for allocation order, day-count mismatch, final
@@ -2669,6 +2671,223 @@ updated.</label></li>
 <li><strong>Escalate if:</strong> a defect is in the model of P1-321 and
 not in the lab: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p4-92--credit-decision-lab">P4-92 · Credit decision lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin, Rust, Go, TypeScript) · <strong>Model:</strong>
+Sonnet 5.5 · <strong>Effort:</strong> high · <strong>Estimate:</strong>
+7.5 agent-hours (elapsed about the same); planned finish day 14.1</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-04, P4-17, P4-32,
+P1-332</li>
+<li><strong>Goal:</strong> A reader can read, run and test a credit
+decision service that keeps its evidence, in each lab language.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/credit-risk-rating-lesson.md</code> ("How to
+build it", with the record sketch); the lab template (P4-02); the golden
+traces of N5.</li>
+<li><strong>Scope:</strong> In:
+<code>labs/credit-decision/&lt;language&gt;/</code> for Java, Kotlin,
+Rust, Go and TypeScript, each with its <code>lab.toml</code>. Out:
+training code; a machine learning library; the loan schedule (P4-58); a
+real bureau.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Java first: the failing test (2 applications at the same time are
+approved above the limit), then the reservation in the transaction of
+the decision.</li>
+<li>The bureau client with 3 results, the versioned policy, the decision
+record with its replay, the pay-out guard and the allowance posting,
+each with its test.</li>
+<li>The event log export, and the parity run against
+<code>quarter-fix</code>.</li>
+<li><code>lab.toml</code>: the markers of the fix steps, and the rows of
+the build table, to lines.</li>
+<li>The same lab in the four other languages.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The reservation and the decision are one database transaction.</li>
+<li>A fake bureau gives each of the 3 results. No decision uses
+<code>not-available</code>.</li>
+<li>The decision record has no update. A replay gives the same score,
+result and reasons after a policy change.</li>
+<li>The posting key is the loan and the rating date. A second run posts
+nothing.</li>
+<li>Use a fake clock. Use no sleep and no system clock in a test.
+Amounts are integer minor units.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: each language passes its tests.</li>
+<li>The first commit of each language has the failing test, and CI shows
+it red.</li>
+<li>The parity checker: no difference for <code>quarter-fix</code>, in
+each language.</li>
+<li><code>cargo run -p sdc -- check</code>: each marker of
+<code>lab.toml</code> has lines that exist.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged, one pull request for each
+language, Java first.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the parity checker cannot compare a
+run with <code>concurrent-pair</code>: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p4-93--expert-review-of-the-credit-decision-lab">P4-93 · Expert
+review of the credit decision lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 14.5</li>
+<li><strong>Depends on:</strong> P4-92</li>
+<li><strong>Goal:</strong> The lab is correct in each order of steps,
+and each language reads as its own idiom.</li>
+<li><strong>Context:</strong> the lab of P4-92; the review checklist of
+the first labs (P4-08); the design record ("The parts").</li>
+<li><strong>Scope:</strong> In: review of the five labs; fixes; new
+tests for each defect. Out: new parts; the credit model lab
+(P4-95).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review note for each language, in the pull request.</li>
+<li>Tests for: 3 applications for one limit; a decision that ends while
+the pay-out starts; a rating run that stops after a posting; a policy
+change during a referral.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Find each order of steps with reservations above the limit. None
+must exist.</li>
+<li>Check that no code updates a decision record.</li>
+<li>Check that no test depends on real time, and that no amount is a
+float.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: pass, with the new tests.</li>
+<li>The parity checker: no difference.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review notes and fixes
+merged.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a defect is in the model of P1-332 and
+not in the lab: <code>needs:lead</code>.</li>
+</ul>
+<h4 id="p4-94--python-credit-model-lab">P4-94 · Python credit model
+lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Python) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 19.9</li>
+<li><strong>Depends on:</strong> P4-64, P4-70, P1-341</li>
+<li><strong>Goal:</strong> A reader can build the data set, run the gate
+and make the calibration table, and see each naive test fail first.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/ai-credit-rating-lesson.md</code> ("How to
+build it"); ADR-011 with its line of 2026-12-26; the Python lab template
+(P4-70); P4-72 as the pattern; the <code>credit</code> module
+(P1-341).</li>
+<li><strong>Scope:</strong> In: <code>labs/credit-model/python/</code>
+with its <code>lab.toml</code>. Out: a second trainer; a serving
+service; a deep model; real data; the five lab languages (P4-92 has the
+decision).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The 3 failing tests: a raw output used as a PD (MF-148), a young
+loan counted as good (MF-89), and a model with one approval
+(MF-150).</li>
+<li>The fix for each one: the calibration table, the data set rule and
+the gate with 2 approvals.</li>
+<li>The hash check of the exported tables.</li>
+<li><code>lab.toml</code>, and a README with the label simulated.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The failing tests are first, and CI shows them red.</li>
+<li>The lab calls the trainer package. It is not a second trainer.</li>
+<li>Read only the committed fixture. Add no package, no notebook and no
+network call.</li>
+<li>The tables after the export have integers only.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The Python lab cell of P4-70 passes: format, lint, types, tests and
+table hash.</li>
+<li>Manual: a changed fixture makes the hash check fail.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Lab merged, with each failing test
+and its fix.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> P4-64 is late because of P1-183:
+<code>needs:lead</code>. A new package is necessary:
+<code>needs:arch</code>.</li>
+</ul>
+<h4 id="p4-95--expert-review-of-the-credit-model-lab">P4-95 · Expert
+review of the credit model lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 20.3</li>
+<li><strong>Depends on:</strong> P4-94</li>
+<li><strong>Goal:</strong> The credit model lab is correct, its supply
+chain does not change, and its text makes no claim on real
+performance.</li>
+<li><strong>Context:</strong> the lab of P4-94; the review checklist of
+the first labs (P4-08); ADR-011; "Content safety rules" of module
+Q.</li>
+<li><strong>Scope:</strong> In: review of the Python lab; fixes; new
+tests for each defect. Out: the other financial-crime labs (P4-69); the
+credit decision lab (P4-93).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review note in the pull request.</li>
+<li>Tests for: a loan of 11 months; a calibration table for a different
+model; a gate that changes after the search starts.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Check that no amount and no score is a float after the export.</li>
+<li>Check that the lockfile did not change.</li>
+<li>Check that the search code cannot read the test set.</li>
+<li>Check that the lab has no loader for real data and no claim on a
+real group.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The Python lab cell of P4-70: pass, with the new tests.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review note and fixes
+merged.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a defect is in the module of P1-341
+and not in the lab: <code>needs:lead</code>.</li>
+</ul>
 <h4 id="p4-15--labs-for-the-remaining-r1-designs">P4-15 · Labs for the
 remaining R1 designs</h4>
 <ul>
@@ -3211,6 +3430,8 @@ committed table file.</li>
 <li>Name each lab folder by design, so
 <code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
 works.</li>
+<li>The table format includes a calibration table. P4-94 is also a
+Python lab.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -3548,7 +3769,8 @@ Content safety rules" (rules 1 to 22); "Financial crime detection
 <code>docs/labs/financial-crime.md</code>.</li>
 <li><strong>Scope:</strong> In: review of P4-65 to P4-68, P4-71, P4-72,
 P4-74 and P4-75, findings and re-review. Out: fixes by the reviewer, the
-identity checks lab (P4-77), lesson text. Two sub-issues:
+identity checks lab (P4-77), lesson text; the credit model lab (P4-95).
+Two sub-issues:
 <ul>
 <li><code>P4-69.labs</code>: the five-language labs and the React
 lab.</li>
@@ -3687,6 +3909,7 @@ the bug test, and the default run must pass.</li>
 Python.</li>
 <li>Pin actions by commit SHA. The token is read-only. No secret is
 needed.</li>
+<li>The Python cell also runs the credit model lab (P4-94).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -4746,7 +4969,7 @@ copies.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>Apply the four statements of the demand test to all 106 lessons.
+<li>Apply the four statements of the demand test to all 108 lessons.
 Record one line for each part that passes or fails.</li>
 <li>A fifth part needs a new ruling by the Product and Team Lead. Do not
 add it here.</li>

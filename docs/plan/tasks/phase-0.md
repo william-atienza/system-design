@@ -1228,6 +1228,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - Record two fixed labels: "Simulated stream. Not real-world detection performance." and "Simulated test set. Not real-world screening performance."
   - Attacks and list changes are named presets on `inject-message`. The ADR adds no fault kind, no event kind and no trace-contract change.
   - Graph features use a bounded two-hop walk over at most 64 accounts and a fixed number of rounds.
+  - N6 of module N adds a third set of 4 meters, for credit, with the label simulated. The ADR covers it.
 - **Acceptance checks:**
   - `vale . && lychee --offline .` passes.
   - `make verify` passes on the branch.
@@ -1264,6 +1265,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - A meter never appears in the invariant list. Reject an id that is in both.
   - A concept lesson can have meters and no invariant, as Q1 has.
   - Files of earlier schema versions stay valid and build to the same bytes. A file of an earlier version that uses meters is an error.
+  - The format permits the third set of 4 meters, for credit (N6).
 - **Acceptance checks:**
   - `cargo test -p lesson-schema && cargo test -p sdc` pass. Each invalid fixture fails for its stated reason: three meters, no label, unknown binding, float value, meter also an invariant.
   - `cargo test -p sdc --test identity` shows byte-identical output for every existing lesson.
@@ -1303,6 +1305,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - Invalid fixtures use harmless placeholder text. They contain no scam wording and no method.
   - A change to a closed list or a rule needs the content-security gate and two keys. This task adds the module and its data file to ASP-35, its copy in `AGENTS.md`, CODEOWNERS and the `two-key` check.
   - A clean lint is not a content-safety approval. State this in the output and in the guide.
+  - The lint permits Python in N6 of module N also (ADR-011, line of 2026-12-26). It applies rules 22 and 29 to N6.
 - **Acceptance checks:**
   - `cargo test -p sdc` passes. Each invalid fixture fails with its own code, and each valid fixture passes.
   - `cargo run -p sdc -- check` passes on the existing lessons, notes and guides.

@@ -6,7 +6,7 @@
 - **Task:** none; owner request of 2026-12-21 on owner decision 16
 - **Review date:** 2027-06-22
 - **Supersedes / Superseded by:** none. Extends [ADR-006](ADR-006-technology-list-and-lab-languages.md) rule 3; reverses nothing in it.
-- **Amendments:** none (dated lines only; see README)
+- **Amendments:** dated lines only (see README). 2026-12-26, rules 1 and 5 and the table of lessons. The owner wrote on 2026-12-26: "should use AI to determine the credit risk rating model to help fintechs/banks". Rule 8 names such an owner decision. Lesson N6 of module N is an AI lesson: the full lesson. Its Python is one `credit` module of the reference trainer (P1-341) and one lab (P4-94). In rule 1, "their two labs" becomes three labs. In rule 5, "a module Q model" includes the model tables of N6. Rules 2, 3, 4, 6 and 7 apply to N6 with no change, and no dependency is added. This line extends the list of lessons and reverses no rule.
 
 ## Context
 

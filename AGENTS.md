@@ -155,12 +155,12 @@ IDs are stable; never renumber or reuse one. Never guess from a bare letter and 
 
 | Prefix                                    | Meaning                                          |
 | ----------------------------------------- | ------------------------------------------------ |
-| `A1` to `K6`, `N1` to `N4`, `Q1` to `Q25` | Lessons (no `L` or `M` lessons)                  |
+| `A1` to `K6`, `N1` to `N6`, `Q1` to `Q25` | Lessons (no `L` or `M` lessons)                  |
 | `NM1` to `NM4`, `TK1` to `TK6`            | Napkin-math and decision-toolkit guides          |
 | `M0` to `M6` (`M3a` to `M3f`)             | Milestones only                                  |
 | `P0-01` to `P5-19`                        | Tasks; sub-issues add `.B1` or `.rust`           |
 | `E0.1` to `E5.4`, `0a` to `5d`            | Epics and sub-phases                             |
-| `MF-01` to `MF-143`, `DL1` to `DL7`       | Failure catalogue entries, Design Lab challenges |
+| `MF-01` to `MF-151`, `DL1` to `DL7`       | Failure catalogue entries, Design Lab challenges |
 | `S1` to `S13`, `R1`, `ADR-001` onward     | Security subsections, release slice, ADRs        |
 | `BK-01` to `BK-50`                        | Book insights: findings for lessons              |
 

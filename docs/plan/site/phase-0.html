@@ -3104,6 +3104,8 @@ performance."</li>
 and no trace-contract change.</li>
 <li>Graph features use a bounded two-hop walk over at most 64 accounts
 and a fixed number of rounds.</li>
+<li>N6 of module N adds a third set of 4 meters, for credit, with the
+label simulated. The ADR covers it.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -3190,6 +3192,7 @@ both.</li>
 <li>A concept lesson can have meters and no invariant, as Q1 has.</li>
 <li>Files of earlier schema versions stay valid and build to the same
 bytes. A file of an earlier version that uses meters is an error.</li>
+<li>The format permits the third set of 4 meters, for credit (N6).</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -3290,6 +3293,8 @@ copy in <code>AGENTS.md</code>, CODEOWNERS and the <code>two-key</code>
 check.</li>
 <li>A clean lint is not a content-safety approval. State this in the
 output and in the guide.</li>
+<li>The lint permits Python in N6 of module N also (ADR-011, line of
+2026-12-26). It applies rules 22 and 29 to N6.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>

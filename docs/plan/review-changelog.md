@@ -1,5 +1,18 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-26: Lessons N5 and N6, credit risk rating (owner request)
+
+- Source: the two owner messages of 2026-12-26, quoted under "Owner decisions"; `docs/plan/research/credit-risk-rating-lesson.md` and `docs/plan/research/ai-credit-rating-lesson.md` (the design records). The Fable lead decided the details under delegation.
+- New lesson N5 "Credit risk rating: the decision, its record, and the grade for the life of a loan" in module N, milestone M3c, after N4. N4 is the loan system design lesson, and it did not teach how the bank decides.
+- New lesson N6 "AI for credit risk rating: build, compare, select and watch the model" in module N, milestone M3d, after Q12. It uses the scorers and the trainer of module Q.
+- Eight new catalogue entries, MF-144 to MF-151.
+- New tasks (22, all Pending): P1-332 to P1-339 (M3c), P1-340 to P1-349 (M3d), P4-92 to P4-95 (M5). All IDs were unused. No existing ID changes.
+- ADR-011 gets a dated line: N6 is an AI lesson and has Python. The trainer stays the only one, and no package is added.
+- "Risk rating" in the text of module Q is now "customer risk rating of due diligence". It stays out of module Q (ADR-012). The credit risk rating is a different rating.
+- P1-42 gains the dependency P1-335, and P4-73 gains P1-343. Other tasks get one line each. Their estimates stay the same, and no planned day of an existing task moves.
+- No new task starts until the owner says continue.
+- Counts are now 108 lessons, 149 live entries, 577 tasks (Phase 1: 327, Phase 4: 77; M3c: 69, M3d: 37, M5: 71) and 4,872 agent-hours (4,722.875 + 149.4375: Phase 1 117.1875, Phase 4 32.25). Effort split: 325 high, 196 medium. Models: 142 Fable 5.2, 162 Opus 5.5, 266 Sonnet 5.5.
+
 ## 2026-12-26: The place of the primary and the replica in C1 and C2 (owner request)
 
 - Source: the owner's question of 2026-12-25, verbatim: "In Consistency for balances (and other lessons with replication), should services like the database show the region, etc?" The owner answered "yes, add it" to the offer.
