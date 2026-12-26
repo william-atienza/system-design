@@ -102,9 +102,9 @@ Only `wallet` has state events. `duplicate` says that the insert failed on the k
 
 ## Invariants
 
-- `credited-once`: "Each deposit is credited one time". The discrepancy is the money that is created.
+- `credited-once`: "No deposit is credited more than one time". The discrepancy is the money that is created.
 - `acked-in-ledger`: "Each confirmed deposit is in the ledger". The discrepancy is the money that is lost.
-- `one-message`: "The customer gets one message for each deposit". A lost message does not violate it: the invariant counts the messages above one.
+- `one-message`: "The customer gets no more than one message for each deposit". A lost message does not violate it: the invariant counts the messages above one.
 
 ## Faults
 

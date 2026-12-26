@@ -102,13 +102,13 @@ model = "inbox"
 seed = "42"
 params = { design = "inbox", keep-for = { qty = "300", unit = "milliseconds" }, replay-at = { qty = "700", unit = "milliseconds" }, read-at = { qty = "820", unit = "milliseconds" } }
 
-# The model has a third invariant, "The customer gets one message for each deposit". The break
+# The model has a third invariant, "The customer gets no more than one message for each deposit". The break
 # and the late replay violate it, and the golden traces check it. With 3 rows, the controls are
 # below the edge of a window of 1280 x 800 px (INV-2), as in E5. The card `created` names the
 # second message.
 [[invariants]]
 id = "credited-once"
-label = "Each deposit is credited one time"
+label = "No deposit is credited more than one time"
 
 [[invariants]]
 id = "acked-in-ledger"

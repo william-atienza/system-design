@@ -107,11 +107,11 @@
 //!
 //! # Invariants
 //!
-//! - `credited-once` ("Each deposit is credited one time"): `measured` is the sum of the credits in
+//! - `credited-once` ("No deposit is credited more than one time"): `measured` is the sum of the credits in
 //!   the journal. `expected` is the amount of the deposit if it has one credit or more.
 //! - `acked-in-ledger` ("Each confirmed deposit is in the ledger"): `expected` is the amount of the
 //!   deposit if the broker got its ACK. `measured` is that amount if the deposit has a credit too.
-//! - `one-message` ("The customer gets one message for each deposit"): `measured` is the number of
+//! - `one-message` ("The customer gets no more than one message for each deposit"): `measured` is the number of
 //!   messages. `expected` is the number of deposits with one message or more.
 //!
 //! # Markers
@@ -178,11 +178,11 @@ pub const REPLAY_AT: &str = "replay-at";
 /// The time of the last read of the app.
 pub const READ_AT: &str = "read-at";
 
-/// The id of the "Each deposit is credited one time" invariant.
+/// The id of the "No deposit is credited more than one time" invariant.
 pub const CREDITED_ONCE: &str = "credited-once";
 /// The id of the "Each confirmed deposit is in the ledger" invariant.
 pub const ACKED_IN_LEDGER: &str = "acked-in-ledger";
-/// The id of the "The customer gets one message for each deposit" invariant.
+/// The id of the "The customer gets no more than one message for each deposit" invariant.
 pub const ONE_MESSAGE: &str = "one-message";
 
 /// The broker does not deliver again after this number of deliveries.
@@ -460,7 +460,7 @@ impl State {
     }
 }
 
-/// "Each deposit is credited one time". The discrepancy is the money that is created.
+/// "No deposit is credited more than one time". The discrepancy is the money that is created.
 struct CreditedOnce(Slug);
 
 impl Invariant<State> for CreditedOnce {
@@ -490,7 +490,7 @@ impl Invariant<State> for AckedInLedger {
     }
 }
 
-/// "The customer gets one message for each deposit".
+/// "The customer gets no more than one message for each deposit".
 struct OneMessage(Slug, Slug);
 
 impl Invariant<State> for OneMessage {

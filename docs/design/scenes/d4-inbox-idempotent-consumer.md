@@ -16,7 +16,7 @@ Sources:
 Step 5, `created`. The row of the Wallet ledger changes from `1 credit`, `120.00 EUR` to `2 credits`, `220.00 EUR`.
 
 - The step has one packet: the second `EVT`. The row changes 0.9 s after the start, when the card is there to read.
-- The step ends directly after the change, at 1.2 s. The invariant bar changes at the end of a step. So "Each deposit is credited one time" turns red 0.3 s after the row.
+- The step ends directly after the change, at 1.2 s. The invariant bar changes at the end of a step. So "No deposit is credited more than one time" turns red 0.3 s after the row.
 - The balance is the last column, at the right edge. So the two values have the same place.
 - The messages to the customer and to the app are in the next step, `two-messages`.
 
@@ -45,7 +45,7 @@ Decisions:
 
 - **Zones (ST-10).** The app is in Customer. Each other box is in Data, as in D2. The broker must be in the row of the service, and the two tables are below the service. With a Services zone, the broker is in the wrong zone, or its rail has a bend. The lesson teaches no zone boundary.
 - **The ledger is a table, not a T-account.** The lesson is about one balance that is wrong by 100.00 EUR. One row that changes shows this better than four lines of Dr and Cr. So the model has no `post-entry` event. The box has the name "Wallet ledger" and the icon `database`: the plan gives the name, and D1 and D2 use it for the same store. This is an exception to ST-12, as "Core banking ledger" in E5. The Design reviewer can object.
-- **Two invariants on the page.** The model has a third, "The customer gets one message for each deposit". With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2). The Notifications row shows `2 messages`, and the card `two-messages` says so.
+- **Two invariants on the page.** The model has a third, "The customer gets no more than one message for each deposit". With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2). The Notifications row shows `2 messages`, and the card `two-messages` says so.
 - **The phone (PANE-7).** Each screen is `balance`, with `as_of` on the marker of its amount: "Updated now". The amounts come from 3 run values, one for each amount. A run value is the `amount` of the `balance` reply that the service sends to the app.
 - **Key tags.** A tag shows the last 4 characters of a key, so `evt-41` reads `t-41`. The Technical Writer and the Design reviewer can ask for a shorter event ID.
 - **No stage** (#307), as in D1 and D2.
