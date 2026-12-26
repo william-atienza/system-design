@@ -17,7 +17,7 @@ import { gaugeWords, mountInvariantBar } from '../invariant-bar/bar.ts';
 import { mountLive } from '../a11y/live.ts';
 import type { Trace } from '../types/index.ts';
 import { compareDesigns, defaultPair, type CompareDesign } from './designs.ts';
-import { stripRows } from './strip.ts';
+import { hasEnded, stripRows } from './strip.ts';
 import { linkClock } from './clock.ts';
 
 export interface Compare {
@@ -74,7 +74,16 @@ export function mountCompare(host: SdPlayerElement, region: HTMLElement | null =
     tab.addEventListener('click', () => {
       show(k);
     });
-    return { section, select, tab, bar: null as HTMLElement | null, scene: null as Element | null };
+    // CMP-13: whether the run has ended at the step in view. A sign (compare.css) and a word.
+    const mark = make('span', 'ls-cmp-mark');
+    return {
+      section,
+      select,
+      tab,
+      mark,
+      bar: null as HTMLElement | null,
+      scene: null as Element | null,
+    };
   });
   const [x, y] = sides as [(typeof sides)[0], (typeof sides)[0]];
   // Below 768 px one scene shows at a time; a pressed button says which (CMP-2 "tabs").
@@ -133,6 +142,7 @@ export function mountCompare(host: SdPlayerElement, region: HTMLElement | null =
     );
     sides.forEach((s, k) => {
       const name = names[k] ?? '';
+      head.cells[k + 1]?.append(' ', s.mark);
       s.section.setAttribute('aria-label', name);
       s.tab.textContent = name;
       s.bar?.setAttribute('aria-label', `Invariants: ${name}`);
@@ -144,8 +154,17 @@ export function mountCompare(host: SdPlayerElement, region: HTMLElement | null =
   const update = (): void => {
     const [ta, tb] = [a.timeline, side?.timeline];
     if (!ta || !tb || !side) return;
+    const { position } = side;
+    [ta, tb].forEach((t, k) => {
+      const mark = sides[k]?.mark;
+      const ended = hasEnded(t, position);
+      // It changes one time or two in a run: the other steps write nothing.
+      if (!mark || mark.dataset['ended'] === String(ended)) return;
+      mark.dataset['ended'] = String(ended);
+      mark.textContent = ended ? 'Ended' : 'Not ended';
+    });
     rows.replaceChildren(
-      ...stripRows(ta, tb, side.position).map((r) => {
+      ...stripRows(ta, tb, position).map((r) => {
         const tr = make('tr');
         tr.append(make('th', '', { scope: 'row' }, r.label));
         for (const v of [r.a, r.b, r.diff]) tr.insertCell().textContent = v;

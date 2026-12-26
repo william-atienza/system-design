@@ -286,7 +286,8 @@ export function edgeBadgeSpots(
  * Attached to its packet (Design's ruling on #180): when the route's own resting packet (`packets`)
  * covers the nearest slots and the free slot found is more than ATTACH_DISTANCE from
  * the route's line, the badge sits on that packet's tag row instead: centred on the row, one
- * TAG_GAP after the last tag. It does so only where that spot is free by the same rules; else it
+ * TAG_GAP after the last tag, or just before the packet. It does so only where that spot is free by
+ * the same rules, or where the spot before the packet is on the rail itself and empty; else it
  * keeps the free slot. A route whose tags stack below its packet has no row and is unchanged.
  * Round 3: the search skips slots level with another packet's tag row (within one badge slot of it),
  * and a badge left on one moves to its own packet's row the same way.
@@ -300,7 +301,8 @@ export function orderBadges(
   const out: VNode[] = [];
   const seen = new Set<string>();
   const clear = ORDER_BADGE_OFFSET * ctx.sprite - 0.01;
-  const nodeBoxes = [...ctx.nodes.values()].map((n) => grow(nodeBox(n), clear));
+  const bare = [...ctx.nodes.values()].map(nodeBox);
+  const nodeBoxes = bare.map((b) => grow(b, clear));
   const taken: Box[] = [
     ...obstacles,
     ...packets.flatMap((p) => packetBoxes(ctx, p)).map((b) => grow(b, (TAG_GAP / 2) * ctx.sprite)),
@@ -445,7 +447,15 @@ export function orderBadges(
           width: wide,
           height: size,
         };
-        if (free(before)) box = before;
+        // The packet can rest past a bend, and `free` judges a place from the first segment and
+        // keeps it clear of each node. A place on the rail itself, just before the packet, needs
+        // only to be empty (D2 step 12).
+        const onRail = (b: Box): boolean =>
+          distanceToRoute(r.points, centre(b)) < 1 &&
+          ![...taken.filter((t) => !nodeBoxes.includes(t)), ...bare, ...lines].some((t) =>
+            overlaps(b, t),
+          );
+        if (free(before) || onRail(before)) box = before;
       }
     }
     box ??= slot(0, 0);

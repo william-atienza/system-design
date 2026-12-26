@@ -533,3 +533,59 @@ test('the toy lesson: a played step ends on the still a seek shows, with its pac
       expect(Object.keys(seen.packets).length, `step ${String(p + 1)}`).toBeGreaterThan(0);
   }
 });
+
+// Lesson D2, step 12 (#403, A11Y-3): the rail to Dead letters starts between the two rails of
+// Worker 2, so no place at its `from` end is free. Badge 4 is then on its own rail, just before its
+// packet, at each scale of the scene (ID-5).
+for (const [width, scale] of [
+  [1280, 0.72],
+  [1920, 1],
+] as const)
+  test(`lesson D2, step 12: badge 4 is at its own rail or packet, at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 1080 });
+    await page.goto('/en/lessons/d2-queues-and-logs/');
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    if (scale === 1) await liftPageWidth(page);
+    await page.evaluate(() => {
+      (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(12);
+    });
+    const badges = await page.locator('sd-player').evaluate((host) => {
+      const { player } = host as unknown as {
+        player: { scene: { messages: Map<string, { edge: string }> } };
+      };
+      return [...host.querySelectorAll('.ls-order')].map((el) => {
+        const id = el.getAttribute('data-id')?.replace(/^order:packet:/, '') ?? '';
+        const edge = player.scene.messages.get(id)?.edge ?? '';
+        const box = el.getBoundingClientRect();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const bed = host.querySelector<SVGPathElement>(
+          `[data-id="edge:${edge}"] .ls-edge__bed, [data-id="edge:${edge}"] path`,
+        );
+        const m = bed?.getScreenCTM();
+        let near = Infinity;
+        if (bed && m)
+          for (let s = 0; s <= bed.getTotalLength(); s += 2) {
+            const p = bed.getPointAtLength(s).matrixTransform(m);
+            near = Math.min(near, Math.hypot(p.x - x, p.y - y));
+          }
+        const packet = host.querySelector(`[data-id="packet:${id}"]`)?.getBoundingClientRect();
+        return {
+          order: el.textContent.trim(),
+          edge,
+          near,
+          // Before or after the packet and its tags, on their row.
+          gap: packet ? Math.max(packet.left - box.right, box.left - packet.right) : Infinity,
+          level: packet ? y > packet.top && y < packet.bottom : false,
+        };
+      });
+    });
+    expect(badges).toHaveLength(4);
+    // A11Y-3: near its own rail, or on its own packet's tag row.
+    const last = badges.find((b) => b.edge === 'broker-to-dead-letters');
+    expect(last?.order).toBe('4');
+    const onRow = last?.level && last.gap >= 0 && last.gap <= 2 * TAG_GAP;
+    expect(onRow || (last?.near ?? Infinity) <= FROM_END_NEAR, JSON.stringify(last)).toBe(true);
+  });

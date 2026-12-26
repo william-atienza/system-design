@@ -481,3 +481,60 @@ for (const width of [WIDTHS.wide, WIDTHS.tabs])
     await pressCompare(page);
     await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
   });
+
+// CMP-13 (#404). The last step of each run is written by hand from the goldens: G3 naive 6, fixed 11;
+// G4 naive 5, fixed 4.
+for (const width of [1280, 768, 375, 320])
+  test(`a run that has not ended has a mark, and the strip does not move: ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [url, ends] of [
+      ['/en/lessons/g3-active-passive-disaster-recovery/', [6, 11]],
+      ['/en/lessons/g4-active-active-regions/', [5, 4]],
+    ] as const) {
+      await page.goto(url);
+      await setCompare(page);
+      const heads = page.locator('.ls-cmp-strip thead th');
+      const height = async () => (await heads.first().boundingBox())?.height ?? 0;
+      let before = 0;
+      for (const step of [1, 4, 5, 6, 8, 10, 11, 12]) {
+        await page.evaluate((n) => {
+          (document.querySelector('sd-player') as unknown as { seek(n: number): void }).seek(n);
+        }, step);
+        for (const [k, name] of ['Naive design', 'Fixed design'].entries()) {
+          const ended = step >= (ends[k] ?? 0);
+          const head = heads.nth(k + 1);
+          await expect(head).toHaveAccessibleName(`${name} ${ended ? 'Ended' : 'Not ended'}`);
+          // The sign: a full disc, or a disc that is half clear.
+          const sign = await head
+            .locator('.ls-cmp-mark')
+            .evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
+          expect(sign.includes('50%'), `${url} step ${String(step)}`).toBe(!ended);
+        }
+        const now = await height();
+        if (before) expect(now, `${url} step ${String(step)}`).toBe(before);
+        before = now;
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBe(0);
+    }
+  });
+
+test('the mark of a part run is clear in both themes and in forced colours', async ({ page }) => {
+  for (const theme of [...THEMES, 'forced'] as const) {
+    await page.emulateMedia({ forcedColors: theme === 'forced' ? 'active' : 'none' });
+    await open(page, theme === 'forced' ? 'sheet' : theme, WIDTHS.wide);
+    await setCompare(page);
+    const mark = page.locator('.ls-cmp-mark').first();
+    await expect(mark).toHaveText('Not ended');
+    const [word, edge] = await mark.evaluate((el) => {
+      const s = getComputedStyle(el, '::before');
+      return [getComputedStyle(el).color, s.borderTopColor, s.borderTopWidth];
+    });
+    expect(edge).toBe(word);
+    const axe = await new AxeBuilder({ page }).include('.ls-cmp-strip').withTags(TAGS).analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});
