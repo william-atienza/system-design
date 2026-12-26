@@ -93,14 +93,6 @@ export function sceneScale(width: number): number {
   );
 }
 
-/** The driver's view of an element: its keyframes hold only transform, opacity, offset and easing. */
-function animatable(el: Element): Animatable {
-  return {
-    animate: (keyframes: MotionKeyframe[], timing: MotionAnimationOptions) =>
-      el.animate(keyframes as Keyframe[], timing),
-  };
-}
-
 /** The options the driver passes to `animate` for an animation of `timing` (waapi-driver.ts). */
 function animationOptions(timing: MotionKeyframes['timing']): MotionAnimationOptions {
   return { delay: timing.delay, duration: timing.duration, easing: timing.easing, fill: 'both' };
@@ -216,26 +208,34 @@ class SvgPrepared implements PreparedStage {
   }
 
   /**
-   * What animation `i` is given to play: its prepared effect, once, when the driver asks for
-   * exactly the keyframes and options the effect was built from; otherwise `el.animate` with what
-   * the driver asks for. The reduced-motion driver rewrites every spec (opacity only, at most
-   * 120 ms, linear; a11y/reduced-driver.ts), so in reduced motion the effect is never played.
+   * The driver's view of the element of animation `i`. It plays the prepared effect, once, when the
+   * driver asks for exactly the keyframes and options the effect was built from; otherwise
+   * `el.animate` with what the driver asks for. The reduced-motion driver rewrites every spec
+   * (opacity only, at most 120 ms, linear; a11y/reduced-driver.ts), so in reduced motion the effect
+   * is never played.
+   *
+   * What fades out leaves the scene when its fade ends (P1-148, PERF-1): an old row, an old chip, a
+   * packet that has arrived. None comes back in its step, because a message is sent once and each
+   * copy has its own id. Fades that end together leave in one frame, which the browser makes for
+   * their end. The next step can draw the same element again before the event of the end comes: the
+   * driver has cancelled the animation by then, so the element stays.
    */
   target(i: number, el: Element): Animatable {
-    const builder = this.#builder;
-    const effects = this.#effects;
-    const built = this.animations?.[i];
-    if (builder === null || effects === null || built === undefined || effects[i] === undefined) {
-      return animatable(el);
-    }
     return {
       animate: (keyframes, options) => {
-        const effect = effects[i];
-        if (effect === undefined || !builtFrom(built, keyframes, options)) {
-          return el.animate(keyframes as Keyframe[], options);
-        }
-        effects[i] = undefined;
-        return builder.play(effect, el);
+        const effects = this.#effects;
+        const effect = effects?.[i];
+        const built = this.animations?.[i] as MotionKeyframes;
+        let animation: AnimationHandle;
+        if (effects && effect && builtFrom(built, keyframes, options)) {
+          effects[i] = undefined;
+          animation = (this.#builder as EffectBuilder).play(effect, el);
+        } else animation = el.animate(keyframes as Keyframe[], options);
+        if (keyframes.at(-1)?.opacity === 0)
+          animation.onfinish = () => {
+            if (animation.playState === 'finished') el.remove();
+          };
+        return animation;
       },
     };
   }
