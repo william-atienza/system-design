@@ -332,3 +332,107 @@ fn root_at_seed_7(name: &str) -> PathBuf {
         (t.replace("seed = \"42\"", "seed = \"7\""), s.to_owned())
     })
 }
+
+/// B1 with the view `app` on its step `charged-twice`, which plays `naive-reply-lost`: the debits
+/// are at 55 ms (`charged`) and 2 055 ms (`charged-again`).
+fn with_balance(app: &str) -> impl Fn(&str, &str) -> (String, String) {
+    let app = format!("app = {{ screen = \"balance\", {app} }}");
+    move |t, s| {
+        let old = "app = { screen = \"statement\", amounts = [\"first-debit\", \"second-debit\"] }";
+        assert!(t.contains(old));
+        (t.replace(old, &app), s.to_owned())
+    }
+}
+
+#[test]
+fn the_age_of_a_balance_comes_from_the_run() {
+    for (name, app, age) in [
+        (
+            "age-old",
+            "amounts = [\"second-debit\"], as_of = \"charged\"",
+            Some(2000),
+        ),
+        (
+            "age-now",
+            "amounts = [\"second-debit\"], as_of = \"charged-again\"",
+            Some(0),
+        ),
+        ("age-none", "amounts = [\"second-debit\"]", None),
+    ] {
+        let root = root(name, with_balance(app));
+        let out = root.join("out");
+        let result = sdc("build", &root, &[&out]);
+        assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+        let text = std::fs::read_to_string(out.join("lessons/b1/lesson.json")).unwrap();
+        let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let steps = doc["steps"].as_array().unwrap();
+        let step = steps.iter().find(|s| s["id"] == "charged-twice").unwrap();
+        assert_eq!(
+            step["app"]
+                .get("age_ms")
+                .and_then(serde_json::Value::as_u64),
+            age
+        );
+        assert!(steps.iter().all(|s| s["id"] == "charged-twice"
+            || s.get("app").is_none_or(|a| a.get("age_ms").is_none())));
+    }
+}
+
+#[test]
+fn an_age_the_run_cannot_give_fails() {
+    let case = |name: &str, app: &str, says: &str| {
+        let text = fails(name, with_balance(app));
+        assert!(text.contains("error[SDC122]"), "{name}: {text}");
+        assert!(text.contains(says), "{name}: {text}");
+    };
+    case(
+        "age-no-marker",
+        "amounts = [\"second-debit\"], as_of = \"cache-filled\"",
+        "no event of the run `naive-reply-lost` has the marker `cache-filled`",
+    );
+    case(
+        "age-no-amount",
+        "amounts = [\"second-debit\"], as_of = \"captured\"",
+        "the event marked `captured` does not have the amount of run value `second-debit`",
+    );
+    case(
+        "age-after",
+        "amounts = [\"first-debit\"], as_of = \"charged-again\"",
+        "is at 2055 ms, after the event of run value `first-debit` at 55 ms",
+    );
+    // An age belongs to the run that the step plays. A present balance does not.
+    let on_replayed = |as_of: &'static str| {
+        move |t: &str, s: &str| {
+            let at = t.find("id = \"replayed\"").unwrap();
+            let (head, tail) = t.split_at(at);
+            let app = format!(
+                "app = {{ screen = \"balance\", amounts = [\"second-debit\"], as_of = \"{as_of}\" }}"
+            );
+            let tail = tail.replacen("app = { screen = \"done\" }", &app, 1);
+            (format!("{head}{tail}"), s.to_owned())
+        }
+    };
+    let text = fails("age-other-run", on_replayed("charged"));
+    assert!(
+        text.contains(
+            "the age is from the run `naive-reply-lost`, but the step plays `keyed-reply-lost`"
+        ),
+        "{text}"
+    );
+    let root = root("age-other-run-now", on_replayed("charged-again"));
+    let result = sdc("check", &root, &[]);
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
+}
+
+#[test]
+fn a_literal_is_not_a_balance() {
+    let text = fails(
+        "balance-literal",
+        with_balance("amounts = [\"idempotency-key\"]"),
+    );
+    assert!(text.contains("error[SDC108]"), "{text}");
+    assert!(
+        text.contains("a balance is a run value with money"),
+        "{text}"
+    );
+}
