@@ -1056,7 +1056,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.4
 - **Depends on:** P0-83, P0-84, P1-141, P0-30
-- **Status note (batch 27):** Under testing. #434 adds a balance screen with the age of the balance. Lessons C4 (#437) and D4 (#439) use it. Lesson C2 now has the customer view too.
+- **Status note (batch 27):** Under testing. #434 adds a balance screen with the age of the balance. Lessons C4 (#437) and D4 (#439) use it. The customer view of lesson C2 is in #441.
 - **Status note (batch 26):** Under testing. #423 (owner request) adds the customer view to B3, C1, D3, E1, G3 and G4. B7, D2, D7 and G1 stay without it: no customer uses a phone in those runs. C2 needs a new screen that shows an old balance (#404).
 - **Goal:** Beside the diagram, a phone outline shows what the customer sees at each step ("pending", "paid twice", "unknown"), so the learner connects the system to the customer's screen.
 - **Context:** Batch 13 plan (rulings 1 and 4; finding 7); size ruling (lane F allowance 1.5 KB, script emitted only on lessons with app views); P0-83 (`app` field); P1-141 (layouts at 1200, 768 and below 768 px, and in compare mode); the player sends `step-start`, `seek` and `design` events (`packages/player/src/player/events.ts`).
@@ -2551,7 +2551,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.9
 - **Depends on:** P1-35
-- **Status note (batch 27):** In progress. The caching model of C4 is merged (#433, corrected in #437). The herd has 9 keys, not 12, because a packet covered an order badge that had 2 digits. The models of C3 and C5 are open. With the C2 phone view, `module-c` has 125,320 B. The allowance of batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5 possibly need a second bundle.
+- **Status note (batch 27):** In progress. The caching model of C4 is merged (#433, corrected in #437). The herd has 9 keys, not 12, because a packet covered an order badge that had 2 digits. The models of C3 and C5 are open. With #441 (C2 phone view), `module-c` has 125,320 B. The allowance of batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5 possibly need a second bundle.
 - **Goal:** Models show hot-account contention under partitioning, a stale cached balance being spent, and a CQRS view lagging its ledger, each with its fix.
 - **Context:** "Phase 1: general system design" (module C, overlap rules: C3 is the concept lesson for hot keys, I8 applies it); "Trace contract"; "Scenarios and fault injection". Catalogue: MF-17, MF-31.
 - **Scope:**

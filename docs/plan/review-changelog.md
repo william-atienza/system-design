@@ -2,7 +2,7 @@
 
 ## 2026-12-26: Status of batch 27
 
-- Source: the merged pull requests #432 to #439, the C2 phone view, slice 12 of P0-41 and the plan of batch 27. Agents did all the reviews. No person has reviewed a lesson, so no task is Done.
+- Source: the merged pull requests #432 to #439 and #442, #441 (C2 phone view) and the plan of batch 27. Agents did all the reviews. No person has reviewed a lesson, so no task is Done.
 - In progress: P1-38 (it was Pending). P0-41, P1-100, P1-102, P1-103, P1-104, P1-106, P1-107 and P1-110 stay In progress. Lessons C4 and D4 are published: 10 of 29 lessons.
 - Under testing, with a new note: P0-24, P0-83, P0-84, P1-144, P1-148 and P1-255.
 - `module-d4` is the second bundle of module D, for the inbox model (ADR-001).
