@@ -197,12 +197,12 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
 /*
  * CMP-2, side by side: the two sides share the rows of the stage card, so that the two bars have one
  * height and the two scenes start on one line. The stage card is not higher than the window and its
- * strip (165 px), less the space around it, and the row of the scenes takes what the selectors, the
+ * strip (181 px), less the space around it, and the row of the scenes takes what the selectors, the
  * bars and the deck leave. So the two scenes and the deck show together, with bars of any height.
  */
 sd-player[data-compare='wide'] > .ls-stage {
   grid-template-rows: auto auto minmax(0, 1fr);
-  max-block-size: max(100vh + 150px, 800px);
+  max-block-size: max(100vh + 166px, 816px);
 }
 
 /* Compare mode brings the stage card to the top of the window (mode.ts). */
