@@ -224,6 +224,8 @@ app = { screen = "statement", amounts = ["transfer-amount", "captured-amount"] }
 
 # 4. The fix (hold-two-channels): events 0 to 24, 25 to 39 and 40 to 47. The capture
 # arrives at the end of `refused`, and `captured` posts it.
+# `capture-posted` is the first row of that transaction, and `hold-captured` is the last one. So a
+# step has the full transaction or none of it, also in Compare mode.
 [[steps]]
 id = "hold"
 part = "fix"
@@ -244,7 +246,7 @@ app = { screen = "failed", amounts = ["transfer-amount"] }
 id = "captured"
 part = "fix"
 card = "mechanism"
-marker = "hold-captured"
+marker = "capture-posted"
 stage = "ledger-write"
 app = { screen = "statement", amounts = ["captured-amount"] }
 
@@ -320,39 +322,39 @@ marker = "hold-not-found"
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "hold-captured"
+marker = "capture-posted"
 
 # 8. Compliance notes.
 [[steps]]
 id = "audit"
 part = "compliance"
 card = "evidence"
-marker = "hold-captured"
+marker = "capture-posted"
 
 # 9. Decide.
 [[steps]]
 id = "decide-fuel"
 part = "decide"
 card = "decision"
-marker = "hold-captured"
+marker = "capture-posted"
 
 [[steps]]
 id = "decide-two-balances"
 part = "decide"
 card = "decision"
-marker = "hold-captured"
+marker = "capture-posted"
 
 [[steps]]
 id = "decide-old-holds"
 part = "decide"
 card = "decision"
-marker = "hold-captured"
+marker = "capture-posted"
 
 [[steps]]
 id = "decide-late-capture"
 part = "decide"
 card = "decision"
-marker = "hold-captured"
+marker = "capture-posted"
 
 # The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
 [[outcomes]]
