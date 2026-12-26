@@ -38,6 +38,8 @@ export interface AnimationHandle {
   readonly playState?: string;
   /** When it began on the document's timeline, or null while it waits or is paused. */
   startTime?: unknown;
+  /** Called when it ends by itself, in the frame of its end. */
+  onfinish?: unknown;
 }
 
 /** What a batch needs of an animation it did not start (`add`). */
