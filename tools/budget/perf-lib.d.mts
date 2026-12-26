@@ -73,7 +73,7 @@ export function idleProblems(seen: IdleSeen): string[];
 export interface Budgets {
   perf: Record<string, { limit: number }>;
   scene: Record<string, { limit: number }>;
-  method: { runs: number; replays: number; spread: number };
+  method: { runs: number; gatePlays1x: number; replays: number; spread: number };
 }
 /** One frame row's runs. `wall` is the wall-clock worst frame of each run: printed, never gated. */
 export interface FrameRuns {
@@ -128,6 +128,13 @@ export interface FrameBaseline {
 export const FULL_PLAY: '-full';
 /** The folders of `dir` whose lesson is not a draft, in order. */
 export function publishedLessons(dir: string): string[];
+/** How many plays the row `lesson` of `key` (`frameWork1x` or `frameWork4x`) has. */
+export function playsOf(
+  key: string,
+  lesson: string,
+  method: Budgets['method'],
+  baseline: FrameBaseline,
+): number;
 export function reportOnly(lesson: string, base: { baseline: number } | undefined): boolean;
 export function judge(results: Results, budgets: Budgets, baseline?: FrameBaseline): Row[];
 export function ratchet(

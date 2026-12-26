@@ -6,8 +6,8 @@
 // frameWork): the wall-clock time, but at most the thread CPU time plus OFF_CPU_MAX_MS, so time
 // that the kernel gave to another thread is not the page's work (docs/budgets.md, Time off the
 // CPU). Each run prints its wall-clock worst frame too. The first frame is
-// discarded, the worst of the rest is the figure, and the median of three runs is gated. Each run
-// uses a fresh browser context. Each step change is marked with a user-timing mark from the
+// discarded, the worst of the rest is the figure, and the median of the runs is gated: five runs for
+// a gate row at 1x, three for any other row (slice 9). Each run uses a fresh browser context. Each step change is marked with a user-timing mark from the
 // player's `step-start`, which the commit frame emits, and each run reports whether its worst
 // frame is a step change (#201, batch 11 ruling 4: a frame of the prefetch, or any other frame,
 // must not set the worst). A worst frame that is not a step change is placed (#234): how many
@@ -59,7 +59,7 @@ import {
   FRAME_LESSONS,
   FULL_PLAY_LESSONS,
   PROFILE_LESSONS,
-  RUNS,
+  framePlays,
   TIMES,
   check,
   open,
@@ -193,9 +193,9 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     `frame shard ${process.env['PERF_SHARD'] ?? 'all'}: ${String(measured.length)} rows, ` +
       `${String(planned)} s planned: ${measured.map(([lesson]) => lesson).join(', ')}`,
   );
-  // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
-  // for about 87 s, and its row takes more than 10 minutes. A balanced shard can hold one row, so
-  // the limit of the test is also at least two times the planned time.
+  // Each lesson plays in real time, six times, or eight times with a gate at 1x. A profile adds
+  // three plays. The longest, G3, plays for about 87 s, and its row takes more than 10 minutes. A
+  // balanced shard can hold one row, so the limit of the test is also at least two times the planned time.
   test.setTimeout(Math.max(measured.length * 10 * 60_000, planned * 2_000));
   for (const [lesson, path, kind] of measured) {
     const compare = kind === 'compare';
@@ -208,7 +208,8 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       const over16: number[] = [];
       if (kind === 'full' && rate === 1) Object.assign(row, { over8, over16 });
       const shared: number[] = [];
-      for (let run = 0; run < RUNS; run++) {
+      const plays = framePlays(key, lesson);
+      for (let run = 0; run < plays; run++) {
         const events = await traced(
           browser,
           path,

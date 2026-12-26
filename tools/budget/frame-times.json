@@ -1,5 +1,5 @@
 {
-  "source": "Seconds that each frame row takes on the hosted runner: its six plays, and for the toy lesson and B1 the profile runs. Each figure is the median of the budget-perf-frame jobs of the runs in `runs`, from the time stamps of the job logs (docs/budgets.md, Shards). The figures only divide the rows among the shards. They are no limit and no baseline. A row that is not here takes the largest figure of its kind.",
+  "source": "Seconds that each frame row takes on the hosted runner: its plays (three at 4x, and three at 1x or five for a gate row at 1x), and for the toy lesson and B1 the three profile runs. The figures are the median of the budget-perf-frame jobs of the runs in `runs`, from the time stamps of the job logs (docs/budgets.md, Shards). Those runs had three plays at 1x, so the figure of a gate row at 1x is multiplied by 8/6 (by 11/9 for the toy lesson and B1). The figures only divide the rows among the shards. They are no limit and no baseline. A row that is not here takes the largest figure of its kind.",
   "runs": [
     "51769997429",
     "51827457316",
@@ -9,27 +9,27 @@
     "51840017686"
   ],
   "rows": {
-    "a1-anatomy-of-a-payment-request": 20,
-    "a1-anatomy-of-a-payment-request-full": 78,
-    "a2-timeouts-retries-unknown-outcome": 79,
-    "a2-timeouts-retries-unknown-outcome-full": 196,
-    "b1-idempotency-keys": 134,
-    "b1-idempotency-keys-compare": 144,
-    "b1-idempotency-keys-full": 276,
-    "b2-money-types-double-entry-ledger-full": 152,
-    "b3-isolation-levels-and-balances-full": 351,
-    "b7-decimals-and-rounding-in-ledgers-full": 421,
-    "c1-replication-and-rpo-full": 261,
-    "c2-consistency-for-balances-full": 402,
-    "d1-dual-writes-outbox-cdc-full": 291,
+    "a1-anatomy-of-a-payment-request": 27,
+    "a1-anatomy-of-a-payment-request-full": 104,
+    "a2-timeouts-retries-unknown-outcome": 105,
+    "a2-timeouts-retries-unknown-outcome-full": 261,
+    "b1-idempotency-keys": 164,
+    "b1-idempotency-keys-compare": 192,
+    "b1-idempotency-keys-full": 368,
+    "b2-money-types-double-entry-ledger-full": 203,
+    "b3-isolation-levels-and-balances-full": 468,
+    "b7-decimals-and-rounding-in-ledgers-full": 561,
+    "c1-replication-and-rpo-full": 348,
+    "c2-consistency-for-balances-full": 536,
+    "d1-dual-writes-outbox-cdc-full": 388,
     "d2-queues-and-logs-full": 556,
-    "d3-saga-for-transfers-full": 365,
-    "d7-data-formats-full": 365,
-    "e1-circuit-breaker-bulkhead-full": 345,
-    "e2-rate-limiting-open-banking-full": 370,
-    "g1-reconciliation-full": 300,
+    "d3-saga-for-transfers-full": 487,
+    "d7-data-formats-full": 487,
+    "e1-circuit-breaker-bulkhead-full": 460,
+    "e2-rate-limiting-open-banking-full": 493,
+    "g1-reconciliation-full": 400,
     "g3-active-passive-disaster-recovery-full": 641,
     "g4-active-active-regions-full": 293,
-    "toy-request-response": 125
+    "toy-request-response": 153
   }
 }

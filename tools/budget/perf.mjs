@@ -87,7 +87,8 @@ for (const name of names) {
 
 const rows = judge(results, budgets, baseline);
 console.log(
-  `\nbudget:perf, median of ${String(budgets.method.runs)} runs, limits from budgets.json`,
+  `\nbudget:perf, median of ${String(budgets.method.runs)} runs (` +
+    `${String(budgets.method.gatePlays1x)} for a frame row at 1x with a baseline), limits from budgets.json`,
 );
 for (const r of rows) console.log(formatRow(r));
 for (const r of rows.filter((x) => x.frame)) {

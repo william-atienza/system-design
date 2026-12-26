@@ -62,8 +62,9 @@
   },
   "method": {
     "runs": 3,
+    "gatePlays1x": 5,
     "replays": 10,
     "spread": 0.2,
-    "what": "median of 3 runs; the spread (max minus min, over the median) above 0.2 is needs:arch, never a retry"
+    "what": "median of 3 runs; a frame row at 1x with a baseline has gatePlays1x plays and the median of them; the spread (max minus min, over the median) above 0.2 is needs:arch, never a retry"
   }
 }

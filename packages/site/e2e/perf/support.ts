@@ -9,6 +9,7 @@ import {
   FULL_PLAY,
   formatRow,
   judge,
+  playsOf,
   publishedLessons,
   type Budgets,
   type FrameBaseline,
@@ -66,6 +67,9 @@ export const TIMES = JSON.parse(
 ) as FrameTimes;
 /** Runs per metric; the median of them is the figure (budgets.json, method.runs). */
 export const RUNS = budgets.method.runs;
+/** The plays of one frame row: five for a gate row at 1x, else RUNS (perf-lib.mjs, playsOf). */
+export const framePlays = (key: 'frameWork1x' | 'frameWork4x', lesson: string): number =>
+  playsOf(key, lesson, budgets.method, baseline);
 /** Replays before the heap is read (budgets.json, method.replays). */
 export const REPLAYS = budgets.method.replays;
 

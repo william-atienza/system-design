@@ -268,6 +268,15 @@ export function reportOnly(lesson, base) {
 }
 
 /**
+ * How many plays a frame row has (P0-41 slice 9): `method.gatePlays1x` for a row at 1x that has a
+ * baseline, and `method.runs` for every other row (each row at 4x, and a report-only row).
+ */
+export function playsOf(key, lesson, method, baseline) {
+  const gate = key === 'frameWork1x' && baseline.rows[key]?.[lesson] !== undefined;
+  return gate ? method.gatePlays1x : method.runs;
+}
+
+/**
  * Rows of the report from the recorded results. `results` maps a metric to its runs: the frame
  * rows map each lesson to `{ worst: number[], p95: number[], wall?: number[] }` (`wall` is the
  * wall-clock worst frame of each run: printed, never gated; `over8` and `over16`, on a full play at

@@ -36,33 +36,33 @@ WASM is measured by bundle and not through the page, because a lesson page does 
 Two CI jobs run the performance checks, for the same changes as `budget-size`:
 
 - `budget-perf` (`make budget-perf`, `pnpm budget:perf`) runs the scene lint, idle, heap and simulation run. It is required: it is in `ci-ok` and must be green.
-- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the frame rows in ten shards (`PERF_SHARD=i/n`). Each row is in one shard only (see Shards). There are two kinds of row (see Two kinds of frame row). Ten rows are for the toy lesson, B1, A1, A2 and compare mode. The others are for the full play of each published lesson, at 1x and at 4x. The job prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The ten rows, and 14 of the full plays at 1x, are judged on a ratchet (see Ratchet). The other full plays are report only (see Report-only rows). All rows print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
+- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the frame rows in twelve shards (`PERF_SHARD=i/n`). Each row is in one shard only (see Shards). There are two kinds of row (see Two kinds of frame row). Ten rows are for the toy lesson, B1, A1, A2 and compare mode. The others are for the full play of each published lesson, at 1x and at 4x. The job prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The ten rows, and 14 of the full plays at 1x, are judged on a ratchet (see Ratchet). The other full plays are report only (see Report-only rows). All rows print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
 - Compare mode (P1-24, [#226](https://github.com/william-atienza/system-design/issues/226)) is measured on B1, naive against fixed, with both scenes on the page. `budget-perf-frame` adds the rows `b1-idempotency-keys-compare` at 1x and 4x, on the ratchet with a baseline no higher than B1's at 1x (batch 12 ruling 2), and a row per rate that counts the steps whose two commits fell in one frame: side B commits each step three frames after side A (the per-step hold of #234; one frame let two commits start in one 1/60 s window, see Reading a report; the second frame draws side A's bar and the timeline), so any such step fails the run. `budget-perf` watches compare mode in the idle check (entered, paused mid-step, finished) and adds a heap row for ten replays of B1 in compare mode, on the same 50 MB limit. The 400-element scene limit applies per scene; the frame budget applies to the page.
 
 ### Shards
 
-The frame rows play in real time, so CI runs them in ten shards side by side. Each shard runs on its own machine.
+The frame rows play in real time, so CI runs them in twelve shards side by side. Each shard runs on its own machine.
 
 - **One build.** The job `preview` builds the site one time. Each shard downloads that `site-preview` artefact, as the `e2e` job does. A shard does not install Rust and does not build.
-- **Balance by play time.** `tools/budget/frame-times.json` gives the seconds of each row on the hosted runner: its six plays, and the profile runs of the toy lesson and B1. `shardOf` gives the longest rows out first, each to the shard with the least time. Each row is in one shard only, and `perf.test.mjs` tests that. Each shard prints its rows and their planned seconds.
+- **Balance by play time.** `tools/budget/frame-times.json` gives the seconds of each row on the hosted runner: its plays, and the profile runs of the toy lesson and B1. A gate row at 1x has eight plays, and each other row has six. The six runs in the file had six plays for each row. So the file has the measured figure of a gate row times 8/6 (11/9 for the toy lesson and B1, with their profile runs). `shardOf` gives the longest rows out first, each to the shard with the least time. Each row is in one shard only, and `perf.test.mjs` tests that. Each shard prints its rows and their planned seconds.
 - **A new row** has no figure. It takes the largest figure of its kind (full play, compare mode or other). No step is necessary when a lesson is added.
 - **The figures are not limits.** They change no verdict. A wrong figure only makes the shards less equal.
 - **A change of the figures.** Measure them again when a shard is near 15 minutes. Take the time between the last line of one row and the last line of the next row in the job log. Use the median of six hosted runs, and name the runs in the file.
 - **Limit.** The limit of a shard is 25 minutes. When the longest shard takes more than 15 minutes, add a shard to the list in `ci.yml`.
 
-The figures of the six runs in the file give these times, without the setup of a job:
+The figures in the file give these times. A job needs about 50 s more for its setup:
 
 | Rows                                      | Longest shard, s | Shortest shard, s |
 | ----------------------------------------- | ---------------- | ----------------- |
-| All rows of today                         | 647              | 561               |
-| With B5 and E5, full play                 | 793              | 479               |
-| With B5 and E5, full play and compare row | 802              | 716               |
+| All rows of today                         | 716              | 561               |
+| With B5 and E5, full play                 | 828              | 372               |
+| With B5 and E5, full play and compare row | 828              | 450               |
 
-The last two lines are a dry run. B5 plays as D2 (556 s), E5 as E1 (345 s), and each compare row as that of B1 (144 s). The new rows have no figure, so the division uses the largest figure of their kind. Before this division, the longest job took 1,246 s in the same six runs.
+The last two lines are a dry run. B5 plays as D2 (556 s), E5 as E1 with six plays (345 s), and each compare row as that of B1 with six plays (144 s). The new rows have no figure, so the division uses the largest figure of their kind. With ten shards, the longest shard of the last line is 966 s, which is more than 15 minutes. So slice 9 added two shards.
 
 Before a change of the rows, run `node --test tools/budget/perf.test.mjs`. It runs in `budget-perf`, on the same changes as the frame shards.
 
-**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
+**Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. A frame row at 1x that has a baseline has five runs, and its figure is the median of the five (see Five plays at 1x). Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
 
 **Two kinds of frame row.** The name of a row tells what it plays.
 
@@ -145,7 +145,7 @@ Ruling of the Solution Architect, 2026-12-24, on [#387](https://github.com/willi
 
 **What CI does not catch.** CI does not fail when a full play gets slower at 4x. The manual release check has the absolute 16 ms at 4x. A full play that stops before its end still fails the job, in each row.
 
-**One long frame or many.** For each full play at 1x, the job prints how many frames are over 8 ms and over 16 ms, one figure for each of the three plays. The counts do not gate.
+**One long frame or many.** For each full play at 1x, the job prints how many frames are over 8 ms and over 16 ms, one figure for each play. The counts do not gate.
 
 The hosted medians of the full plays at 4x, for information. The first six are from the runs of the 1x record. The seventh of D3 is from 30b8e19, and the seventh of G1 is from a2c7c2a.
 
@@ -180,11 +180,38 @@ The hosted medians of the full plays at 4x, for information. The first six are f
 
 ### Variance
 
-A measurement that is unstable counts as a failing one: the report says `UNSTABLE` and the command fails. Do not retry it, and do not widen the window until it passes. Escalate with `needs:arch` and these options: a self-hosted runner, a baseline relative to a reference run, or wider sampling. The Solution Architect's ruling of 2026-12-24 added a fourth and chose it for the frame rows: do not count time off the CPU (see Time off the CPU). What "unstable" means depends on the row, and the spread is printed for every row either way.
+A measurement that is unstable counts as a failing one: the report says `UNSTABLE` and the command fails. Do not retry it, and do not widen the window until it passes. Escalate with `needs:arch` and these options: a self-hosted runner, a baseline relative to a reference run, or wider sampling (see Five plays at 1x). The Solution Architect's ruling of 2026-12-24 added a fourth and chose it for the frame rows: do not count time off the CPU (see Time off the CPU). What "unstable" means depends on the row, and the spread is printed for every row either way.
 
 - **Frame rows (worst frame at 1x and 4x).** The three runs differ by more than 20% of their median (largest minus smallest, over the median). A noisy run can flip a verdict that sits near its limit, which is what the rule guards against. It gates a frame row that is judged absolutely; now every frame row is on the ratchet or report only, so none is. A ratchet row prints its spread and is gated by the ratchet (see Ratchet).
 - **Every other timed row (simulation run).** The three runs are further apart than 20% of the limit (10 ms for a 50 ms simulation run). A run of 0.1 to 0.6 ms against a 50 ms limit cannot change the verdict, so timer noise on it is not instability.
 - **Heap** is not a timed row and keeps the relative rule. **Idle** is a count of problems and has no spread.
+
+### Five plays at 1x
+
+A frame row at 1x that has a baseline plays five times, and the median of the five is judged (P0-41 slice 9, `gatePlays1x` in `budgets.json`). Each other row plays three times. The baselines, the 20% rule and the list of gate rows are the same as before. A failure is still a failure, and the job is never run again to get a pass.
+
+**The reason.** A gate row at 1x failed at random on code that did not make the player slower ([#234](https://github.com/william-atienza/system-design/issues/234)). The median of three fails when two plays are slow. The median of five fails when three are slow.
+
+**The figures.** They come from two sources:
+
+1. **The job logs.** All hosted frame jobs from 2026-12-24 05:32 UTC (the first run with time off the CPU left out) to 2026-12-26 01:44 UTC. This is 1,524 results of the 19 gate rows, with three plays each. The six runs that made the full-play baselines are not in it. Three heads of #387 are not in it, because they changed the player or the play of a row. Five of the ten failures are on heads that change no player file. The other five are on heads that change a player file. There, the row passed in the other runs of the same change.
+2. **A measurement.** Run 51880158224, twelve machines at 0bebf97, with five plays of six rows. These six rows had all ten failures of source 1, or many slow plays. The other 13 rows were not measured again.
+
+| Count of false failures                             | Median of three | Median of five | Ratio               |
+| --------------------------------------------------- | --------------- | -------------- | ------------------- |
+| Job logs, 1,524 results                             | 10 (counted)    | not known      |                     |
+| Measurement, 72 results, first three plays          | 2 (counted)     | 1 (counted)    | 0.50                |
+| Measurement, mean of all sets of three from five    | 1.3             | 1              | 0.77                |
+| The two sources together, 1,596 results (estimated) | 10.3            | 4.2            | 0.41 (0.26 to 0.56) |
+
+- **The estimate.** Each row has its own part of plays above its limit. The plays of one job are more alike than plays of different jobs, because they use one machine. A beta-binomial model has the two effects. Its correlation is 0.05 (95% range 0.01 to 0.10).
+- **The range goes above one half.** The model gives about 4 chances in 5 that the ratio is 0.5 or less. The counts of the measurement are too small to prove it.
+- **A second model gives less gain.** It takes the correlation from all plays, and not only from the slow ones. Its ratio is 0.64, but it predicts 13 failures where the logs have 10.
+- **What this means for a run.** With three plays, the model gives about 11 false failures at 1x in 100 runs. With five plays, it gives about 4. The rows at 4x do not change.
+
+**The gate is not weaker for slower code.** All plays of the two sources were made slower by calculation. With 25% more work, the median of three fails 339 results and the median of five 326 (estimated). With 40% more work, the figures are 773 and 779. In the measurement, 25% more work fails 23 of 72 results with each median. Most rows are below their baseline, so 25% more work does not always go above the limit. This was the same before.
+
+The negative test in `perf.test.mjs` puts each gate row at its baseline and adds 25% more work. It uses the plays of six hosted machines, and the row fails in six of six.
 
 ### Time off the CPU
 

@@ -26,6 +26,7 @@ import {
   median,
   formatRow,
   playSeconds,
+  playsOf,
   profileNodeIds,
   publishedLessons,
   ratchet,
@@ -102,7 +103,7 @@ test('play seconds: a row with no figure takes the largest figure of its kind', 
   assert.throws(() => playSeconds({ rows: {} }, 'new'));
 });
 
-test('shards: each frame row of the repository is in one of the ten shards only', () => {
+test('shards: each frame row of the repository is in one shard only', () => {
   const times = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'frame-times.json'), 'utf8'));
   const rows = [
     ...new Set([
@@ -112,9 +113,16 @@ test('shards: each frame row of the repository is in one of the ten shards only'
         .map((id) => `${id}${FULL_PLAY}`),
     ]),
   ];
-  const all = Array.from({ length: 10 }, (_, k) =>
-    shardOf(rows, `${k + 1}/10`, (name) => playSeconds(times, name)),
-  ).flat();
+  // The number of shards is the length of the list in ci.yml.
+  const ci = readFileSync(join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const list = /^  budget-perf-frame:$[^]*?^        shard: \[([\d, ]+)\]$/m.exec(ci);
+  const shards = list[1].split(', ').map(Number);
+  assert.deepEqual(
+    shards,
+    shards.map((_, k) => k + 1),
+  );
+  const n = shards.length;
+  const all = shards.flatMap((i) => shardOf(rows, `${i}/${n}`, (name) => playSeconds(times, name)));
   assert.deepEqual(all.sort(), rows.sort());
 });
 
@@ -512,6 +520,59 @@ test('full plays: each published lesson has one, and only those with no baseline
       assert.equal(reportOnly(l, frameBaseline.rows[key]?.[l]), false, `${key} ${l}`);
 });
 
+test('plays: five for each gate row at 1x, three for every other row (P0-41 slice 9)', () => {
+  const plays = (key, lesson) => playsOf(key, lesson, budgets.method, frameBaseline);
+  const { frameWork1x, frameWork4x } = frameBaseline.rows;
+  for (const l of Object.keys(frameWork1x)) assert.equal(plays('frameWork1x', l), 5, l);
+  for (const l of Object.keys(frameWork4x)) assert.equal(plays('frameWork4x', l), 3, l);
+  assert.equal(plays('frameWork1x', 'new-lesson-full'), 3);
+  assert.equal(plays('frameWork4x', GATED_FULL_PLAYS[0]), 3);
+  // No row left the gate: each row that main gates has a baseline here, no higher than on main.
+  for (const [key, lessons] of Object.entries(mainBaseline().rows))
+    for (const [l, was] of Object.entries(lessons))
+      assert.ok(frameBaseline.rows[key]?.[l]?.baseline <= was.baseline, `${key} ${l}`);
+});
+
+// The five plays of the toy lesson at 1x, in ms, on machines 1 to 6 of run 51880158224 (0bebf97).
+const HOSTED_PLAYS = [
+  [4.04, 4.05, 4.1, 3.98, 4.08],
+  [4.82, 4.68, 4.74, 5.39, 4.98],
+  [3.97, 4.17, 4.28, 4.14, 4.18],
+  [4.13, 4.11, 4.13, 4.43, 4.19],
+  [4.91, 4.87, 4.94, 4.92, 4.86],
+  [4.8, 6.13, 5.08, 4.84, 4.78],
+];
+
+test('negative: 25% more work fails each gate row at 1x in six of six runs (P0-41 slice 9)', () => {
+  // Five plays of six hosted runs, each divided by its median: the shape of the noise.
+  for (const [lesson, { baseline }] of Object.entries(frameBaseline.rows.frameWork1x)) {
+    const passes = (plays, work) => {
+      const worst = plays.map((v) => (v / median(plays)) * baseline * work);
+      const results = { frameWork1x: { [lesson]: { worst, p95: worst.map(() => 1) } } };
+      return judge(results, budgets, frameBaseline)[0].pass;
+    };
+    for (const plays of HOSTED_PLAYS) {
+      assert.equal(plays.length, budgets.method.gatePlays1x);
+      assert.equal(passes(plays, 1), true, `${lesson} at its baseline`);
+      assert.equal(passes(plays, 1.25), false, `${lesson} with 25% more work`);
+    }
+  }
+});
+
+test('judge: two slow plays of five pass, three fail (P0-41 slice 9)', () => {
+  const lesson = 'toy-request-response';
+  const pass = (worst) =>
+    judge(
+      { frameWork1x: { [lesson]: { worst, p95: worst.map(() => 1) } } },
+      budgets,
+      frameBaseline,
+    )[0].pass;
+  // #419: 7.12, 7.11 and 4.04 ms failed on unchanged player code.
+  assert.equal(pass([7.12, 7.11, 4.04]), false);
+  assert.equal(pass([7.12, 7.11, 4.04, 4.1, 4.2]), true);
+  assert.equal(pass([7.12, 7.11, 4.04, 7.1, 4.2]), false);
+});
+
 test('judge: a report-only row prints its verdict and does not gate; other rows gate as before', () => {
   const runs = (...worst) => ({ worst, p95: [1, 1, 1] });
   const base = {
@@ -843,6 +904,7 @@ test('limits are the plan figures', () => {
   assert.equal(budgets.scene.elements.limit, 400);
   assert.equal(budgets.scene.animating.limit, 12);
   assert.equal(budgets.method.runs, 3);
+  assert.equal(budgets.method.gatePlays1x, 5);
   assert.equal(budgets.method.spread, 0.2);
 });
 
