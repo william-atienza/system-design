@@ -118,6 +118,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | E15 | The compare strip shows four deltas with sign or words, without red or green                                             | CMP-6, CMP-7            | Inspect |
 | E16 | The value line states the whole result in words; the gauge is hidden from assistive technology                           | INV-11 to INV-13        | Test    |
 | E17 | A gauge has no fill before the first check, none at an expected value of zero, and a capped excess                       | INV-12                  | Test    |
+| E18 | The compare strip says for each run "Ended" or "Not ended", with a sign, and it does not move when a run ends            | CMP-13                  | Test    |
 
 ## F. Motion
 

@@ -656,6 +656,27 @@ test('wide text spacing at 320 px: the control does not make the page scroll sid
   }
 });
 
+test('wide text spacing at 320 px: no page of lesson C1 scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const cloud of ['', 'aws/', 'azure/', 'gcp/']) {
+    const url = `/en/lessons/c1-replication-and-rpo/${cloud}`;
+    await page.goto(url);
+    await ready(page);
+    // The values of WCAG 1.4.12, on each text of the page.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important } p { margin-block-end: 2em !important }',
+      );
+      document.adoptedStyleSheets = [sheet];
+    });
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past, url).toBe(0);
+  }
+});
+
 test('reduced motion: a link of the control opens the step, and nothing moves', async ({
   page,
 }) => {
