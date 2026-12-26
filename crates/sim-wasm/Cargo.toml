@@ -17,11 +17,12 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 # idempotency and ledger models), `module-b3` is lesson B3 (the isolation model),
 # `module-b5` is lesson B5 (the holds model),
 # `module-c` is curriculum module C (the replication and consistency models), `module-d` is
-# curriculum module D (the outbox and saga models), `module-e` is curriculum module E (the rate
+# curriculum module D (the outbox and saga models), `module-d4` is lesson D4 (the inbox model),
+# `module-e` is curriculum module E (the rate
 # limiter and the circuit breaker) and `module-g` is curriculum module G (the reconciliation
 # model). All are on by default so the workspace's standard `cargo test` covers them.
 [features]
-default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-e", "module-g"]
+default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-d4", "module-e", "module-g"]
 toy = ["sim-models/toy"]
 module-a = ["sim-models/module-a"]
 module-b = ["sim-models/module-b"]
@@ -29,6 +30,7 @@ module-b3 = ["sim-models/module-b3"]
 module-b5 = ["sim-models/module-b5"]
 module-c = ["sim-models/module-c"]
 module-d = ["sim-models/module-d"]
+module-d4 = ["sim-models/module-d4"]
 module-e = ["sim-models/module-e"]
 module-g = ["sim-models/module-g"]
 
