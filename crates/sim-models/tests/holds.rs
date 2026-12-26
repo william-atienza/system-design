@@ -407,6 +407,26 @@ mod holds {
         assert_eq!(balances(&f), (38_000, 0, 38_000));
     }
 
+    /// A capture above its authorisation: the reference finds the hold, the amount does not.
+    #[test]
+    fn a_capture_above_the_authorisation_posts_in_full() {
+        let more = [(CAPTURED, eur(13_000))];
+        let by_reference = run("hold-reference", &more, &[]);
+        assert_eq!(broken(&by_reference), BTreeSet::new());
+        assert_eq!(balances(&by_reference), (37_000, 0, 37_000));
+        let by_amount = run("hold-amount", &more, &[]);
+        assert_eq!(broken(&by_amount), BTreeSet::from([HOLDS_CLOSED]));
+        assert_eq!(balances(&by_amount), (37_000, 12_000, 25_000));
+    }
+
+    /// The capture takes the money from the customer and gives it to the card scheme.
+    #[test]
+    fn a_capture_credits_the_card_scheme() {
+        let f = hold_reference_match();
+        assert_eq!(f.state.posted("card-scheme").unwrap().minor(), 11_840);
+        assert_eq!(f.state.posted("outgoing-transfers").unwrap().minor(), 0);
+    }
+
     /// MF-24, fault `lost-end`, seed 42: nothing tells the bank that the payment is over.
     #[test]
     fn a_lost_end_leaves_the_hold_with_no_sweeper() {

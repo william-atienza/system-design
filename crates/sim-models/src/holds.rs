@@ -804,6 +804,7 @@ impl AccountHolds {
             && match state.design {
                 Design::NoHold => false,
                 Design::MatchAmount => state.captured == state.authorised,
+                // One payment has one hold, so the reference of the capture is always that of the hold.
                 Design::MatchReference => true,
             };
         let group = Self::transaction(state)?;
