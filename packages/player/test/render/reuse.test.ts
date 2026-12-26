@@ -131,6 +131,22 @@ void test('a change of run and of scale draws the scene of the new run at the ne
   }
 });
 
+void test('a change of scale in a step keeps the scene of the step, and its end has the new scale', () => {
+  for (const { name, timeline } of cases()) {
+    const m = mount();
+    m.renderer.render(frameAt(timeline, 0));
+    for (let i = 0; i < timeline.steps.length; i++) {
+      const scale = i % 2 === 0 ? 0.8 : 1;
+      m.renderer.stage(transitionAt(timeline, i));
+      const step = m.host.html;
+      m.renderer.setScale(scale);
+      assert.equal(m.host.html, step, `${name} ${String(i)}`);
+      m.renderer.render(frameAt(timeline, i + 1));
+      shows(m, timeline, i + 1, scale, `${name} ${String(i + 1)}`);
+    }
+  }
+});
+
 void test('two scenes of one run share no element, and one that leaves takes nothing with it', () => {
   for (const { name, timeline } of cases()) {
     const [a, b] = [mount(), mount()];

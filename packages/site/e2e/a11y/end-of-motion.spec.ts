@@ -148,6 +148,43 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     expect(same).toEqual({ back: false, step: 'paused', before: true, forward: true, end: true });
   });
 
+test('a change of width in a step brings back nothing that has left', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await open(page, B1);
+  const ids = () =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      return [...document.querySelectorAll('.ls-scene [data-id]')].map((e) =>
+        e.getAttribute('data-id'),
+      );
+    });
+  await page.evaluate(async (id) => {
+    const el = document.querySelector('sd-player') as unknown as Host;
+    el.seek(3);
+    void el.step();
+    // Pause after the old row has left, before the end of the step.
+    for (const there of [true, false])
+      while ((el.querySelector(`[data-id="old:${id}"]`) !== null) !== there)
+        await new Promise(requestAnimationFrame);
+    el.pause();
+  }, ROW);
+  const before = await ids();
+  await page.setViewportSize({ width: 800, height: 900 });
+  expect(await ids()).toEqual(before);
+  // The step ends on the frame of a seek at the new width.
+  const same = await page.evaluate(async () => {
+    const el = document.querySelector('sd-player') as unknown as Host;
+    const copy = () => (el.querySelector('.ls-scene') as Element).cloneNode(true);
+    void el.step();
+    while (el.player.status === 'playing') await new Promise(requestAnimationFrame);
+    const [at, end] = [el.player.position, copy()];
+    el.seek(0);
+    el.seek(at);
+    return end.isEqualNode(copy());
+  });
+  expect(same).toBe(true);
+});
+
 test('in compare mode the old rows leave on each side, and each side ends on its frame', async ({
   page,
 }) => {

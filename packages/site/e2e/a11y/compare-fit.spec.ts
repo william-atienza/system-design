@@ -352,6 +352,73 @@ for (const url of pages)
       expect(fit.name, 'no name is under 10 px (CMP-12)').toBeGreaterThanOrEqual(10);
     });
 
+/** The place of each part of compare mode in the stage card, and the sideways scroll of the page. */
+const boxes = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    // The camera and the scale follow the size of the scenes in the next frames.
+    for (let i = 0; i < 10; i += 1) await new Promise((done) => requestAnimationFrame(done));
+    const stage = document.querySelector('.ls-stage') as Element;
+    const from = stage.getBoundingClientRect();
+    const root = document.documentElement;
+    return [
+      `sideways: ${String(root.scrollWidth - root.clientWidth)}`,
+      ...[
+        stage,
+        ...stage.querySelectorAll(
+          ':scope > *, .ls-cmp-side > *, .ls-cmp-summary > *, .ls-scene-scroll > *',
+        ),
+      ]
+        // The first-play button leaves for good with the first use of the player.
+        .filter((e) => !e.matches('[data-first-play]'))
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          const place = e.checkVisibility()
+            ? [r.left - from.left, r.top - from.top, r.width, r.height].map((n) => n.toFixed(1))
+            : ['hidden'];
+          return `${String(e.getAttribute('class'))}: ${place.join(' ')}`;
+        }),
+    ];
+  });
+
+for (const path of [
+  'e5-stand-in-processing/',
+  'b3-isolation-levels-and-balances/azure/',
+  'd1-dual-writes-outbox-cdc/',
+])
+  for (const [width, height] of [
+    [375, 667],
+    [1280, 680],
+    [1920, 950],
+  ] as const)
+    test(`compare mode has the same layout each time it opens, ${String(width)} px: ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/en/lessons/${path}`);
+      await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+      const off = await boxes(page);
+      await setCompare(page);
+      const first = await boxes(page);
+      expect(first[0]).toBe('sideways: 0');
+      await setCompare(page, false);
+      expect(await boxes(page), 'off again').toEqual(off);
+      await setCompare(page);
+      expect(await boxes(page), 'on again').toEqual(first);
+      // Off and on in the other layout, then back to this width.
+      await page.setViewportSize({ width: width < 768 ? 1280 : 375, height });
+      await setCompare(page, false);
+      await setCompare(page);
+      await page.setViewportSize({ width, height });
+      expect(await boxes(page), 'after a change of width').toEqual(first);
+      await page.evaluate(() => document.querySelector('.bench')?.requestFullscreen());
+      const full = await boxes(page);
+      await setCompare(page, false);
+      await setCompare(page);
+      expect(await boxes(page), 'on again in full screen').toEqual(full);
+      await page.evaluate(() => document.exitFullscreen());
+      expect(await boxes(page), 'after full screen').toEqual(first);
+    });
+
 // The end of B1 step 5 gives a bar one more line as step 6 starts: the two scenes get lower.
 test('a step that makes the scenes lower does not cut the move of the camera', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
