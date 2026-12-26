@@ -295,6 +295,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-328 | Compliance wording review of G8 | M3c | Security and Compliance Reviewer | Opus 5.5 | medium | 4.3 h | 12.4 | Pending |
 | P1-329 | Accessibility pass on G8 | M3c | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 12 | Pending |
 | P1-330 | Provider icons on the boxes of the cloud views | M3b | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 11.4 | Under testing |
+| P1-331 | Service options with pros and cons in the cloud views | M3b | Senior Front-End Developer | Opus 5.5 | high | 8.6 h | 11.8 | Under testing |
 
 ### Sub-phase 1d Security curriculum
 

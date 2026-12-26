@@ -11,6 +11,8 @@
 // - the links of the cloud control get the step in view, a link with a step opens the page at that
 //   step, and a click stores the selected cloud (ADR-017, P1-306).
 //
+// - "See the answer here" in the player opens the answer of its question and goes to it (LSN-15).
+//
 // No HTML sink and no style write. No timer and no animation-frame callback of its own.
 import type { SdPlayerElement } from '@sda/player/element';
 
@@ -24,6 +26,28 @@ for (const a of clouds) {
     }
   });
 }
+
+// The address stays as it is: it can hold a run.
+addEventListener('click', (e) => {
+  const from = e.target as Element & { hash?: string };
+  const to = document.getElementById(String(from.hash?.slice(1)));
+  const box = to?.closest('details');
+  if (!to || !box) return;
+  e.preventDefault();
+  box.open = true;
+  const go = (): void => {
+    to.focus();
+  };
+  // The transcript and the full screen view give the focus to their own button when they close.
+  const dialog = from.closest('dialog');
+  dialog?.addEventListener('close', go, { once: true });
+  dialog?.close();
+  if (document.fullscreenElement) {
+    addEventListener('fullscreenchange', go, { once: true });
+    void document.exitFullscreen();
+  }
+  go();
+});
 
 const root = document.querySelector<HTMLElement>('[data-player-mount][data-state="ready"]');
 const el = root?.querySelector<SdPlayerElement>('sd-player');
@@ -49,25 +73,14 @@ if (root && el) {
     if (next && p.position) for (const a of clouds) a.hash = `at-${next.id}`;
   };
   const inFrame = el.cardFrame();
-  const go = (index: number): void => {
-    inFrame(() => {
-      mark(index);
-    });
-  };
-  const hear = (type: string, fn: (d: { index: number; position: number }) => void): void => {
+  for (const type of ['step-start', 'seek', 'load'])
     el.addEventListener(`sd-${type}`, (e) => {
-      fn((e as CustomEvent<{ index: number; position: number }>).detail);
+      // Only a step that starts has an index. After the other two, the player is at the position.
+      const { index = p.position - 1 } = (e as CustomEvent<{ index?: number }>).detail;
+      inFrame(() => {
+        mark(index);
+      });
     });
-  };
-  hear('step-start', (d) => {
-    go(d.index);
-  });
-  hear('seek', (d) => {
-    go(d.position - 1);
-  });
-  hear('load', () => {
-    go(p.position - 1);
-  });
   mark(p.position - 1);
 
   // The titles.
@@ -85,23 +98,13 @@ if (root && el) {
     });
   }
 
-  // The outcomes: a tick changes the accessible state too (CARD-7).
-  const boxes = new Map<string, Element>();
-  for (const item of document.querySelectorAll<HTMLElement>('[data-outcome]')) {
-    const box = document.createElement('div');
-    box.className = item.className;
+  // The outcomes: a tick changes the accessible state too (CARD-7). The text is the name.
+  const boxes = new Map<string | undefined, Element>();
+  for (const box of document.querySelectorAll<HTMLElement>('[data-outcome]')) {
     box.setAttribute('role', 'checkbox');
     box.setAttribute('aria-checked', 'false');
     box.setAttribute('aria-readonly', 'true');
-    const text = item.querySelector('[data-outcome-text]');
-    if (text) {
-      text.id = `outcome-${item.dataset['outcome'] ?? ''}`;
-      box.setAttribute('aria-labelledby', text.id);
-    }
-    box.append(...item.childNodes);
-    item.className = '';
-    item.append(box);
-    boxes.set(item.dataset['outcome'] ?? '', box);
+    boxes.set(box.dataset['outcome'], box);
   }
   el.addEventListener('sd-outcome', (e) => {
     const { id, done } = (e as CustomEvent<{ id: string; done: boolean }>).detail;

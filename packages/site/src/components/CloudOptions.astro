@@ -1,0 +1,96 @@
+---
+// The services to compare on a cloud page (ADR-019; CLD-30 to CLD-35): for each job of the lesson, the
+// service on the box and its alternatives on this cloud, with one pro and one con. Static HTML.
+// The roles repeat the table's own semantics, because the narrow layout changes `display`.
+import { strings, type Locale, type StringKey } from '../i18n/index.ts';
+import { CLOUD_NAMES, type CloudView } from '../lib/cloud.ts';
+import CloudSource from './CloudSource.astro';
+
+interface Props {
+  lang: Locale;
+  view: CloudView;
+}
+const { lang, view } = Astro.props;
+const s = strings(lang);
+const cloud = s(CLOUD_NAMES[view.id]);
+const TEXTS = ['pro', 'con', 'when'] as const;
+const HEAD: Record<(typeof TEXTS)[number], StringKey> = {
+  pro: 'cloud.options.pro',
+  con: 'cloud.options.con',
+  when: 'cloud.options.when',
+};
+// A group with no names is about the code of the team: it is the last one, and it is closed.
+const groups = view.options.map((group) => ({
+  own: group.names.length === 0,
+  name: group.names.length === 0 ? s('cloud.options.own') : group.names.join(', '),
+  rows: group.rows,
+}));
+const tagged = groups.some((group) => !group.own);
+---
+
+{
+  groups.length > 0 && (
+    <section class="part cloud-options" aria-labelledby="cloud-options-heading">
+      <div class="part-head">
+        <h3 id="cloud-options-heading">{s('cloud.options.heading', { cloud })}</h3>
+      </div>
+      <div class="cloud-options-body">
+      <p>
+        {s('cloud.options.intro')} {tagged && s('cloud.options.foot')}
+      </p>
+      {groups.map((group) => {
+        const table = (
+          <table role="table">
+            <caption class="visually-hidden">
+              {s('cloud.options.caption', { name: group.name, cloud })}
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  {s('cloud.options.service')}
+                </th>
+                {TEXTS.map((text) => (
+                  <th scope="col" role="columnheader">
+                    {s(HEAD[text])}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {group.rows.map((row) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    <span>{row.official}</span>
+                    {row.lesson && <span class="cloud-tag">{s('cloud.options.lesson')}</span>}
+                    <CloudSource lang={lang} name={row.official} row={row} />
+                  </th>
+                  {TEXTS.map((text) => (
+                    <td role="cell">
+                      <span class="cloud-col" aria-hidden="true">
+                        {s(HEAD[text])}
+                      </span>
+                      <span>{row[text]}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+        return group.own ? (
+          <details class="part-panel cloud-table">
+            <summary>{group.name}</summary>
+            <p class="cloud-foot">{s('cloud.options.own.note')}</p>
+            {table}
+          </details>
+        ) : (
+          <>
+            <h4>{group.name}</h4>
+            <div class="part-panel cloud-table">{table}</div>
+          </>
+        );
+      })}
+      </div>
+    </section>
+  )
+}
