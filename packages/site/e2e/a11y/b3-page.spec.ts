@@ -128,7 +128,7 @@ lessonPageTests({
     {
       step: 'serializable-rejects',
       count: 2,
-      newest: 'Withdrawal w-2 → Mobile app REJ 300.00 EUR 20 ms',
+      newest: 'Withdrawal w-2 → Mobile app REJECTED 300.00 EUR 20 ms',
       meters: ['70 ms', '300.00 EUR'],
     },
   ],

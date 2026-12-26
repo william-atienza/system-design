@@ -43,7 +43,7 @@ The y places come from the windows of the camera, measured on the built page:
 
 - Replica, zone B is at x 784, not at x 1000. At x 1000 its chip is on the zone label `DATA`. At x 784 the two tables, with 16 px around them, also fit in the window at 768 px (997 scene px), so the window does not move and cut Primary, zone A.
 - The space between the two databases is 232 px: more than the 208 px of a packet with tags (ST-18).
-- The two databases are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other six rails are `sync`.
+- The two databases are in one row, so `COPY` and `CONFIRM` have straight rails (`replication`). The other six rails are `sync`.
 - Each table shows the columns `status` and `seq`. `seq` is the number of the payment. The amount is on each packet and in the accessible name of the row.
 
 ## State words
@@ -68,19 +68,19 @@ A step that binds a marker that is already used is a still (ST-29). P is "Each p
 | #        | Step                    | Scenario            | Marker            | Shows                                                                     | Ends on           | P, T |
 | -------- | ----------------------- | ------------------- | ----------------- | ------------------------------------------------------------------------- | ----------------- | ---- |
 | 1        | `stakes`                | `async-good`        | `start`           | `PAY`, `POST`                                                             | Primary, zone A   | H, H |
-| 2        | `two-databases`         | `async-good`        | `posted`          | The row, `OK`, `PAID`; then `COPY`, the row on the replica, `ACK`         | The two databases | H, H |
+| 2        | `two-databases`         | `async-good`        | `posted`          | The row, `OK`, `PAID`; then `COPY`, the row on the replica, `CONFIRM`     | The two databases | H, H |
 | 3        | `reply-first`           | `async-crash`       | `start`           | `PAY`, `POST`, the row, `OK`                                              | Payments service  | H, H |
 | 4        | `crash`                 | `async-crash`       | `paid`            | `PAID`; `PAY`, `POST`, row `pay-2`; `CRASHED`                             | Primary, zone A   | H, H |
 | 5, 6     | `lost`, `rpo`           | `async-crash`       | `primary-timeout` | `TIMEOUT` on Payments service; `PRIMARY` on the replica, which has no row | Replica, zone B   | V, H |
 | 7        | `waits`                 | `sync-crash`        | `start`           | `PAY`, `POST`, the row `pending`, `COPY`                                  | Replica, zone B   | H, H |
-| 8        | `confirmed`             | `sync-crash`        | `copied`          | The row on the replica, `ACK`, `posted`, `OK`                             | Payments service  | H, H |
+| 8        | `confirmed`             | `sync-crash`        | `copied`          | The row on the replica, `CONFIRM`, `posted`, `OK`                         | Payments service  | H, H |
 | 9        | `crash-again`           | `sync-crash`        | `paid`            | `PAID`; `PAY`, `POST`, row `pay-2` `pending`; `CRASHED`                   | Primary, zone A   | H, H |
 | 10       | `kept`                  | `sync-crash`        | `primary-timeout` | `TIMEOUT`; `PRIMARY` on the replica, which has `pay-1`                    | Replica, zone B   | H, H |
 | 11       | `sends-again`           | `sync-crash`        | `pay-retried`     | `PAY`, `POST`, row `pay-2` with number 2, `OK`, `PAID`                    | Mobile app        | H, H |
 | 12, 13   | The two alternatives    | `sync-crash`        | `pay-retried`     | Stills                                                                    | None              | H, H |
 | 14       | `replica-down`          | `sync-replica-down` | `start`           | `DOWN`; `PAY`, `POST`                                                     | Primary, zone A   | H, H |
 | 15       | `writes-stop`           | `sync-replica-down` | `posted`          | The row `pending`, `COPY` lost, `UNKNOWN`                                 | Mobile app        | H, V |
-| 16, 17   | `replica-back`, `costs` | `sync-replica-down` | `copy-retried`    | `COPY`, `ACK`, `OK`, `PAID`                                               | Mobile app        | H, V |
+| 16, 17   | `replica-back`, `costs` | `sync-replica-down` | `copy-retried`    | `COPY`, `CONFIRM`, `OK`, `PAID`                                           | Mobile app        | H, V |
 | 18       | `when-not`              | `sync-crash`        | `pay-retried`     | Still                                                                     | None              | H, H |
 | 19, 20   | `reference`, `audit`    | `async-crash`       | `pay-retried`     | `PAY`, `POST`, row `pay-2` with number 1, `OK`, `PAID`                    | Mobile app        | V, H |
 | 21 to 23 | The decide steps        | `sync-crash`        | `pay-retried`     | Stills                                                                    | None              | H, H |

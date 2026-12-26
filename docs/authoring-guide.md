@@ -176,6 +176,7 @@ Every step must be showable: a learner has to see something change when the step
 - One idea and one focal motion per step. If a step needs two things to travel at once, split it.
 - A step lights at most three state colours in the scene (PAL-9). More than three means the step is two steps.
 - Bind the step to the marker where the change appears, not to a marker that comes later.
+- A packet shows its `op` as a full word: `approved` gives `APPROVED` (NEP-24). Use the same word in the card. If a model must have a short `op`, add its full word to the two word lists and to `crates/sdc/tests/packet-words.json`.
 - State what the learner should look at: "The service charges the customer. Then its reply is lost." names a charge and a lost message, and the scene shows both.
 - Never rely on colour alone. The player pairs every state with a glyph and text, and your wording should too: say "shows it broken" or "charged twice", not "turns red".
 - Reduced motion shows each step as its end state, with nothing travelling. So the card text must name the order of events ("The service charges the customer. Then its reply is lost."), because a reader with reduced motion cannot watch the order.

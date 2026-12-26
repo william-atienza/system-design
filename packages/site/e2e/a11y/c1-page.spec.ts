@@ -81,7 +81,7 @@ lessonPageTests({
     {
       step: 'two-databases',
       count: 6,
-      newest: 'Replica, zone B → Primary, zone A ACK 120.00 EUR 20 ms',
+      newest: 'Replica, zone B → Primary, zone A CONFIRM 120.00 EUR 20 ms',
       meters: ['230 ms', '0'],
     },
     {

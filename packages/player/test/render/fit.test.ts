@@ -425,7 +425,7 @@ function scaleOf(n: VNode): number {
 
 /**
  * Every box a badge must keep clear of, in scene px, read from the drawn tree: each packet's shape
- * and label (12 + 8 px per character, 16 high), its tag boxes and retry stamp, and each node box.
+ * (NEP-23), its tag boxes and retry stamp, and each node box.
  */
 function obstacleRects(tree: VNode, frame: Frame, scale: number): Rect[] {
   // NEP-30: a badge keeps ORDER_BADGE_OFFSET clear of every node.
@@ -444,8 +444,10 @@ function obstacleRects(tree: VNode, frame: Frame, scale: number): Rect[] {
     const [px0, py0] = translate(p);
     const k = scaleOf(p);
     const label = all(p, (n) => classOf(n).includes('ls-packet__label'))[0]?.text ?? '';
-    const w = packetWidth(label);
     const id = attr(p, 'data-id') ?? '';
+    const packet = frame.state.packets.get(id.replace(/^packet:/, ''));
+    if (!packet) continue;
+    const w = packetWidth(packet);
     out.push({
       x: px0 - (w / 2) * k,
       y: py0 - (PACKET_HEIGHT / 2) * k,

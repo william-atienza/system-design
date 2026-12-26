@@ -159,11 +159,9 @@
 </g>
 <g class="ls-layer ls-layer--packets">
 <g class="ls-packet ls-packet--event ls-packet--in-flight" data-id="packet:m2" transform="translate(572 336)">
-<path class="ls-packet__shape" d="M-26,0 L-22,-11 H22 L26,0 L22,11 H-22 Z">
+<path class="ls-packet__shape" d="M-30.5,0 L-26.5,-11 H26.5 L30.5,0 L26.5,11 H-26.5 Z">
 </path>
-<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-chevron" x="-20" y="-6" width="12" height="12" aria-hidden="true">
-</use>
-<text class="ls-packet__label" x="8" y="4" textLength="23.04" lengthAdjust="spacingAndGlyphs">CAP</text>
+<text class="ls-packet__label" x="0" y="4" textLength="47.04" lengthAdjust="spacingAndGlyphs">CAPTURE</text>
 </g>
 </g>
 <g class="ls-layer ls-layer--badges">

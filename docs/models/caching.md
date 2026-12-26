@@ -18,8 +18,8 @@ Edges: `app-to-payments` (`read`, `pay`), `payments-to-app` (`bal`, `paid`, `no`
 `payments-to-ledger` (`load`, `debit`), `ledger-to-payments` (`row`, `ok`, `no`),
 `orders-to-ledger` (`post`).
 
-Each packet label is different: `READ`, `PAY`, `BAL`, `PAID`, `NO`, `GET`, `SET`, `DEL`, `HIT`,
-`MISS`, `OLD`, `LOAD`, `DEB`, `ROW`, `OK`, `POST`. `NO` is a refusal on two edges.
+Each packet label is different: `READ`, `PAY`, `BALANCE`, `PAID`, `NO`, `GET`, `SET`, `DELETE`, `HIT`,
+`MISS`, `OLD`, `LOAD`, `DEBIT`, `ROW`, `OK`, `POST`. `NO` is a refusal on two edges.
 
 The runs do not show the replies of the cache to `set` and `del`. They also do not show the reply
 of the ledger to the standing order.

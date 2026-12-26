@@ -147,22 +147,28 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
     }
 }
 
-/// The packet label of an `op` (NEP-24).
+/// NEP-24: the full word of each `op` that is itself a short form. The player has the same list
+/// (`packages/player/src/scene/vocabulary.ts`), and `tests/packet-words.json` holds the two
+/// together.
+const OP_WORDS: [(&str, &str); 9] = [
+    ("ack", "confirm"),
+    ("acked", "confirm"),
+    ("bal", "balance"),
+    ("def", "schema"),
+    ("del", "delete"),
+    ("evt", "event"),
+    ("msg", "message"),
+    ("pend", "pending"),
+    ("reg", "register"),
+];
+
+/// The packet label of an `op` (NEP-24): its full word in upper case, with hyphens as spaces.
 pub(super) fn packet_label(op: &str) -> String {
-    let short = op.chars().count() <= 4 && !op.contains('-');
-    if short {
-        return op.to_uppercase();
-    }
-    let label: String = op
-        .split('-')
-        .filter_map(|p| p.chars().next())
-        .take(4)
-        .collect();
-    if label.chars().count() < 2 {
-        op.chars().take(3).collect::<String>().to_uppercase()
-    } else {
-        label.to_uppercase()
-    }
+    let word = OP_WORDS
+        .iter()
+        .find_map(|(short, word)| (*short == op).then_some(*word))
+        .unwrap_or(op);
+    word.replace('-', " ").to_uppercase()
 }
 
 fn zone_rank(z: Zone) -> u8 {
@@ -775,18 +781,15 @@ mod tests {
 
     #[test]
     fn labels_follow_nep_24() {
-        for (op, label) in [
-            ("pay", "PAY"),
-            ("paid", "PAID"),
-            ("debit", "DEB"),
-            ("debited", "DEB"),
-            ("get-balance", "GB"),
-            ("balance", "BAL"),
-            ("ok", "OK"),
-            ("a-b-c-d-e", "ABCD"),
-        ] {
-            assert_eq!(packet_label(op), label, "{op}");
+        // packages/player/test/packet-words.test.ts reads the same table.
+        let table: BTreeMap<String, BTreeMap<String, String>> =
+            serde_json::from_str(include_str!("../../tests/packet-words.json")).unwrap();
+        for (op, label) in table.values().flatten() {
+            assert_eq!(&packet_label(op), label, "{op}");
         }
+        let short: Vec<&str> = table["short"].keys().map(String::as_str).collect();
+        let own: Vec<&str> = OP_WORDS.iter().map(|(op, _)| *op).collect();
+        assert_eq!(own, short);
     }
 
     #[test]
@@ -797,17 +800,18 @@ mod tests {
             fields: BTreeMap::new(),
             ops: ops.iter().map(|o| (*o).to_owned()).collect(),
         };
-        // B1's finding: `debit` and `debited` both give DEB; the second run adds `ok`.
-        let runs = [run("b", &["debit", "ok"]), run("a", &["debited", "pay"])];
+        // `bal` and `balance` both give BALANCE; the second run adds `ok`.
+        let runs = [run("b", &["bal", "ok"]), run("a", &["balance", "pay"])];
         assert_eq!(
             label_clashes(&runs),
             vec![(
-                "DEB".to_owned(),
-                vec!["debit".to_owned(), "debited".to_owned()],
+                "BALANCE".to_owned(),
+                vec!["bal".to_owned(), "balance".to_owned()],
                 "a".to_owned()
             )]
         );
-        assert_eq!(label_clashes(&[run("a", &["pay", "paid", "ok"])]), vec![]);
+        let clear = run("a", &["debit", "debited", "ok"]);
+        assert_eq!(label_clashes(&[clear]), vec![]);
     }
 
     #[test]

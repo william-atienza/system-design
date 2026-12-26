@@ -330,7 +330,7 @@ test('the hop list shows the messages of each run, and "Money moved" does not co
 }) => {
   await open(page);
   await expect(page.locator('[data-hops]')).toBeVisible();
-  const request = '01 Mobile app → Transfers service TRA 120.00 EUR';
+  const request = '01 Mobile app → Transfers service TRANSFER 120.00 EUR';
   for (const [id, rows, meters] of [
     // The opening entry debits 500.00 EUR before the first message.
     ['stakes', [], ['0 ms', '0', '0.00 EUR']],
@@ -345,7 +345,7 @@ test('the hop list shows the messages of each run, and "Money moved" does not co
     ['crash-holds', [`${request} 20 ms`], ['20 ms', '1', '120.00 EUR']],
     [
       'fails-closed',
-      ['02 Transfers service → Mobile app REJ 120.00 EUR 20 ms', `${request} 20 ms`],
+      ['02 Transfers service → Mobile app REJECTED 120.00 EUR 20 ms', `${request} 20 ms`],
       ['40 ms', '2', '0'],
     ],
   ] as const) {

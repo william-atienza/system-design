@@ -167,18 +167,18 @@
 </g>
 <g class="ls-layer ls-layer--packets">
 <g class="ls-packet ls-packet--request ls-packet--compensating" data-id="packet:m3" transform="translate(304 430)">
-<path class="ls-packet__shape" d="M-11,-11 H11 A11,11 0 0 1 11,11 H-11 A11,11 0 0 1 -11,-11 Z">
+<path class="ls-packet__shape" d="M-45,-11 H45 A11,11 0 0 1 45,11 H-45 A11,11 0 0 1 -45,-11 Z">
 </path>
-<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-back" x="-16" y="-6" width="12" height="12" aria-hidden="true">
+<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-back" x="-50" y="-6" width="12" height="12" aria-hidden="true">
 </use>
-<text class="ls-packet__label" x="8" y="4" textLength="15.36" lengthAdjust="spacingAndGlyphs">RH</text>
-<g class="ls-tag ls-tag--back" transform="translate(26 0)">
+<text class="ls-packet__label" x="8" y="4" textLength="80.64" lengthAdjust="spacingAndGlyphs">RELEASE HOLD</text>
+<g class="ls-tag ls-tag--back" transform="translate(60 0)">
 <rect class="ls-tag__box" x="0" y="-10" width="20" height="20">
 </rect>
 <use class="ls-glyph" href="#ls-glyph-back" x="4" y="-6" width="12" height="12" aria-hidden="true">
 </use>
 </g>
-<g class="ls-tag ls-tag--key" transform="translate(50 0)">
+<g class="ls-tag ls-tag--key" transform="translate(84 0)">
 <rect class="ls-tag__box" x="0" y="-10" width="80" height="20">
 </rect>
 <use class="ls-glyph" href="#ls-glyph-key" x="6" y="-6" width="12" height="12" aria-hidden="true">

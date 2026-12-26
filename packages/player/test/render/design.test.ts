@@ -414,7 +414,10 @@ void test('the chevron of a slip points to its leading end (NEP-23)', () => {
   for (const c of reduced)
     for (let p = 0; p <= c.timeline.steps.length; p++) {
       const shown = frameAt(c.timeline, p);
-      for (const { spec, state, ...rest } of [shown, mirrored(shown)]) {
+      for (const { spec, state: own, ...rest } of [shown, mirrored(shown)]) {
+        // A long label has no chevron, so each packet has a short one here.
+        const short = [...own.packets].map(([id, q]) => [id, { ...q, label: 'PAY' }] as const);
+        const state = { ...own, packets: new Map(short) };
         const { routes } = makeContext(spec, state, 'reduce', null, 'ls-', 1);
         const tree = sceneTree({ spec, state, ...rest });
         for (const packet of state.packets.values()) {

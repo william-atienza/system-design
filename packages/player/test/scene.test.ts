@@ -280,9 +280,8 @@ void test('vocabulary: roles, compensating ops and packet labels', () => {
   assert.ok(isCompensatingOp('refund-payment'));
   assert.ok(!isCompensatingOp('pay'));
   assert.equal(packetLabel('pay'), 'PAY');
-  assert.equal(packetLabel('get-balance'), 'GB');
-  assert.equal(packetLabel('balance'), 'BAL');
-  assert.equal(packetLabel('a-b-c-d-e'), 'ABCD');
+  assert.equal(packetLabel('get-balance'), 'GET BALANCE');
+  assert.equal(packetLabel('bal'), 'BALANCE');
 });
 
 void test('the bar shows only the invariants a lesson declares; a trace-only one has no cell', () => {

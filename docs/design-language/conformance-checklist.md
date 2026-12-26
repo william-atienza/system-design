@@ -85,7 +85,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | D5  | Rail line styles are solid, dashed and double for `sync`, `async` and `replication`, on a solid bed, and never change with state   | NEP-16, PAL-16          | Inspect |
 | D6  | Rail routes follow the routing rule: orthogonal, at most two bends, 8 px corners, one arrowhead                                    | NEP-17 to NEP-21        | Test    |
 | D7  | No edge passes through a node, chip or zone label                                                                                  | NEP-19                  | Test    |
-| D8  | Packets are 22 px high, with widths of 44, 52 or 60 px, a glyph and a label of two to four characters                              | NEP-23, NEP-24          | Test    |
+| D8  | Packets are 22 px high, with the widths and the glyph of NEP-23, and the label is a full word                                      | NEP-23, NEP-24          | Test    |
 | D9  | Request, response and event are pill, notched pill and hexagon                                                                     | NEP-26, K-14 to K-16    | Test    |
 | D10 | A duplicate is a ghost packet: no fill, dashed outline, muted label                                                                | NEP-28                  | Inspect |
 | D11 | The scene has at most 9 nodes, 12 edges, four visible packets and two travelling packets                                           | NEP-31, NEP-32          | Test    |

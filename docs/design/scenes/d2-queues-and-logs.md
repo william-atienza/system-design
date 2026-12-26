@@ -33,7 +33,7 @@ Sources:
 - All the boxes are in Data (ST-10). Two zones need 48 px between them (ID-10), and the ledger is beside Payments service. The lesson teaches no zone boundary. B7 also has one zone.
 - The broker table shows `status`, then `sent` for a queue ("3 times") and `partition` for a log (K-7). The table cannot name its columns: a queue row and a log row have only `status` in common (SDC096).
 - With the account as the key, the key tag of a packet reads "k:w-a" for `wallet-a`.
-- Each packet label has four letters or fewer: `PAY`, `REV`, `ACK`, `COM`, `DEAD`. The cards explain `ACK` (step 2) and `COM` (step 8).
+- Each packet label is a full word: `PAY`, `REVERSE`, `CONFIRM`, `COMMIT`, `DEAD`. The cards of steps 2 and 8 say what `CONFIRM` and `COMMIT` do.
 - No step has a stage: the closed list has no stage for a publish (#307).
 
 ## State words
@@ -62,19 +62,19 @@ A step that binds a marker that is already used is a still (ST-29).
 
 | #     | Step                | Scenario         | Marker             | Shows                                                                                              |
 | ----- | ------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| 1     | `stakes`            | `queue-good`     | `published`        | `PAY` to the broker, the row `p1`, `ACK`                                                           |
-| 2     | `queue`             | `queue-good`     | `delivered`        | `PAY` to worker 1, `REV` to worker 2, 4 ledger lines, 2 `ACK`                                      |
-| 3     | `late`              | `queue-late`     | `published`        | `PAY` is late; `REV` arrives at worker 2                                                           |
-| 4     | `ignored`           | `queue-late`     | `reversal-ignored` | `ACK` of worker 2, no ledger line; the two invariants are violated                                 |
-| 5     | `not-reversed`      | `queue-late`     | `payment-posted`   | 2 ledger lines, `ACK` of worker 1                                                                  |
-| 6     | `account-key`       | `log-late`       | `published`        | `PAY` and `REV` to the broker; `PAY` to worker 1                                                   |
+| 1     | `stakes`            | `queue-good`     | `published`        | `PAY` to the broker, the row `p1`, `CONFIRM`                                                       |
+| 2     | `queue`             | `queue-good`     | `delivered`        | `PAY` to worker 1, `REVERSE` to worker 2, 4 ledger lines, 2 `CONFIRM`                              |
+| 3     | `late`              | `queue-late`     | `published`        | `PAY` is late; `REVERSE` arrives at worker 2                                                       |
+| 4     | `ignored`           | `queue-late`     | `reversal-ignored` | `CONFIRM` of worker 2, no ledger line; the two invariants are violated                             |
+| 5     | `not-reversed`      | `queue-late`     | `payment-posted`   | 2 ledger lines, `CONFIRM` of worker 1                                                              |
+| 6     | `account-key`       | `log-late`       | `published`        | `PAY` and `REVERSE` to the broker; `PAY` to worker 1                                               |
 | 7     | `waits`             | `log-late`       | `waits-behind`     | The row `r1` is `waiting`                                                                          |
-| 8     | `in-order`          | `log-late`       | `payment-posted`   | 2 ledger lines, `COM`; `REV` to worker 1, 2 ledger lines, `COM`                                    |
-| 9     | `event-key`         | `log-retry-late` | `published`        | `REV` to worker 2, which has the chip `FAILED`; the payment posts                                  |
-| 10    | `retry`             | `log-retry-late` | `redelivered`      | `REV` a second time to worker 2, 2 ledger lines, `COM`                                             |
+| 8     | `in-order`          | `log-late`       | `payment-posted`   | 2 ledger lines, `COMMIT`; `REVERSE` to worker 1, 2 ledger lines, `COMMIT`                          |
+| 9     | `event-key`         | `log-retry-late` | `published`        | `REVERSE` to worker 2, which has the chip `FAILED`; the payment posts                              |
+| 10    | `retry`             | `log-retry-late` | `redelivered`      | `REVERSE` a second time to worker 2, 2 ledger lines, `COMMIT`                                      |
 | 11    | `cannot-read`       | `log-poison`     | `read-failed`      | `FAILED` on worker 1; worker 2 posts payment 2; the row `p3` is `waiting`                          |
 | 12    | `blocked`           | `log-poison`     | `redelivered`      | `PAY` 2 times to worker 1; `DEAD` to the broker and to Dead letters                                |
-| 13    | `dead-letter`       | `log-poison`     | `dead-lettered`    | The row in Dead letters; `PAY` of payment 3, 2 ledger lines, `COM`                                 |
+| 13    | `dead-letter`       | `log-poison`     | `dead-lettered`    | The row in Dead letters; `PAY` of payment 3, 2 ledger lines, `COMMIT`                              |
 | 14    | `costs`             | `log-poison`     | `dead-lettered`    | Still                                                                                              |
 | 15-16 | `which`, `when-not` | `log-late`       | `payment-posted`   | Stills                                                                                             |
 | 17    | `no-store`          | `queue-discard`  | `read-failed`      | `FAILED` on worker 1; worker 2 posts payments 2 and 3; `p1` is sent 3 times; no Dead letters store |

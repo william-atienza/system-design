@@ -2,7 +2,7 @@
 // docs/design-language/kind-to-visual.md, with the actor names of the lesson, slugs shown with
 // spaces, amounts from the shared formatter (amount, then currency code) and no value cut.
 // `Dr` and `Cr` are written exactly so and carry their expansion for assistive technology.
-import { words } from '../scene/vocabulary.ts';
+import { packetLabel, words } from '../scene/vocabulary.ts';
 import { proseOf } from '../card/missing.ts';
 import { CARD_STYLES, type CardContent } from '../card/types.ts';
 import { formatWireAmount } from '../money.ts';
@@ -38,7 +38,7 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
   const labelOf = (msg: string): string => {
     const info = timeline.checked.messages.get(msg);
     const send = info ? timeline.checked.trace.events[info.sendSeq] : undefined;
-    return send?.kind === 'send' ? words(send.payload.op).toUpperCase() : words(msg);
+    return send?.kind === 'send' ? packetLabel(send.payload.op) : words(msg);
   };
   const done = (
     kind: string,

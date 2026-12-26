@@ -30,6 +30,13 @@ export const EDGE_BADGE_SIZE = 16;
 export const PACKET_HEIGHT = 22;
 export const PACKET_WIDTH_BASE = 28;
 export const PACKET_WIDTH_PER_CHAR = 8;
+/** NEP-23: a label with more characters than this has narrower letters. */
+export const PACKET_LABEL_WIDE = 4;
+/** NEP-23: a label with more characters than this has no chevron before it. */
+export const PACKET_LABEL_CHEVRON = 5;
+/** NEP-23: the width of a long slip for each character of its label, and of one narrower letter. */
+export const PACKET_WIDTH_PER_CHAR_LONG = 7;
+export const LONG_LABEL_CHAR_WIDTH = 6.72;
 /** A11Y-33: how far past its route's end a packet may rest when no place on a short route is free. */
 export const REST_PAST = 4;
 export const PACKET_NOTCH = 4;

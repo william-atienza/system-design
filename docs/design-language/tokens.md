@@ -342,6 +342,8 @@ These are not CSS custom properties. The player and the content compiler use the
 | `LATENCY_BADGE_RAIL_MIN`, `LATENCY_BADGE_OFFSET`               | 96, 14 px                   | **NEP-34**             |
 | `PACKET_HEIGHT`                                                | 22 px                       | **NEP-23**             |
 | `PACKET_WIDTH_BASE`, `PACKET_WIDTH_PER_CHAR`                   | 28, 8 px                    | **NEP-23**             |
+| `PACKET_WIDTH_PER_CHAR_LONG`, `LONG_LABEL_CHAR_WIDTH`          | 7, 6.72 px                  | **NEP-23**             |
+| `PACKET_LABEL_WIDE`, `PACKET_LABEL_CHEVRON`                    | 4, 5 characters             | **NEP-23**             |
 | `TAG_HEIGHT`                                                   | 20 px                       | **MON-1**              |
 | `REST_PAST`                                                    | 4 px                        | **A11Y-33**            |
 | `PACKET_NOTCH`, `PACKET_POINT`                                 | 4, 4 px                     | **NEP-26**             |

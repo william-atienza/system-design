@@ -19,10 +19,10 @@ Sources:
 | `region-b`  | Region B         | `database`    | data     | store, table `payments` | 800, 552    |
 
 - The pair between Forwarder and Region B has one bend (NEP-18 rule 3a). The other three pairs are straight.
-- The two regions are in one row, so `COPY` and `ACK` have straight rails (`replication`). The other six rails are `sync`.
+- The two regions are in one row, so `COPY` and `CONFIRM` have straight rails (`replication`). The other six rails are `sync`.
 - The table of Forwarder shows the rule of the run. The naive runs have one row: `all`, `nearest`. The fix has one row for each account: `acc-1` to `region-a`, `acc-2` to `region-b`. It has one field, so the scene names no columns.
 - Each table of a region shows `balance`, then `status`. A run has two rows at most in a region.
-- Each packet label has four letters or fewer: `PAY`, `POST`, `OK`, `NO`, `PAID`, `COPY`, `ACK`.
+- Each packet label is a full word: `PAY`, `POST`, `OK`, `NO`, `PAID`, `COPY`, `CONFIRM`.
 
 ```toml
 [scene]
@@ -63,23 +63,23 @@ Compare mode puts `two-debits` beside `home-region`. Steps 3, 4, 6 and 7 use the
 
 A step that binds a marker that is already used is a still (ST-29).
 
-| #     | Step                                  | Scenario      | Marker        | Shows                                                                                             |
-| ----- | ------------------------------------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------- |
-| 1     | `stakes`                              | `good`        | `start`       | `PAY`, `POST`                                                                                     |
-| 2     | `two-regions`                         | `good`        | `posted`      | The row, `OK`, `PAID`; then `COPY`, the row on region B, `ACK`                                    |
-| 3     | `first-debit`                         | `two-debits`  | `start`       | Row `pay-1` on region A, `OK`                                                                     |
-| 4     | `second-debit`                        | `two-debits`  | `paid`        | `PAID`; `pay-2` to region B, its row, `PAID`; `COPY`, a second row on region B, -100.00 EUR       |
-| 5     | `overdrawn`                           | `two-debits`  | `overdrawn`   | `ACK`; `COPY`, a second row on region A, -100.00 EUR; `ACK`                                       |
-| 6     | `home`                                | `home-region` | `start`       | As step 3                                                                                         |
-| 7     | `sent-home`                           | `home-region` | `paid`        | `POST` of `pay-2` to region A; the row `rejected`; `NO`, `NO`; `COPY`, the row on region B, `ACK` |
-| 8     | `agree`                               | `home-region` | `paid`        | Still                                                                                             |
-| 9, 10 | The alternatives                      | `home-region` | `paid`        | Stills                                                                                            |
-| 11    | `home-down`                           | `home-down`   | `start`       | `DOWN` on region A; two lost `POST`; `POST` of `pay-3` to region B                                |
-| 12    | `other-home`                          | `home-down`   | `posted`      | Row `pay-3`, `OK`, `PAID`; one lost `COPY`                                                        |
-| 13    | `no-reply`                            | `home-down`   | `pay-retried` | `PAY` two times; two lost `POST`                                                                  |
-| 14    | `unknown`                             | `home-down`   | `answer-late` | `UNKNOWN` on the app; region A `UP`; `COPY`, the row on region A, `ACK`                           |
-| 15    | `costs`                               | `home-down`   | `answer-late` | Still                                                                                             |
-| 16-20 | `when-not`, `audit`, the decide steps | `home-region` | `paid`        | Stills                                                                                            |
+| #     | Step                                  | Scenario      | Marker        | Shows                                                                                                 |
+| ----- | ------------------------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| 1     | `stakes`                              | `good`        | `start`       | `PAY`, `POST`                                                                                         |
+| 2     | `two-regions`                         | `good`        | `posted`      | The row, `OK`, `PAID`; then `COPY`, the row on region B, `CONFIRM`                                    |
+| 3     | `first-debit`                         | `two-debits`  | `start`       | Row `pay-1` on region A, `OK`                                                                         |
+| 4     | `second-debit`                        | `two-debits`  | `paid`        | `PAID`; `pay-2` to region B, its row, `PAID`; `COPY`, a second row on region B, -100.00 EUR           |
+| 5     | `overdrawn`                           | `two-debits`  | `overdrawn`   | `CONFIRM`; `COPY`, a second row on region A, -100.00 EUR; `CONFIRM`                                   |
+| 6     | `home`                                | `home-region` | `start`       | As step 3                                                                                             |
+| 7     | `sent-home`                           | `home-region` | `paid`        | `POST` of `pay-2` to region A; the row `rejected`; `NO`, `NO`; `COPY`, the row on region B, `CONFIRM` |
+| 8     | `agree`                               | `home-region` | `paid`        | Still                                                                                                 |
+| 9, 10 | The alternatives                      | `home-region` | `paid`        | Stills                                                                                                |
+| 11    | `home-down`                           | `home-down`   | `start`       | `DOWN` on region A; two lost `POST`; `POST` of `pay-3` to region B                                    |
+| 12    | `other-home`                          | `home-down`   | `posted`      | Row `pay-3`, `OK`, `PAID`; one lost `COPY`                                                            |
+| 13    | `no-reply`                            | `home-down`   | `pay-retried` | `PAY` two times; two lost `POST`                                                                      |
+| 14    | `unknown`                             | `home-down`   | `answer-late` | `UNKNOWN` on the app; region A `UP`; `COPY`, the row on region A, `CONFIRM`                           |
+| 15    | `costs`                               | `home-down`   | `answer-late` | Still                                                                                                 |
+| 16-20 | `when-not`, `audit`, the decide steps | `home-region` | `paid`        | Stills                                                                                                |
 
 The last step of `home-down` ends with the app `unknown` and region A `up`: the state of the model. The wait of 1,200 ms before a retry gives each payment one retry in 1,500 ms. So a rail has two lost packets at most.
 

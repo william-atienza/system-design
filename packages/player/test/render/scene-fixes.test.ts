@@ -440,8 +440,8 @@ const textOf = (node: Box, k: number): Box => ({
   height: node.height - 36,
 });
 
-void test('A11Y-33: no packet at rest covers the text of a table, and no tag (C1, G3 ACK)', () => {
-  // The steps of the lesson: `COPY` and `ACK` are in one step, and `ACK` covered the first row.
+void test('A11Y-33: no packet at rest covers the text of a table, and no tag (C1, G3 CONFIRM)', () => {
+  // The steps of the lesson: `COPY` and `CONFIRM` are in one step, and `CONFIRM` covered the first row.
   const t = play('c1-replication-and-rpo', 'async-good', ['start', 'posted'], 'reduce');
   let seen = 0;
   for (const scale of SCALES)

@@ -92,13 +92,13 @@ lessonPageTests({
     {
       step: 'below-zero',
       count: 20,
-      newest: 'Core banking ledger → Payments service POS 30.00 EUR 20 ms',
+      newest: 'Core banking ledger → Payments service POSTED 30.00 EUR 20 ms',
       meters: ['1 920 ms', '0'],
     },
     {
       step: 'in-limit',
       count: 5,
-      newest: 'Payments service → Card terminal APP 120.00 EUR 20 ms',
+      newest: 'Payments service → Card terminal APPROVED 120.00 EUR 20 ms',
       meters: ['280 ms', '0'],
     },
     {
@@ -110,7 +110,7 @@ lessonPageTests({
     {
       step: 'live-refused',
       count: 30,
-      newest: 'Payments service → Card terminal REF 200.00 EUR 20 ms',
+      newest: 'Payments service → Card terminal REFUSED 200.00 EUR 20 ms',
       meters: ['2 140 ms', '0'],
     },
   ],
@@ -228,7 +228,7 @@ function cut(page: Page, position: number, what: 'cut' | 'reply'): Promise<strin
       if (!scene || !frame) return ['no scene'];
       const all = [...scene.querySelectorAll('.ls-node__box, .ls-packet')];
       return all
-        .filter((e) => kind === 'cut' || /^(APP|REF|POS)\d/.test(e.textContent))
+        .filter((e) => kind === 'cut' || /^(APPROVED|REFUSED|POSTED)\d/.test(e.textContent))
         .filter((e) => {
           const box = e.getBoundingClientRect();
           return (

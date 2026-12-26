@@ -111,13 +111,13 @@ lessonPageTests({
     {
       step: 'zero-fee',
       count: 3,
-      newest: 'Fee service → Message broker ACK 20 ms',
+      newest: 'Fee service → Message broker CONFIRM 20 ms',
       meters: ['60 ms', '0'],
     },
     {
       step: 'writer-schema',
       count: 6,
-      newest: 'Schema registry → Fee service DEF 20 ms',
+      newest: 'Schema registry → Fee service SCHEMA 20 ms',
       meters: ['120 ms', '0'],
     },
     {
@@ -135,7 +135,7 @@ lessonPageTests({
     {
       step: 'late-not-lost',
       count: 9,
-      newest: 'Fee service → Message broker ACK 20 ms',
+      newest: 'Fee service → Message broker CONFIRM 20 ms',
       meters: ['340 ms', '0'],
     },
   ],

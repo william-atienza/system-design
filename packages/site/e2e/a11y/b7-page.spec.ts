@@ -92,13 +92,13 @@ lessonPageTests({
     {
       step: 'stakes',
       count: 9,
-      newest: 'Fee ledger → Reconciler TOT 500 000.00 EUR 20 ms',
+      newest: 'Fee ledger → Reconciler TOTAL 500 000.00 EUR 20 ms',
       meters: ['360 ms', '500 000.00 EUR'],
     },
     {
       step: 'cent-missing',
       count: 7,
-      newest: 'Fee ledger → Reconciler TOT 0.75 EUR 20 ms',
+      newest: 'Fee ledger → Reconciler TOTAL 0.75 EUR 20 ms',
       meters: ['260 ms', '0.75 EUR'],
     },
     {
@@ -110,7 +110,7 @@ lessonPageTests({
     {
       step: 'alt-two-cents',
       count: 9,
-      newest: 'Fee ledger → Reconciler TOT 0.08 EUR 20 ms',
+      newest: 'Fee ledger → Reconciler TOTAL 0.08 EUR 20 ms',
       meters: ['360 ms', '0.08 EUR'],
     },
   ],

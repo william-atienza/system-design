@@ -198,13 +198,13 @@ The rule numbers start at RP-30. The E2 scene (pull request #299) uses RP-18 to 
 
 Phone windows of the outbox model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows whole                                      | First used by |
-| ------ | ------------------- | ------------------------------------------------ | ------------- |
-| P      | 0, 0                | Mobile app, Payments service                     | D1            |
-| Q      | 0, 136              | Payments service, Wallet ledger                  | D1            |
-| S      | 483, 89             | Notifications, the broker, the pair between them | D1            |
-| T      | 376, 272            | The broker, the Relay, the pair between them     | D1            |
-| Z      | 528, 272            | As T, with the tags of a lost `PUB` at the right | D1            |
+| Window | Top-left (scene px) | Shows whole                                          | First used by |
+| ------ | ------------------- | ---------------------------------------------------- | ------------- |
+| P      | 0, 0                | Mobile app, Payments service                         | D1            |
+| Q      | 0, 136              | Payments service, Wallet ledger                      | D1            |
+| S      | 483, 89             | Notifications, the broker, the pair between them     | D1            |
+| T      | 376, 272            | The broker, the Relay, the pair between them         | D1            |
+| Z      | 528, 272            | As T, with the tags of a lost `PUBLISH` at the right | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
 
@@ -596,7 +596,7 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 
 - **RP-90** The scene has 2 columns, from x 24 to x 984. So the window at 768 px, which is 997 px wide, has each box. The app and the wallet service are at x 168, the place of the app in the shared scene (RP-1). The ledger and the inbox are below them, at x 200. The broker is in the row of the service. So the 2 pairs of rails are straight.
 - **RP-91** The app is in Customer, and each other box is in Data (ST-10). The broker must be in the row of the service, and the 2 tables are below the service. The top of the broker is 52 px below the app (ID-10).
-- **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVT` have room above the rail.
+- **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVENT` have room above the rail.
 - **RP-93** The service and the ledger are 332 px high together, and the ledger and the inbox are 256 px. At 375 px the window is 442 px high, so it holds each of the 2 groups with 16 px around them. It does not hold the 3 boxes together: they are 468 px high.
 - **RP-94** Each table has one row, and the ledger names its columns: `credits` and `balance`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 

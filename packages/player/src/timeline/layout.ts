@@ -21,7 +21,7 @@ import {
 } from '../money.ts';
 import { quantityReading, boundOf } from '../invariant-bar/quantity.ts';
 import { afterComma } from '../card/state-diff.ts';
-import { isCompensatingOp, words } from '../scene/vocabulary.ts';
+import { isCompensatingOp, packetLabel, words } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent } from '../types/index.ts';
 
@@ -275,7 +275,7 @@ export function computeTimeline(timeline: Timeline, width: number = TRACK_WIDTH)
       t1,
       outcome,
       endStep: endSeq === null ? null : stepOf(endSeq),
-      name: `${words(op).toUpperCase()}, ${nameOf(actor)}${to === undefined ? '' : ` to ${nameOf(to)}`}${span}, ${OUTCOME_WORDS[outcome]}`,
+      name: `${packetLabel(op)}, ${nameOf(actor)}${to === undefined ? '' : ` to ${nameOf(to)}`}${span}, ${OUTCOME_WORDS[outcome]}`,
     };
   }
 

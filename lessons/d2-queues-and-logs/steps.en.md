@@ -8,7 +8,7 @@ The payments service publishes a payment of 120.00 EUR, then its reversal.
 
 ## queue: The naive design: a queue with 2 workers
 
-A queue gives each event to one free worker. The worker posts the event and confirms it (ACK). A real queue then deletes it. Worker 1 posts the payment at 80 ms, and worker 2 the reversal at 140 ms.
+A queue gives each event to one free worker. The worker posts the event and confirms it. A real queue then deletes it. Worker 1 posts the payment at 80 ms, and worker 2 the reversal at 140 ms.
 
 ## late: The payment is late on its way to worker 1
 
@@ -32,7 +32,7 @@ The reversal is in partition 0, behind the payment. Worker 2 is free, but only w
 
 ## in-order: Worker 1 posts the payment, then the reversal
 
-Worker 1 posts the payment at 280 ms. Then it posts the reversal at 360 ms. It confirms each event with a commit (COM). The customer has the 120.00 EUR back. The log keeps events for a limited time. In that time, a new service can read them all.
+Worker 1 posts the payment at 280 ms. Then it posts the reversal at 360 ms. It confirms each event with a commit. The customer has the 120.00 EUR back. The log keeps events for a limited time. In that time, a new service can read them all.
 
 ## event-key: Alternative: the event ID as the key
 

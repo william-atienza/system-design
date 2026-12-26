@@ -324,14 +324,14 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     }
   });
 
-  test(`D1 at 375 px: the PUB is whole, with its tags and "lost", ${motion} (CAM-14)`, async ({
+  test(`D1 at 375 px: the PUBLISH is whole, with its tags and "lost", ${motion} (CAM-14)`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: motion });
     await open(page, D1, 375);
     for (const at of [8, 10, 11, 12, 15]) {
       await seek(page, at);
-      // Full motion keeps only the lost PUB; the message ids are those of the runs.
+      // Full motion keeps only the lost PUBLISH; the message ids are those of the runs.
       const pub = `[data-id="packet:${{ 8: 'm3', 10: 'm3', 11: 'm4', 12: 'm9', 15: 'm4' }[at] ?? ''}"]`;
       const slip = await cut(page, `${pub} .ls-packet__shape, ${pub} .ls-tag`);
       expect(slip.faults, `step ${String(at)}`).toEqual([]);

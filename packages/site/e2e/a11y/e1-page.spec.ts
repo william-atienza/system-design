@@ -71,7 +71,7 @@ lessonPageTests({
     {
       step: 'rejected-full',
       count: 5,
-      newest: 'Payments service → Mobile app REJ 10 ms',
+      newest: 'Payments service → Mobile app REJECTED 10 ms',
       meters: ['220 ms', '120.00 EUR'],
     },
   ],

@@ -24,7 +24,7 @@ const LOST = [
   '06 API gateway → Mobile app PAID 120.00 EUR lost',
   '05 Payments service → API gateway PAID 120.00 EUR 5 ms',
   '04 Core banking ledger → Payments service OK 30 ms',
-  '03 Payments service → Core banking ledger DEB 120.00 EUR 30 ms',
+  '03 Payments service → Core banking ledger DEBIT 120.00 EUR 30 ms',
   '02 API gateway → Payments service PAY 120.00 EUR 5 ms',
 ];
 const FIRST = ['01 Mobile app → API gateway PAY 120.00 EUR 20 ms'];
@@ -133,7 +133,7 @@ test('compare mode shows the run of design A, and says so', async ({ page }) => 
   await seek(page, 2);
   await expect
     .poll(async () => (await rows(page))[0])
-    .toBe('03 Payments service → Core banking ledger DEB 120.00 EUR 30 ms');
+    .toBe('03 Payments service → Core banking ledger DEBIT 120.00 EUR 30 ms');
   await pressCompare(page);
   for (const tag of await tags.all()) await expect(tag).toBeHidden();
   await expect.poll(async () => (await rows(page)).length).toBe(3);

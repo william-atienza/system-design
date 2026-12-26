@@ -39,7 +39,7 @@
 0bec3f61417a274a  25463 lessons/a2/lesson.json
 999a248e0ce05a39  26948 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
-11a5ac48e9ebb810  28700 lessons/d1/lesson.json
+cddb4173f30e0f27  28685 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
 8fc8d2c4c43d2282  32838 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
@@ -182,7 +182,7 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 # other line changed.
 # The review notes of #403 (P1-104, P1-107) updated the D2 `lesson.json`: card text, one invariant label
 # and the places of the scene. Every trace is the same.
-475c94fe16ec68b4  26809 lessons/d2/lesson.json
+6286e6b64a3fad28  26797 lessons/d2/lesson.json
 ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
 47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
 4018db94ea306552   6139 traces/d2/log-late.json
@@ -224,7 +224,7 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json
 # P1-110.D4 (batch 27) added the lesson D4: its `lesson.json` and six traces are the lines below.
 # A card of D2 names lesson D4 now, so the `lesson.json` line of D2 changed too. No other line changed.
-9615abfc79cc8d7c  34977 lessons/d4/lesson.json
+a4b765f63e1b33e0  35109 lessons/d4/lesson.json
 0eea51825c04b2a0   5526 traces/d4/inbox-ack-lost.json
 b7534da41fc161ea   7192 traces/d4/inbox-late-replay.json
 fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json
