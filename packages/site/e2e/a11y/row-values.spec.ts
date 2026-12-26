@@ -7,14 +7,15 @@ import { expect, test } from '../support/fixtures.ts';
 
 type Host = SdPlayerElement & HTMLElement;
 
-/** Play the step after position `at`: the texts that `id` shows whole, in order, and what is wrong. */
+/** Play the step after position `at`: the texts that `id` shows whole, in order, and the sum of their opacities. */
 async function values(page: Page, at: number, id: string, part: string) {
   return page.evaluate(
     async ([position, target, selector]) => {
       const el = document.querySelector('sd-player') as unknown as Host;
       el.seek(position);
       const seen: string[] = [];
-      let together = 0;
+      let most = 0;
+      let least = 1;
       void el.step();
       // `step` plays one step, then pauses.
       while (el.player.status === 'playing') {
@@ -26,9 +27,11 @@ async function values(page: Page, at: number, id: string, part: string) {
           const text = g.querySelector(selector)?.textContent ?? '';
           if (opacity === 1 && seen.at(-1) !== text) seen.push(text);
         }
-        together = Math.max(together, sum);
+        most = Math.max(most, sum);
+        // From its first value, a row or a chip is always there.
+        if (seen.length > 0) least = Math.min(least, sum);
       }
-      return { seen, together };
+      return { seen, most, least };
     },
     [at, id, part] as const,
   );
@@ -44,8 +47,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     const status = '.ls-table__cell:not(.ls-amount):nth-of-type(2)';
     const row = await values(page, 3, 'row:ledger/payments/p-1', status);
     expect(row.seen).toEqual(['pending', 'captured']);
-    expect(row.together, 'two values are never whole together').toBeLessThan(1.01);
+    expect(row.most, 'two values are never whole together').toBeLessThan(1.01);
+    expect(row.least, 'the row does not go away').toBeGreaterThan(0.9);
     const chip = await values(page, 9, 'chip:app', '.ls-chip__word');
     expect(chip.seen.slice(-3)).toEqual(['WAITING', 'TIMEOUT', 'REJECTED']);
-    expect(chip.together).toBeLessThan(1.01);
+    expect(chip.most).toBeLessThan(1.01);
+    expect(chip.least).toBeGreaterThan(0.9);
   });
