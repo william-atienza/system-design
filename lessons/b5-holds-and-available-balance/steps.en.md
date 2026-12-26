@@ -24,7 +24,7 @@ The hotel sends the capture of 118.40 EUR. It arrives at the ledger 1 day later.
 
 ## transfer-passes: The transfer passes the same check
 
-The app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The balance is 50.00 EUR. This model is simplified: in many banks, a transfer does not go through the card authorisation service (verify with SME).
+The card processor sends the capture. Before it arrives, the app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The balance is 50.00 EUR. This model is simplified: in many banks, a transfer does not go through the card authorisation service (verify with SME).
 
 ## overdrawn: The account is 68.40 EUR below zero
 
@@ -40,7 +40,7 @@ The hotel sends the capture, which arrives 1 day later. Before that, the app sen
 
 ## captured: The capture finds its hold by the reference
 
-Then the capture arrives. It has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and ends the hold. Both balances are 381.60 EUR. A real capture can be higher, or come in parts. This model has one capture.
+Then the capture arrives. It has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and ends the hold. Both balances are 381.60 EUR. A real capture can be higher, or come in parts.
 
 ## by-amount: Alternative: find the hold by its amount
 

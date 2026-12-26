@@ -15,20 +15,20 @@ Sources:
 
 | Actor id        | Name on the node | Icon               | Zone     | Kind  | Centre x, y |
 | --------------- | ---------------- | ------------------ | -------- | ----- | ----------- |
-| `ledger`        | Account ledger   | `ledger`           | data     | store | 248, 376    |
-| `merchant`      | Merchant         | `merchant-device`  | external | node  | 160, 592    |
-| `app`           | Mobile app       | `mobile-app`       | customer | node  | 832, 64     |
-| `processor`     | Card processor   | `card-network`     | external | node  | 832, 592    |
-| `authorisation` | Authorisation    | `payments-service` | data     | node  | 832, 376    |
-| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node  | 248, 176    |
+| `ledger`        | Account ledger   | `ledger`           | data     | store | 200, 376    |
+| `merchant`      | Merchant         | `merchant-device`  | external | node  | 200, 592    |
+| `app`           | Mobile app       | `mobile-app`       | customer | node  | 784, 64     |
+| `processor`     | Card processor   | `card-network`     | external | node  | 784, 592    |
+| `authorisation` | Authorisation    | `payments-service` | data     | node  | 784, 376    |
+| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node  | 200, 176    |
 
-- The scene has 2 columns. At the left: the sweeper and the ledger at x 248, and the merchant at x 160. At the right, x 832: the app, the authorisation service and the card processor.
+- The scene has 2 columns. At the left, x 200: the sweeper, the ledger and the merchant. At the right, x 784: the app, the authorisation service and the card processor.
 - The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight (SDC092).
 - The capture has no reply. Its rail goes from the card processor to the bottom of the ledger. The release of the sweeper goes into the top of the ledger. So the amount tags of both are in the window of a phone.
 - The ledger is the first actor. The camera of a phone reads the actors in order (CAM-14), so the window stays on the ledger at `swept`.
 - The merchant is 216 px below the ledger. So at 375 px its chip is whole when the window has the ledger (RSP-10).
-- At `capture-late` the capture stops in the middle of its rail. The window of a phone then starts at x 282 or more, and the chip of the merchant ends at x 282. So no edge cuts the chip.
-- The amount tag beside the card processor ends before the label of the zone "External parties" at scale 0.72 (x 832, not more).
+- `transfer-passes` starts when the capture leaves the card processor (`capture-forwarded`). So `capture-late` ends at the card processor, and the window of a phone has a full box there, also in Compare mode.
+- The amount tag beside the card processor ends before the label of the zone "External parties" at scale 0.72 (x 784, not more).
 - Each box ends before x 997, the right edge of the window at 768 px.
 - The sweeper is only in the runs of the design `hold-reference`. The other runs do not draw it.
 - The ledger table shows the key, `status` and `amount` (K-7). It names no columns.
@@ -64,36 +64,37 @@ Compare mode puts `no-hold-two-channels` beside `hold-two-channels`. At steps 11
 
 A step that binds a marker that is already used is a still (ST-29).
 
-| #     | Step                                  | Scenario               | Marker           | Shows                                                                                                | App view                                        |
-| ----- | ------------------------------------- | ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| 1     | `stakes`                              | `no-hold-quiet`        | `authorise-sent` | The 3 balance rows; `AUT` to the processor and on; `RB` to the ledger                                | Ready to pay                                    |
-| 2     | `reads`                               | `no-hold-quiet`        | `balance-read`   | `BAL` 500.00 EUR; `APP` back to the merchant                                                         | The same                                        |
-| 3     | `good-day`                            | `no-hold-quiet`        | `capture-sent`   | `CAP` 118.40 EUR into the ledger; the rows change to 381.60 EUR                                      | Payment taken 118.40 EUR                        |
-| 4     | `no-record`                           | `no-hold-two-channels` | `approved`       | As steps 1 and 2. The rows do not change                                                             | Ready to pay                                    |
-| 5     | `capture-late`                        | `no-hold-two-channels` | `capture-sent`   | `CAP` stops on its rail                                                                              | The same                                        |
-| 6     | `transfer-passes`                     | `no-hold-two-channels` | `transfer-sent`  | `TRA` 450.00 EUR, the rows change to 50.00 EUR, `POS`, `DONE`; `CAP` arrives                         | Paid 450.00 EUR                                 |
-| 7     | `overdrawn`                           | `no-hold-two-channels` | `capture-posted` | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
-| 8     | `hold`                                | `hold-two-channels`    | `approved`       | `HOLD`, the row `auth-1`, held 120.00 EUR, available 380.00 EUR, `HELD`                              | Pending 120.00 EUR                              |
-| 9     | `refused`                             | `hold-two-channels`    | `capture-sent`   | `CAP` stops on its rail; `TRA`, `REF`; the app is `rejected`                                         | Payment failed 450.00 EUR                       |
-| 10    | `captured`                            | `hold-two-channels`    | `hold-captured`  | `auth-1` is `captured`; the rows change to 381.60 EUR                                                | Payment taken 118.40 EUR                        |
-| 11    | `by-amount`                           | `hold-amount-match`    | `approved`       | As step 8                                                                                            | Pending 120.00 EUR                              |
-| 12    | `orphan`                              | `hold-amount-match`    | `capture-sent`   | `CAP` into the ledger; `auth-1` stays `held`; available 261.60 EUR. The second invariant is violated | Payment taken 118.40 EUR and pending 120.00 EUR |
-| 13    | `options`                             | `hold-amount-match`    | `capture-sent`   | Still                                                                                                | The same                                        |
-| 14    | `expiry`                              | `hold-late-capture`    | `approved`       | As step 8                                                                                            | Pending 120.00 EUR                              |
-| 15    | `swept`                               | `hold-late-capture`    | `capture-sent`   | `CAP` stops on its rail; `REL` from the sweeper; `auth-1` is `expired`; available 500.00 EUR         | Ready to pay                                    |
-| 16    | `late-transfer`                       | `hold-late-capture`    | `transfer-sent`  | `TRA`, the rows change to 50.00 EUR, `POS`, `DONE`; `CAP` arrives                                    | Paid 450.00 EUR                                 |
-| 17    | `late-capture`                        | `hold-late-capture`    | `hold-not-found` | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
-| 18    | `costs`                               | `hold-late-capture`    | `hold-not-found` | Still                                                                                                | The same                                        |
-| 19-24 | `when-not`, `audit`, the decide steps | `hold-two-channels`    | `hold-captured`  | Stills                                                                                               | Payment taken 118.40 EUR                        |
+| #     | Step                                  | Scenario               | Marker              | Shows                                                                                                | App view                                        |
+| ----- | ------------------------------------- | ---------------------- | ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1     | `stakes`                              | `no-hold-quiet`        | `authorise-sent`    | The 3 balance rows; `AUT` to the processor and on; `RB` to the ledger                                | Ready to pay                                    |
+| 2     | `reads`                               | `no-hold-quiet`        | `balance-read`      | `BAL` 500.00 EUR; `APP` back to the merchant                                                         | The same                                        |
+| 3     | `good-day`                            | `no-hold-quiet`        | `capture-sent`      | `CAP` 118.40 EUR into the ledger; the rows change to 381.60 EUR                                      | Payment taken 118.40 EUR                        |
+| 4     | `no-record`                           | `no-hold-two-channels` | `approved`          | As steps 1 and 2. The rows do not change                                                             | Ready to pay                                    |
+| 5     | `capture-late`                        | `no-hold-two-channels` | `capture-sent`      | `CAP` from the merchant to the card processor                                                        | The same                                        |
+| 6     | `transfer-passes`                     | `no-hold-two-channels` | `capture-forwarded` | `CAP` leaves; `TRA` 450.00 EUR, the rows change to 50.00 EUR, `POS`, `DONE`; `CAP` arrives           | Paid 450.00 EUR                                 |
+| 7     | `overdrawn`                           | `no-hold-two-channels` | `capture-posted`    | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
+| 8     | `hold`                                | `hold-two-channels`    | `approved`          | `HOLD`, the row `auth-1`, held 120.00 EUR, available 380.00 EUR, `HELD`                              | Pending 120.00 EUR                              |
+| 9     | `refused`                             | `hold-two-channels`    | `capture-sent`      | `CAP` stops on its rail; `TRA`, `REF`; the app is `rejected`                                         | Payment failed 450.00 EUR                       |
+| 10    | `captured`                            | `hold-two-channels`    | `hold-captured`     | `auth-1` is `captured`; the rows change to 381.60 EUR                                                | Payment taken 118.40 EUR                        |
+| 11    | `by-amount`                           | `hold-amount-match`    | `approved`          | As step 8                                                                                            | Pending 120.00 EUR                              |
+| 12    | `orphan`                              | `hold-amount-match`    | `capture-sent`      | `CAP` into the ledger; `auth-1` stays `held`; available 261.60 EUR. The second invariant is violated | Payment taken 118.40 EUR and pending 120.00 EUR |
+| 13    | `options`                             | `hold-amount-match`    | `capture-sent`      | Still                                                                                                | The same                                        |
+| 14    | `expiry`                              | `hold-late-capture`    | `approved`          | As step 8                                                                                            | Pending 120.00 EUR                              |
+| 15    | `swept`                               | `hold-late-capture`    | `capture-sent`      | `CAP` stops on its rail; `REL` from the sweeper; `auth-1` is `expired`; available 500.00 EUR         | Ready to pay                                    |
+| 16    | `late-transfer`                       | `hold-late-capture`    | `transfer-sent`     | `TRA`, the rows change to 50.00 EUR, `POS`, `DONE`; `CAP` arrives                                    | Paid 450.00 EUR                                 |
+| 17    | `late-capture`                        | `hold-late-capture`    | `hold-not-found`    | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
+| 18    | `costs`                               | `hold-late-capture`    | `hold-not-found`    | Still                                                                                                | The same                                        |
+| 19-24 | `when-not`, `audit`, the decide steps | `hold-two-channels`    | `hold-captured`     | Stills                                                                                               | Payment taken 118.40 EUR                        |
 
 The phone shows what the app tells the customer (PANE-7). At steps 4 to 6 it shows no hold, and the hotel has an approval. At step 12 it shows 2 lines for one payment. The card says the difference each time.
 
 ## Known gaps
 
-- At 375 px with reduced motion, the window has the full ledger and cuts the packet beside it. This is the transfer at steps 6 and 16, and the hold at steps 8, 11 and 14. Its amount tag shows 2 or 3 characters. The card and the app view give the amount.
-- At 375 px, step 9 ends at the app. The ledger does not change in that step. Step 5 ends at the capture, in the middle of its rail.
+- At 375 px with reduced motion, the amount tag of the transfer is cut after "450.00" at step 16. The window has the full ledger at that time. The card and the app view give the amount.
+- At 375 px with reduced motion, the window cuts 4 px of the left border of the ledger at steps 2, 4, 8, 11 and 14. All its text is whole.
+- At 375 px, steps 6 and 9 end at the app, which is the last receiver. The ledger does not change in step 9. In step 6 it changes to 50.00 EUR: the window shows this before it goes to the app, and the first invariant and the card give the amount. Step 5 ends at the card processor.
 - At 375 px, a still shows the top left of the scene: the sweeper and the top of the ledger (RSP-7).
-- At steps 3, 5, 9, 12 and 15, the order number of the capture is at the right of the authorisation service, far from its rail. D2 has the same gap. A correction needs player code.
+- At steps 3, 6, 9, 12 and 15, the order number of the capture is at the right of the authorisation service, far from its rail. D2 has the same gap. A correction needs player code.
 - In Compare mode, a step whose marker one of the 2 runs does not have says so in the card: steps 10, 17, 18 and 19 to 24. The naive run has no hold to capture.
 - On a cloud page, the sweeper box has the name of the scheduler service. The scheduler only starts the sweeper code, and the table under the scene says so.
 

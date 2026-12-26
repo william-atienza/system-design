@@ -120,8 +120,8 @@ lessonPageTests({
     },
     {
       step: 'capture-late',
-      count: 8,
-      newest: 'Card processor → Account ledger CAP 118.40 EUR in flight',
+      count: 7,
+      newest: 'Merchant → Card processor CAP 118.40 EUR 20 ms',
       meters: ['540 ms', '0'],
     },
     {
@@ -205,8 +205,9 @@ test('at 375 px the ledger is in the window where its rows change, reduce', asyn
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(PAGE);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  // Each step whose text says a new row or balance of the ledger. The window cuts no text of it.
-  for (const position of [3, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17]) {
+  // Each step whose text says a new row or balance of the ledger, but `transfer-passes`, which ends
+  // at the app. The window cuts no text of it.
+  for (const position of [3, 7, 8, 10, 11, 12, 14, 15, 16, 17]) {
     const cut = await page.evaluate((p) => {
       (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(p);
       const frame = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
