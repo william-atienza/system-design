@@ -17,8 +17,10 @@
 # (book finding BK-08).
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
-# playing step has a stage. No app view and no lens notes: the app gets
-# one reply for each of two withdrawals at one time.
+# playing step has a stage. No lens notes. The app gets one reply for each of 2 withdrawals, so the
+# app view is `done-both` ("Both paid") from the step where the app has the 2 replies. Before that, it
+# is `sending`. No marked event of the goldens carries the amount of a withdrawal, so the phone shows
+# no amount.
 schema_version = "1.2"
 id = "b3"
 slug = "isolation-levels-and-balances"
@@ -170,6 +172,7 @@ part = "stakes"
 card = "situation"
 marker = "opening"
 stage = "ledger-write"
+app = { screen = "idle" }
 
 # 2. Naive design, on a good day (read-committed-serial)
 [[steps]]
@@ -178,6 +181,7 @@ part = "naive"
 card = "situation"
 marker = "first-read"
 stage = "ledger-write"
+app = { screen = "sending" }
 
 [[steps]]
 id = "good-day"
@@ -185,6 +189,7 @@ part = "naive"
 card = "situation"
 marker = "second-read"
 stage = "ledger-write"
+app = { screen = "done-both" }
 
 # 3. Break it (read-committed-pair). `both-read` opens the run and plays both reads.
 # `second-waits` plays the first write and the wait, so its question comes before the commit.
@@ -195,6 +200,7 @@ part = "break"
 card = "failure"
 marker = "first-read"
 stage = "record"
+app = { screen = "sending" }
 
 [[steps]]
 id = "second-waits"
@@ -217,6 +223,7 @@ part = "break"
 card = "failure"
 marker = "lost-update"
 stage = "reply"
+app = { screen = "done-both" }
 
 # 4. The fix (snapshot-pair)
 [[steps]]
@@ -225,6 +232,7 @@ part = "fix"
 card = "mechanism"
 marker = "first-read"
 stage = "record"
+app = { screen = "sending" }
 
 [[steps]]
 id = "first-writer"
@@ -247,6 +255,7 @@ part = "fix"
 card = "mechanism"
 marker = "retry"
 stage = "ledger-write"
+app = { screen = "done-both" }
 
 # 5. Alternatives (row-lock-pair). The first three steps are about `row-lock`. `alt-serializable`
 # plays the end of the run and is about the second alternative; compare mode pairs each with the
@@ -258,6 +267,7 @@ card = "decision"
 marker = "first-read"
 stage = "record"
 predict = { options = ["second-waits", "deadlock", "both-write"], answer = "deadlock", reveal = "alt-deadlock" }
+app = { screen = "sending" }
 
 [[steps]]
 id = "alt-deadlock"
@@ -272,6 +282,7 @@ part = "alternatives"
 card = "decision"
 marker = "lock-granted"
 stage = "ledger-write"
+app = { screen = "done-both" }
 
 [[steps]]
 id = "alt-serializable"
@@ -288,6 +299,7 @@ part = "trade-offs"
 card = "mechanism"
 marker = "opening"
 stage = "ledger-write"
+app = { screen = "idle" }
 
 [[steps]]
 id = "both-check"
@@ -295,6 +307,7 @@ part = "trade-offs"
 card = "mechanism"
 marker = "first-read"
 stage = "record"
+app = { screen = "sending" }
 
 [[steps]]
 id = "skew"
@@ -309,6 +322,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "first-commit"
 stage = "reply"
+app = { screen = "done-both" }
 
 [[steps]]
 id = "costs"
@@ -324,6 +338,7 @@ part = "when-not"
 card = "decision"
 marker = "first-read"
 stage = "ledger-write"
+app = { screen = "sending" }
 
 [[steps]]
 id = "serializable-rejects"
@@ -331,6 +346,7 @@ part = "when-not"
 card = "decision"
 marker = "retry"
 stage = "reply"
+app = { screen = "failed" }
 
 [[steps]]
 id = "when-not"
