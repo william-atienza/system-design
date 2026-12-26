@@ -115,6 +115,7 @@ export const APP_SCREENS = [
   'sending',
   'pending',
   'done',
+  'done-both',
   'failed',
   'unknown',
   'statement',
@@ -315,7 +316,7 @@ function checkApp(
   const app = object(value, where);
   const screen = oneOf(app.screen, APP_SCREENS, `${where}.screen`);
   const amounts = app.amounts === undefined ? [] : array(app.amounts, `${where}.amounts`);
-  const most = screen === 'statement' ? 3 : 1;
+  const most = screen === 'statement' ? 3 : screen === 'done-both' ? 0 : 1;
   if (amounts.length > most) {
     fail(`${where}.amounts`, `a ${screen} screen shows at most ${String(most)}`);
   }

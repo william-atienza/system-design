@@ -29,7 +29,8 @@
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
 # playing step has a stage. A stage is a place in the life of the payment, not an outcome (STG-11): a
 # crash after the debit keeps the stage of the debit. A wallet that rejects a credit has the stage
-# `authorise`. No app view and no lens notes.
+# `authorise`. No lens notes. The app view changes only when the app gets a reply: in the break and in
+# `saga-repair` no reply comes, so it stays `sending`.
 schema_version = "1.2"
 id = "d3"
 slug = "saga-for-transfers"
@@ -193,6 +194,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-good-day"] }
 
 # 2. Naive design, on a good day (no-saga-good): events 8 to 26.
 [[steps]]
@@ -201,6 +203,7 @@ part = "naive"
 card = "situation"
 marker = "debited"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["sent-good-day"] }
 
 # 3. Break it (no-saga-crash). `debit-crash` holds events 0 to 16: the debit, its reply and the
 # crash. Its question comes before the trace says what the crash cost. `partial` holds events 17
@@ -212,6 +215,7 @@ card = "failure"
 marker = "start"
 stage = "ledger-write"
 predict = { options = ["stays", "after-restart", "rolled-back"], answer = "stays", reveal = "partial" }
+app = { screen = "sending", amounts = ["sent-crash"] }
 
 [[steps]]
 id = "partial"
@@ -229,6 +233,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "record"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "continues"
@@ -236,6 +241,7 @@ part = "fix"
 card = "mechanism"
 marker = "coordinator-crashed"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["sent-fix"] }
 
 # 5. Alternatives. Both steps are stills of the last frame of the fix. They bind the last marker
 # that the fix part claimed, so they take no event from `continues` (ST-29).
@@ -260,6 +266,7 @@ card = "trade-off"
 marker = "start"
 stage = "authorise"
 predict = { options = ["deletes", "refunds", "again"], answer = "refunds", reveal = "refund" }
+app = { screen = "sending", amounts = ["sent-refused"] }
 
 [[steps]]
 id = "refund"
@@ -267,6 +274,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "compensation-started"
 stage = "reverse"
+app = { screen = "failed", amounts = ["sent-refused"] }
 
 [[steps]]
 id = "costs"
@@ -285,6 +293,7 @@ card = "decision"
 marker = "start"
 stage = "request"
 predict = { options = ["refund-now", "cancel-first", "waits"], answer = "cancel-first", reveal = "cancel-first" }
+app = { screen = "sending", amounts = ["sent-late"] }
 
 [[steps]]
 id = "cancel-first"
@@ -292,6 +301,7 @@ part = "when-not"
 card = "decision"
 marker = "compensation-started"
 stage = "reverse"
+app = { screen = "failed", amounts = ["sent-late"] }
 
 [[steps]]
 id = "late-credit"
@@ -316,6 +326,7 @@ part = "compliance"
 card = "evidence"
 marker = "start"
 stage = "reverse"
+app = { screen = "sending", amounts = ["sent-repair"] }
 
 [[steps]]
 id = "alarm"
@@ -391,3 +402,47 @@ step = "when-not"
 [[outcomes]]
 id = "handle-stuck-saga"
 step = "needs-repair"
+
+# The amounts on the phone (PANE-6). All payments of a run have one amount, and the marker `start`
+# carries it.
+[[run_values]]
+name = "sent-good-day"
+money = { minor = "12000", currency = "EUR" }
+scenario = "no-saga-good"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-crash"
+money = { minor = "12000", currency = "EUR" }
+scenario = "no-saga-crash"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-fix"
+money = { minor = "12000", currency = "EUR" }
+scenario = "saga-crash"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-refused"
+money = { minor = "12000", currency = "EUR" }
+scenario = "saga-refused"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-late"
+money = { minor = "12000", currency = "EUR" }
+scenario = "saga-late-credit"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-repair"
+money = { minor = "12000", currency = "EUR" }
+scenario = "saga-repair"
+marker = "start"
+field = "amount"

@@ -10,13 +10,14 @@ import { strings, type Locale, type StringKey } from '../i18n/index.ts';
 import type { SiteLesson } from './lessons.ts';
 
 export type AppScreenId =
-  'idle' | 'sending' | 'pending' | 'done' | 'failed' | 'unknown' | 'statement';
+  'idle' | 'sending' | 'pending' | 'done' | 'done-both' | 'failed' | 'unknown' | 'statement';
 
 const WORD: Readonly<Record<AppScreenId, StringKey>> = {
   idle: 'app.screen.idle',
   sending: 'app.screen.sending',
   pending: 'app.screen.pending',
   done: 'app.screen.done',
+  'done-both': 'app.screen.done-both',
   failed: 'app.screen.failed',
   unknown: 'app.screen.unknown',
   statement: 'app.screen.statement',
@@ -33,6 +34,7 @@ const ROLE: Readonly<Record<AppScreenId, { role: AppRole; glyph?: PaneGlyph }>> 
   sending: { role: 'waiting', glyph: 'hourglass' },
   pending: { role: 'waiting', glyph: 'hourglass' },
   done: { role: 'committed', glyph: 'tick' },
+  'done-both': { role: 'committed', glyph: 'tick' },
   failed: { role: 'failed', glyph: 'cross' },
   unknown: { role: 'unknown', glyph: 'unknown' },
   statement: { role: 'none' },

@@ -16,7 +16,7 @@ The sender wallet commits the debit: 120.00 EUR is in clearing. The transfers se
 
 ## partial: A partial transfer: 120.00 EUR is missing
 
-The service restarts with no memory of the transfer. The sender paid 120.00 EUR, and the receiver got nothing. Clearing holds the missing amount. This breaks "Every transfer ends completed or fully compensated" and "Clearing account returns to zero". Debits still equal credits, so the ledger shows no error (MF-20).
+The service restarts with no memory of the transfer. The sender paid 120.00 EUR, and the receiver got nothing. The app gets no reply. Clearing holds the missing amount. This breaks "Every transfer ends completed or fully compensated" and "Clearing account returns to zero". Debits still equal credits, so the ledger shows no error (MF-20).
 
 ## saga-log: The fix: a saga with a saga log
 
@@ -88,7 +88,7 @@ The sender wallet is still down after 1 day, so the retry fails. Clearing still 
 
 ## needs-repair: After 2 days, a person must decide
 
-The saga log changes the state to needs-repair, and the retries stop. The 2 invariants still hold: the saga is pending, and clearing holds its 120.00 EUR. So read the state, not only the invariants. The 2 days are a constant of this model, not a banking rule.
+The saga log changes the state to needs-repair, and the retries stop. The app still has no reply. The 2 invariants still hold: the saga is pending, and clearing holds its 120.00 EUR. So read the state, not only the invariants. The 2 days are a constant of this model, not a banking rule.
 
 ## audit: What an auditor can check
 

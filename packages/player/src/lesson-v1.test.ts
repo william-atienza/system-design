@@ -30,6 +30,7 @@ void test('the schema 1.2 closed lists match the plan (P0-83, batch 13 rulings 2
   assert.ok(STAGES.includes('ledger-write'));
   assert.equal(new Set(STAGES).size, STAGES.length);
   assert.ok(APP_SCREENS.includes('statement'));
+  assert.ok(APP_SCREENS.includes('done-both'));
   assert.deepEqual(LENS_KINDS, ['attacker', 'scope', 'audit']);
 });
 

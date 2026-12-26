@@ -1,6 +1,6 @@
 // The G3 Active-passive disaster recovery page in real Chromium (P1-110.G3). support/lesson-page.ts
-// says what it checks. The lesson has no app view. The alternatives part plays a run with one
-// payment (`long-wait-one`), and compare mode keeps the run with three payments (`long-wait-slow`).
+// says what it checks. The alternatives part plays a run with one payment
+// (`long-wait-one`), and compare mode keeps the run with three payments (`long-wait-slow`).
 // The payment router is its parts: the forwarder, the failover controller and the lease store.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
@@ -149,6 +149,23 @@ lessonPageTests({
     'test-result',
     'decide-return',
   ],
+  // `two-primaries` and `lost` show "Paid" while the primary does not have the payment.
+  screens: [
+    'sending',
+    'done',
+    'done',
+    'sending',
+    'sending',
+    'done',
+    ...Array<'sending'>(4).fill('sending'),
+    'done',
+    'done',
+    'sending',
+    ...Array<'done'>(8).fill('done'),
+    'sending',
+    ...Array<'done'>(5).fill('done'),
+  ],
+  amounts: ['120.00 EUR', '120.00 EUR'],
   questions: [
     {
       step: 4,

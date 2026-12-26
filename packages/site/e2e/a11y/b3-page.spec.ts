@@ -1,6 +1,5 @@
 // The B3 Isolation levels page in real Chromium (P1-18.B3). support/lesson-page.ts says what it
-// checks. The lesson has no app view: the app gets one reply for each withdrawal. The second
-// invariant is about two wallets, so the runs with one wallet do not check it.
+// checks. The second invariant is about two wallets, so the runs with one wallet do not check it.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'read-committed-serial';
@@ -134,6 +133,34 @@ lessonPageTests({
     },
   ],
   axe: ['lost-update', 'limit-broken', 'decide-level-name'],
+  // The app gets one reply for each of two withdrawals: "Both paid" shows when it has the two.
+  screens: [
+    'idle',
+    'sending',
+    'both',
+    'sending',
+    'sending',
+    'sending',
+    'both',
+    'sending',
+    'sending',
+    'sending',
+    'both',
+    'sending',
+    'sending',
+    'both',
+    'both',
+    'idle',
+    'sending',
+    'sending',
+    'both',
+    'both',
+    'sending',
+    'failed',
+    'failed',
+    'failed',
+    ...Array<'both'>(5).fill('both'),
+  ],
   questions: [
     {
       step: 4,

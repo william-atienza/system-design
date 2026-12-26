@@ -1,7 +1,5 @@
 // The D3 Saga for transfers page in real Chromium (P1-18.D3). support/lesson-page.ts says what it
-// checks. The lesson has no app view. Its scene cannot show the choreographed run
-// (docs/design/scenes/d3-saga-for-transfers.md), so compare mode offers the naive and the fixed
-// design only: the second alternative step has the naive design at the right.
+// checks. Its scene cannot show the choreographed run (docs/design/scenes/d3-saga-for-transfers.md), so compare mode offers the naive and the fixed design only: the second alternative step has the naive design at the right.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'no-saga-good';
@@ -104,6 +102,29 @@ lessonPageTests({
     },
   ],
   axe: ['partial', 'continues', 'needs-repair', 'decide-deadline'],
+  // No reply comes in the break and in the run of `needs-repair`, so the app stays at "Sending".
+  screens: [
+    'sending',
+    'done',
+    'sending',
+    'sending',
+    'sending',
+    'done',
+    'done',
+    'done',
+    'sending',
+    'failed',
+    'failed',
+    'sending',
+    'failed',
+    'failed',
+    'failed',
+    ...Array<'sending'>(5).fill('sending'),
+    'done',
+    'done',
+    'done',
+  ],
+  amounts: ['120.00 EUR', '120.00 EUR', '120.00 EUR'],
   questions: [
     {
       step: 2,

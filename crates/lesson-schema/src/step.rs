@@ -150,6 +150,8 @@ pub enum AppScreen {
     Pending,
     /// Paid.
     Done,
+    /// Both paid: the app was told that each of two payments succeeded.
+    DoneBoth,
     /// The payment failed.
     Failed,
     /// The app is checking: it cannot tell whether the payment went through.
@@ -161,11 +163,12 @@ pub enum AppScreen {
 
 impl AppScreen {
     /// Every screen; the JSON Schema enum lists the same words.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Idle,
         Self::Sending,
         Self::Pending,
         Self::Done,
+        Self::DoneBoth,
         Self::Failed,
         Self::Unknown,
         Self::Statement,
@@ -179,6 +182,7 @@ impl AppScreen {
             Self::Sending => "sending",
             Self::Pending => "pending",
             Self::Done => "done",
+            Self::DoneBoth => "done-both",
             Self::Failed => "failed",
             Self::Unknown => "unknown",
             Self::Statement => "statement",
@@ -186,11 +190,13 @@ impl AppScreen {
     }
 
     /// How many amounts the screen shows, fewest and most (`Rule::AppAmounts`): one to three
-    /// statement lines, otherwise none or one.
+    /// statement lines, none on `done-both` (one amount cannot name two payments), otherwise none
+    /// or one.
     #[must_use]
     pub fn amounts(self) -> (usize, usize) {
         match self {
             Self::Statement => (1, crate::limits::MAX_APP_AMOUNTS),
+            Self::DoneBoth => (0, 0),
             _ => (0, 1),
         }
     }
