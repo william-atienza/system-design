@@ -8,19 +8,44 @@ import { join } from 'node:path';
 export const FRAME_US = 1_000_000 / 60;
 
 /**
- * The part of `items` that one shard of a CI matrix measures (P0-41 slice 6): `spec` is `i/n`, with
- * `i` from 1 to `n`, and the shard takes each n-th item from item `i`. So each item is in one shard
- * only. With no `spec` it returns every item. A wrong `spec`, or a shard with no item, is an error.
+ * The part of `items` that one shard of a CI matrix measures (P0-41 slices 6 and 8): `spec` is
+ * `i/n`, with `i` from 1 to `n`. `weigh` gives the play time of an item. The items go from the
+ * longest to the shortest, each to the shard with the least time so far, the first of equal shards.
+ * So each item is in one shard only, and the shards are close in time. With no `weigh`, the shard
+ * takes each n-th item from item `i`. A shard keeps the order of `items`. With no `spec` it returns
+ * every item. A wrong `spec`, a wrong time, or a shard with no item, is an error.
  */
-export function shardOf(items, spec) {
+export function shardOf(items, spec, weigh = () => 1) {
   if (spec === undefined || spec === '') return [...items];
   const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(spec);
   const i = Number(m?.[1]);
   const n = Number(m?.[2]);
   if (!m || i > n) throw new Error(`a shard is i/n with i from 1 to n, not ${spec}`);
-  const mine = items.filter((_, k) => k % n === i - 1);
+  const times = items.map((item) => weigh(item));
+  if (times.some((t) => !(t > 0))) throw new Error('a shard item needs a play time over 0');
+  const totals = new Array(n).fill(0);
+  const shard = new Array(items.length);
+  for (const k of [...items.keys()].sort((a, b) => times[b] - times[a] || a - b)) {
+    const to = totals.indexOf(Math.min(...totals));
+    totals[to] += times[k];
+    shard[k] = to;
+  }
+  const mine = items.filter((_, k) => shard[k] === i - 1);
   if (mine.length === 0) throw new Error(`shard ${spec} measures nothing: use fewer shards`);
   return mine;
+}
+
+/**
+ * The seconds that the frame row `name` takes, from frame-times.json. A row that is not in the file
+ * (a new lesson) takes the largest figure of its kind (full play, compare mode or other), so the
+ * shards do not get too much work.
+ */
+export function playSeconds(times, name) {
+  if (times.rows[name] !== undefined) return times.rows[name];
+  const kind = (n) => [FULL_PLAY, '-compare'].find((end) => n.endsWith(end)) ?? '';
+  const same = Object.keys(times.rows).filter((n) => kind(n) === kind(name));
+  if (same.length === 0) throw new Error(`no play time for a row like ${name}`);
+  return Math.max(...same.map((n) => times.rows[n]));
 }
 
 /** Median of a non-empty list of numbers. */
