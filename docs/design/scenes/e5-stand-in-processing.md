@@ -13,27 +13,28 @@ Sources:
 
 | Actor id       | Name on the node    | Icon               | Zone     | Kind  | Centre x, y |
 | -------------- | ------------------- | ------------------ | -------- | ----- | ----------- |
-| `terminal`     | Card terminal       | `merchant-device`  | customer | node  | 160, 64     |
-| `payments`     | Payments service    | `payments-service` | services | node  | 160, 200    |
-| `limits`       | Stand-in limits     | `database`         | data     | store | 600, 376    |
-| `log`          | Stand-in log        | `database`         | data     | store | 1000, 376   |
-| `stand-in`     | Stand-in service    | `worker`           | external | node  | 160, 584    |
-| `core-banking` | Core banking ledger | `core-banking`     | external | node  | 800, 584    |
+| `terminal`     | Card terminal       | `merchant-device`  | customer | node  | 200, 64     |
+| `payments`     | Payments service    | `payments-service` | services | node  | 200, 200    |
+| `core-banking` | Core banking ledger | `core-banking`     | data     | store | 200, 432    |
+| `stand-in`     | Stand-in service    | `worker`           | data     | node  | 784, 432    |
+| `log`          | Stand-in log        | `database`         | data     | store | 200, 576    |
+| `limits`       | Stand-in limits     | `database`         | data     | store | 808, 560    |
 
-- The terminal, the payments service and the stand-in service are one column at x 160. So the rails between them are straight.
-- Core banking is in the row of the stand-in service, at x 800. So the rail between them is straight, and the pair of the payments service and core banking has one bend (NEP-18 rule 3a).
-- The rail to core banking goes down at x 800, between the 2 stores. Each store is 24 px from it.
-- The 2 stores have no edge. The stand-in service writes them in place (ST-17).
-- The payments service is 72 px below the terminal. So a row of tags on that rail does not cover the state chip of the payments service.
-- The bottom row is at y 584. So the packets of the replay and their tags stay above the bottom edge of the scene.
+- The scene has 2 columns, from x 24 to x 984. The window at 768 px is 997 px of the scene, so it has each box whole.
+- The terminal, the payments service and core banking are one column. So the rails between them are straight, and at 375 px one window has the payments service and the balance.
+- The stand-in service is in the row of core banking. So the rail between them is straight, and the pair of the payments service and the stand-in service has one bend (NEP-18 rule 3a).
+- The limits are below the stand-in service, and the log is below core banking. The 2 stores have no edge. The stand-in service writes them in place (ST-17).
+- The limits store names its columns, `limit` and `used`. So it has one row for the account and one for the total, and no text of it is cut.
 - The runs `refuse-all-core-down` and `approve-all-core-down` use no stand-in service. They draw the terminal, the payments service and core banking only.
-- Each packet label has four letters or fewer: `PAY`, `DEB`, `APP`, `REF`, `DEC`, `PING`, `PONG`, `POST`, `POS`, `REV`, `OK`, `DONE`.
+- Each packet label has four letters or fewer: `PAY`, `DEB`, `APP`, `REF`, `DEC`, `REP`, `PING`, `PONG`, `POST`, `POS`, `REV`, `OK`, `DONE`.
 
 Decisions:
 
-- **Zones (ST-10).** The stand-in service is in External parties, beside core banking. The bank operates it, so Services is the correct zone. The rule for a pair with one bend puts core banking in its row, and the zone order puts that row last. The lesson teaches no zone boundary. The Design reviewer and the SME can object.
+- **Zones (ST-10).** Core banking, the stand-in service and the 2 stores are in Data. The bank operates each of them. In the other lessons, core banking is in External parties (RP-5). That zone is the last one, so core banking must be below the 2 stores there. The lesson teaches no zone boundary. The Design reviewer and the SME can object.
 - **The name "Core banking ledger" (ST-12).** The plan of batch 26 gives the name. The node shows one row, the balance.
-- **Three steps for each run with a live payment.** A step of the player has 400 SVG elements at most (PERF-1). The runs `stand-in-live-first` and `stand-in-replay-first` have 30 messages. With 2 steps, the first step is over the limit, and Next does nothing. So each run has 3 steps, and the naive part and the break part have 2 steps each. The largest step has 377 elements.
+- **Key tags.** A tag shows the last 4 characters of a key. The keys are `p1` to `p4` and `live`, so a tag shows a full key. The messages `pay`, `debit`, `post` and `reverse` have a key.
+- **Three steps for each run with a live payment.** A scene has 400 SVG elements at most (PERF-1). The runs `stand-in-live-first` and `stand-in-replay-first` have 30 messages. With 2 steps, the first step has 468 elements during its motion. With 3 steps, the largest step has 371.
+- **Two invariants on the page.** The model has a third, "A refused payment moves no money". It holds in each run. With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2). The golden traces check the third.
 - **The app view (PANE-7).** The phone shows what the bank tells the customer about a card payment: paid, failed, or the lines of the account. The model has no app. The terminal shows the same result to the merchant.
 - **The scheme note.** The site has no lens. So the note that names the 2 scheme services is one sentence of the card `options`.
 
@@ -52,13 +53,11 @@ Steps 19 to 24 show the last frame of the fix. Compare mode puts `approve-all-co
 
 ## Known gaps
 
-- **375 px, amount tag.** At steps 1, 5 and 17, the last reply of core banking stops at the right of the payments service. Its amount tag is cut by 11 to 18 px at the edge of the window, and its text by 5 to 12 px. The window cannot go left of x 0, and the box cannot go left of x 24. Only a change of the player or of the route rule removes this.
-- **375 px, stores.** At the end of most steps the window is on the terminal and the payments service. The learner moves the scene to see the limits.
-- **768 px.** The window is 997 px of the scene. The log ends at x 1176, so it is cut when the window is at the left. A key tag at the right of the rail to core banking is cut at steps 1, 3, 5 and 17.
-- **Limit keys.** The keys of the limits table are long (`account-limit`, `total-used`). The table cuts them. A shorter key is a change of the model.
-- **Key tags.** The tag shows the last 4 characters of a key: `k:ay-1` for `pay-1`. The run `stand-in-live-first` has 5 keys, and the player has 4 key patterns. Both are a matter of the model.
+- **375 px, reduced motion.** The window cuts some tags of older messages: the key tag at step 3 by 6 px, the amount tag at step 6 by 10 px, and an old answer at the top edge at steps 9, 12 and 16 by 12 px. At step 17 it cuts 2 px of the border of one key tag. With motion, nothing is cut.
+- **375 px, stores.** At the end of most steps the window is on the terminal and the payments service. The learner moves the scene to see the stores.
+- **Key patterns.** The run `stand-in-live-first` has 5 keys, and the player has 4 key patterns. The tag of the live payment has an empty swatch.
 - **The same 4 payments play 3 times:** in the fix, and at the start of each run with a live payment. The model has no shorter run.
 
 ## Captures
 
-`/mnt/project-files/batch26/e5/` of the project files (not in the repository): `reduced/` has each step at 1280, 768 and 375 px. `normal/` has a frame in the motion and the last frame of each step at 1280 and 375 px. `cloud/` has step 10 of the 3 cloud pages. `compare/` has Compare mode at 1280 px.
+`/mnt/project-files/batch26/e5/final/` of the project files (not in the repository) has each step at 375, 768 and 1280 px in both themes, Compare mode, full screen and the 3 cloud pages.

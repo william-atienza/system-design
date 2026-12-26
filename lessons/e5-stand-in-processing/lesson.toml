@@ -18,21 +18,21 @@ prerequisites = ["e1"]
 mitigates = []
 supported_faults = ["dependency-down", "policy-bypass"]
 
-# Scene: docs/design/scenes/e5-stand-in-processing.md. The terminal, the payments service and the
-# stand-in service are one column at x 160. Core banking is beside the stand-in service, so the
-# pair of the payments service and core banking has one bend (NEP-18 rule 3a). The 2 stores have
-# no edge: the stand-in service writes them in place (ST-17). The stand-in log ends at x 1176:
-# the window at 768 px moves to it.
-# Zones (ST-10): the stand-in service is in External parties, beside core banking. The route
-# rules give it no other place. The lesson teaches no zone boundary.
+# Scene: docs/design/scenes/e5-stand-in-processing.md. The boxes are in 2 columns, from x 24
+# to x 984, so the window at 768 px shows each box whole. The payments service is above core banking,
+# and the stand-in service is beside core banking. So 2 pairs are straight, and the pair of the
+# payments service and the stand-in service has one bend (NEP-18 rule 3a). The 2 stores have no
+# edge: the stand-in service writes them in place (ST-17).
+# Zones (ST-10): the bank operates each system but the terminal. So core banking is in Data and
+# not in External parties. The lesson teaches no zone boundary.
 [scene]
 actors = [
-  { id = "terminal", name = "Card terminal", icon = "merchant-device", zone = "customer", x = 160, y = 64 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 160, y = 200 },
-  { id = "limits", name = "Stand-in limits", icon = "database", zone = "data", x = 600, y = 376 },
-  { id = "log", name = "Stand-in log", icon = "database", zone = "data", x = 1000, y = 376 },
-  { id = "stand-in", name = "Stand-in service", icon = "worker", zone = "external", x = 160, y = 584 },
-  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 800, y = 584 },
+  { id = "terminal", name = "Card terminal", icon = "merchant-device", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 200 },
+  { id = "limits", name = "Stand-in limits", icon = "database", zone = "data", x = 808, y = 560, columns = [{ table = "limits", fields = ["limit", "used"] }] },
+  { id = "log", name = "Stand-in log", icon = "database", zone = "data", x = 200, y = 576 },
+  { id = "stand-in", name = "Stand-in service", icon = "worker", zone = "data", x = 784, y = 432 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "data", x = 200, y = 432 },
 ]
 edges = [
   { id = "terminal-to-payments", from = "terminal", to = "payments", style = "sync" },
@@ -101,7 +101,9 @@ seed = "42"
 params = { design = "stand-in-replay-first", live = { minor = "20000", currency = "EUR" } }
 faults = [{ id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } }]
 
-# The three invariants of the model.
+# The model has a third invariant, "A refused payment moves no money". It holds in each run, and the
+# golden traces check it. With 3 rows, the controls are below the edge of a window of 1280 x 800 px
+# (INV-2).
 [[invariants]]
 id = "exposure-within-limit"
 label = "Stand-in exposure never exceeds the agreed limit"
@@ -109,10 +111,6 @@ label = "Stand-in exposure never exceeds the agreed limit"
 [[invariants]]
 id = "approvals-posted-once"
 label = "Each stand-in approval is posted one time"
-
-[[invariants]]
-id = "refused-moves-nothing"
-label = "A refused payment moves no money"
 
 [parts.stakes]
 amount = { minor = "11000", currency = "EUR" }

@@ -544,20 +544,20 @@ The [B5 scene](scenes/b5-holds-and-available-balance.md) has the edges and the r
 
 ## Lessons on the stand-in model
 
-E5 plays the stand-in model (P1-101). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+E5 plays the stand-in model (P1-101). It has six actors. Each row here is new. RP-5 has one exception (RP-83). The places are measured on a local build of the page.
 
-| Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
-| -------------- | ------------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
-| `terminal`     | Card terminal       | `merchant-device`  | customer | node               | 160, 64     | x 24 to 296, y 32 to 96     | E5      |
-| `payments`     | Payments service    | `payments-service` | services | node               | 160, 200    | x 24 to 296, y 168 to 232   | E5      |
-| `limits`       | Stand-in limits     | `database`         | data     | table, 4 rows      | 600, 376    | x 424 to 776, y 280 to 472  | E5      |
-| `log`          | Stand-in log        | `database`         | data     | table, 0 to 2 rows | 1000, 376   | x 824 to 1176, y 304 to 448 | E5      |
-| `stand-in`     | Stand-in service    | `worker`           | external | node               | 160, 584    | x 24 to 296, y 552 to 616   | E5      |
-| `core-banking` | Core banking ledger | `core-banking`     | external | table, 1 row       | 800, 584    | x 624 to 976, y 524 to 644  | E5      |
+| Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| -------------- | ------------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `terminal`     | Card terminal       | `merchant-device`  | customer | node               | 200, 64     | x 64 to 336, y 32 to 96    | E5      |
+| `payments`     | Payments service    | `payments-service` | services | node               | 200, 200    | x 64 to 336, y 168 to 232  | E5      |
+| `core-banking` | Core banking ledger | `core-banking`     | data     | table, 1 row       | 200, 432    | x 24 to 376, y 372 to 492  | E5      |
+| `stand-in`     | Stand-in service    | `worker`           | data     | node               | 784, 432    | x 648 to 920, y 400 to 464 | E5      |
+| `log`          | Stand-in log        | `database`         | data     | table, 0 to 2 rows | 200, 576    | x 24 to 376, y 504 to 648  | E5      |
+| `limits`       | Stand-in limits     | `database`         | data     | table, 2 rows      | 808, 560    | x 632 to 984, y 488 to 632 | E5      |
 
-- **RP-82** The terminal, the payments service and the stand-in service are one column at x 160. Core banking is in the row of the stand-in service. So the pair of the payments service and core banking has one bend (NEP-18 rule 3a), and each other pair is straight.
-- **RP-83** The rail to core banking goes down at x 800, between the 2 stores.
-- **RP-84** The payments service is 72 px below the terminal, so a row of tags does not cover its state chip.
-- **RP-85** The limits store has 4 rows, and the log has 2 rows at most. So a run has 2 stand-in approvals at most.
+- **RP-82** The scene has 2 columns, from x 24 to x 984. So the window at 768 px has each box whole. The terminal, the payments service and core banking are one column at x 200, and the stand-in service is in the row of core banking. So the pair of the payments service and the stand-in service has one bend (NEP-18 rule 3a), and each other pair is straight.
+- **RP-83** Core banking is in Data, not in External parties. This is an exception to RP-5. In E5 the bank operates each system but the terminal, and the stand-in service and its 2 stores are beside core banking. In External parties, core banking must be below the 2 stores. Then at 375 px, no window has the payments service and the balance.
+- **RP-84** The payments service is 72 px below the terminal, and core banking is 140 px below the payments service. So 2 packets on the first rail and 4 packets on the second rail cover no state chip.
+- **RP-85** The limits store names its columns: `limit` and `used`. The log has 2 rows at most. So a run has 2 stand-in approvals at most.
 
 The [E5 scene](scenes/e5-stand-in-processing.md) has the edges and the reason for each place.

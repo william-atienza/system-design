@@ -129,6 +129,7 @@ for (const [lesson, scenario, moves, amount] of [
   // No message of the event format lesson carries an amount, so its card shows none.
   ['d7-data-formats', 'avro-rename-checked', 4, ''],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
+  ['e5-stand-in-processing', 'stand-in-core-down', 4, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
   // "Forwarder" is too long for a column of three: the two cards show the forwarder and region A.
   ['g3-active-passive-disaster-recovery', 'slow-fenced', 2, '120.00 EUR'],
@@ -188,6 +189,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'd7',
     'e1',
     'e2',
+    'e5',
     'g1',
     'g3',
     'g4',
