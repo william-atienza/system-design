@@ -16,7 +16,7 @@ The service posts pay-1. The primary has version 2 (SEQ) of the balance: 380.00 
 
 ## old-balance: The app shows the old balance
 
-The service reads the replica: 500.00 EUR. So the app shows 500.00 EUR after "Paid". This breaks "The balance shows the customer's own payment". For the customer, the payment did not occur.
+The service reads the replica: 500.00 EUR. So the app shows 500.00 EUR after "Paid". The replica got this balance before pay-1, and its age is on the screen. This breaks "The balance shows the customer's own payment". For the customer, the payment did not occur.
 
 ## pays-again: The customer pays again
 
@@ -52,7 +52,7 @@ With 2 replicas, a balance can go back in time: 380.00 EUR, then 500.00 EUR. One
 
 ## primary-down: The primary is down
 
-Here each read goes to the primary, and the primary stops after pay-1. The app shows "Paid", but it gets no balance: after 1 500 ms, its state is UNKNOWN. So the bar still shows 500.00 EUR, from before the payment. With the fix, the replica has version 2 and replies: 380.00 EUR.
+Here each read goes to the primary, and the primary stops after pay-1. The app shows "Paid", but it gets no balance: after 1 500 ms, its state is UNKNOWN. The check "The balance shows the customer's own payment" still has 500.00 EUR, from before the payment. With the fix, the replica has version 2 and replies: 380.00 EUR.
 
 ## costs: Own-write reads compared with replica reads
 

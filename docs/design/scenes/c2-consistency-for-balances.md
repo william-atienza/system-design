@@ -77,7 +77,7 @@ The phone shows what the app has at the end of each step (P1-144). A step with n
 | `late-or-wrong` | Balance 380.00 EUR, updated 60 ms ago (from the replica)  |
 | `same-payment`  | Paid, 120.00 EUR                                          |
 | `own-write`     | Balance 380.00 EUR, updated now (from the primary)        |
-| `alt-primary`   | Balance 380.00 EUR, updated now                           |
+| `alt-primary`   | Balance 380.00 EUR, updated now (from the primary)        |
 | `primary-down`  | Paid, 120.00 EUR. No balance arrives                      |
 
 `primary-down` does not use the screen "Checking your payment": the app has the answer to the payment.
