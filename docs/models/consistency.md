@@ -53,19 +53,22 @@ With no fault, each design shows the balance at 260 ms. With the late replica, `
 
 A run records each marker at most once.
 
-| Marker          | It is on                                                                   |
-| --------------- | -------------------------------------------------------------------------- |
-| `start`         | the first `pay` from the app                                               |
-| `posted`        | the first payment on the primary                                           |
-| `paid`          | the first `paid` from the payments service                                 |
-| `copied`        | the first payment that shows on the replica                                |
-| `looked`        | the first `read` from the app                                              |
-| `replica-late`  | the first `late` from the replica                                          |
-| `primary-asked` | the first `get` to the primary after the replica gave no balance           |
-| `old-balance`   | a scene marker when the app shows a balance without the customer's payment |
-| `new-balance`   | a scene marker when the app shows a balance with the customer's payment    |
-| `paid-again`    | the `pay` for the second payment                                           |
-| `paid-twice`    | the second payment on the primary                                          |
-| `answer-late`   | the app when it changes to `unknown` for the first time                    |
-| `refused`       | the app when the balance is too low for the first payment                  |
-| `done`          | the app after the last look                                                |
+| Marker           | It is on                                                                    |
+| ---------------- | --------------------------------------------------------------------------- |
+| `opened`         | the first row on the replica, with the opening balance                      |
+| `start`          | the first `pay` from the app                                                |
+| `posted`         | the first payment on the primary                                            |
+| `paid`           | the first `paid` from the payments service                                  |
+| `copied`         | the first payment that shows on the replica                                 |
+| `looked`         | the first `read` from the app                                               |
+| `replica-late`   | the first `late` from the replica                                           |
+| `primary-asked`  | the first `get` to the primary after the replica gave no balance            |
+| `first-balance`  | the `bal` of the first look; its `amount` is the balance that the app gets  |
+| `second-balance` | the `bal` of the second look; its `amount` is the balance that the app gets |
+| `old-balance`    | a scene marker when the app shows a balance without the customer's payment  |
+| `new-balance`    | a scene marker when the app shows a balance with the customer's payment     |
+| `paid-again`     | the `pay` for the second payment                                            |
+| `paid-twice`     | the second payment on the primary                                           |
+| `answer-late`    | the app when it changes to `unknown` for the first time                     |
+| `refused`        | the app when the balance is too low for the first payment                   |
+| `done`           | the app after the last look                                                 |

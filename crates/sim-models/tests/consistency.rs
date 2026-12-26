@@ -184,6 +184,34 @@ mod consistency {
         }
     }
 
+    // ---- The phone ----
+
+    /// The balance screen of lesson C2 reads these events: each has the money at its marker.
+    #[test]
+    fn each_balance_that_the_app_gets_has_a_marker_and_its_money() {
+        let f = run("eventual", &[lag(500)]);
+        let at = |name: &str| {
+            let all = f.run.trace.events().iter();
+            let mut marked = all.filter(|e| {
+                e.annotations
+                    .marker
+                    .as_ref()
+                    .is_some_and(|m| m.as_str() == name)
+            });
+            marked.next().unwrap().payload.clone()
+        };
+        let sent = |name: &str| match at(name) {
+            Payload::Send(p) => p.amount.map(Value::Money),
+            other => panic!("`{name}` is not on a send: {other:?}"),
+        };
+        assert_eq!(sent("first-balance"), Some(euro(50_000)));
+        assert_eq!(sent("second-balance"), Some(euro(38_000)));
+        let Payload::RowInsert(row) = at("opened") else {
+            panic!("`opened` is not on a row insert");
+        };
+        assert_eq!(row.row.get(&slug("balance")), Some(&euro(50_000)));
+    }
+
     // ---- The late replica ----
 
     #[test]
@@ -212,14 +240,17 @@ mod consistency {
         assert_eq!(
             markers(&f),
             [
+                (0, "opened"),
                 (0, "start"),
                 (40, "posted"),
                 (60, "paid"),
                 (180, "looked"),
+                (240, "first-balance"),
                 (260, "old-balance"),
                 (460, "paid-again"),
                 (500, "paid-twice"),
                 (540, "copied"),
+                (700, "second-balance"),
                 (720, "done"),
             ]
         );

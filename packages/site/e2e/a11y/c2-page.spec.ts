@@ -1,6 +1,6 @@
 // The C2 Consistency for balances page in real Chromium (P1-103.C2). support/lesson-page.ts says
-// what it checks. The lesson has no app view. The scene has one replica, so the second
-// alternative has the naive design at the right.
+// what it checks. The scene has one replica, so the second alternative has the naive design at the
+// right.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'replica-good';
