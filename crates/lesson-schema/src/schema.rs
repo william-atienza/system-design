@@ -418,6 +418,22 @@ pub fn json_schema() -> Value {
         )
     };
 
+    let app_fields = json!({
+        "screen": r("appScreen"),
+        "amounts": list(r("appAmount"), 0, MAX_APP_AMOUNTS, false),
+        "as_of": r("slug"),
+    });
+    let mut app_json_fields = app_fields.clone();
+    if let Some(o) = app_json_fields.as_object_mut() {
+        o.insert(
+            "age_ms".into(),
+            json!({
+                "description": "The age of the balance in milliseconds of the run: from the event marked as_of to the event of the run value. 0 is a present balance. Present when as_of is.",
+                "type": "integer",
+                "minimum": 0,
+            }),
+        );
+    }
     let step_fields = json!({
         "id": r("slug"),
         "part": r("partName"),
@@ -434,6 +450,7 @@ pub fn json_schema() -> Value {
     });
     let mut step_json_fields = step_fields.clone();
     if let Some(o) = step_json_fields.as_object_mut() {
+        o.insert("app".into(), r("appViewJson"));
         o.insert("scenario".into(), r("slug"));
     }
 
@@ -663,15 +680,17 @@ pub fn json_schema() -> Value {
                 &["options", "answer", "reveal"],
             ),
             "appScreen": {
-                "description": "A screen of the customer-app pane (schema 1.2), from a closed set (P1-141, issue #259); its words are fixed per screen in the site's i18n. statement shows one to three amounts, done-both none, every other screen none or one (a rule of Lesson::validate).",
+                "description": "A screen of the customer-app pane (schema 1.2), from a closed set (P1-141, issue #259); its words are fixed per screen in the site's i18n. statement shows one to three amounts, done-both none, balance exactly one, every other screen none or one (a rule of Lesson::validate).",
                 "enum": names(&AppScreen::ALL),
             },
+            "appViewJson": object(
+                "An app view of the compiled lesson: the view, and the age of its balance, as sdc build reads it from the run.",
+                app_json_fields,
+                &["screen"],
+            ),
             "appView": object(
-                "What the customer's app shows at a step (schema 1.2): a screen, and any amounts on it as names of the lesson's run values (a name may repeat), never as written amounts.",
-                json!({
-                    "screen": r("appScreen"),
-                    "amounts": list(r("appAmount"), 0, MAX_APP_AMOUNTS, false),
-                }),
+                "What the customer's app shows at a step (schema 1.2): a screen, and any amounts on it as names of the lesson's run values (a name may repeat), never as written amounts. On a balance screen only, as_of is the marker of the event at which this balance was read or copied, in the scenario of its run value: sdc build makes the age from it, and without it the screen shows no age.",
+                app_fields,
                 &["screen"],
             ),
             "appAmount": {

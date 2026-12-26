@@ -1,16 +1,25 @@
 // The customer-app pane as data (P1-144, design: docs/design/lesson-companions.md, PANE-1 to
-// PANE-19). Everything here runs at build time, in Node: AppPane.astro renders the views this
+// PANE-20). Everything here runs at build time, in Node: AppPane.astro renders the views this
 // builds, and the lesson page prints each step's text form. The script (src/player/app-pane.ts)
 // only shows one of them.
 //
 // A screen is a fixed word from i18n; its amounts are run values, shown as the strings lib/lessons.ts
 // gives them, money as the player formats it (PANE-6, #267). Nothing is computed: the pane never does arithmetic and never
 // totals, so it cannot correct what the app tells the customer (PANE-7).
+import { formatMs } from '../../../player/src/format-ms.ts';
 import { strings, type Locale, type StringKey } from '../i18n/index.ts';
 import type { SiteLesson } from './lessons.ts';
 
 export type AppScreenId =
-  'idle' | 'sending' | 'pending' | 'done' | 'done-both' | 'failed' | 'unknown' | 'statement';
+  | 'idle'
+  | 'sending'
+  | 'pending'
+  | 'done'
+  | 'done-both'
+  | 'failed'
+  | 'unknown'
+  | 'statement'
+  | 'balance';
 
 const WORD: Readonly<Record<AppScreenId, StringKey>> = {
   idle: 'app.screen.idle',
@@ -21,6 +30,7 @@ const WORD: Readonly<Record<AppScreenId, StringKey>> = {
   failed: 'app.screen.failed',
   unknown: 'app.screen.unknown',
   statement: 'app.screen.statement',
+  balance: 'app.screen.balance',
 };
 
 /** The glyphs a screen uses (components/Glyph.astro draws them). */
@@ -38,6 +48,7 @@ const ROLE: Readonly<Record<AppScreenId, { role: AppRole; glyph?: PaneGlyph }>> 
   failed: { role: 'failed', glyph: 'cross' },
   unknown: { role: 'unknown', glyph: 'unknown' },
   statement: { role: 'none' },
+  balance: { role: 'none' },
 };
 
 /** One amount as shown, and the label of its line on a statement (PANE-5). */
@@ -54,6 +65,8 @@ export interface AppViewModel {
   readonly glyph: PaneGlyph | undefined;
   /** The amounts in screen order. */
   readonly amounts: readonly AppAmountModel[];
+  /** PANE-20: the line for the age of a balance, when the app shows one. */
+  readonly age: string | undefined;
   /** PANE-13: what the polite live region says when this view appears. */
   readonly live: string;
   /** PANE-14: the text form, which is also the view's accessible text. */
@@ -85,12 +98,20 @@ export function appPane(lesson: SiteLesson, lang: Locale): AppPaneModel | null {
       return { text: amount, label: s(held ? 'app.line.pending' : 'app.line.taken') };
     });
     const lines = lineTexts.join('; ');
-    const key = `${screen}|${lines}`;
+    const ms = app.age_ms;
+    const key = `${screen}|${lines}|${String(ms ?? '')}`;
     const known = index.get(key);
     if (known !== undefined) return known;
     const word = s(WORD[screen]);
     const { role, glyph } = ROLE[screen];
-    const first = amounts[0]?.text;
+    let first = amounts[0]?.text;
+    let age: string | undefined;
+    // PANE-20: the time that the run gives, or "now" for a balance that is not a copy.
+    if (first !== undefined && ms !== undefined) {
+      const time = formatMs(ms);
+      age = ms === 0 ? s('app.age.now') : s('app.age', { age: time.replaceAll(' ', '\u00a0') });
+      first = s(ms === 0 ? 'app.text.age.now' : 'app.text.age', { amount: first, age: time });
+    }
     const sentence = (plain: StringKey, withAmount: StringKey, statement: StringKey): string =>
       screen === 'statement'
         ? s(statement, { lines })
@@ -103,6 +124,7 @@ export function appPane(lesson: SiteLesson, lang: Locale): AppPaneModel | null {
       role,
       glyph,
       amounts,
+      age,
       live: sentence('app.live', 'app.live.amount', 'app.live.statement'),
       text: sentence('app.text', 'app.text.amount', 'app.text.statement'),
     };

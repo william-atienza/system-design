@@ -36,6 +36,18 @@ The key table shows each payment once, with its stored reply.
 
 Pick a key scope and an expiry for your own API.
 
+## old-balance: The app shows a copy
+
+The app shows a balance that it read before, and the age of that balance.
+
+## present-balance: The app shows the ledger
+
+The app shows the balance that the ledger gives now.
+
+## balance-no-age: The app shows no age
+
+The app shows a balance and does not say how old it is.
+
 ## Outcomes
 
 - name-the-risk: Explain how a retry after a lost reply can charge a customer twice.
