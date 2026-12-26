@@ -102,7 +102,7 @@ test('play seconds: a row with no figure takes the largest figure of its kind', 
   assert.throws(() => playSeconds({ rows: {} }, 'new'));
 });
 
-test('shards: each frame row of the repository is in one of the ten shards only', () => {
+test('shards: each frame row of the repository is in one of the twelve shards only', () => {
   const times = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'frame-times.json'), 'utf8'));
   const rows = [
     ...new Set([
@@ -112,8 +112,8 @@ test('shards: each frame row of the repository is in one of the ten shards only'
         .map((id) => `${id}${FULL_PLAY}`),
     ]),
   ];
-  const all = Array.from({ length: 10 }, (_, k) =>
-    shardOf(rows, `${k + 1}/10`, (name) => playSeconds(times, name)),
+  const all = Array.from({ length: 12 }, (_, k) =>
+    shardOf(rows, `${k + 1}/12`, (name) => playSeconds(times, name)),
   ).flat();
   assert.deepEqual(all.sort(), rows.sort());
 });
