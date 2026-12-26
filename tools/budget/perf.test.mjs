@@ -501,8 +501,14 @@ const SLICE_10_FULL_PLAYS = [
   'g4-active-active-regions-full',
 ];
 
+/** The full plays of P0-41 slice 12: six machines of one run. */
+const SLICE_12_FULL_PLAYS = [
+  'c4-caching-what-must-never-be-cached-full',
+  'd4-inbox-idempotent-consumer-full',
+];
+
 /** Any other full play is report only at 1x. */
-const GATED_FULL_PLAYS = [...FIRST_FULL_PLAYS, ...SLICE_10_FULL_PLAYS];
+const GATED_FULL_PLAYS = [...FIRST_FULL_PLAYS, ...SLICE_10_FULL_PLAYS, ...SLICE_12_FULL_PLAYS];
 
 test('full plays: each published lesson has one, and only those with no baseline are report only', () => {
   const full = publishedLessons(join(root, 'lessons'))
@@ -604,6 +610,13 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     assert.ok(
       frameBaseline.rows.frameWork1x[l].runs.every(
         (r) => r.sha === 'c5e105d' && r.run === 51929218413 && r.attempt === 1,
+      ),
+    );
+  // Slice 12: six machines of one run, at one head.
+  for (const l of SLICE_12_FULL_PLAYS)
+    assert.ok(
+      frameBaseline.rows.frameWork1x[l].runs.every(
+        (r) => r.sha === '508a4c7' && r.run === 51984753540 && r.attempt === 1,
       ),
     );
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
