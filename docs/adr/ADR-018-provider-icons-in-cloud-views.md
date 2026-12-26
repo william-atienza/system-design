@@ -80,6 +80,7 @@ Three limits of this reading:
 | Durable Functions       | Azure Functions                           | Durable Functions is a part of Azure Functions       |
 | Schema Registry (Azure) | Azure Event Hubs                          | The registry is a part of Event Hubs                 |
 | Glue Schema Registry    | AWS Glue                                  | The registry is a part of AWS Glue                   |
+| EventBridge             | Amazon EventBridge                        | EventBridge Scheduler is a part of EventBridge       |
 | Blob Storage            | Azure block blob                          | The icon in use from the Azure set is the block blob |
 
 ## Options considered

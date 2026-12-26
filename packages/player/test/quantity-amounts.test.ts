@@ -47,6 +47,7 @@ const goldenVersions = new Map<string, string>([
   ['a2-timeouts-retries-unknown-outcome', '1.3'],
   ['b1-idempotency-keys', '1.3'],
   ['b2-money-types-double-entry-ledger', '1.0'],
+  ['b5-holds-and-available-balance', '1.0'],
   ['c1-replication-and-rpo', '1.1'],
   ['c2-consistency-for-balances', '1.1'],
   ['d1-dual-writes-outbox-cdc', '1.1'],

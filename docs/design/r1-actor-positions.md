@@ -520,3 +520,24 @@ D2 plays the queue and log model (P1-100). It has six actors. Each row here is n
 - **RP-76** The broker has 3 rows at most, and the ledger has 4 lines at most. So a run has 3 payments with no reversal, or 1 payment and its reversal.
 
 The [D2 scene](scenes/d2-queues-and-logs.md) has the edges and the reason for each place.
+
+## Lessons on the holds model
+
+B5 plays the holds model (P1-39). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+
+| Actor id        | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| --------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `ledger`        | Account ledger   | `ledger`           | data     | table, 3 or 4 rows | 200, 376    | x 24 to 376, y 280 to 472  | B5      |
+| `merchant`      | Merchant         | `merchant-device`  | external | node               | 200, 592    | x 64 to 336, y 560 to 624  | B5      |
+| `app`           | Mobile app       | `mobile-app`       | customer | node               | 784, 64     | x 648 to 920, y 32 to 96   | B5      |
+| `processor`     | Card processor   | `card-network`     | external | node               | 784, 592    | x 648 to 920, y 560 to 624 | B5      |
+| `authorisation` | Authorisation    | `payments-service` | data     | node               | 784, 376    | x 648 to 920, y 344 to 408 | B5      |
+| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node               | 200, 176    | x 64 to 336, y 144 to 208  | B5      |
+
+- **RP-77** The scene has 2 columns: the sweeper, the ledger and the merchant at x 200, and the app, the authorisation service and the card processor at x 784. The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight.
+- **RP-78** The rail between the ledger and the authorisation service is 272 px long. So the 2 packets and their tags are apart.
+- **RP-79** The capture enters the bottom of the ledger, and the release of the sweeper enters its top. So their amount tags are in the window of a phone. The bend of the capture rail is between the ledger and the merchant.
+- **RP-80** The merchant is 216 px below the ledger. So at 375 px the window that has the full ledger has the full chip of the merchant (RSP-10).
+- **RP-81** The ledger has 4 rows at most: `ledger`, `held`, `available` and the hold `auth-1`. So a run has one authorisation.
+
+The [B5 scene](scenes/b5-holds-and-available-balance.md) has the edges and the reason for each place.

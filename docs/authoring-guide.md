@@ -327,6 +327,17 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | poison message     | an event that no worker can read                                     | bad message, toxic message         |
 | dead-letter store  | the place for an event that got the limit of deliveries              | dead-letter queue, DLQ             |
 | go past (an event) | a worker leaves an event and reads the next one                      | skip, drop                         |
+| authorisation      | the question of a merchant: can the customer pay this amount         | pre-auth, approval request         |
+| approve            | the bank says yes to an authorisation                                | accept, grant                      |
+| hold (of money)    | money that the ledger keeps for an approved authorisation            | block, reserve, lien               |
+| capture            | the request that posts the final amount of an authorisation          | completion, clearing               |
+| ledger balance     | the sum of the postings of an account                                | book balance, current balance      |
+| available balance  | the ledger balance minus the holds                                   | free balance, spendable balance    |
+| reject a transfer  | the available balance is too low, so the ledger posts nothing        | refuse, decline                    |
+| release (a hold)   | to end a hold with no posting                                        | void, free, unblock                |
+| expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
+| sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
+| balance authority  | the one system that decides if money is available                    | balance master, balance owner      |
 
 Add a word in the same pull request as the first text that uses it.
 
