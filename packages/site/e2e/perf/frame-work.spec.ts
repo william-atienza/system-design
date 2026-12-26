@@ -24,7 +24,8 @@
 // stops before its end is always an error. At 1x they also count the frames over 8 ms and 16 ms.
 //
 // PERF_SHARD=i/n measures one part of the lessons (P0-41 slice 6). CI runs the shards side by side,
-// each on its own machine, so the measurement of one lesson does not change.
+// each on its own machine, so the measurement of one lesson does not change. The shards are balanced
+// by the play time of each row, from tools/budget/frame-times.json (slice 8).
 //
 // Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson
 // of PROFILE_LESSONS (the toy lesson and B1; the others are gated only, to keep the job in time),
@@ -44,6 +45,7 @@ import {
   framesOver,
   gcFrames,
   markedFrames,
+  playSeconds,
   profileNodeIds,
   regionInPage,
   regionOfDetached,
@@ -58,6 +60,7 @@ import {
   FULL_PLAY_LESSONS,
   PROFILE_LESSONS,
   RUNS,
+  TIMES,
   check,
   open,
   playThrough,
@@ -185,10 +188,17 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, 'compare'] as const),
     ],
     process.env['PERF_SHARD'],
+    ([lesson]) => playSeconds(TIMES, lesson),
+  );
+  const planned = measured.reduce((sum, [lesson]) => sum + playSeconds(TIMES, lesson), 0);
+  console.log(
+    `frame shard ${process.env['PERF_SHARD'] ?? 'all'}: ${String(measured.length)} rows, ` +
+      `${String(planned)} s planned: ${measured.map(([lesson]) => lesson).join(', ')}`,
   );
   // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
-  // for about 87 s.
-  test.setTimeout(measured.length * 10 * 60_000);
+  // for about 87 s, and its row takes more than 10 minutes. A balanced shard can hold one row, so
+  // the limit of the test is also at least two times the planned time.
+  test.setTimeout(Math.max(measured.length * 10 * 60_000, planned * 2_000));
   for (const [lesson, path, kind] of measured) {
     const compare = kind === 'compare';
     for (const rate of RATES) {

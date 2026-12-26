@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Performance budgets (P0-41 slice 2, `pnpm budget:perf`, docs/budgets.md). Run
-// `pnpm --filter site build` and `pnpm wasm:build` first. It runs the scene-complexity lint
+// `pnpm --filter site build` and `pnpm wasm:build` first. The frame group needs only the site. It runs the scene-complexity lint
 // (scene.mjs), then the Playwright specs in packages/site/e2e/perf (frame work at 1x and 4x CPU
 // throttle, idle while paused, heap after ten replays, simulation run), reads what they recorded
 // in target/perf, takes the median of the runs and compares it with budgets.json.
@@ -44,7 +44,9 @@ if (group !== undefined && only !== undefined) fail('--group and --only do not g
 const names = only !== undefined ? [only] : group !== undefined ? GROUPS[group] : SPECS;
 const dist = resolve(root, process.env.PERF_DIST ?? join('packages', 'site', 'dist'));
 if (!existsSync(dist)) fail(`${dist} does not exist; run \`pnpm --filter site build\` first`);
-if (!existsSync(join(root, 'target', 'wasm'))) fail('no target/wasm; run `pnpm wasm:build` first');
+// Only the simulation run reads target/wasm. A frame shard of CI has the built site only.
+if (names.includes('sim-run') && !existsSync(join(root, 'target', 'wasm')))
+  fail('no target/wasm; run `pnpm wasm:build` first');
 
 let failed = false;
 if (only === undefined && group !== 'frame' && !args.includes('--skip-scene')) {
