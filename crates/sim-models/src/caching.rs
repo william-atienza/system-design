@@ -17,27 +17,37 @@
 //! - **`ledger-check`** (the fix, default): the debit is one conditional write in the ledger
 //!   (lesson B3). The cache is for display only.
 //!
-//! The app can show the age of a balance: the time from the event where the service read it from
-//! the ledger to the event of the `bal`. The markers of the two events are in the document.
+//! The app can show the age of a balance: the time from the event where the cache got it to the
+//! event of the `bal`. The markers of the two events are in the document.
 //!
-//! The `herd` parameter starts a payday morning in place of the two looks and the rent:
+//! The `cache-start` parameter says if the cache has the balance at the start (`filled`), or if
+//! the first look of the app fills it (`empty`).
 //!
-//! - **`same-expiry`**: `keys` cached balances expire at one time, and `keys` reads miss together.
-//! - **`spread-expiry`**: each expiry time has a random part from the seed, up to `spread`. The
-//!   first key is hot: it is due now, and `hot-reads` more reads ask for it. One request fills it,
-//!   and the others get the old value with its age.
+//! The `herd` parameter starts a payday morning in place of the looks and the rent. `keys`
+//! customers have a balance in the cache, and at `herd-at` each of them looks at the balance:
+//!
+//! - **`same-expiry`**: all balances expired at one time, so the service reads the ledger `keys`
+//!   times.
+//! - **`spread-expiry`**: each expiry time has a random part from the seed, up to `spread`. So few
+//!   keys are expired. The first key is hot: it is expired, and one request fills it. The customer
+//!   looks at this key too, and gets the old value with its age.
 //!
 //! The ledger works on [`LEDGER_WORKERS`] requests at one time. Each request takes `ledger-work`,
 //! and the others wait in line. So many reads make a payment late (lesson A2).
 //!
 //! # Simplifications
 //!
+//! The reads of a herd start in the payments service: the requests of the other customers, the
+//! questions to the cache and the answers are not messages of the run. Their rows in the cache
+//! change in place. A run of a herd ends when the time limit of the payment ends: the ledger then
+//! still has the other reads and the payment in its line.
+//!
 //! A look needs the cache: with no answer from it, the service reads no balance. A payment of the
-//! fix does not need it. One payments service, so the single fill is a mark in its memory. A real system puts it in the
-//! cache, with a time limit. A fill that reads the ledger before a debit can write its old value
-//! after the delete: one more reason why the cache is for display only. No message is sent again.
-//! The ledger posts one payment one time, also when a message arrives two times. A table shows the
-//! first four keys only.
+//! fix does not need it. One payments service, so it knows in its memory that a fill is in work. A
+//! real system puts this mark in the cache, with a time limit. A write to the cache has no reply.
+//! A fill that reads the ledger before a debit can write its old value after the delete: one more
+//! reason why the cache is for display only. No message is sent again. The ledger posts one payment
+//! one time, also when a message arrives two times. A table shows the first four keys only.
 //!
 //! # Money
 //!
@@ -50,22 +60,22 @@
 //! | --- | --- | --- | --- |
 //! | `variant` | choice | `ledger-check` | `cache-check`, `ledger-check` |
 //! | `herd` | choice | `none` | `none`, `same-expiry`, `spread-expiry` |
+//! | `cache-start` | choice | `filled` | `empty`, `filled`; a herd is always filled |
 //! | `opening` | money | 500.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
 //! | `rent` | money | 450.00 EUR | 0 to 10^12 minor units; 0 is no rent; not used in a herd |
-//! | `rent-at` | quantity, `milliseconds` | 200 | 1 to 60,000 |
-//! | `look-at` | quantity, `milliseconds` | 300 | 1 to 60,000; the look after the rent |
-//! | `pay-at` | quantity, `milliseconds` | 420 | 1 to 60,000 |
+//! | `rent-at` | quantity, `milliseconds` | 20 | 1 to 60,000 |
+//! | `look-at` | quantity, `milliseconds` | 270 | 1 to 60,000; the look after the rent |
+//! | `pay-at` | quantity, `milliseconds` | 360 | 1 to 60,000 |
 //! | `look-after` | quantity, `milliseconds` | 40 | 1 to 60,000; from the answer to the last look |
-//! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; every edge |
-//! | `ledger-work` | quantity, `milliseconds` | 60 | 1 to 60,000 |
+//! | `latency` | quantity, `milliseconds` | 10 | 1 to 60,000; every edge |
+//! | `ledger-work` | quantity, `milliseconds` | 150 | 1 to 60,000 |
 //! | `answer-limit` | quantity, `milliseconds` | 280 | 1 to 60,000 |
 //! | `ttl` | quantity, `milliseconds` | 1000 | 1 to 60,000; the life of a new cache value |
 //! | `keys` | quantity, `keys` | 12 | 1 to 26; herd only |
-//! | `hot-reads` | quantity, `reads` | 3 | 0 to 12; `spread-expiry` only |
-//! | `herd-expiry` | quantity, `milliseconds` | 150 | 1 to 60,000; when the values expire |
-//! | `herd-at` | quantity, `milliseconds` | 150 | 1 to 60,000; when the reads start |
-//! | `herd-pay-after` | quantity, `milliseconds` | 50 | 1 to 60,000; from the reads to the payment |
+//! | `herd-expiry` | quantity, `milliseconds` | 130 | 1 to 60,000; when the values expire |
+//! | `herd-at` | quantity, `milliseconds` | 170 | 1 to 60,000; when the reads start |
+//! | `herd-pay-after` | quantity, `milliseconds` | 10 | 1 to 60,000; from the reads to the payment |
 //! | `spread` | quantity, `milliseconds` | 1000 | 1 to 60,000; the largest random part |
 //!
 //! # Faults
@@ -81,7 +91,8 @@
 //! - `balance-not-negative` ("The balance is never below 0.00 EUR"): `measured` is the ledger
 //!   balance of the wallet. `expected` is the same, or zero if that is more.
 //! - `ledger-reads-bounded` ("The ledger gets 4 reads or fewer at one time"): `measured` is the
-//!   number of reads at the ledger, in work or in line; `expected` is at most 4.
+//!   largest number of reads at one time: the service sent them to the ledger and has no answer.
+//!   `expected` is at most 4.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -106,6 +117,8 @@ pub const ID: &str = "balance-caching";
 pub const VARIANT: &str = "variant";
 /// `none`, `same-expiry` or `spread-expiry`.
 pub const HERD: &str = "herd";
+/// `empty` or `filled`.
+pub const CACHE_START: &str = "cache-start";
 /// The balance of each wallet at the start.
 pub const OPENING: &str = "opening";
 /// The payment of the customer.
@@ -130,8 +143,6 @@ pub const ANSWER_LIMIT: &str = "answer-limit";
 pub const TTL: &str = "ttl";
 /// The number of cached balances in a herd.
 pub const KEYS: &str = "keys";
-/// More reads of the hot key.
-pub const HOT_READS: &str = "hot-reads";
 /// When the values of a herd expire, before the random part.
 pub const HERD_EXPIRY: &str = "herd-expiry";
 /// When the reads of a herd start.
@@ -173,14 +184,14 @@ pub const MARKERS: &[&str] = &[
     "refused-shown",
     "balance-after",
     "after-shown",
+    "last-look",
     "herd-ready",
+    "keys-expired",
     "herd-sent",
-    "key-expired",
-    "ledger-read",
-    "herd-at-ledger",
     "pay-waits",
     "one-fill",
     "old-served",
+    "old-shown",
     "answer-late",
 ];
 
@@ -197,10 +208,9 @@ const CACHE_TO_PAYMENTS: &str = "cache-to-payments";
 const PAYMENTS_TO_LEDGER: &str = "payments-to-ledger";
 const LEDGER_TO_PAYMENTS: &str = "ledger-to-payments";
 const ORDERS_TO_LEDGER: &str = "orders-to-ledger";
-const LEDGER_TO_ORDERS: &str = "ledger-to-orders";
 
 /// Each edge, from and to.
-const EDGES: [(&str, &str, &str); 8] = [
+const EDGES: [(&str, &str, &str); 7] = [
     (APP_TO_PAYMENTS, APP, SERVICE),
     (PAYMENTS_TO_APP, SERVICE, APP),
     (PAYMENTS_TO_CACHE, SERVICE, CACHE),
@@ -208,12 +218,16 @@ const EDGES: [(&str, &str, &str); 8] = [
     (PAYMENTS_TO_LEDGER, SERVICE, LEDGER),
     (LEDGER_TO_PAYMENTS, LEDGER, SERVICE),
     (ORDERS_TO_LEDGER, ORDERS, LEDGER),
-    (LEDGER_TO_ORDERS, LEDGER, ORDERS),
 ];
 
 const BALANCE: &str = "balance";
 const STATUS: &str = "status";
 const EXPIRY: &str = "expiry";
+/// The status and the marker of an expired row.
+const EXPIRED: (&str, &str) = ("expired", "keys-expired");
+
+/// The places of the keys that a table shows.
+const SHOWN: u64 = (1 << MAX_VISIBLE_ROWS) - 1;
 
 const CUSTOMER: &str = "wallet-a";
 const SETTLEMENT_BANK: &str = "settlement-bank";
@@ -276,22 +290,28 @@ const PARAMS: &[ParamSpec] = &[
             default: "none",
         },
     },
+    ParamSpec {
+        name: CACHE_START,
+        kind: ParamKind::Choice {
+            options: &["empty", "filled"],
+            default: "filled",
+        },
+    },
     money(OPENING, 1, 50_000),
     money(AMOUNT, 1, 12_000),
     money(RENT, 0, 45_000),
-    milliseconds(RENT_AT, 200),
-    milliseconds(LOOK_AT, 300),
-    milliseconds(PAY_AT, 420),
+    milliseconds(RENT_AT, 20),
+    milliseconds(LOOK_AT, 270),
+    milliseconds(PAY_AT, 360),
     milliseconds(LOOK_AFTER, 40),
-    milliseconds(LATENCY, 20),
-    milliseconds(LEDGER_WORK, 60),
+    milliseconds(LATENCY, 10),
+    milliseconds(LEDGER_WORK, 150),
     milliseconds(ANSWER_LIMIT, 280),
     milliseconds(TTL, 1_000),
     quantity(KEYS, "keys", (1, 26), 12),
-    quantity(HOT_READS, "reads", (0, 12), 3),
-    milliseconds(HERD_EXPIRY, 150),
-    milliseconds(HERD_AT, 150),
-    milliseconds(HERD_PAY_AFTER, 50),
+    milliseconds(HERD_EXPIRY, 130),
+    milliseconds(HERD_AT, 170),
+    milliseconds(HERD_PAY_AFTER, 10),
     milliseconds(SPREAD, 1_000),
 ];
 
@@ -330,7 +350,15 @@ pub enum Ask {
 }
 
 impl Ask {
-    /// Its own bit in a set of requests. A herd has at most 38 reads, so each fits in 64 bits.
+    /// The place of its key. The customer has the first key.
+    const fn place(self) -> u8 {
+        match self {
+            Self::Read(n) => n.saturating_sub(1),
+            Self::Look(_) | Self::Pay => 0,
+        }
+    }
+
+    /// Its own bit in a set of requests. A herd has at most 26 reads, so each fits in 64 bits.
     const fn bit(self) -> u64 {
         let place = match self {
             Self::Pay => 0,
@@ -389,54 +417,46 @@ pub enum Found {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Work {
     /// A read of a balance.
-    Load(Ask, u8),
+    Load(Ask),
     /// The debit of the payment; `true` if the ledger must check the balance.
     Debit(bool),
     /// The standing order.
     Rent,
 }
 
-/// What travels on messages and timers. A `u8` next to an [`Ask`] is the place of the key.
+/// What travels on messages and timers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Msg {
     /// The app's timer: send the request.
     AskDue(Ask),
-    /// The app's timer: the reads of the herd.
+    /// The service's timer: the reads of the herd.
     HerdDue,
     /// The app's timer: `answer-limit` after a request of the customer.
     LimitDue(Ask),
     /// The job's timer: post the rent.
     RentDue,
     /// The app asks for a balance, or pays.
-    Request(Ask, u8),
+    Request(Ask),
     /// The service asks the cache.
-    Get(Ask, u8),
+    Get(Ask),
     /// The cache answers.
-    Answer(Ask, u8, Found),
+    Answer(Ask, Found),
     /// The service writes a value to the cache.
-    Set(u8, Cached),
+    Set(Cached),
     /// The service deletes the key of the wallet after a payment or a refusal.
     Delete,
-    /// The cache has deleted the key.
-    Deleted,
-    /// The cache has written the value.
-    Stored,
     /// A request arrives at the ledger.
     Ledger(Work),
     /// The ledger's timer: a request is done.
     LedgerDone(Work),
     /// The ledger gives a balance.
-    Row(Ask, u8, Money),
+    Row(Ask, Money),
     /// The ledger answers the debit: paid or refused.
     Debited(bool),
-    /// The ledger answers the job.
-    RentAnswer,
     /// The app gets a balance.
     Balance(Ask),
     /// The app gets the answer of the payment.
     Paid(bool),
-    /// The service's timer: a fill took too long.
-    FillDue(u8),
 }
 
 /// Everything the actors know.
@@ -452,8 +472,8 @@ pub struct State {
     ttl: Duration,
     /// `true` if one request fills a key and the others get the old value.
     single_fill: bool,
-    /// The number of reads of a herd.
-    herd_reads: u8,
+    /// `true` for a payday morning.
+    herd: bool,
     app: Status,
     /// The requests of the customer that have an answer.
     answered: Set,
@@ -462,23 +482,22 @@ pub struct State {
     asked: Set,
     at_cache: Set,
     at_ledger: Set,
-    /// The keys that one request fills now.
-    filling: Set,
     /// The cache: one entry for each key.
     cache: Vec<Option<Cached>>,
     cache_table: Table,
-    /// The ledger balance of each key.
-    balances: Vec<Money>,
+    /// The ledger balance of the customer, and of each other wallet.
+    balance: Money,
+    opening: Money,
     ledger_table: Table,
     books: Ledger,
     in_work: usize,
     line: Vec<Work>,
-    /// Reads in work or in line.
-    reads: usize,
+    /// The most reads at the ledger at one time.
+    most_reads: u32,
     /// The answer that the ledger gave for the payment, after it did the debit.
     debit: Option<bool>,
-    /// The answer that the ledger gave for the standing order.
-    rent_taken: Option<bool>,
+    /// `true` after the ledger decided the standing order.
+    rent_done: bool,
     /// Debit decisions from a cached balance.
     cached_decisions: u32,
 }
@@ -498,18 +517,14 @@ impl State {
 
     /// The ledger balance of the wallet of the customer.
     #[must_use]
-    pub fn balance(&self) -> Option<Money> {
-        self.balances.first().copied()
+    pub const fn balance(&self) -> Money {
+        self.balance
     }
 
     /// Debit decisions from a cached balance.
     #[must_use]
     pub const fn cached_decisions(&self) -> u32 {
         self.cached_decisions
-    }
-
-    fn key_count(&self) -> usize {
-        self.balances.len()
     }
 }
 
@@ -540,7 +555,7 @@ impl Invariant<State> for BalanceNotNegative {
     }
 
     fn check(&self, state: &State) -> Result<Outcome, Error> {
-        let balance = state.balance().ok_or(Error::UnknownRow)?;
+        let balance = state.balance;
         let expected = if balance.is_negative() {
             Money::zero(balance.currency())
         } else {
@@ -562,9 +577,8 @@ impl Invariant<State> for LedgerReadsBounded {
     }
 
     fn check(&self, state: &State) -> Result<Outcome, Error> {
-        let reads = i128::try_from(state.reads).map_err(|_| Error::AmountOverflow)?;
         let most = i128::try_from(LEDGER_WORKERS).map_err(|_| Error::AmountOverflow)?;
-        Outcome::at_most(reads, most, self.unit.clone())
+        Outcome::at_most(i128::from(state.most_reads), most, self.unit.clone())
     }
 }
 
@@ -627,6 +641,14 @@ fn send(
     ctx.send(message).map(|_| ())
 }
 
+/// `note`, in the group `name` of events that start together, if `yes`.
+fn grouped(mut note: Annotations, name: &str, yes: bool) -> Result<Annotations, Error> {
+    if yes {
+        note.concurrent = Some(Slug::new(name)?);
+    }
+    Ok(note)
+}
+
 const PLAIN: (Annotations, Annotations) = (Annotations::NONE, Annotations::NONE);
 
 /// The reference of a request.
@@ -654,12 +676,6 @@ impl BalanceCaching {
         } else {
             count(params, KEYS)?
         };
-        let single_fill = herd == "spread-expiry";
-        let herd_reads = match herd {
-            "none" => 0,
-            "same-expiry" => keys,
-            _ => keys.saturating_add(count(params, HOT_READS)?),
-        };
         let mut state = State {
             variant: if params.choice(VARIANT)? == "cache-check" {
                 Variant::CacheCheck
@@ -673,17 +689,17 @@ impl BalanceCaching {
             ledger_work: params.duration(LEDGER_WORK)?,
             answer_limit: params.duration(ANSWER_LIMIT)?,
             ttl: params.duration(TTL)?,
-            single_fill,
-            herd_reads,
+            single_fill: herd == "spread-expiry",
+            herd: herd != "none",
             app: Status::new(ActorId::new(APP)?, "idle")?,
             answered: Set::default(),
             asked: Set::default(),
             at_cache: Set::default(),
             at_ledger: Set::default(),
-            filling: Set::default(),
             cache: vec![None; usize::from(keys)],
             cache_table: Table::new(ActorId::new(CACHE)?, "balances")?,
-            balances: vec![opening; usize::from(keys)],
+            balance: opening,
+            opening,
             ledger_table: Table::new(ActorId::new(LEDGER)?, "wallets")?,
             books: Ledger::new(
                 ActorId::new(LEDGER)?,
@@ -691,50 +707,42 @@ impl BalanceCaching {
             ),
             in_work: 0,
             line: Vec::new(),
-            reads: 0,
+            most_reads: 0,
             debit: None,
-            rent_taken: None,
+            rent_done: false,
             cached_decisions: 0,
         };
         for place in 0..keys.min(u8::try_from(MAX_VISIBLE_ROWS).unwrap_or(u8::MAX)) {
             let row = [(BALANCE, Value::Money(opening.to_wire()))];
-            insert_row(
-                &mut state.ledger_table,
-                ctx,
-                &key_name(place),
-                &row,
-                Annotations::NONE,
-            )?;
+            let note = grouped(Annotations::NONE, "rows", state.herd)?;
+            insert_row(&mut state.ledger_table, ctx, &key_name(place), &row, note)?;
         }
         Ok(state)
     }
 
-    /// A herd starts with each balance in the cache.
+    /// The run starts with each balance in the cache.
     fn warm(params: &Params, state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        let expiry = ctx.now().checked_add(params.duration(HERD_EXPIRY)?)?;
+        let (life, name) = if state.herd {
+            (params.duration(HERD_EXPIRY)?, "herd-ready")
+        } else {
+            (state.ttl, "cache-filled")
+        };
+        let expiry = ctx.now().checked_add(life)?;
         let spread = params.duration(SPREAD)?.as_millis();
-        for (place, entry) in state.cache.iter_mut().enumerate() {
+        for place in 0..state.cache.len() {
             let place = u8::try_from(place).map_err(|_| Error::AmountOverflow)?;
-            // The first key is the hot one: it is due now.
+            // The first key is the hot one: it has no random part.
             let part = if state.single_fill && place > 0 {
                 ctx.rng().below(spread.saturating_add(1))?
             } else {
                 0
             };
-            let balance = *state
-                .balances
-                .get(usize::from(place))
-                .ok_or(Error::UnknownRow)?;
             let value = Cached {
-                balance,
+                balance: state.opening,
                 expiry: expiry.checked_add(Duration::from_millis(part)?)?,
             };
-            *entry = Some(value);
-            if usize::from(place) < MAX_VISIBLE_ROWS {
-                let marker = ctx.marker("herd-ready")?;
-                let row = cache_row("cached", value)?;
-                insert_row(&mut state.cache_table, ctx, &key_name(place), &row, marker)?;
-            }
+            let note = grouped(ctx.marker(name)?, "rows", state.herd)?;
+            Self::cache_set(state, ctx, place, value, note)?;
         }
         Ok(())
     }
@@ -748,6 +756,7 @@ impl BalanceCaching {
                 ("pay", Some(state.amount), ctx.marker("pay-sent")?)
             }
             Ask::Look(1) => ("read", None, ctx.marker("start")?),
+            Ask::Look(3) => ("read", None, ctx.marker("last-look")?),
             _ => ("read", None, Annotations::NONE),
         };
         let limit = state.answer_limit;
@@ -757,26 +766,32 @@ impl BalanceCaching {
             ctx,
             (APP_TO_PAYMENTS, op, &reference(ask)),
             amount,
-            Msg::Request(ask, 0),
+            Msg::Request(ask),
             (marker, Annotations::NONE),
         )
     }
 
-    /// The reads of many customers, then of the hot key.
-    fn app_herd(state: &State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        let keys = u8::try_from(state.key_count()).map_err(|_| Error::AmountOverflow)?;
-        for n in 0..state.herd_reads {
-            let place = if n < keys { n } else { 0 };
-            let ask = Ask::Read(n.saturating_add(1));
+    /// Many customers look at the balance: the service reads the ledger for each expired key.
+    fn herd(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+        let now = ctx.now();
+        let mut due = Set::default();
+        for (place, entry) in state.cache.iter().enumerate() {
+            if entry.is_some_and(|value| value.expiry <= now) {
+                due.insert(1 << place);
+            }
+        }
+        let places = 0..26_u8;
+        // A group has two events or more.
+        let together = (due.0 & SHOWN).count_ones() > 1;
+        for place in places.clone().filter(|p| due.contains(1 << p)) {
+            Self::cache_status(state, ctx, place, EXPIRED, together)?;
+        }
+        if state.single_fill && due.contains(1) {
+            ctx.record_marker(Some(ActorId::new(SERVICE)?), "one-fill")?;
+        }
+        for place in places.filter(|p| due.contains(1 << p)) {
             let marker = ctx.marker("herd-sent")?;
-            send(
-                state,
-                ctx,
-                (APP_TO_PAYMENTS, "read", &reference(ask)),
-                None,
-                Msg::Request(ask, place),
-                (marker, Annotations::NONE),
-            )?;
+            Self::load(state, ctx, Ask::Read(place.saturating_add(1)), marker)?;
         }
         Ok(())
     }
@@ -785,6 +800,7 @@ impl BalanceCaching {
         if state.answered.contains(ask.bit()) {
             return Ok(());
         }
+        // A run of a herd ends here: see `ledger_done`.
         let marker = ctx.marker("answer-late")?;
         state.app.set(ctx, "unknown", marker)?;
         Ok(())
@@ -799,7 +815,7 @@ impl BalanceCaching {
         state
             .app
             .set(ctx, if paid { "done" } else { "failed" }, Annotations::NONE)?;
-        if state.herd_reads == 0 {
+        if !state.herd {
             let after = state.look_after;
             ctx.set_timer(ActorId::new(APP)?, after, Msg::AskDue(Ask::Look(3)))?;
         }
@@ -808,12 +824,7 @@ impl BalanceCaching {
 
     // ---- The payments service ----
 
-    fn service_request(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        ask: Ask,
-        place: u8,
-    ) -> Result<(), Error> {
+    fn service_request(state: &mut State, ctx: &mut Ctx<Msg>, ask: Ask) -> Result<(), Error> {
         if !state.asked.insert(ask.bit()) {
             return Ok(());
         }
@@ -827,7 +838,7 @@ impl BalanceCaching {
             ctx,
             (PAYMENTS_TO_CACHE, "get", &reference(ask)),
             None,
-            Msg::Get(ask, place),
+            Msg::Get(ask),
             PLAIN,
         )
     }
@@ -848,15 +859,21 @@ impl BalanceCaching {
         )
     }
 
-    fn load(state: &mut State, ctx: &mut Ctx<Msg>, ask: Ask, place: u8) -> Result<(), Error> {
+    fn load(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        ask: Ask,
+        marker: Annotations,
+    ) -> Result<(), Error> {
         state.at_ledger.insert(ask.bit());
+        state.most_reads = state.most_reads.max(state.at_ledger.0.count_ones());
         send(
             state,
             ctx,
             (PAYMENTS_TO_LEDGER, "load", &reference(ask)),
             None,
-            Msg::Ledger(Work::Load(ask, place)),
-            PLAIN,
+            Msg::Ledger(Work::Load(ask)),
+            (marker, Annotations::NONE),
         )
     }
 
@@ -915,18 +932,13 @@ impl BalanceCaching {
         value: Cached,
         old: bool,
     ) -> Result<(), Error> {
-        let markers = match ask {
-            Ask::Look(1) => Some(("balance-first", "first-shown")),
-            Ask::Look(2) => Some(("balance-cached", "cached-shown")),
-            Ask::Look(_) => Some(("balance-after", "after-shown")),
-            Ask::Read(_) if old => Some(("old-served", "old-served")),
-            _ => None,
+        let (sent, shown) = match ask {
+            _ if old => ("old-served", "old-shown"),
+            Ask::Look(1) => ("balance-first", "first-shown"),
+            Ask::Look(2) => ("balance-cached", "cached-shown"),
+            _ => ("balance-after", "after-shown"),
         };
-        let notes = match markers {
-            Some((sent, shown)) if sent == shown => (ctx.marker(sent)?, Annotations::NONE),
-            Some((sent, shown)) => (ctx.marker(sent)?, ctx.marker(shown)?),
-            None => PLAIN,
-        };
+        let notes = (ctx.marker(sent)?, ctx.marker(shown)?);
         send(
             state,
             ctx,
@@ -942,7 +954,6 @@ impl BalanceCaching {
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         ask: Ask,
-        place: u8,
         found: Found,
     ) -> Result<(), Error> {
         if !state.at_cache.remove(ask.bit()) {
@@ -951,17 +962,11 @@ impl BalanceCaching {
         match found {
             Found::Hit(value) if ask == Ask::Pay => Self::decide(state, ctx, value.balance, true),
             Found::Hit(value) => Self::answer_balance(state, ctx, ask, value, false),
-            Found::Old(value) if ask != Ask::Pay && state.filling.contains(1 << place) => {
+            // The read of the herd fills this key now.
+            Found::Old(value) if state.at_ledger.contains(Ask::Read(1).bit()) => {
                 Self::answer_balance(state, ctx, ask, value, true)
             }
-            Found::Old(_) | Found::Miss => {
-                if state.single_fill && state.filling.insert(1 << place) {
-                    let limit = state.answer_limit;
-                    ctx.set_timer(ActorId::new(SERVICE)?, limit, Msg::FillDue(place))?;
-                    ctx.record_marker(Some(ActorId::new(SERVICE)?), "one-fill")?;
-                }
-                Self::load(state, ctx, ask, place)
-            }
+            Found::Old(_) | Found::Miss => Self::load(state, ctx, ask, Annotations::NONE),
         }
     }
 
@@ -970,7 +975,6 @@ impl BalanceCaching {
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         ask: Ask,
-        place: u8,
         balance: Money,
     ) -> Result<(), Error> {
         if !state.at_ledger.remove(ask.bit()) {
@@ -979,18 +983,21 @@ impl BalanceCaching {
         if ask == Ask::Pay {
             return Self::decide(state, ctx, balance, false);
         }
-        state.filling.remove(1 << place);
         let now = ctx.now();
         let value = Cached {
             balance,
             expiry: now.checked_add(state.ttl)?,
         };
+        if let Ask::Read(_) = ask {
+            let note = ctx.marker("cache-filled")?;
+            return Self::cache_set(state, ctx, ask.place(), value, note);
+        }
         send(
             state,
             ctx,
             (PAYMENTS_TO_CACHE, "set", &reference(ask)),
             Some(balance),
-            Msg::Set(place, value),
+            Msg::Set(value),
             PLAIN,
         )?;
         Self::answer_balance(state, ctx, ask, value, false)
@@ -1012,17 +1019,12 @@ impl BalanceCaching {
 
     // ---- The cache ----
 
-    fn cache_get(state: &mut State, ctx: &mut Ctx<Msg>, ask: Ask, place: u8) -> Result<(), Error> {
-        let entry = state.cache.get(usize::from(place)).copied().flatten();
+    fn cache_get(state: &mut State, ctx: &mut Ctx<Msg>, ask: Ask) -> Result<(), Error> {
+        let entry = state.cache.first().copied().flatten();
         let (op, found) = match entry {
             Some(value) if ctx.now() < value.expiry => ("hit", Found::Hit(value)),
             Some(value) => {
-                let key = key_name(place);
-                if state.cache_table.get(&key).is_some() {
-                    let marker = ctx.marker("key-expired")?;
-                    let set = [(STATUS, Value::Text(Text::new("expired")?))];
-                    state.cache_table.update(ctx, &key, &set, marker)?;
-                }
+                Self::cache_status(state, ctx, 0, EXPIRED, false)?;
                 if state.single_fill {
                     ("old", Found::Old(value))
                 } else {
@@ -1040,9 +1042,26 @@ impl BalanceCaching {
             ctx,
             (CACHE_TO_PAYMENTS, op, &reference(ask)),
             amount,
-            Msg::Answer(ask, place, found),
+            Msg::Answer(ask, found),
             PLAIN,
         )
+    }
+
+    /// Shows `status` in the row of a key, if the table has it.
+    fn cache_status(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        place: u8,
+        (status, marker): (&str, &str),
+        together: bool,
+    ) -> Result<(), Error> {
+        let key = key_name(place);
+        if state.cache_table.get(&key).is_some() {
+            let note = grouped(ctx.marker(marker)?, status, together)?;
+            let set = [(STATUS, Value::Text(Text::new(status)?))];
+            state.cache_table.update(ctx, &key, &set, note)?;
+        }
+        Ok(())
     }
 
     fn cache_set(
@@ -1050,6 +1069,7 @@ impl BalanceCaching {
         ctx: &mut Ctx<Msg>,
         place: u8,
         value: Cached,
+        note: Annotations,
     ) -> Result<(), Error> {
         *state
             .cache
@@ -1058,52 +1078,28 @@ impl BalanceCaching {
         if usize::from(place) < MAX_VISIBLE_ROWS {
             let key = key_name(place);
             let row = cache_row("cached", value)?;
-            let marker = ctx.marker("cache-filled")?;
             if state.cache_table.get(&key).is_some() {
-                state.cache_table.update(ctx, &key, &row, marker)?;
+                state.cache_table.update(ctx, &key, &row, note)?;
             } else {
-                insert_row(&mut state.cache_table, ctx, &key, &row, marker)?;
+                insert_row(&mut state.cache_table, ctx, &key, &row, note)?;
             }
         }
-        send(
-            state,
-            ctx,
-            (CACHE_TO_PAYMENTS, "stored", &key_name(place)),
-            None,
-            Msg::Stored,
-            PLAIN,
-        )
+        Ok(())
     }
 
     fn cache_delete(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         if let Some(entry) = state.cache.first_mut()
             && entry.take().is_some()
         {
-            let marker = ctx.marker("key-deleted")?;
-            let set = [(STATUS, Value::Text(Text::new("deleted")?))];
-            state.cache_table.update(ctx, CUSTOMER, &set, marker)?;
+            Self::cache_status(state, ctx, 0, ("deleted", "key-deleted"), false)?;
         }
-        send(
-            state,
-            ctx,
-            (CACHE_TO_PAYMENTS, "deleted", "pay-1"),
-            None,
-            Msg::Deleted,
-            PLAIN,
-        )
+        Ok(())
     }
 
     // ---- The ledger ----
 
     /// A request arrives: the ledger starts it, or puts it in line.
     fn ledger_take(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
-        if let Work::Load(..) = work {
-            state.reads = state.reads.saturating_add(1);
-            ctx.record_marker(Some(ActorId::new(LEDGER)?), "ledger-read")?;
-            if state.reads > LEDGER_WORKERS {
-                ctx.record_marker(Some(ActorId::new(LEDGER)?), "herd-at-ledger")?;
-            }
-        }
         if state.in_work >= LEDGER_WORKERS {
             if matches!(work, Work::Debit(_)) {
                 ctx.record_marker(Some(ActorId::new(LEDGER)?), "pay-waits")?;
@@ -1137,9 +1133,8 @@ impl BalanceCaching {
             .books
             .check(&legs)
             .map_err(|_| Error::AmountOverflow)?;
-        let balance = state.balances.first_mut().ok_or(Error::UnknownRow)?;
-        *balance = balance.checked_sub(amount)?;
-        let now = *balance;
+        let now = state.balance.checked_sub(amount)?;
+        state.balance = now;
         let note = ctx.marker(marker)?;
         let set = [(BALANCE, Value::Money(now.to_wire()))];
         state.ledger_table.update(ctx, CUSTOMER, &set, note)?;
@@ -1150,20 +1145,24 @@ impl BalanceCaching {
     }
 
     fn ledger_done(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
+        // The payment has no answer in its time limit: the run of the herd ends.
+        if state.herd && state.app.is("unknown") {
+            return Ok(());
+        }
         state.in_work = state.in_work.saturating_sub(1);
         match work {
-            Work::Load(ask, place) => {
-                state.reads = state.reads.saturating_sub(1);
-                let balance = *state
-                    .balances
-                    .get(usize::from(place))
-                    .ok_or(Error::UnknownRow)?;
+            Work::Load(ask) => {
+                let balance = if ask.place() == 0 {
+                    state.balance
+                } else {
+                    state.opening
+                };
                 send(
                     state,
                     ctx,
                     (LEDGER_TO_PAYMENTS, "row", &reference(ask)),
                     Some(balance),
-                    Msg::Row(ask, place, balance),
+                    Msg::Row(ask, balance),
                     PLAIN,
                 )?;
             }
@@ -1171,7 +1170,7 @@ impl BalanceCaching {
                 let paid = if let Some(paid) = state.debit {
                     paid
                 } else {
-                    let balance = state.balance().ok_or(Error::UnknownRow)?;
+                    let balance = state.balance;
                     let paid = !check || !balance.checked_sub(state.amount)?.is_negative();
                     state.debit = Some(paid);
                     if paid {
@@ -1182,7 +1181,7 @@ impl BalanceCaching {
                 let (op, amount, marker) = if paid {
                     ("ok", state.amount, Annotations::NONE)
                 } else {
-                    let balance = state.balance().ok_or(Error::UnknownRow)?;
+                    let balance = state.balance;
                     ("no", balance, ctx.marker("ledger-refused")?)
                 };
                 send(
@@ -1196,29 +1195,11 @@ impl BalanceCaching {
             }
             Work::Rent => {
                 // The standing order is a debit too: the ledger takes it only if it can.
-                let taken = if let Some(taken) = state.rent_taken {
-                    taken
-                } else {
-                    let balance = state.balance().ok_or(Error::UnknownRow)?;
-                    let taken = !balance.checked_sub(state.rent)?.is_negative();
-                    state.rent_taken = Some(taken);
-                    if taken {
-                        Self::post(state, ctx, state.rent, "rent-posted")?;
-                    }
-                    taken
-                };
-                send(
-                    state,
-                    ctx,
-                    (
-                        LEDGER_TO_ORDERS,
-                        if taken { "taken" } else { "not-taken" },
-                        "rent-1",
-                    ),
-                    Some(state.rent),
-                    Msg::RentAnswer,
-                    PLAIN,
-                )?;
+                let balance = state.balance;
+                if !state.rent_done && !balance.checked_sub(state.rent)?.is_negative() {
+                    Self::post(state, ctx, state.rent, "rent-posted")?;
+                }
+                state.rent_done = true;
             }
         }
         if state.line.is_empty() {
@@ -1285,15 +1266,24 @@ impl Model for BalanceCaching {
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let mut state = Self::state(params, ctx)?;
         let app = ActorId::new(APP)?;
-        if state.herd_reads > 0 {
+        let filled = params.choice(CACHE_START)? == "filled";
+        if filled || state.herd {
             Self::warm(params, &mut state, ctx)?;
+        }
+        if state.herd {
             let at = params.duration(HERD_AT)?;
-            ctx.set_timer(app.clone(), at, Msg::HerdDue)?;
+            ctx.set_timer(ActorId::new(SERVICE)?, at, Msg::HerdDue)?;
+            if state.single_fill {
+                // The customer looks at the hot key when one request fills it.
+                ctx.set_timer(app.clone(), at, Msg::AskDue(Ask::Look(2)))?;
+            }
             let pay = at.checked_add(params.duration(HERD_PAY_AFTER)?)?;
             ctx.set_timer(app, pay, Msg::AskDue(Ask::Pay))?;
             return Ok(state);
         }
-        ctx.set_timer(app.clone(), Duration::ZERO, Msg::AskDue(Ask::Look(1)))?;
+        if !filled {
+            ctx.set_timer(app.clone(), Duration::ZERO, Msg::AskDue(Ask::Look(1)))?;
+        }
         if !state.rent.is_zero() {
             let at = params.duration(RENT_AT)?;
             ctx.set_timer(ActorId::new(ORDERS)?, at, Msg::RentDue)?;
@@ -1316,7 +1306,7 @@ impl Model for BalanceCaching {
         };
         match data {
             Msg::AskDue(ask) => Self::app_ask(state, ctx, ask),
-            Msg::HerdDue => Self::app_herd(state, ctx),
+            Msg::HerdDue => Self::herd(state, ctx),
             Msg::LimitDue(ask) => Self::app_limit(state, ctx, ask),
             Msg::RentDue => {
                 let marker = ctx.marker("rent-sent")?;
@@ -1329,25 +1319,23 @@ impl Model for BalanceCaching {
                     (marker, Annotations::NONE),
                 )
             }
-            Msg::Request(ask, place) => Self::service_request(state, ctx, ask, place),
-            Msg::Get(ask, place) => Self::cache_get(state, ctx, ask, place),
-            Msg::Answer(ask, place, found) => Self::service_cache(state, ctx, ask, place, found),
-            Msg::Set(place, value) => Self::cache_set(state, ctx, place, value),
+            Msg::Request(ask) => Self::service_request(state, ctx, ask),
+            Msg::Get(ask) => Self::cache_get(state, ctx, ask),
+            Msg::Answer(ask, found) => Self::service_cache(state, ctx, ask, found),
+            Msg::Set(value) => {
+                let note = ctx.marker("cache-filled")?;
+                Self::cache_set(state, ctx, 0, value, note)
+            }
             Msg::Delete => Self::cache_delete(state, ctx),
             Msg::Ledger(work) => Self::ledger_take(state, ctx, work),
             Msg::LedgerDone(work) => Self::ledger_done(state, ctx, work),
-            Msg::Row(ask, place, balance) => Self::service_row(state, ctx, ask, place, balance),
+            Msg::Row(ask, balance) => Self::service_row(state, ctx, ask, balance),
             Msg::Debited(paid) => Self::service_debited(state, ctx, paid),
             Msg::Balance(ask) => {
                 state.answered.insert(ask.bit());
                 Ok(())
             }
             Msg::Paid(paid) => Self::app_paid(state, ctx, paid),
-            Msg::FillDue(place) => {
-                state.filling.remove(1 << place);
-                Ok(())
-            }
-            Msg::Deleted | Msg::Stored | Msg::RentAnswer => Ok(()),
         }
     }
 }

@@ -23,8 +23,8 @@ mod caching {
     use sim_core::trace::{Amount, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
     use sim_core::{Currency, Error, FaultKind, Money, Slug, Text};
     use sim_models::caching::{
-        AMOUNT, BALANCE_NOT_NEGATIVE, BalanceCaching, HERD, HOT_READS, KEYS, LEDGER_READS_BOUNDED,
-        MARKERS, NO_CACHED_DECISION, OPENING, RENT, SPREAD, State, VARIANT,
+        AMOUNT, BALANCE_NOT_NEGATIVE, BalanceCaching, CACHE_START, HERD, HERD_PAY_AFTER, KEYS,
+        LEDGER_READS_BOUNDED, MARKERS, NO_CACHED_DECISION, OPENING, RENT, SPREAD, State, VARIANT,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -90,7 +90,11 @@ mod caching {
     // ---- The five runs of the lesson ----
 
     fn cache_quiet() -> Finished<State> {
-        run(&[(VARIANT, word("cache-check")), (RENT, euro(0))])
+        run(&[
+            (VARIANT, word("cache-check")),
+            (CACHE_START, word("empty")),
+            (RENT, euro(0)),
+        ])
     }
 
     fn cache_debit_old() -> Finished<State> {
@@ -106,7 +110,8 @@ mod caching {
     }
 
     fn herd_spread_expiry() -> Finished<State> {
-        run(&[(HERD, word("spread-expiry"))])
+        // The customer sees the balance, and then pays.
+        run(&[(HERD, word("spread-expiry")), (HERD_PAY_AFTER, ms(100))])
     }
 
     fn all() -> [Finished<State>; 5] {
@@ -181,7 +186,7 @@ mod caching {
         found.unwrap_or_else(|| panic!("no send has the marker {name}"))
     }
 
-    /// The age that the app shows: the time from the read of the ledger to the `bal`.
+    /// The age that the app shows: the time from the fill of the cache to the `bal`.
     fn age(f: &Finished<State>, shown: &str, read: &str) -> u64 {
         at(f, shown).unwrap() - at(f, read).unwrap()
     }
@@ -199,7 +204,7 @@ mod caching {
     }
 
     fn balance(f: &Finished<State>) -> i128 {
-        f.state.balance().unwrap().minor()
+        f.state.balance().minor()
     }
 
     // ---- The numbers of the plan ----
@@ -214,8 +219,8 @@ mod caching {
         assert_eq!(balance(&f), 38_000);
         assert_eq!(f.state.app_state(), "done");
         // The cache had no value at the first read and after the delete.
-        assert_eq!(sends(&f, "miss"), [40, 680]);
-        assert_eq!(sends(&f, "hit"), [460]);
+        assert_eq!(sends(&f, "miss"), [20, 630]);
+        assert_eq!(sends(&f, "hit"), [380]);
         assert_eq!(at(&f, "balance-cached"), None);
         assert_eq!(at(&f, "rent-sent"), None);
         // The design decides from the cache, also on a good day.
@@ -226,27 +231,30 @@ mod caching {
     #[test]
     fn a_payment_from_an_old_balance_leaves_minus_70() {
         let f = cache_debit_old();
+        // The cache is filled at the start: no look before the rent.
+        assert_eq!(at(&f, "cache-filled"), Some(0));
+        assert_eq!(at(&f, "start"), None);
         assert_eq!(amount(&f, "rent-sent"), 45_000);
         assert_eq!(amount(&f, "balance-cached"), 50_000);
         assert_eq!(marked(&f, "balance-cached").1, "look-2");
-        assert_eq!(age(&f, "balance-cached", "balance-first"), 200);
+        assert_eq!(age(&f, "balance-cached", "cache-filled"), 300);
         assert_eq!(amount(&f, "balance-after"), -7_000);
         assert_eq!(f.state.app_state(), "done");
         assert_eq!(
             results(&f, BALANCE_NOT_NEGATIVE),
             [
                 (0, 50_000, 50_000, false),
-                (280, 5_000, 5_000, false),
-                (560, -7_000, 0, true),
+                (180, 5_000, 5_000, false),
+                (550, -7_000, 0, true),
             ]
         );
         assert_eq!(
             results(&f, NO_CACHED_DECISION),
-            [(0, 0, 0, false), (480, 1, 0, true)]
+            [(0, 0, 0, false), (390, 1, 0, true)]
         );
-        assert_eq!(at(&f, "rent-posted"), Some(280));
-        assert_eq!(at(&f, "cache-used"), Some(480));
-        assert_eq!(at(&f, "overdrawn"), Some(560));
+        assert_eq!(at(&f, "rent-posted"), Some(180));
+        assert_eq!(at(&f, "cache-used"), Some(390));
+        assert_eq!(at(&f, "overdrawn"), Some(550));
     }
 
     #[test]
@@ -254,16 +262,16 @@ mod caching {
         let f = ledger_debit_old();
         assert!(broken(&f).is_empty());
         assert_eq!(amount(&f, "balance-cached"), 50_000);
-        assert_eq!(age(&f, "balance-cached", "balance-first"), 200);
+        assert_eq!(age(&f, "balance-cached", "cache-filled"), 300);
         assert_eq!(amount(&f, "ledger-refused"), 5_000);
         assert_eq!(amount(&f, "refused"), 12_000);
         assert_eq!(amount(&f, "balance-after"), 5_000);
         assert_eq!(balance(&f), 5_000);
         assert_eq!(f.state.app_state(), "failed");
         assert_eq!(at(&f, "posted"), None);
-        // No question about the payment goes to the cache: only the two looks before it, and
+        // No question about the payment goes to the cache: only the look before it and
         // the last one.
-        assert_eq!(sends(&f, "get"), [20, 320, 620]);
+        assert_eq!(sends(&f, "get"), [280, 600]);
     }
 
     /// The salary case: the ledger has enough and the cache does not.
@@ -299,19 +307,21 @@ mod caching {
     #[test]
     fn twelve_reads_reach_the_ledger_and_the_payment_has_no_answer() {
         let f = herd_same_expiry();
-        assert_eq!(sends(&f, "miss").len(), 12);
-        assert_eq!(sends(&f, "load"), [210; 12]);
+        assert_eq!(sends(&f, "load"), [170; 12]);
+        // The count goes to 12 in one step, and the violation stays.
         let reads = results(&f, LEDGER_READS_BOUNDED);
-        assert_eq!(reads.iter().map(|r| r.1).max(), Some(12));
+        let counts: Vec<i128> = reads.iter().map(|r| r.1).collect();
+        assert_eq!(counts, [0, 12]);
         assert!(reads.iter().all(|r| r.2 == 4 && r.3 == (r.1 > 4)));
         assert_eq!(broken(&f), BTreeSet::from([LEDGER_READS_BOUNDED]));
-        assert_eq!(at(&f, "herd-at-ledger"), Some(230));
-        assert_eq!(at(&f, "pay-waits"), Some(240));
-        assert_eq!(at(&f, "answer-late"), Some(480));
-        assert_eq!(at(&f, "paid"), Some(490));
+        assert_eq!(at(&f, "keys-expired"), Some(170));
+        assert_eq!(at(&f, "pay-waits"), Some(200));
+        assert_eq!(at(&f, "answer-late"), Some(460));
         assert_eq!(f.state.app_state(), "unknown");
-        // The money moved after all: the outcome was unknown, not failed.
-        assert_eq!(balance(&f), 38_000);
+        // The ledger gave 4 replies in this time. The payment is still in its line.
+        assert_eq!(sends(&f, "row"), [330; 4]);
+        assert_eq!(balance(&f), 50_000);
+        assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 460);
     }
 
     #[test]
@@ -319,30 +329,28 @@ mod caching {
         let f = herd_spread_expiry();
         assert!(broken(&f).is_empty());
         // The hot key and one other key are due: the other 10 are not.
-        assert_eq!(sends(&f, "load"), [210; 2]);
-        assert_eq!(sends(&f, "old").len(), 5);
-        assert_eq!(sends(&f, "hit").len(), 10);
+        assert_eq!(sends(&f, "load"), [170; 2]);
+        // The customer looks at the hot key while one request fills it.
+        assert_eq!(sends(&f, "old"), [190]);
         assert_eq!(
             marked(&f, "old-served"),
-            ("bal".to_owned(), "read-13".to_owned(), Some(50_000))
+            ("bal".to_owned(), "look-2".to_owned(), Some(50_000))
         );
-        assert_eq!(age(&f, "old-served", "herd-ready"), 210);
+        assert_eq!(age(&f, "old-served", "herd-ready"), 200);
         assert_eq!(at(&f, "answer-late"), None);
         assert_eq!(f.state.app_state(), "done");
+        assert_eq!(balance(&f), 38_000);
     }
 
-    /// The same load as the herd with one expiry time, and 3 reads more: the random part
-    /// alone does not help the hot key.
+    /// The two runs of the herd pay at different times. The time is not the reason: a payment at
+    /// the time of the herd is late with one expiry time only.
     #[test]
-    fn one_request_fills_the_hot_key() {
-        for hot in [0, 1, 12] {
-            let params = [
-                (HERD, word("spread-expiry")),
-                (HOT_READS, qty(hot, "reads")),
-            ];
-            let f = run(&params);
-            assert_eq!(sends(&f, "load").len(), 2, "{hot}");
-            assert_eq!(sends(&f, "read").len(), 12 + usize::try_from(hot).unwrap());
+    fn the_payment_is_in_time_with_the_two_rules_only() {
+        for after in [10, 100] {
+            for (herd, state) in [("same-expiry", "unknown"), ("spread-expiry", "done")] {
+                let f = run(&[(HERD, word(herd)), (HERD_PAY_AFTER, ms(after))]);
+                assert_eq!(f.state.app_state(), state, "{herd} {after}");
+            }
         }
     }
 
@@ -354,7 +362,8 @@ mod caching {
             sends(&f, "load").len()
         };
         assert_eq!([0, 9, 4, 273].map(loads), [1, 2, 3, 4]);
-        // With a spread of 1 ms, all values are due at one time.
+        // With a spread of 1 ms, all values are due at one time. The look at the hot key adds no
+        // read.
         let f = run(&[(HERD, word("spread-expiry")), (SPREAD, ms(1))]);
         assert_eq!(sends(&f, "load").len(), 12);
     }
@@ -375,7 +384,11 @@ mod caching {
     fn a_lost_delete_leaves_an_old_balance() {
         let del = [("op", word("del"))];
         let lost = fault("lost-delete", "drop", "payments-to-cache", &del);
-        let params = [(VARIANT, word("cache-check")), (RENT, euro(0))];
+        let params = [
+            (VARIANT, word("cache-check")),
+            (CACHE_START, word("empty")),
+            (RENT, euro(0)),
+        ];
         let f = try_run(SEED, &params, &[lost]).unwrap();
         assert_eq!(amount(&f, "balance-after"), 50_000);
         assert_eq!(balance(&f), 38_000);
@@ -384,7 +397,7 @@ mod caching {
 
     #[test]
     fn a_cache_that_is_down_does_not_stop_a_payment_of_the_fix() {
-        let down = fault("cache-down", "dependency-down", "cache", &[("at", ms(400))]);
+        let down = fault("cache-down", "dependency-down", "cache", &[("at", ms(350))]);
         let f = try_run(SEED, &[], &[down]).unwrap();
         assert_eq!(amount(&f, "refused"), 12_000);
         assert_eq!(balance(&f), 5_000);
@@ -408,9 +421,9 @@ mod caching {
                 "slow",
                 "dependency-slow",
                 "ledger",
-                &[("at", ms(400)), ("by", ms(1_000))],
+                &[("at", ms(350)), ("by", ms(1_000))],
             ),
-            fault("cut", "partition", "ledger", &[("at", ms(400))]),
+            fault("cut", "partition", "ledger", &[("at", ms(350))]),
             fault(
                 "late",
                 "delay",
@@ -419,7 +432,7 @@ mod caching {
             ),
         ] {
             let done = try_run(SEED, &[(RENT, euro(0))], std::slice::from_ref(&f)).unwrap();
-            assert_eq!(at(&done, "answer-late"), Some(700), "{f:?}");
+            assert_eq!(at(&done, "answer-late"), Some(640), "{f:?}");
         }
     }
 
@@ -478,11 +491,8 @@ mod caching {
         let ok = |name, value: Value| {
             try_run(SEED, &[(HERD, word("spread-expiry")), (name, value)], &[])
         };
-        for (name, low, high, unit) in [
-            (KEYS, 1, 26, "keys"),
-            (HOT_READS, 0, 12, "reads"),
-            (SPREAD, 1, 60_000, "milliseconds"),
-        ] {
+        for (name, low, high, unit) in [(KEYS, 1, 26, "keys"), (SPREAD, 1, 60_000, "milliseconds")]
+        {
             assert!(ok(name, qty(low, unit)).is_ok(), "{name}");
             assert!(ok(name, qty(high, unit)).is_ok(), "{name}");
             assert!(matches!(ok(name, qty(low - 1, unit)), Err(Error::Param(_))));
@@ -507,7 +517,7 @@ mod caching {
         assert_eq!(BalanceCaching.markers(), MARKERS);
         let trace = cache_quiet().run.trace;
         assert_eq!(trace.actors().len(), 5);
-        assert_eq!(trace.edges().len(), 8);
+        assert_eq!(trace.edges().len(), 7);
     }
 
     #[test]

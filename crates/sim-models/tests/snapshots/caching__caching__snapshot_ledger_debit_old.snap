@@ -3,74 +3,48 @@ source: crates/sim-models/tests/caching.rs
 expression: render(&ledger_debit_old())
 ---
 0 ledger RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) })}) }) 
+0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 1000, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) cache-filled
 0 - Invariant(InvariantPayload { id: Slug("no-cached-decision"), status: Holds, measured: Quantity { qty: 0, unit: Slug("decisions") }, expected: Quantity { qty: 0, unit: Slug("decisions") }, discrepancy: Quantity { qty: 0, unit: Slug("decisions") } }) 
 0 - Invariant(InvariantPayload { id: Slug("balance-not-negative"), status: Holds, measured: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
 0 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 0, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-0 app Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("read"), reference: Some(Text("look-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) start
-20 payments Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false }) 
-20 payments Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("get"), reference: Some(Text("look-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-40 cache Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false }) 
-40 cache Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("miss"), reference: Some(Text("look-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-60 payments Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false }) 
-60 payments Send(SendPayload { msg: MsgId(Slug("m4")), op: Slug("load"), reference: Some(Text("look-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-80 ledger Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false }) 
-80 ledger Marker ledger-read
-80 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 1, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-140 ledger Send(SendPayload { msg: MsgId(Slug("m5")), op: Slug("row"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-140 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 0, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-160 payments Receive(ReceivePayload { msg: MsgId(Slug("m5")), delayed_by: None, duplicate: false, reordered: false }) 
-160 payments Send(SendPayload { msg: MsgId(Slug("m6")), op: Slug("set"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-160 payments Send(SendPayload { msg: MsgId(Slug("m7")), op: Slug("bal"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-first
-180 cache Receive(ReceivePayload { msg: MsgId(Slug("m6")), delayed_by: None, duplicate: false, reordered: false }) 
-180 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 1160, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) cache-filled
-180 cache Send(SendPayload { msg: MsgId(Slug("m8")), op: Slug("stored"), reference: Some(Text("wallet-a")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-180 app Receive(ReceivePayload { msg: MsgId(Slug("m7")), delayed_by: None, duplicate: false, reordered: false }) first-shown
-200 standing-orders Send(SendPayload { msg: MsgId(Slug("m9")), op: Slug("post"), reference: Some(Text("rent-1")), key: None, amount: Some(WireMoney { minor: 45000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) rent-sent
-200 payments Receive(ReceivePayload { msg: MsgId(Slug("m8")), delayed_by: None, duplicate: false, reordered: false }) 
-220 ledger Receive(ReceivePayload { msg: MsgId(Slug("m9")), delayed_by: None, duplicate: false, reordered: false }) 
-280 ledger RowUpdate(RowUpdatePayload { table: Slug("wallets"), key: Text("wallet-a"), changes: [Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }) }] }) rent-posted
-280 ledger Send(SendPayload { msg: MsgId(Slug("m10")), op: Slug("taken"), reference: Some(Text("rent-1")), key: None, amount: Some(WireMoney { minor: 45000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-280 - Invariant(InvariantPayload { id: Slug("balance-not-negative"), status: Holds, measured: WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
-300 app Send(SendPayload { msg: MsgId(Slug("m11")), op: Slug("read"), reference: Some(Text("look-2")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-300 standing-orders Receive(ReceivePayload { msg: MsgId(Slug("m10")), delayed_by: None, duplicate: false, reordered: false }) 
-320 payments Receive(ReceivePayload { msg: MsgId(Slug("m11")), delayed_by: None, duplicate: false, reordered: false }) 
-320 payments Send(SendPayload { msg: MsgId(Slug("m12")), op: Slug("get"), reference: Some(Text("look-2")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-340 cache Receive(ReceivePayload { msg: MsgId(Slug("m12")), delayed_by: None, duplicate: false, reordered: false }) 
-340 cache Send(SendPayload { msg: MsgId(Slug("m13")), op: Slug("hit"), reference: Some(Text("look-2")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-360 payments Receive(ReceivePayload { msg: MsgId(Slug("m13")), delayed_by: None, duplicate: false, reordered: false }) 
-360 payments Send(SendPayload { msg: MsgId(Slug("m14")), op: Slug("bal"), reference: Some(Text("look-2")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-cached
-380 app Receive(ReceivePayload { msg: MsgId(Slug("m14")), delayed_by: None, duplicate: false, reordered: false }) cached-shown
-420 app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None }) 
-420 app Send(SendPayload { msg: MsgId(Slug("m15")), op: Slug("pay"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) pay-sent
-440 payments Receive(ReceivePayload { msg: MsgId(Slug("m15")), delayed_by: None, duplicate: false, reordered: false }) 
-440 payments Send(SendPayload { msg: MsgId(Slug("m16")), op: Slug("debit"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-460 ledger Receive(ReceivePayload { msg: MsgId(Slug("m16")), delayed_by: None, duplicate: false, reordered: false }) 
-520 ledger Send(SendPayload { msg: MsgId(Slug("m17")), op: Slug("no"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) ledger-refused
-540 payments Receive(ReceivePayload { msg: MsgId(Slug("m17")), delayed_by: None, duplicate: false, reordered: false }) 
-540 payments Send(SendPayload { msg: MsgId(Slug("m18")), op: Slug("del"), reference: Some(Text("pay-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-540 payments Send(SendPayload { msg: MsgId(Slug("m19")), op: Slug("no"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) refused
-560 cache Receive(ReceivePayload { msg: MsgId(Slug("m18")), delayed_by: None, duplicate: false, reordered: false }) 
-560 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("deleted")) }] }) key-deleted
-560 cache Send(SendPayload { msg: MsgId(Slug("m20")), op: Slug("deleted"), reference: Some(Text("pay-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-560 app Receive(ReceivePayload { msg: MsgId(Slug("m19")), delayed_by: None, duplicate: false, reordered: false }) refused-shown
-560 app State(StatePayload { from: Slug("waiting"), to: Slug("failed"), caused_by_fault: false, reference: None, key: None }) 
-580 payments Receive(ReceivePayload { msg: MsgId(Slug("m20")), delayed_by: None, duplicate: false, reordered: false }) 
-600 app Send(SendPayload { msg: MsgId(Slug("m21")), op: Slug("read"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-620 payments Receive(ReceivePayload { msg: MsgId(Slug("m21")), delayed_by: None, duplicate: false, reordered: false }) 
-620 payments Send(SendPayload { msg: MsgId(Slug("m22")), op: Slug("get"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-640 cache Receive(ReceivePayload { msg: MsgId(Slug("m22")), delayed_by: None, duplicate: false, reordered: false }) 
-640 cache Send(SendPayload { msg: MsgId(Slug("m23")), op: Slug("miss"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-660 payments Receive(ReceivePayload { msg: MsgId(Slug("m23")), delayed_by: None, duplicate: false, reordered: false }) 
-660 payments Send(SendPayload { msg: MsgId(Slug("m24")), op: Slug("load"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-680 ledger Receive(ReceivePayload { msg: MsgId(Slug("m24")), delayed_by: None, duplicate: false, reordered: false }) 
-680 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 1, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-740 ledger Send(SendPayload { msg: MsgId(Slug("m25")), op: Slug("row"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-740 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 0, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-760 payments Receive(ReceivePayload { msg: MsgId(Slug("m25")), delayed_by: None, duplicate: false, reordered: false }) 
-760 payments Send(SendPayload { msg: MsgId(Slug("m26")), op: Slug("set"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
-760 payments Send(SendPayload { msg: MsgId(Slug("m27")), op: Slug("bal"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-after
-780 cache Receive(ReceivePayload { msg: MsgId(Slug("m26")), delayed_by: None, duplicate: false, reordered: false }) 
-780 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("deleted")), to: Text(Text("cached")) }, Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 1160, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1760, unit: Slug("milliseconds") }) }] }) 
-780 cache Send(SendPayload { msg: MsgId(Slug("m28")), op: Slug("stored"), reference: Some(Text("wallet-a")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
-780 app Receive(ReceivePayload { msg: MsgId(Slug("m27")), delayed_by: None, duplicate: false, reordered: false }) after-shown
-800 payments Receive(ReceivePayload { msg: MsgId(Slug("m28")), delayed_by: None, duplicate: false, reordered: false })
+20 standing-orders Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("post"), reference: Some(Text("rent-1")), key: None, amount: Some(WireMoney { minor: 45000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) rent-sent
+30 ledger Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false }) 
+180 ledger RowUpdate(RowUpdatePayload { table: Slug("wallets"), key: Text("wallet-a"), changes: [Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }) }] }) rent-posted
+180 - Invariant(InvariantPayload { id: Slug("balance-not-negative"), status: Holds, measured: WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
+270 app Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("read"), reference: Some(Text("look-2")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+280 payments Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false }) 
+280 payments Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("get"), reference: Some(Text("look-2")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+290 cache Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false }) 
+290 cache Send(SendPayload { msg: MsgId(Slug("m4")), op: Slug("hit"), reference: Some(Text("look-2")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
+300 payments Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false }) 
+300 payments Send(SendPayload { msg: MsgId(Slug("m5")), op: Slug("bal"), reference: Some(Text("look-2")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-cached
+310 app Receive(ReceivePayload { msg: MsgId(Slug("m5")), delayed_by: None, duplicate: false, reordered: false }) cached-shown
+360 app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None }) 
+360 app Send(SendPayload { msg: MsgId(Slug("m6")), op: Slug("pay"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) pay-sent
+370 payments Receive(ReceivePayload { msg: MsgId(Slug("m6")), delayed_by: None, duplicate: false, reordered: false }) 
+370 payments Send(SendPayload { msg: MsgId(Slug("m7")), op: Slug("debit"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
+380 ledger Receive(ReceivePayload { msg: MsgId(Slug("m7")), delayed_by: None, duplicate: false, reordered: false }) 
+530 ledger Send(SendPayload { msg: MsgId(Slug("m8")), op: Slug("no"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) ledger-refused
+540 payments Receive(ReceivePayload { msg: MsgId(Slug("m8")), delayed_by: None, duplicate: false, reordered: false }) 
+540 payments Send(SendPayload { msg: MsgId(Slug("m9")), op: Slug("del"), reference: Some(Text("pay-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+540 payments Send(SendPayload { msg: MsgId(Slug("m10")), op: Slug("no"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) refused
+550 cache Receive(ReceivePayload { msg: MsgId(Slug("m9")), delayed_by: None, duplicate: false, reordered: false }) 
+550 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("deleted")) }] }) key-deleted
+550 app Receive(ReceivePayload { msg: MsgId(Slug("m10")), delayed_by: None, duplicate: false, reordered: false }) refused-shown
+550 app State(StatePayload { from: Slug("waiting"), to: Slug("failed"), caused_by_fault: false, reference: None, key: None }) 
+590 app Send(SendPayload { msg: MsgId(Slug("m11")), op: Slug("read"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) last-look
+600 payments Receive(ReceivePayload { msg: MsgId(Slug("m11")), delayed_by: None, duplicate: false, reordered: false }) 
+600 payments Send(SendPayload { msg: MsgId(Slug("m12")), op: Slug("get"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+610 cache Receive(ReceivePayload { msg: MsgId(Slug("m12")), delayed_by: None, duplicate: false, reordered: false }) 
+610 cache Send(SendPayload { msg: MsgId(Slug("m13")), op: Slug("miss"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+620 payments Receive(ReceivePayload { msg: MsgId(Slug("m13")), delayed_by: None, duplicate: false, reordered: false }) 
+620 payments Send(SendPayload { msg: MsgId(Slug("m14")), op: Slug("load"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
+620 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 1, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
+630 ledger Receive(ReceivePayload { msg: MsgId(Slug("m14")), delayed_by: None, duplicate: false, reordered: false }) 
+780 ledger Send(SendPayload { msg: MsgId(Slug("m15")), op: Slug("row"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
+790 payments Receive(ReceivePayload { msg: MsgId(Slug("m15")), delayed_by: None, duplicate: false, reordered: false }) 
+790 payments Send(SendPayload { msg: MsgId(Slug("m16")), op: Slug("set"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
+790 payments Send(SendPayload { msg: MsgId(Slug("m17")), op: Slug("bal"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-after
+800 cache Receive(ReceivePayload { msg: MsgId(Slug("m16")), delayed_by: None, duplicate: false, reordered: false }) 
+800 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("deleted")), to: Text(Text("cached")) }, Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: 5000, currency: CurrencyCode([69, 85, 82]) }) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 1000, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1790, unit: Slug("milliseconds") }) }] }) 
+800 app Receive(ReceivePayload { msg: MsgId(Slug("m17")), delayed_by: None, duplicate: false, reordered: false }) after-shown
