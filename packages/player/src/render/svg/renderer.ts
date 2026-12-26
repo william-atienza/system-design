@@ -77,7 +77,10 @@ export interface SvgRenderer extends Renderer {
     readonly scale?: number;
     readonly elements: ReadonlyMap<string, Element>;
   };
-  /** Change the scene scale (ID-5) and redraw the last frame. */
+  /**
+   * Change the scene scale (ID-5) and redraw the last frame. In a step the scene stays as it is,
+   * and the next frame has the new scale: a still frame there would bring back what has left.
+   */
   setScale(scale: number): void;
   /** Change the scene's accessible name (A11Y-11: `Scene: <title>`) and redraw. */
   setLabel(label: string): void;
@@ -251,6 +254,7 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
     theme: options.theme,
   };
   let root: Element | null = null;
+  /** The still frame drawn now; null in a step. */
   let last: Frame | null = null;
   /** The elements drawn now, by `data-id`. */
   let drawn: ReadonlyMap<string, Element> = new Map();
@@ -294,6 +298,7 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
           : new SvgPrepared(transition, scene, null);
       const { tree, animations } = work.complete();
       draw(tree);
+      last = null;
       const specs: MotionSpec[] = [];
       animations.forEach((a, i) => {
         const el = drawn.get(a.id);
