@@ -1,0 +1,367 @@
+# D4 Inbox: the idempotent consumer (P1-104 slice D4, with the scene of P1-107 and the content of
+# P1-110.D4; batch 27 lane D). It follows the B1 template (docs/authoring-guide.md, "Template
+# notes from B1") and the shape of D2.
+#
+# Status `draft`: the script, the scene and the cloud rows are written. The model `inbox`
+# (P1-100 slice D4) and the wiring come next. The names of the model, its parameters, faults,
+# markers and money fields are those of the contract that the author gave to the model builder.
+# Each amount on a card is in that contract: the wiring proves it against the golden traces.
+# No step has a stage: the closed list has no stage for the delivery of an event (issue #307),
+# and a lesson uses stages on each playing step or on none (STG-6). No lens notes: the site has
+# no lens, so the attacker note is the card `sender`.
+schema_version = "1.2"
+id = "d4"
+slug = "inbox-idempotent-consumer"
+title = "Inbox: the idempotent consumer"
+kind = "design"
+status = "draft"
+duration_minutes = 9
+difficulty = "intermediate"
+prerequisites = ["d1"]
+mitigates = ["mf-03", "mf-05"]
+supported_faults = ["drop", "crash-before-commit", "crash-after-commit"]
+
+# Scene: docs/design/scenes/d4-inbox-idempotent-consumer.md. Positions:
+# docs/design/r1-actor-positions.md, "Lessons on the inbox model". The boxes are in 2 columns,
+# from x 24 to x 984, so the window at 768 px shows each box. The left column is the app and
+# the wallet service at x 168, as in D1, and the 2 tables of the service at x 200. One phone
+# window holds the service and the balance. The
+# broker is in the row of the service, so the 2 pairs of rails are straight. The rail to
+# Notifications has 2 bends, 16 px above that box (NEP-18 rule 3). The service writes the
+# ledger and the inbox in place, so they have no edge (ST-17).
+# Zones (ST-10): the app is in Customer, and each other box is in Data. The lesson teaches no
+# zone boundary. The edge order is part of the layout (ST-16).
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
+  { id = "wallet", name = "Wallet service", icon = "payments-service", zone = "data", x = 168, y = 208 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 808, y = 208 },
+  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 408, columns = [{ table = "accounts", fields = ["balance", "credits"] }] },
+  { id = "inbox", name = "Inbox", icon = "database", zone = "data", x = 200, y = 544 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "data", x = 808, y = 376 },
+]
+edges = [
+  { id = "app-to-wallet", from = "app", to = "wallet", style = "sync" },
+  { id = "wallet-to-app", from = "wallet", to = "app", style = "sync" },
+  { id = "wallet-to-broker", from = "wallet", to = "broker", style = "async" },
+  { id = "broker-to-wallet", from = "broker", to = "wallet", style = "async" },
+  { id = "wallet-to-notifications", from = "wallet", to = "notifications", style = "async" },
+]
+
+# One story, one seed: a wallet has 20.00 EUR, and the broker has one deposit of 100.00 EUR,
+# event `evt-41`. The amounts and the times are the defaults of the model. Only `design` and the
+# fault change between the break and the fix, so compare mode lines them up.
+#
+# The good day: no inbox and no fault. The app reads the balance before and after the deposit.
+[[scenarios]]
+id = "no-inbox-quiet"
+model = "inbox"
+seed = "42"
+params = { design = "no-inbox", first-read = "yes", read-at = { qty = "240", unit = "milliseconds" } }
+
+# The break: the ACK is lost, and the broker delivers the event again (MF-03, MF-05).
+[[scenarios]]
+id = "no-inbox-ack-lost"
+model = "inbox"
+seed = "42"
+params = { design = "no-inbox" }
+faults = [{ id = "ack-lost", kind = "drop", target = "wallet-to-broker", params = { nth = { qty = "1", unit = "messages" } } }]
+
+# The fix: the inbox row and the credit are one transaction. The fault is that of the break.
+[[scenarios]]
+id = "inbox-ack-lost"
+model = "inbox"
+seed = "42"
+params = { design = "inbox" }
+faults = [{ id = "ack-lost", kind = "drop", target = "wallet-to-broker", params = { nth = { qty = "1", unit = "messages" } } }]
+
+# The alternative: 2 transactions. The service stops after the commit of the inbox row.
+[[scenarios]]
+id = "inbox-split-stop"
+model = "inbox"
+seed = "42"
+params = { design = "inbox-two-tx" }
+faults = [{ id = "stop", kind = "crash-after-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "100", unit = "milliseconds" } } }]
+
+# The fix with the same stop: the one transaction does not commit, so no inbox row stays. No
+# part plays this run. Compare mode puts it beside the run with 2 transactions.
+[[scenarios]]
+id = "inbox-one-tx-stop"
+model = "inbox"
+seed = "42"
+params = { design = "inbox" }
+faults = [{ id = "stop", kind = "crash-before-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "100", unit = "milliseconds" } } }]
+
+# The limit of the fix: the inbox removes the row after 300 ms, and a replay delivers the event
+# at 700 ms (BK-34). This run is the first cut of the lane: without it, `late-replay` is a still.
+[[scenarios]]
+id = "inbox-late-replay"
+model = "inbox"
+seed = "42"
+params = { design = "inbox", keep-for = { qty = "300", unit = "milliseconds" }, replay-at = { qty = "700", unit = "milliseconds" }, read-at = { qty = "820", unit = "milliseconds" } }
+
+# The model has a third invariant, "The customer gets one message for each deposit". The break
+# and the late replay violate it, and the golden traces check it. With 3 rows, the controls are
+# below the edge of a window of 1280 x 800 px (INV-2), as in E5. The card `created` names the
+# second message.
+[[invariants]]
+id = "credited-once"
+label = "Each deposit is credited one time"
+
+[[invariants]]
+id = "acked-in-ledger"
+label = "Each confirmed deposit is in the ledger"
+
+[parts.stakes]
+amount = { minor = "10000", currency = "EUR" }
+scenario = "no-inbox-quiet"
+
+[parts.naive]
+scenario = "no-inbox-quiet"
+
+[parts.break]
+scenario = "no-inbox-ack-lost"
+
+[parts.fix]
+scenario = "inbox-ack-lost"
+
+# The part plays the run with 2 transactions. Compare mode puts the run with one transaction
+# and the same stop beside it.
+[parts.alternatives]
+scenario = "inbox-split-stop"
+designs = [
+  { id = "inbox-two-tx", scenario = "inbox-split-stop" },
+  { id = "inbox-one-tx", scenario = "inbox-one-tx-stop" },
+]
+
+[parts.trade-offs]
+scenario = "inbox-late-replay"
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "key", options = ["delivery-id", "event-id", "amount-and-date"], answer = "event-id" },
+  { id = "keep", options = ["one-day", "seven-days", "longer"], answer = "longer" },
+  { id = "message", options = ["before-commit", "after-commit"], answer = "after-commit" },
+  { id = "exactly-once", options = ["remove-inbox", "keep-inbox"], answer = "keep-inbox" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+#
+# The app views: the phone shows the balance that the ledger has at the end of the step. `as_of`
+# is the marker of the amount, so each screen says "Updated now". The break and the late replay
+# show 220.00 EUR.
+
+# 1. Stakes (no-inbox-quiet): the app reads 20.00 EUR. 0 to 40 ms.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "first-read"
+app = { screen = "balance", amounts = ["opening-balance"], as_of = "balance-opened" }
+
+# 2. Naive design, on a good day (no-inbox-quiet): the delivery and the credit, 100 to 140 ms.
+# Then the message, the ACK and the read of 120.00 EUR, 140 to 280 ms.
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "delivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "one-message"
+part = "naive"
+card = "situation"
+marker = "message-sent"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+# 3. Break it (no-inbox-ack-lost): 0 to 160 ms, 400 to 420 ms, and 440 to 560 ms. The step
+# `created` opens at the row change from 120.00 to 220.00 EUR.
+[[steps]]
+id = "ack-lost"
+part = "break"
+card = "failure"
+marker = "delivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "again"
+part = "break"
+card = "failure"
+marker = "redelivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+predict = { options = ["one-credit", "second-credit"], answer = "second-credit", reveal = "created" }
+
+[[steps]]
+id = "created"
+part = "break"
+card = "failure"
+marker = "credited-again"
+app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
+
+# 4. The fix (inbox-ack-lost): 0 to 140 ms, 140 to 160 ms, 400 to 420 ms, and 440 to 560 ms.
+[[steps]]
+id = "one-transaction"
+part = "fix"
+card = "mechanism"
+marker = "delivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "after-commit"
+part = "fix"
+card = "mechanism"
+marker = "message-sent"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "second-copy"
+part = "fix"
+card = "mechanism"
+marker = "redelivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+predict = { options = ["posts-again", "confirms-only", "stays-silent"], answer = "confirms-only", reveal = "key-rejects" }
+
+[[steps]]
+id = "key-rejects"
+part = "fix"
+card = "mechanism"
+marker = "duplicate-found"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+# 5. Alternatives (inbox-split-stop): 0 to 240 ms, and 400 to 560 ms. `options` is a still.
+[[steps]]
+id = "two-transactions"
+part = "alternatives"
+card = "decision"
+marker = "delivered"
+app = { screen = "balance", amounts = ["opening-balance"], as_of = "balance-opened" }
+predict = { options = ["twenty", "one-twenty", "two-twenty"], answer = "twenty", reveal = "short" }
+
+[[steps]]
+id = "short"
+part = "alternatives"
+card = "decision"
+marker = "redelivered"
+app = { screen = "balance", amounts = ["opening-balance"], as_of = "balance-opened" }
+
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "redelivered"
+
+# 6. Trade-offs (inbox-late-replay): the full run, 0 to 860 ms. `costs` is a still.
+[[steps]]
+id = "late-replay"
+part = "trade-offs"
+card = "trade-off"
+marker = "delivered"
+app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "delivered"
+
+# 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "duplicate-found"
+
+# 8. Compliance notes.
+[[steps]]
+id = "sender"
+part = "compliance"
+card = "evidence"
+marker = "duplicate-found"
+
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "duplicate-found"
+
+# 9. Decide.
+[[steps]]
+id = "decide-key"
+part = "decide"
+card = "decision"
+marker = "duplicate-found"
+
+[[steps]]
+id = "decide-keep"
+part = "decide"
+card = "decision"
+marker = "duplicate-found"
+
+[[steps]]
+id = "decide-message"
+part = "decide"
+card = "decision"
+marker = "duplicate-found"
+
+[[steps]]
+id = "decide-exactly-once"
+part = "decide"
+card = "decision"
+marker = "duplicate-found"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-duplicate-credit"
+step = "created"
+
+[[outcomes]]
+id = "describe-inbox"
+step = "key-rejects"
+
+[[outcomes]]
+id = "explain-one-transaction"
+step = "short"
+
+[[outcomes]]
+id = "select-duplicate-check"
+step = "options"
+
+[[outcomes]]
+id = "explain-keep-time"
+step = "late-replay"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "audit"
+
+# The amounts of the app views. `sdc check` proves each amount against a golden trace: the
+# `balance` reply that the wallet service sends to the app. One run value for each amount.
+[[run_values]]
+name = "opening-balance"
+money = { minor = "2000", currency = "EUR" }
+scenario = "no-inbox-quiet"
+marker = "balance-opened"
+field = "amount"
+
+[[run_values]]
+name = "credited-balance"
+money = { minor = "12000", currency = "EUR" }
+scenario = "no-inbox-quiet"
+marker = "balance-read"
+field = "amount"
+
+[[run_values]]
+name = "doubled-balance"
+money = { minor = "22000", currency = "EUR" }
+scenario = "no-inbox-ack-lost"
+marker = "balance-read"
+field = "amount"

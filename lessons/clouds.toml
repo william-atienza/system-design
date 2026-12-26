@@ -1257,6 +1257,96 @@ source = "https://docs.cloud.google.com/workflows/docs/understand-idempotency"
 checked = "2026-12-25"
 
 # ---------------------------------------------------------------------------------------------
+# D4 Inbox, the idempotent consumer: a claim for each run (P1-110.D4). No new run. The broker
+# uses the job `event-queue` of D1, and the inbox and the ledger are 2 tables of one `records`
+# database. The wallet service is your code on each cloud: each provider says that the receiver
+# must be idempotent. The duplicate check of each broker has a limit, so the inbox stays.
+#
+# Read on 2026-12-26, as the copies of 2026-12-06 to 2026-12-26 that the fetch tool of the
+# author gave. The build machine cannot open these hosts. The words that support each claim:
+# - SQS, queue types: "You should design your application to handle potential duplicate
+#   messages by using idempotent operations".
+# - SQS, visibility timeout: "If you don't delete it before the timeout expires, the message
+#   becomes visible again in the queue".
+# - SQS, exactly-once processing: "If you retry the SendMessage action within the 5-minute
+#   deduplication interval, Amazon SQS doesn't introduce any duplicates into the queue."
+# - Service Bus, message loss and duplicates: "If the consumer fails before completing, the lock
+#   expires and the message is delivered again." "Make processing idempotent."
+# - Service Bus, duplicate detection: "This value defaults to 10 minutes for queues and topics,
+#   with a minimum value of 20 seconds and a maximum value of 7 days." "No other parts of the
+#   message other than the MessageId are considered." "The basic tier ... doesn't support
+#   duplicate detection."
+# - Pub/Sub, subscription overview: "After the deadline passes ... Pub/Sub attempts to redeliver
+#   the message." "requires your subscriber to be idempotent when processing messages".
+# - Pub/Sub, exactly-once delivery: "Only the pull subscription type supports exactly-once
+#   delivery". "within a cloud region". "Multiple unique publishes by the publishing client,
+#   across retries, leads to redeliveries with different message IDs."
+# - PostgreSQL 17, transactions: "it bundles multiple steps into a single, all-or-nothing
+#   operation". Constraints: "Unique constraints ensure that the data contained in a column ...
+#   is unique among all the rows in the table."
+# - SQL Server and Azure SQL Database, transactions: "If a transaction encounters errors and
+#   must be canceled or rolled back, then all of the data modifications are erased."
+# The sentence of SQS says "After that": the page gives the interval, and the time after it is
+# an inference. The SME checks it.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "event-consumer"
+cloud = "aws"
+own_code = true
+setting = "A service that you run. Make it idempotent: a duplicate message must change nothing."
+source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "event-consumer"
+cloud = "azure"
+own_code = true
+setting = "A service that you run. Make it idempotent: use the message ID or a business ID as the key."
+source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-message-loss-and-duplicates"
+checked = "2026-12-26"
+
+[[services]]
+job = "event-consumer"
+cloud = "gcp"
+own_code = true
+setting = "A service that you run. Make it idempotent: Pub/Sub can deliver a message more than once."
+source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "d4"
+treatment = "existing-runs"
+boxes = [
+  { actor = "broker", job = "event-queue" },
+  { actor = "wallet", job = "event-consumer" },
+  { actor = "ledger", job = "records" },
+  { actor = "inbox", job = "records" },
+]
+
+[[lessons.behaviours]]
+name = "A second delivery after a lost ACK"
+runs = ["no-inbox-quiet", "no-inbox-ack-lost"]
+aws   = { claim = "same", setting = "A standard queue. A message that you do not delete is visible again after the visibility timeout.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "A queue, received in peek-lock mode. When the lock expires, Service Bus delivers the message again.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-message-loss-and-duplicates", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "One pull subscription. After the acknowledgement deadline, Pub/Sub delivers the message again.", source = "https://docs.cloud.google.com/pubsub/docs/subscription-overview", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The duplicate check of the broker"
+runs = ["inbox-ack-lost", "inbox-late-replay"]
+step = "options"
+aws   = { claim = "differs", sentence = "Amazon SQS: a FIFO queue removes a repeated send in a 5-minute interval. After that, the inbox must reject it.", setting = "A FIFO queue. Each send has a message deduplication ID.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html", checked = "2026-12-26" }
+azure = { claim = "differs", sentence = "Service Bus: duplicate detection compares the message ID in a window of 7 days at most. Keep the inbox.", setting = "Duplicate detection is on, in the standard or premium tier. The default window is 10 minutes.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/duplicate-detection", checked = "2026-12-26" }
+gcp   = { claim = "differs", sentence = "Pub/Sub: exactly-once delivery is for a pull subscription in one region. A second publish has a new message ID.", setting = "A pull subscription with exactly-once delivery.", source = "https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "A stop between the 2 writes"
+runs = ["inbox-split-stop", "inbox-one-tx-stop"]
+aws   = { claim = "same", setting = "The 2 tables are in one database. One transaction has the inbox insert and the credit.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "The 2 tables are in one database. One transaction has the inbox insert and the credit.", source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The 2 tables are in one database. One transaction has the inbox insert and the credit.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2026-12-26" }
+
+# ---------------------------------------------------------------------------------------------
 # G3 Active-passive disaster recovery: a claim for each run. No new run. The fence of the lesson
 # is an epoch check in your code. No provider promises a sure fence for the old primary.
 # ---------------------------------------------------------------------------------------------
