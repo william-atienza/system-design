@@ -20,8 +20,17 @@ export interface TraceEvent {
     src_func?: string;
   };
 }
-/** The items that shard `i/n` measures; every item with no shard. */
-export function shardOf<T>(items: readonly T[], spec: string | undefined): T[];
+/** The items that shard `i/n` measures, balanced by `weigh`; every item with no shard. */
+export function shardOf<T>(
+  items: readonly T[],
+  spec: string | undefined,
+  weigh?: (item: T) => number,
+): T[];
+/** tools/budget/frame-times.json. */
+export interface FrameTimes {
+  rows: Record<string, number>;
+}
+export function playSeconds(times: FrameTimes, name: string): number;
 /** The most time off the CPU that one frame's work can hold, in ms. */
 export const OFF_CPU_MAX_MS: number;
 export function frameWork(events: readonly TraceEvent[]): {

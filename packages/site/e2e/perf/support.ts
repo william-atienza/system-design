@@ -12,6 +12,7 @@ import {
   publishedLessons,
   type Budgets,
   type FrameBaseline,
+  type FrameTimes,
   type Results,
 } from '../../../../tools/budget/perf-lib.mjs';
 
@@ -59,6 +60,10 @@ const budgets = JSON.parse(
 const baseline = JSON.parse(
   readFileSync(join(ROOT, 'tools', 'budget', 'frame-baseline.json'), 'utf8'),
 ) as FrameBaseline;
+/** The seconds of each frame row, which divide the rows among the shards. No limit and no gate. */
+export const TIMES = JSON.parse(
+  readFileSync(join(ROOT, 'tools', 'budget', 'frame-times.json'), 'utf8'),
+) as FrameTimes;
 /** Runs per metric; the median of them is the figure (budgets.json, method.runs). */
 export const RUNS = budgets.method.runs;
 /** Replays before the heap is read (budgets.json, method.replays). */

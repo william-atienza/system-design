@@ -225,6 +225,12 @@
   color: var(--ls-color-failed);
 }
 
+@media (forced-colors: active) {
+  .predict-verdict[data-verdict] > .glyph {
+    color: CanvasText;
+  }
+}
+
 .predict-what-label {
   color: var(--ls-color-muted);
 }

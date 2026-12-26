@@ -247,7 +247,7 @@ P0-07 draws the icons. This section fixes what the rest of the language needs fr
 
 - **ICO-1** There is one icon family of 21 actor icons. Each is drawn on a 24 px grid with a 1.5 px stroke, rounded joins and caps, one colour through `currentColor`, and no fill.
 - **ICO-2** An icon must be shown at 18 px inside the icon tile of a node (**NEP-2**) and at 16 px in the timeline, the transcript, the hop list and the state diff. It must stay recognisable at 16 px and distinguishable from every other icon without colour (Live Rails, P1-151: until then 24 px in a node).
-- **ICO-3** An icon in a node must be drawn in `--ls-color-card` on its tile, which is `--ls-color-ink` when the node is lit or at rest and `--ls-color-dim` when it is dimmed. Anywhere else an icon must take the colour of the text beside it. An icon must never take a state colour (Live Rails, P1-151). Exception: the icon of a provider keeps its colours on its white tile (**CLD-25**, **CLD-27**).
+- **ICO-3** An icon in a node must be drawn in `--ls-color-card` on its tile, which is `--ls-color-ink` when the node is lit or at rest and `--ls-color-dim` when it is dimmed. Anywhere else an icon must take the colour of the text beside it. An icon must never take a state colour (Live Rails, P1-151). Exceptions: the icon of a provider keeps its colours on its white tile (**CLD-25**, **CLD-27**), and the tick or cross of an answer takes its state colour (**PRD-6**).
 - **ICO-4** No icon may use a brand shape, a logo or a national currency symbol. The card network is a neutral hub with four spokes. Exception: a service box of a cloud view shows the icon of its provider (**CLD-25**). That icon is not one of the 21 actor icons.
 - **ICO-5** Each icon must ship as an SVG symbol with a `<title>` and the stable id `actor-<slug>`. The slugs are the 21 icon names of [`lesson-format.md`](lesson-format.md#fields).
 - **ICO-6** An icon in a node is decorative, because the node's name is beside it: it must be hidden from assistive technology there. An icon used without a visible name must expose its title.
@@ -278,7 +278,7 @@ P0-07 draws the icons. This section fixes what the rest of the language needs fr
 
 The glyph idea for each actor is in the plan's table. The same sprite carries the state cue glyphs (tick, cross, hourglass, double-stroke back arrow, chevron, question mark) and the static money marks (key, seal, hold brackets, stamp ring).
 
-- **ICO-7** A state cue glyph must be drawn at 12 px inside a chip and at 16 px elsewhere, with the same stroke rules as the actor icons. It takes its role's state colour, or `--ls-color-on-state` on a solid fill.
+- **ICO-7** A state cue glyph must be drawn at 12 px inside a chip and at 16 px elsewhere (20 px for an answer, **PRD-6**), with the same stroke rules as the actor icons. It takes its role's state colour, or `--ls-color-on-state` on a solid fill.
 
 ## Node, edge and packet grammar
 

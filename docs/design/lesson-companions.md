@@ -486,7 +486,7 @@ The Product and Team Lead answered these at the design gate (review of 3fb67c6 o
 4. **The twelfth stage** stays open (**STG-9**). The candidates are `publish` and `clear`.
 5. **Screens not in the set:** declined, refunded, and a strong-customer-authentication challenge ("Confirm it's you"). They wait for a lesson that needs them, such as B5 or D3.
 
-Still to check on the first captures of the building tasks: that the cross of a missed prediction (**PRD-6**) is not read as "the system failed"; that the 12 px hatch swatch of **LNS-1** reads as the scope hatch; and the order of the polite sentences at a step change, the player's first, then the pane's, then the predict card's.
+Still to check on the first captures of the building tasks: that the 12 px hatch swatch of **LNS-1** reads as the scope hatch; and the order of the polite sentences at a step change, the player's first, then the pane's, then the predict card's.
 
 ## Not in this task
 
