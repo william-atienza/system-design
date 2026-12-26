@@ -66,7 +66,6 @@ jobs:
       - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
       - run: pnpm --filter @sda/site exec playwright test -c playwright.perf.config.ts e2e/perf/frame-work.spec.ts
         env:
-          MEASURE_PLAYS: '3'
           MEASURE_ROWS: >-
             b5-holds-and-available-balance-full
             d2-queues-and-logs-full
