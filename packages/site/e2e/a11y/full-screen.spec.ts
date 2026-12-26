@@ -180,8 +180,10 @@ for (const [width, height] of [
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await enter(page);
-      if (compare) await page.keyboard.press('c');
-      else await ask(page);
+      if (compare) {
+        await page.keyboard.press('c');
+        await expect(page.locator('sd-player')).toHaveAttribute('data-compare', /wide|tabs/);
+      } else await ask(page);
       const stage = await page.locator('.ls-stage').boundingBox();
       expect(stage?.width).toBeGreaterThan(width - 40);
       const names = ['play', 'next', 'more', 'fullscreen'].map((n) => control(page, n));

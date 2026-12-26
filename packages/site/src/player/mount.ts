@@ -13,8 +13,8 @@
 //   pays for nothing it does not use: re-run, seed, fragment and fault deck (rerun.ts, pages whose
 //   lesson names a module), the "cannot change the runs" notice (no-rerun.ts, the other lesson pages)
 //   and compare mode (compare.ts, lessons with two designs or more). They run after this script,
-//   once the mount says `ready`, so the first frame never waits on them, and none is loaded with
-//   `import()`.
+//   once the mount says `ready`, so the first frame never waits on them. Compare mode itself and the
+//   payload inspector load with `import()` at the first press (ADR-014).
 // - Ready only when everything loaded (#143): the card text is built and the player loaded before
 //   the mount says `ready`. On any failure the mount says `failed`, the player and its controls
 //   are hidden (site.css) and the "did not load" line shows; the static steps below the player

@@ -66,18 +66,21 @@ void test('only the toy lesson may re-run (batch 9 ruling 4)', () => {
 });
 
 void test('the seed control and the mount load nothing, build no URL and have no HTML sink', () => {
+  // The hook of compare mode has one `import()`. test/split.test.ts pins its literal path.
+  const hook = '../src/player/compare.ts';
   for (const file of [
     '../src/player/seed.ts',
     '../src/player/mount.ts',
     '../src/player/rerun.ts',
-    '../src/player/compare.ts',
+    hook,
+    '../../player/src/compare/mode.ts',
     '../src/player/no-rerun.ts',
   ]) {
     const source = read(file).replace(/^\s*\/\/.*$/gm, '');
     for (const banned of [
       /\bfetch\s*\(/,
       /\bnew\s+URL\s*\(/,
-      /\bimport\s*\(/,
+      ...(file === hook ? [] : [/\bimport\s*\(/]),
       /innerHTML|outerHTML|insertAdjacentHTML|document\.write/,
       /\beval\b|new\s+Function/,
       /location\.search|URLSearchParams/,

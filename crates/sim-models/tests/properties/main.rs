@@ -27,6 +27,8 @@ mod decimals;
 mod dr_active_active;
 #[cfg(feature = "module-g")]
 mod dr_active_passive;
+#[cfg(feature = "module-b5")]
+mod holds;
 #[cfg(feature = "module-b")]
 mod idempotency;
 #[cfg(feature = "module-b3")]
@@ -47,3 +49,5 @@ mod reconciliation;
 mod replication;
 #[cfg(feature = "module-d")]
 mod saga;
+#[cfg(feature = "module-e")]
+mod stand_in;

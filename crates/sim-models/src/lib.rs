@@ -29,6 +29,8 @@ pub mod dr_active_active;
 pub mod dr_active_passive;
 #[cfg(feature = "module-d")]
 pub mod formats;
+#[cfg(feature = "module-b5")]
+pub mod holds;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
@@ -36,6 +38,7 @@ pub mod idempotency;
 #[cfg(any(
     feature = "module-b",
     feature = "module-b3",
+    feature = "module-b5",
     feature = "module-d",
     feature = "module-g"
 ))]
@@ -60,6 +63,8 @@ pub mod reconciliation;
 pub mod replication;
 #[cfg(feature = "module-d")]
 pub mod saga;
+#[cfg(feature = "module-e")]
+pub mod stand_in;
 #[cfg(feature = "toy")]
 pub mod toy;
 
@@ -77,6 +82,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &decimals::Decimals,
     #[cfg(feature = "module-b3")]
     &isolation::BalanceIsolation,
+    #[cfg(feature = "module-b5")]
+    &holds::AccountHolds,
     #[cfg(feature = "module-c")]
     &replication::LedgerReplication,
     #[cfg(feature = "module-c")]
@@ -93,6 +100,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
     &breaker::CircuitBreaker,
+    #[cfg(feature = "module-e")]
+    &stand_in::StandIn,
     #[cfg(feature = "module-g")]
     &reconciliation::Reconciliation,
     #[cfg(feature = "module-g")]

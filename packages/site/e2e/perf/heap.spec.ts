@@ -5,17 +5,13 @@
 // B1 with both scenes, naive against fixed, replayed the same way, is a row of its own.
 import { test, type Browser, type BrowserContext } from '@playwright/test';
 import { COMPARE_LESSONS, REPLAYS, RUNS, check, open, playThrough } from './support.ts';
+import { setCompare } from '../support/more.ts';
 
 async function heapAfterReplays(context: BrowserContext, compare = false): Promise<number> {
   const page = await context.newPage();
   if (compare) {
     await open(page, COMPARE_LESSONS['b1-idempotency-keys-compare']);
-    await page.evaluate(() => {
-      const el = document.querySelector('sd-player') as unknown as {
-        compare: { toggle(on: boolean): boolean };
-      };
-      if (!el.compare.toggle(true)) throw new Error('no compare mode');
-    });
+    await setCompare(page);
   } else await open(page);
   for (let i = 0; i < REPLAYS; i++) await playThrough(page, 2);
   const cdp = await context.newCDPSession(page);
