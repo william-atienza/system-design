@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"inbox","scenario":"inbox-one-tx-stop","seed":"42","params":{"design":"inbox"},"faults":[{"id":"stop","kind":"crash-before-commit","target":"wallet","params":{"nth":{"qty":"1","unit":"commits"},"restart-after":{"qty":"100","unit":"milliseconds"}}}]}

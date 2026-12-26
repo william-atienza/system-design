@@ -31,6 +31,8 @@ mod dr_active_passive;
 mod holds;
 #[cfg(feature = "module-b")]
 mod idempotency;
+#[cfg(feature = "module-d4")]
+mod inbox;
 #[cfg(feature = "module-b3")]
 mod isolation;
 #[cfg(feature = "module-b")]
