@@ -268,6 +268,8 @@ export function mountCompare(host: SdPlayerElement, region: HTMLElement | null =
     x.scene?.setAttribute('aria-label', 'Scene area');
     x.bar?.setAttribute('aria-label', 'Invariants');
     stage.prepend(...[x.bar, x.scene].filter((n): n is Element => n !== null));
+    // The next time makes a new scene box: a side has three parts, one for each row (compare.css).
+    y.scene?.remove();
     y.bar = y.scene = null;
     host.removeAttribute('data-compare');
     const [trace, ...scenarios] = saved;

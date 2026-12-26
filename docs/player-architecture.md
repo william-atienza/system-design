@@ -122,7 +122,7 @@ const player = new Player({ renderer, driver: createWaapiDriver() });
 player.load({ lesson, trace });
 ```
 
-`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. It then observes its own width with a `ResizeObserver` and calls `setScale(sceneScale(width))`, clamped to 0.72 to 1; below 0.72 the element scrolls instead (ID-5, ID-7). The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
+`<sd-player>` does this itself when it is connected, unless the host has called `setRenderer`. It then observes its own width with a `ResizeObserver` and calls `setScale(sceneScale(width))`, clamped to 0.72 to 1; below 0.72 the element scrolls instead (ID-5, ID-7). In a step `setScale` draws nothing: the next frame has the new scale. The page loads `@sda/tokens` (`tokens.css`, `motion.css`) and `packages/player/src/styles/player.css`. The renderer writes classes and token variables only: no `style` attribute and no `<style>` element (S8). Options:
 
 | Option   | Default | Does                                                                                         |
 | -------- | ------- | -------------------------------------------------------------------------------------------- |
@@ -323,7 +323,7 @@ gate: ((index: number) => Promise<void> | undefined) | null; // in play, a step 
 get traces(): readonly Trace[];                              // the default trace, then the scenarios
 ```
 
-`mountCompare` takes the lesson and the runs from the player as loaded, so both sides always share the seed of the last load. A load it did not make (a re-run at another seed) ends compare mode and leaves the new runs on side A. Leaving restores the page's runs at the same position.
+`mountCompare` takes the lesson and the runs from the player as loaded, so both sides always share the seed of the last load. A load it did not make (a re-run at another seed) ends compare mode and leaves the new runs on side A. Leaving restores the page's runs at the same position, and removes all that compare mode made. So the layout is the same each time it opens.
 
 **Size.** The page loads compare mode with the player (one chunk): a separate chunk would cost the shared-chunk split on every page, more than compare itself. Compare adds about 2.5 KB gzipped to every page's player JavaScript (`pnpm budget:size`).
 
