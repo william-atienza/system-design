@@ -1056,6 +1056,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 6.4
 - **Depends on:** P0-83, P0-84, P1-141, P0-30
+- **Status note (batch 27):** Under testing. #434 adds a balance screen with the age of the balance. Lessons C4 (#437) and D4 (#439) use it. Lesson C2 now has the customer view too.
 - **Status note (batch 26):** Under testing. #423 (owner request) adds the customer view to B3, C1, D3, E1, G3 and G4. B7, D2, D7 and G1 stay without it: no customer uses a phone in those runs. C2 needs a new screen that shows an old balance (#404).
 - **Goal:** Beside the diagram, a phone outline shows what the customer sees at each step ("pending", "paid twice", "unknown"), so the learner connects the system to the customer's screen.
 - **Context:** Batch 13 plan (rulings 1 and 4; finding 7); size ruling (lane F allowance 1.5 KB, script emitted only on lessons with app views); P0-83 (`app` field); P1-141 (layouts at 1200, 768 and below 768 px, and in compare mode); the player sends `step-start`, `seek` and `design` events (`packages/player/src/player/events.ts`).
@@ -1157,6 +1158,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 7
 - **Depends on:** P0-84, P1-150, P1-151
+- **Status note (batch 27):** Under testing. #436 removes what fades out when its fade ends, and hides old rows from a screen reader. #438 keeps the layout of Compare mode when it opens again.
 - **Goal:** A message is felt on its rail: the rail fills as the slip travels, dashes flow while it is on the way, an arrival rings and bumps the node, a drop stops and is marked, and the time of the hop is stamped beside the rail. In reduced motion the still forms say the same.
 - **Context:** Re-scoped on 2026-12-21 from "Motion accents: travelling chevrons, arrival ring, drop mark": the travelling chevrons were never built and the rail fill replaces them. `docs/design-language.md`: NEP-22, NEP-22a, NEP-34, MOT-6, MOT-7, MOT-7a, MOT-8, MOT-13, MOT-16 to MOT-25, A11Y-1, A11Y-4, A11Y-5, PERF-5, PERF-8 to PERF-10, the motion table rows M2 to M6; ADR-010 point 1 (the flow dashes are the one loop in a lesson scene); ADR-009 for the motion-accent limits that stand (transform and opacity only, at most 12 animating). This task no longer waits for P0-43.
 - **Scope:**
@@ -1386,6 +1388,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 7.1
 - **Depends on:** P0-18, P0-19, P1-151
+- **Status note (batch 27):** Under testing. #436 puts the old rows of a store in one group that a screen reader does not read.
 - **Goal:** B3 shows what each transaction read and wrote, and G1 shows its breaks, also at 375 px.
 - **Context:** `docs/lesson-format.md` ("Table columns"); K-7 and NEP-11; ADR-003 (amendment of 2026-12-24). The Solution Architect ruled that the field needs no new schema version. The record was added on 2026-12-24, after the merge of #356.
 - **Scope:**
@@ -2545,9 +2548,10 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 #### P1-38 · Models for C3, C4 and C5: partitioning and hot keys, caching rules, CQRS views
 
-- **Status:** Pending
+- **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.9
 - **Depends on:** P1-35
+- **Status note (batch 27):** In progress. The caching model of C4 is merged (#433, corrected in #437). The herd has 9 keys, not 12. At most 12 elements can move at one time. Also, a packet covered an order badge that had 2 digits. The models of C3 and C5 are open. With the C2 phone view, `module-c` has 125,320 B. The allowance of batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5 possibly need a second bundle.
 - **Goal:** Models show hot-account contention under partitioning, a stale cached balance being spent, and a CQRS view lagging its ledger, each with its fix.
 - **Context:** "Phase 1: general system design" (module C, overlap rules: C3 is the concept lesson for hot keys, I8 applies it); "Trace contract"; "Scenarios and fault injection". Catalogue: MF-17, MF-31.
 - **Scope:**
@@ -2680,6 +2684,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.6
 - **Depends on:** P1-35, P1-05
+- **Status note (batch 27):** In progress. The inbox model of D4 is merged (#435), in a new bundle, `module-d4` (ADR-001). #439 corrects the order of one invariant result. The model of D6 is open.
 - **Status note (batches 24 and 25):** In progress. The D2 model is merged (#395, which carries #391). The models of D4 and D6 are open. `module-d` has about 1,150 B free with #401, so the next model needs a second bundle and a ruling under ADR-001 (#403).
 - **Goal:** Models show ordering and dead-letter loss in queues and logs, idempotent consumption through an inbox, and money landing on the wrong business day at cut-off.
 - **Context:** "Phase 1: general system design" (module D; D6 is the concept lesson that I5 applies); "Scenarios and fault injection". Catalogue: MF-03, MF-05, MF-26, MF-27, MF-28, MF-29.
@@ -2816,6 +2821,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (batch 27):** In progress. #432 corrects two cards of B5. The scripts of A3 to A5 and B6 are open.
 - **Status note (batch 26):** In progress. The B5 script is merged (#427). The scripts of A3 to A5 and B6 are open.
 - **Goal:** Five lesson scripts, written to the B1 template, that a designer can draw and an engineer can bind to trace markers.
 - **Context:** "Lesson anatomy" (A3 and A5 use kind `concept`); "Phase 1: general system design" (overlap rules); "Step card typology"; "Coding standards per language" (TOML and Markdown); "Content status". Catalogue: MF-04, MF-12, MF-15, MF-24.
@@ -2852,6 +2858,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (batch 27):** In progress. The C4 script is merged (#437). C3, C5 and C6 are open.
 - **Status note (batches 14 to 20):** In progress. The scripts of C1 and C2 are merged (#366). C3 to C6 are open.
 - **Goal:** Six data-and-consistency scripts, written to the B1 template, each anchored to a money failure and bindable to model markers.
 - **Context:** "Lesson anatomy"; "Phase 1: general system design" (module C; C3 is the concept lesson for I8); "First release slice and its order" (batches 1, 3 and 4); "Step card typology". Catalogue: MF-17, MF-30, MF-31.
@@ -2888,6 +2895,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (batch 27):** In progress. The D4 script is merged (#439). #432 corrects one card of E5. The scripts of D5, D6, E3 and E4 are open.
 - **Status note (batch 26):** In progress. The E5 script is merged (#429). #421 corrects the text of D2 (#403). The other five scripts are open.
 - **Status note (batches 24 and 25):** In progress. The D2 script is merged (#395). The other six scripts are open. Text follow-ups: #403.
 - **Goal:** Seven messaging and resilience scripts, written to the B1 template and bindable to model markers.
@@ -3033,6 +3041,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.7
 - **Depends on:** P1-102, P1-103, P1-12
+- **Status note (batch 27):** In progress. The C4 scene is merged (#437). The other seven are open.
 - **Status note (batch 26):** In progress. The B5 scene is merged (#427). The other eight are open.
 - **Status note (batches 14 to 20):** In progress. The scenes of C1 and C2 are merged (#366), in `docs/design/scenes/`. The other nine are open.
 - **Goal:** Eleven scene layouts and motion specifications, derived from the B1 template, ready for wiring without design questions.
@@ -3068,6 +3077,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Motion and Visual Designer  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.8
 - **Depends on:** P1-104, P1-105, P1-12
+- **Status note (batch 27):** In progress. The D4 scene is merged (#439). Seven of the twelve scenes are open.
 - **Status note (batch 26):** In progress. The E5 scene is merged (#429). #421 corrects the D2 scene on phones and tablets. Eight of the twelve scenes are open.
 - **Status note (batches 24 and 25):** In progress. The D2 scene is merged (#395). Nine of the twelve scenes are open.
 - **Status note (batches 21 to 23):** In progress. The scenes of G3 (#379) and G4 (#381) are merged, in `docs/design/scenes/`. The other ten are open.
@@ -3167,6 +3177,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 108.8 agent-hours in total (29 sub-issues of 3.8 h; about 37.5 h elapsed with three agents in parallel); planned finish day 11
 - **Depends on:** P1-36, P1-38 to P1-40, P1-99 to P1-101, P1-106 to P1-109, P1-73, P1-115
+- **Status note (batch 27):** In progress. C4 (#437) and D4 (#439) are published as `unreviewed`: 10 of 29 lessons.
 - **Status note (batch 26):** In progress. B5 (#427) and E5 (#429) are published as `unreviewed`: 8 of 29 lessons.
 - **Status note (batches 24 and 25):** In progress. D2 is published as `unreviewed` (#395): 6 of 29 lessons.
 - **Status note (batches 21 to 23):** In progress. G3 (#379) and G4 (#381) are published as `unreviewed`: 5 of 29 lessons. D7 is not in this count; its task is P1-273.

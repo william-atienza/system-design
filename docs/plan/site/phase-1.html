@@ -2592,6 +2592,9 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 6.4</li>
 <li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P0-30</li>
+<li><strong>Status note (batch 27):</strong> Under testing. #434 adds a
+balance screen with the age of the balance. Lessons C4 (#437) and D4
+(#439) use it. Lesson C2 now has the customer view too.</li>
 <li><strong>Status note (batch 26):</strong> Under testing. #423 (owner
 request) adds the customer view to B3, C1, D3, E1, G3 and G4. B7, D2, D7
 and G1 stay without it: no customer uses a phone in those runs. C2 needs
@@ -2893,6 +2896,9 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 7</li>
 <li><strong>Depends on:</strong> P0-84, P1-150, P1-151</li>
+<li><strong>Status note (batch 27):</strong> Under testing. #436 removes
+what fades out when its fade ends, and hides old rows from a screen
+reader. #438 keeps the layout of Compare mode when it opens again.</li>
 <li><strong>Goal:</strong> A message is felt on its rail: the rail fills
 as the slip travels, dashes flow while it is on the way, an arrival
 rings and bumps the node, a drop stops and is marked, and the time of
@@ -3576,6 +3582,9 @@ Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 7.1</li>
 <li><strong>Depends on:</strong> P0-18, P0-19, P1-151</li>
+<li><strong>Status note (batch 27):</strong> Under testing. #436 puts
+the old rows of a store in one group that a screen reader does not
+read.</li>
 <li><strong>Goal:</strong> B3 shows what each transaction read and
 wrote, and G1 shows its breaks, also at 375 px.</li>
 <li><strong>Context:</strong> <code>docs/lesson-format.md</code> ("Table
@@ -6222,12 +6231,19 @@ id="p1-38--models-for-c3-c4-and-c5-partitioning-and-hot-keys-caching-rules-cqrs-
 · Models for C3, C4 and C5: partitioning and hot keys, caching rules,
 CQRS views</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 8.9</li>
 <li><strong>Depends on:</strong> P1-35</li>
+<li><strong>Status note (batch 27):</strong> In progress. The caching
+model of C4 is merged (#433, corrected in #437). The herd has 9 keys,
+not 12. At most 12 elements can move at one time. Also, a packet covered
+an order badge that had 2 digits. The models of C3 and C5 are open. With
+the C2 phone view, <code>module-c</code> has 125,320 B. The allowance of
+batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5
+possibly need a second bundle.</li>
 <li><strong>Goal:</strong> Models show hot-account contention under
 partitioning, a stale cached balance being spent, and a CQRS view
 lagging its ledger, each with its fix.</li>
@@ -6545,6 +6561,10 @@ Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 8.6</li>
 <li><strong>Depends on:</strong> P1-35, P1-05</li>
+<li><strong>Status note (batch 27):</strong> In progress. The inbox
+model of D4 is merged (#435), in a new bundle, <code>module-d4</code>
+(ADR-001). #439 corrects the order of one invariant result. The model of
+D6 is open.</li>
 <li><strong>Status note (batches 24 and 25):</strong> In progress. The
 D2 model is merged (#395, which carries #391). The models of D4 and D6
 are open. <code>module-d</code> has about 1,150 B free with #401, so the
@@ -6872,6 +6892,8 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batch 27):</strong> In progress. #432 corrects
+two cards of B5. The scripts of A3 to A5 and B6 are open.</li>
 <li><strong>Status note (batch 26):</strong> In progress. The B5 script
 is merged (#427). The scripts of A3 to A5 and B6 are open.</li>
 <li><strong>Goal:</strong> Five lesson scripts, written to the B1
@@ -6956,6 +6978,8 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batch 27):</strong> In progress. The C4 script
+is merged (#437). C3, C5 and C6 are open.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
 scripts of C1 and C2 are merged (#366). C3 to C6 are open.</li>
 <li><strong>Goal:</strong> Six data-and-consistency scripts, written to
@@ -7038,6 +7062,9 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batch 27):</strong> In progress. The D4 script
+is merged (#439). #432 corrects one card of E5. The scripts of D5, D6,
+E3 and E4 are open.</li>
 <li><strong>Status note (batch 26):</strong> In progress. The E5 script
 is merged (#429). #421 corrects the text of D2 (#403). The other five
 scripts are open.</li>
@@ -7376,6 +7403,8 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.7</li>
 <li><strong>Depends on:</strong> P1-102, P1-103, P1-12</li>
+<li><strong>Status note (batch 27):</strong> In progress. The C4 scene
+is merged (#437). The other seven are open.</li>
 <li><strong>Status note (batch 26):</strong> In progress. The B5 scene
 is merged (#427). The other eight are open.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
@@ -7461,6 +7490,8 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.8</li>
 <li><strong>Depends on:</strong> P1-104, P1-105, P1-12</li>
+<li><strong>Status note (batch 27):</strong> In progress. The D4 scene
+is merged (#439). Seven of the twelve scenes are open.</li>
 <li><strong>Status note (batch 26):</strong> In progress. The E5 scene
 is merged (#429). #421 corrects the D2 scene on phones and tablets.
 Eight of the twelve scenes are open.</li>
@@ -7688,6 +7719,9 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
+<li><strong>Status note (batch 27):</strong> In progress. C4 (#437) and
+D4 (#439) are published as <code>unreviewed</code>: 10 of 29
+lessons.</li>
 <li><strong>Status note (batch 26):</strong> In progress. B5 (#427) and
 E5 (#429) are published as <code>unreviewed</code>: 8 of 29
 lessons.</li>

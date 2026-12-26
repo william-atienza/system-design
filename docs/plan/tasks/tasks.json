@@ -3199,7 +3199,7 @@
   "Effort": "high",
   "Depends on": "P1-35",
   "Milestone": "M3a",
-  "Status": "Pending",
+  "Status": "In progress",
   "phase": "Phase 1: general system design",
   "subphase": "Sub-phase 1c Remaining core modules",
   "epic": "E1.5 Remaining core modules.** Accountable: Product Engineer. Label: `epic:E1.5`.",

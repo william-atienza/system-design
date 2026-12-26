@@ -1,5 +1,15 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-26: Status of batch 27
+
+- Source: the merged pull requests #432 to #439, the C2 phone view, slice 12 of P0-41 and the plan of batch 27. Agents did all the reviews. No person has reviewed a lesson, so no task is Done.
+- In progress: P1-38 (it was Pending). P0-41, P1-100, P1-102, P1-103, P1-104, P1-106, P1-107 and P1-110 stay In progress. Lessons C4 and D4 are published: 10 of 29 lessons.
+- Under testing, with a new note: P0-24, P0-83, P0-84, P1-144, P1-148 and P1-255.
+- `module-d4` is the second bundle of module D, for the inbox model (ADR-001).
+- The pages, the transcript and the alert now name only the invariants that the lesson declares (#437).
+- The full plays of C4 and D4 gate at 1x, on their first records. #250 and #234 stay open.
+- No estimate changes, and no task is new.
+
 ## 2026-12-26: Lessons N5 and N6, credit risk rating (owner request)
 
 - Source: the two owner messages of 2026-12-26, quoted under "Owner decisions"; `docs/plan/research/credit-risk-rating-lesson.md` and `docs/plan/research/ai-credit-rating-lesson.md` (the design records). The Fable lead decided the details under delegation.
