@@ -1,0 +1,400 @@
+# E5 Stand-in processing and graceful degradation (P1-104 slice E5, with the scene of P1-107 and
+# the content of P1-110.E5; batch 26 lane E). It follows the B1 template
+# (docs/authoring-guide.md, "Template notes from B1") and the shape of B5.
+#
+# Status `unreviewed`: the Fintech SME review is open. No person has read the lesson.
+# The model, parameter, fault and marker names are those of the stand-in model (P1-101,
+# crates/sim-models/src/stand_in.rs, docs/models/stand-in.md). Each amount on a card is in the
+# tables "The amounts after each event" of that page, and in the golden trace of its run.
+schema_version = "1.2"
+id = "e5"
+slug = "stand-in-processing"
+title = "Stand-in processing"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 12
+difficulty = "intermediate"
+prerequisites = ["e1"]
+mitigates = []
+supported_faults = ["dependency-down", "policy-bypass"]
+
+# Scene: docs/design/scenes/e5-stand-in-processing.md. The terminal, the payments service and the
+# stand-in service are one column at x 160. Core banking is beside the stand-in service, so the
+# pair of the payments service and core banking has one bend (NEP-18 rule 3a). The 2 stores have
+# no edge: the stand-in service writes them in place (ST-17). The stand-in log ends at x 1176:
+# the window at 768 px moves to it.
+# Zones (ST-10): the stand-in service is in External parties, beside core banking. The route
+# rules give it no other place. The lesson teaches no zone boundary.
+[scene]
+actors = [
+  { id = "terminal", name = "Card terminal", icon = "merchant-device", zone = "customer", x = 160, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 160, y = 200 },
+  { id = "limits", name = "Stand-in limits", icon = "database", zone = "data", x = 600, y = 376 },
+  { id = "log", name = "Stand-in log", icon = "database", zone = "data", x = 1000, y = 376 },
+  { id = "stand-in", name = "Stand-in service", icon = "worker", zone = "external", x = 160, y = 584 },
+  { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "external", x = 800, y = 584 },
+]
+edges = [
+  { id = "terminal-to-payments", from = "terminal", to = "payments", style = "sync" },
+  { id = "payments-to-terminal", from = "payments", to = "terminal", style = "sync" },
+  { id = "payments-to-core", from = "payments", to = "core-banking", style = "sync" },
+  { id = "core-to-payments", from = "core-banking", to = "payments", style = "sync" },
+  { id = "payments-to-stand-in", from = "payments", to = "stand-in", style = "sync" },
+  { id = "stand-in-to-payments", from = "stand-in", to = "payments", style = "sync" },
+  { id = "stand-in-to-core", from = "stand-in", to = "core-banking", style = "sync" },
+  { id = "core-to-stand-in", from = "core-banking", to = "stand-in", style = "sync" },
+]
+
+# One story, one seed: the account has 200.00 EUR, and the terminal sends 4 payments of 120.00,
+# 120.00, 40.00 and 30.00 EUR. The amounts and the limits are the defaults of the model. In the
+# model, core banking is down for 1 500 ms: the cards call it 30 minutes.
+#
+# The good day: core banking decides each payment.
+[[scenarios]]
+id = "quiet"
+model = "stand-in"
+seed = "42"
+params = { design = "stand-in-replay-first" }
+
+# The naive design: with no reply from core banking, the payments service refuses.
+[[scenarios]]
+id = "refuse-all-core-down"
+model = "stand-in"
+seed = "42"
+params = { design = "no-stand-in" }
+faults = [{ id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } }]
+
+# The break: the rule "refuse" fails open. The service approves each payment.
+[[scenarios]]
+id = "approve-all-core-down"
+model = "stand-in"
+seed = "42"
+params = { design = "no-stand-in" }
+faults = [
+  { id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } },
+  { id = "fail-open", kind = "policy-bypass", target = "payments" },
+]
+
+# The fix: a stand-in service with agreed limits, a log and a replay. The fault is that of the
+# naive design.
+[[scenarios]]
+id = "stand-in-core-down"
+model = "stand-in"
+seed = "42"
+params = { design = "stand-in-replay-first" }
+faults = [{ id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } }]
+
+# The first alternative: when core banking is back, a live payment of 200.00 EUR goes to it before
+# the replay.
+[[scenarios]]
+id = "stand-in-live-first"
+model = "stand-in"
+seed = "42"
+params = { design = "stand-in-live-first", live = { minor = "20000", currency = "EUR" } }
+faults = [{ id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } }]
+
+# The fix with the same live payment: it waits for the end of the replay.
+[[scenarios]]
+id = "stand-in-replay-first"
+model = "stand-in"
+seed = "42"
+params = { design = "stand-in-replay-first", live = { minor = "20000", currency = "EUR" } }
+faults = [{ id = "core-down", kind = "dependency-down", target = "core-banking", params = { at = { qty = "50", unit = "milliseconds" }, for = { qty = "1500", unit = "milliseconds" } } }]
+
+# The three invariants of the model.
+[[invariants]]
+id = "exposure-within-limit"
+label = "Stand-in exposure never exceeds the agreed limit"
+
+[[invariants]]
+id = "approvals-posted-once"
+label = "Each stand-in approval is posted one time"
+
+[[invariants]]
+id = "refused-moves-nothing"
+label = "A refused payment moves no money"
+
+[parts.stakes]
+amount = { minor = "11000", currency = "EUR" }
+scenario = "quiet"
+
+[parts.naive]
+scenario = "refuse-all-core-down"
+
+[parts.break]
+scenario = "approve-all-core-down"
+
+[parts.fix]
+scenario = "stand-in-core-down"
+
+# The part plays its first alternative. Compare mode puts the fix with the same live payment
+# beside it.
+[parts.alternatives]
+scenario = "stand-in-live-first"
+designs = [
+  { id = "live-first", scenario = "stand-in-live-first" },
+  { id = "replay-first", scenario = "stand-in-replay-first" },
+]
+
+[parts.trade-offs]
+scenario = "stand-in-replay-first"
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "no-limit", options = ["approve-all", "keep-limit"], answer = "keep-limit" },
+  { id = "return", options = ["live-at-once", "replay-first"], answer = "replay-first" },
+  { id = "low-balance", options = ["refuse-entry", "post-entry"], answer = "post-entry" },
+  { id = "stores", options = ["in-core", "apart-from-core"], answer = "apart-from-core" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+#
+# The app views (PANE-7): the phone shows what the bank tells the customer about a card payment.
+# The model has no app. The payments service is up in each run, so it can send this message.
+
+# 1. Stakes (quiet): the full run.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "pay-1-sent"
+stage = "authorise"
+app = { screen = "statement", amounts = ["payment-1", "payment-3", "payment-4"] }
+
+# 2. Naive design (refuse-all-core-down).
+[[steps]]
+id = "no-reply"
+part = "naive"
+card = "situation"
+marker = "pay-1-sent"
+stage = "timeout"
+app = { screen = "failed", amounts = ["payment-1"] }
+
+[[steps]]
+id = "all-refused"
+part = "naive"
+card = "situation"
+marker = "pay-2-sent"
+stage = "reverse"
+app = { screen = "failed", amounts = ["payment-4"] }
+
+# 3. Break it (approve-all-core-down).
+[[steps]]
+id = "fail-open"
+part = "break"
+card = "failure"
+marker = "pay-1-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-4"] }
+predict = { options = ["refuses-all", "posts-some", "posts-all"], answer = "posts-all", reveal = "below-zero" }
+
+[[steps]]
+id = "below-zero"
+part = "break"
+card = "failure"
+marker = "core-back"
+stage = "ledger-write"
+
+# 4. The fix (stand-in-core-down).
+[[steps]]
+id = "stand-in"
+part = "fix"
+card = "mechanism"
+marker = "pay-1-sent"
+stage = "timeout"
+app = { screen = "sending", amounts = ["payment-1"] }
+
+[[steps]]
+id = "in-limit"
+part = "fix"
+card = "mechanism"
+marker = "limit-taken"
+stage = "record"
+app = { screen = "done", amounts = ["payment-1"] }
+
+[[steps]]
+id = "limit-reached"
+part = "fix"
+card = "mechanism"
+marker = "pay-2-sent"
+stage = "authorise"
+app = { screen = "failed", amounts = ["payment-3"] }
+predict = { options = ["refuses", "approves"], answer = "approves", reveal = "fits" }
+
+[[steps]]
+id = "fits"
+part = "fix"
+card = "mechanism"
+marker = "pay-4-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-4"] }
+
+[[steps]]
+id = "replay"
+part = "fix"
+card = "mechanism"
+marker = "core-back"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["payment-1", "payment-4"] }
+
+# 5. Alternatives (stand-in-live-first). The run has 30 messages, so it has 3 steps: a step with
+# more messages is over the limit of the player (PERF-1, 400 SVG elements). `options` is a still.
+[[steps]]
+id = "live-first"
+part = "alternatives"
+card = "decision"
+marker = "pay-1-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-1"] }
+
+[[steps]]
+id = "live-return"
+part = "alternatives"
+card = "decision"
+marker = "pay-3-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-4"] }
+predict = { options = ["approves", "refuses", "waits"], answer = "approves", reveal = "old-balance" }
+
+[[steps]]
+id = "old-balance"
+part = "alternatives"
+card = "decision"
+marker = "core-back"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["live-payment", "payment-1", "payment-4"] }
+
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "core-back"
+
+# 6. Trade-offs (stand-in-replay-first), with the same 3 steps. `costs` is a still.
+[[steps]]
+id = "live-waits"
+part = "trade-offs"
+card = "trade-off"
+marker = "pay-1-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-1"] }
+
+[[steps]]
+id = "same-return"
+part = "trade-offs"
+card = "trade-off"
+marker = "pay-3-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment-4"] }
+
+[[steps]]
+id = "live-refused"
+part = "trade-offs"
+card = "trade-off"
+marker = "core-back"
+stage = "ledger-write"
+app = { screen = "failed", amounts = ["live-payment"] }
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "core-back"
+
+# 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "core-back"
+
+# 8. Compliance notes.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "core-back"
+
+# 9. Decide.
+[[steps]]
+id = "decide-no-limit"
+part = "decide"
+card = "decision"
+marker = "core-back"
+
+[[steps]]
+id = "decide-return"
+part = "decide"
+card = "decision"
+marker = "core-back"
+
+[[steps]]
+id = "decide-low-balance"
+part = "decide"
+card = "decision"
+marker = "core-back"
+
+[[steps]]
+id = "decide-stores"
+part = "decide"
+card = "decision"
+marker = "core-back"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-fail-open"
+step = "below-zero"
+
+[[outcomes]]
+id = "apply-limits"
+step = "fits"
+
+[[outcomes]]
+id = "explain-replay"
+step = "replay"
+
+[[outcomes]]
+id = "explain-return-risk"
+step = "old-balance"
+
+[[outcomes]]
+id = "select-degraded-design"
+step = "options"
+
+# The amounts of the app views (#267). `sdc check` proves each amount against a golden trace:
+# the payments that leave the terminal.
+[[run_values]]
+name = "payment-1"
+money = { minor = "12000", currency = "EUR" }
+scenario = "stand-in-core-down"
+marker = "pay-1-sent"
+field = "amount"
+
+[[run_values]]
+name = "payment-3"
+money = { minor = "4000", currency = "EUR" }
+scenario = "stand-in-core-down"
+marker = "pay-3-sent"
+field = "amount"
+
+[[run_values]]
+name = "payment-4"
+money = { minor = "3000", currency = "EUR" }
+scenario = "stand-in-core-down"
+marker = "pay-4-sent"
+field = "amount"
+
+[[run_values]]
+name = "live-payment"
+money = { minor = "20000", currency = "EUR" }
+scenario = "stand-in-live-first"
+marker = "live-1-sent"
+field = "amount"

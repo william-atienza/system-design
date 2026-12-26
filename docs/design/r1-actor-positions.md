@@ -520,3 +520,23 @@ D2 plays the queue and log model (P1-100). It has six actors. Each row here is n
 - **RP-76** The broker has 3 rows at most, and the ledger has 4 lines at most. So a run has 3 payments with no reversal, or 1 payment and its reversal.
 
 The [D2 scene](scenes/d2-queues-and-logs.md) has the edges and the reason for each place.
+
+## Lessons on the stand-in model
+
+E5 plays the stand-in model (P1-101). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+
+| Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
+| -------------- | ------------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
+| `terminal`     | Card terminal       | `merchant-device`  | customer | node               | 160, 64     | x 24 to 296, y 32 to 96     | E5      |
+| `payments`     | Payments service    | `payments-service` | services | node               | 160, 200    | x 24 to 296, y 168 to 232   | E5      |
+| `limits`       | Stand-in limits     | `database`         | data     | table, 4 rows      | 600, 376    | x 424 to 776, y 280 to 472  | E5      |
+| `log`          | Stand-in log        | `database`         | data     | table, 0 to 2 rows | 1000, 376   | x 824 to 1176, y 304 to 448 | E5      |
+| `stand-in`     | Stand-in service    | `worker`           | external | node               | 160, 584    | x 24 to 296, y 552 to 616   | E5      |
+| `core-banking` | Core banking ledger | `core-banking`     | external | table, 1 row       | 800, 584    | x 624 to 976, y 524 to 644  | E5      |
+
+- **RP-82** The terminal, the payments service and the stand-in service are one column at x 160. Core banking is in the row of the stand-in service. So the pair of the payments service and core banking has one bend (NEP-18 rule 3a), and each other pair is straight.
+- **RP-83** The rail to core banking goes down at x 800, between the 2 stores.
+- **RP-84** The payments service is 72 px below the terminal, so a row of tags does not cover its state chip.
+- **RP-85** The limits store has 4 rows, and the log has 2 rows at most. So a run has 2 stand-in approvals at most.
+
+The [E5 scene](scenes/e5-stand-in-processing.md) has the edges and the reason for each place.
