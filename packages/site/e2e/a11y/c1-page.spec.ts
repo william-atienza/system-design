@@ -81,19 +81,19 @@ lessonPageTests({
     {
       step: 'two-databases',
       count: 6,
-      newest: 'Replica database → Primary database ACK 120.00 EUR 20 ms',
+      newest: 'Replica, zone B → Primary, zone A ACK 120.00 EUR 20 ms',
       meters: ['230 ms', '0'],
     },
     {
       step: 'confirmed',
       count: 5,
-      newest: 'Primary database → Payments service OK 120.00 EUR 20 ms',
+      newest: 'Primary, zone A → Payments service OK 120.00 EUR 20 ms',
       meters: ['100 ms', '0'],
     },
     {
       step: 'writes-stop',
       count: 3,
-      newest: 'Primary database → Replica database COPY 120.00 EUR lost',
+      newest: 'Primary, zone A → Replica, zone B COPY 120.00 EUR lost',
       meters: ['1 500 ms', '0'],
     },
     {

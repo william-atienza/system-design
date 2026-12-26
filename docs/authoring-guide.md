@@ -161,6 +161,8 @@ Actor names render at 14 px, or 12 px when the scene is scaled below 0.86. `sdc`
 | node            | 272   | 64                      |
 | store or ledger | 352   | 96 plus 24 for each row |
 
+A scene with a primary and a replica shows where each one is, in the names of the boxes: "Primary, zone A" and "Replica, zone B" in one region, or "Region A" and "Region B". The place must agree with the delays of the model. Do not write the name of a real region, such as eu-west-1. A lesson with one database shows no place.
+
 Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 64 to 616 on the grid. A store with n rows (at most 4) has its centre between 32 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The first zone label reaches y 22 at scale 0.72, so the first box needs 10 px below it. The toy lesson sits inside these ranges (client and service at x 168, store at x 1000), so it is safe to copy.
 
 A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. The columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
@@ -198,7 +200,7 @@ Of the 17 published lessons, only one box has four times "yes": the payment rout
 | API gateway, Open banking API, Message broker, Schema registry             | 1                              |
 | Core banking ledger, Payment processor, Third-party provider               | 1                              |
 | Payments, Transfers and Fee services; Payments API                         | 2: their stores are boxes      |
-| Primary and Replica database, Region A, Region B                           | 3: C1, H6                      |
+| Primary and Replica (zone A, B), Region A, B                               | 3: C1, H6                      |
 | Reconciler, Relay, Notifications                                           | 3: G1, K2, D4                  |
 | Withdrawal w-1, Withdrawal w-2                                             | A transaction, not a component |
 
@@ -314,6 +316,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | stop (of payments) | a time in which no payment completes                                 | outage, downtime                   |
 | RTO                | the longest stop that you accept                                     | recovery window                    |
 | home region        | the one region that posts the debits of an account                   | owner region, master region        |
+| zone A, zone B     | two data centres of one region ("availability zone" on a cloud)      | AZ, site                           |
 | queue              | a broker gives each event to one free worker                         | work queue, task queue             |
 | log                | a broker keeps the events in order for each reader                   | stream, topic, journal             |
 | partition          | one part of a log, with its own order and one worker                 | shard, bucket                      |

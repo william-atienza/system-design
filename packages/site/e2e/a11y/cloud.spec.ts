@@ -158,7 +158,7 @@ const LESSONS = [
   },
   {
     url: '/en/lessons/c1-replication-and-rpo/',
-    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    boxes: { 'Primary, zone A': DATABASE, 'Replica, zone B': REPLICA },
     sentence: {
       step: 'alt-one-of-two',
       aws: 'Aurora PostgreSQL: a write does not wait for an Aurora Replica, so a replica that is down stops no write.',
@@ -169,7 +169,7 @@ const LESSONS = [
   },
   {
     url: '/en/lessons/c2-consistency-for-balances/',
-    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    boxes: { 'Primary, zone A': DATABASE, 'Replica, zone B': REPLICA },
     sentence: {
       step: 'own-write',
       aws: 'Aurora Replica: with local write forwarding, a session on the replica waits for its own writes and sends no LATE.',

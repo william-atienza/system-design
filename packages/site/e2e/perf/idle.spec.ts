@@ -12,6 +12,7 @@
 import { test, type Page } from '@playwright/test';
 import { idleProblems, type IdleSeen } from '../../../../tools/budget/perf-lib.mjs';
 import { COMPARE_LESSONS, LESSON, check, playThrough } from './support.ts';
+import { setCompare } from '../support/more.ts';
 
 const WINDOW_MS = 1500;
 const NEGATIVE = process.env['PERF_NEGATIVE'] === 'interval';
@@ -134,12 +135,7 @@ test('no timers and no animation frames while paused', async ({ page }) => {
   await page.goto(COMPARE_LESSONS['b1-idempotency-keys-compare']);
   await page.waitForSelector('[data-player-mount][data-state="ready"]');
   await page.waitForTimeout(500);
-  await page.evaluate(() => {
-    const el = document.querySelector('sd-player') as unknown as {
-      compare: { toggle(on: boolean): boolean };
-    };
-    if (!el.compare.toggle(true)) throw new Error('no compare mode');
-  });
+  await setCompare(page);
   // Let the entrance (the scene token) end.
   await page.waitForTimeout(1000);
   runs['compare mode, entered'] = [idleProblems(await observe(page))];

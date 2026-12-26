@@ -110,6 +110,7 @@
   "lesson.deck.close": "Close",
   "lesson.deck.button": "Fault deck",
   "lesson.compare.button": "Compare",
+  "lesson.compare.failed": "Compare mode did not load. Load the page again.",
   "lesson.camera.follow": "Follow",
   "lesson.camera.follow.still": "Follow, off in reduced motion",
   "lesson.camera.fit": "Fit view",

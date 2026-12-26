@@ -47,6 +47,7 @@ void test('the core mount imports no feature: no re-run, seed, fragment, deck or
  * here is a review point: it adds code that the reader waits for.
  */
 const LAZY: Readonly<Record<string, readonly string[]>> = {
+  'src/player/compare.ts': ['../../../player/src/compare/mode.ts'],
   'src/player/inspect.ts': ['./inspect-panel.ts'],
 };
 
@@ -312,9 +313,10 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
       .filter((id) => !id.startsWith('\0'))
       .map((id) => relative(REPO, id.replace(/\?.*$/, '')))
       .sort();
-  // The panel of the inspector is the one other chunk that is no page script: the hook loads it.
+  // The panel of the inspector and compare mode are the two other chunks that are no page script:
+  // their hooks load them.
   const shared = chunks.filter((c) => !c.isEntry);
-  assert.deepEqual(shared.map((c) => c.name).sort(), ['inspect-panel', 'player']);
+  assert.deepEqual(shared.map((c) => c.name).sort(), ['inspect-panel', 'mode', 'player']);
   const player = shared.find((c) => c.name === 'player');
   assert.ok(player !== undefined);
   assert.deepEqual(
@@ -331,9 +333,19 @@ void test('the shared chunk holds exactly the pinned modules, and the shell shar
   ]);
   // INS-36: the ceiling of the panel script, in gzip at level 9 as the size check counts it.
   assert.ok(gzipSync(panel.code, { level: 9 }).length <= 6_000, 'the panel script is over 6,000 B');
+  const compare = shared.find((c) => c.name === 'mode');
+  assert.ok(compare !== undefined);
+  assert.deepEqual(ids(compare), [
+    'packages/player/src/compare/clock.ts',
+    'packages/player/src/compare/designs.ts',
+    'packages/player/src/compare/mode.ts',
+    'packages/player/src/compare/strip.ts',
+  ]);
   // lib/plain-import.ts: a plain `import()`, with nothing of Vite's preload helper on the page.
-  const hook = chunks.find((c) => c.moduleIds.some((id) => id.endsWith('src/player/inspect.ts')));
-  assert.match(hook?.code ?? '', /\bimport\(["'`]\.\/[\w./-]+["'`]\)/);
+  for (const file of Object.keys(LAZY)) {
+    const hook = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(file)));
+    assert.match(hook?.code ?? '', /\bimport\(["'`]\.\/[\w./-]+["'`]\)/, file);
+  }
   for (const c of chunks) {
     assert.doesNotMatch(c.code, /modulepreload|vite:preloadError|__vite__mapDeps/, c.name);
   }

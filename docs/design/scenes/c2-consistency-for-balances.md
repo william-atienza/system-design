@@ -52,7 +52,7 @@ R is "The customer pays the rent one time" and O is "The balance shows the custo
 | 13, 14   | `primary-down`, `costs`           | `primary-down`   | `looked`       | `READ`, then `GET` lost; `UNKNOWN`. Step 14 is a still                  | H, H |
 | 15 to 19 | `when-not`, `audit`, decide steps | `own-write-late` | `replica-late` | Stills                                                                  | H, H |
 
-Step 9 ends before `LATE` leaves the replica. So the window at 375 px ends on Replica database, with the old version.
+Step 9 ends before `LATE` leaves the replica. So the window at 375 px ends on Replica, zone B, with the old version.
 
 The first step of each run also holds the events before its marker. So steps 11 and 13 hold the payment too.
 
@@ -68,7 +68,7 @@ As C1. The two tables show the two versions at rest, so the late replica needs n
 
 ## Phone and narrow screens
 
-As C1. A table has one row, so the window at 768 px cuts no table in the stills. In step 9, which ends on Replica database, it cuts the boxes of Mobile app and Primary database. Their names are whole.
+As C1. A table has one row, so the window at 768 px cuts no table in the stills. In step 9, which ends on Replica, zone B, it cuts the boxes of Mobile app and Primary, zone A. Their names are whole.
 
 ## Verification
 

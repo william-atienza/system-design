@@ -15,6 +15,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { setCompare } from '../support/more.ts';
 import { distinctPages, LESSON_PAGE } from '../support/pages.ts';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -76,8 +77,9 @@ interface Fit {
 }
 
 /** Turn compare mode on, go through every step at rest, and measure. */
-const measure = (page: Page): Promise<Fit> =>
-  page.evaluate(async () => {
+const measure = async (page: Page): Promise<Fit> => {
+  await setCompare(page);
+  return page.evaluate(async () => {
     interface Line {
       spec: { edges: { id: string; from: string; to: string }[] };
       steps: { intents: { kind: string; target: string; to?: string }[] }[];
@@ -91,7 +93,7 @@ const measure = (page: Page): Promise<Fit> =>
     }
     const el = document.querySelector('sd-player') as unknown as HTMLElement & {
       player: Run;
-      compare: { toggle(on?: boolean): boolean; side: Run | null };
+      compare: { side: Run | null };
     };
     const frame = (): Promise<void> =>
       new Promise((r) => {
@@ -99,7 +101,6 @@ const measure = (page: Page): Promise<Fit> =>
           r();
         });
       });
-    el.compare.toggle(true);
     const side = el.compare.side;
     if (!side) throw new Error('no side B');
     const runs = [el.player, side];
@@ -302,6 +303,7 @@ const measure = (page: Page): Promise<Fit> =>
       follow,
     };
   });
+};
 
 for (const url of pages)
   for (const [width, height] of SIZES)
@@ -355,7 +357,7 @@ test('a step that makes the scenes lower does not cut the move of the camera', a
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('/en/lessons/b1-idempotency-keys/');
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  await expect(page.locator('[data-compare-toggle]').first()).toBeEnabled();
+  await setCompare(page);
   const { heights, moves, cut } = await page.evaluate(async () => {
     interface Play {
       seek(position: number): void;
@@ -365,12 +367,10 @@ test('a step that makes the scenes lower does not cut the move of the camera', a
     }
     const el = document.querySelector('sd-player') as unknown as {
       player: Play;
-      compare: { toggle(on: boolean): boolean };
     };
     const frames = async (n: number): Promise<void> => {
       for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done));
     };
-    el.compare.toggle(true);
     el.player.seek(4);
     await frames(30);
     const box = document.querySelector('.ls-scene-scroll') as HTMLElement;
