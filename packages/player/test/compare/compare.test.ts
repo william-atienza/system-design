@@ -9,7 +9,7 @@ import { FrameQueue, type FrameSource } from '../../src/player/frames.ts';
 import { Player } from '../../src/player/player.ts';
 import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import { compareDesigns, defaultPair } from '../../src/compare/designs.ts';
-import { stripRows, tally } from '../../src/compare/strip.ts';
+import { hasEnded, stripRows, tally } from '../../src/compare/strip.ts';
 import { barState } from '../../src/invariant-bar/state.ts';
 import { LAG, linkClock } from '../../src/compare/clock.ts';
 import type { Lesson, Trace } from '../../src/types/index.ts';
@@ -330,4 +330,15 @@ void test('unlinked, the players run alone again and wait on nothing', async () 
   assert.equal(b.position, 0, 'a seek no longer reaches B');
   await flush();
   assert.equal(frames.waiting.size, 0);
+});
+
+void test('CMP-13: a run has ended when no later step holds an event of it', () => {
+  for (const trace of [naive, keyed]) {
+    const t = buildTimeline({ trace, lesson: b1 });
+    // Each B1 run is over at step 5. The steps after it hold no event of the run.
+    assert.deepEqual(
+      [0, 1, 4, 5, 6, t.steps.length].map((p) => hasEnded(t, p)),
+      [false, false, false, true, true, true],
+    );
+  }
 });

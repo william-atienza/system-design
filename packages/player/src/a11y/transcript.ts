@@ -101,6 +101,8 @@ export function createTranscript(options: TranscriptOptions): Transcript {
       if (prose && prose.body.length > 0) {
         const body = make(doc, 'div', 'ls-transcript-card');
         renderBlocks(doc, body, prose.body, 0, prose.title);
+        // The links to an answer have one name: the title of the step tells one from the next.
+        body.querySelector('[href^="#"]')?.setAttribute('aria-description', prose.title);
         li.appendChild(body);
       }
       const rows: Element[] = [];
