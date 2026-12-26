@@ -98,6 +98,6 @@ expression: render(&stand_in_live_first())
   93  2040ms invariant - Invariant(InvariantPayload { id: Slug("approvals-posted-once"), status: Holds, measured: Quantity { qty: 2, unit: Slug("postings") }, expected: Quantity { qty: 2, unit: Slug("postings") }, discrepancy: Quantity { qty: 0, unit: Slug("postings") } })
   94  2060ms receive stand-in via core-to-stand-in Receive(ReceivePayload { msg: MsgId(Slug("m29")), delayed_by: None, duplicate: false, reordered: false })
   95  2060ms row-update log RowUpdate(RowUpdatePayload { table: Slug("approvals"), key: Text("pay-4"), changes: [Change { field: Slug("status"), from: Text(Text("pending")), to: Text(Text("posted")) }] })
-  96  2060ms send stand-in via stand-in-to-payments [replay-ended] Send(SendPayload { msg: MsgId(Slug("m30")), op: Slug("replayed"), reference: None, key: None, amount: None, attempt: None, injected: false, duplicate_of: None })
+  96  2060ms send stand-in via stand-in-to-payments [replay-ended] Send(SendPayload { msg: MsgId(Slug("m30")), op: Slug("done"), reference: None, key: None, amount: None, attempt: None, injected: false, duplicate_of: None })
   97  2080ms receive payments via stand-in-to-payments Receive(ReceivePayload { msg: MsgId(Slug("m30")), delayed_by: None, duplicate: false, reordered: false })
   98  2080ms marker - [done] Marker

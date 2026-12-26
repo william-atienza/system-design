@@ -219,7 +219,7 @@ A run records each marker at most once. `<ref>` is `pay-1`, `pay-2`, `pay-3`, `p
 | `limit-broken`    | a marker on the actor that approves: the exposure is above the limit          |
 | `payment-waits`   | a marker on the payments service: a payment waits for the end of the replay   |
 | `replay-started`  | the first `post` of an approval                                               |
-| `replay-ended`    | the `replayed` that leaves the stand-in service                               |
+| `replay-ended`    | the `done` that leaves the stand-in service                                   |
 | `stale-approval`  | a marker on core: it approves a payment and does not have each approval       |
 | `overdrawn`       | a marker on core: the balance is below zero                                   |
 | `reverse-sent`    | the first `reverse` that leaves the payments service                          |

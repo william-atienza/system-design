@@ -77,11 +77,14 @@
 //! | `terminal-to-payments` | `terminal` | `payments` | `pay` |
 //! | `payments-to-terminal` | `payments` | `terminal` | `approved`, `refused` |
 //! | `payments-to-core` | `payments` | `core-banking` | `debit`, `ping`, `reverse`, `post` |
-//! | `core-to-payments` | `core-banking` | `payments` | `approved`, `refused`, `pong`, `reversed`, `posted` |
+//! | `core-to-payments` | `core-banking` | `payments` | `approved`, `refused`, `pong`, `ok`, `posted` |
 //! | `payments-to-stand-in` | `payments` | `stand-in` | `decide`, `replay` |
-//! | `stand-in-to-payments` | `stand-in` | `payments` | `approved`, `refused`, `replayed` |
+//! | `stand-in-to-payments` | `stand-in` | `payments` | `approved`, `refused`, `done` |
 //! | `stand-in-to-core` | `stand-in` | `core-banking` | `post` |
 //! | `core-to-stand-in` | `core-banking` | `stand-in` | `posted` |
+//!
+//! The answer to a `reverse` is `ok`, and the end of the replay is `done`. So no two packet labels
+//! are the same (NEP-25).
 //!
 //! # State words and tables
 //!
@@ -159,7 +162,7 @@
 //! | `limit-broken` | a `marker` event on the actor that approves: the exposure is above the limit |
 //! | `payment-waits` | a `marker` event on `payments`: a payment waits for the end of the replay |
 //! | `replay-started` | the first `post` of an approval |
-//! | `replay-ended` | the `replayed` leaves the stand-in service |
+//! | `replay-ended` | the `done` leaves the stand-in service |
 //! | `stale-approval` | a `marker` event on `core-banking`: core approves a payment and does not have each stand-in approval |
 //! | `overdrawn` | a `marker` event on `core-banking`: the balance is below zero |
 //! | `reverse-sent` | the first `reverse` leaves the payments service |
@@ -1196,7 +1199,7 @@ impl StandIn {
             state.replay = None;
             let note = ctx.marker("replay-ended")?;
             let edge = STAND_IN_TO_PAYMENTS;
-            let ended = Self::signal(state, edge, "replayed", Msg::Replayed(n))?;
+            let ended = Self::signal(state, edge, "done", Msg::Replayed(n))?;
             ctx.send(ended.on_send(note))?;
         }
         Ok(())
@@ -1294,7 +1297,7 @@ impl StandIn {
                 }
                 state.payment_mut(i)?.key = Some(Key::Reversed);
                 let done = Msg::Ack(Sender::Payments, i);
-                Self::about(state, i, CORE_TO_PAYMENTS, "reversed", done)?
+                Self::about(state, i, CORE_TO_PAYMENTS, "ok", done)?
             }
             _ => return Ok(()),
         };
