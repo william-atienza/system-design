@@ -17,8 +17,8 @@ import { lessonFile, type Block, type SiteLesson } from '../lib/lessons.ts';
 /**
  * The prose the player gets (P1-27 slice 2): a decide step ends at its question. The card, the live
  * text and the transcript of the player read this prose, so none of them can show the answer. After
- * the question, one sentence says that the answer is in the lesson text: the script of the page,
- * behind its disclosure. No other text changes.
+ * the question, one link goes to the answer in the script of the page, behind its disclosure
+ * (reading-list.ts opens it). No other text changes.
  */
 function playerProse(lesson: LessonJson): LessonJson['prose'] {
   const asks = new Set(lesson.steps.filter((s) => s.part === 'decide').map((s) => s.id));
@@ -28,17 +28,18 @@ function playerProse(lesson: LessonJson): LessonJson['prose'] {
       Object.fromEntries(
         Object.entries(steps).map(([id, body]) => {
           const ask = asks.has(id) ? decideAsk(body) : body;
-          return [id, ask === body ? body : [...ask, where(lang)]];
+          return [id, ask === body ? body : [...ask, where(lang, id)]];
         }),
       ),
     ]),
   );
 }
 
-/** The sentence after the question, in the locale of the prose. */
-function where(lang: string): Block {
+/** The link after the question, in the locale of the prose. Decide.astro has its target. */
+function where(lang: string, step: string): Block {
   if (!isLocale(lang)) throw new Error(`no strings for the prose of ${JSON.stringify(lang)}`);
-  return { kind: 'paragraph', children: [{ kind: 'text', text: t(lang, 'decide.where') }] };
+  const children = [{ kind: 'text' as const, text: t(lang, 'decide.where') }];
+  return { kind: 'paragraph', children: [{ kind: 'link', href: `#answer-${step}`, children }] };
 }
 
 /** The compiled lesson and its traces, each as compact JSON text. */

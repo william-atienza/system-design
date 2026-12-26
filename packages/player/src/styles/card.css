@@ -324,6 +324,14 @@ sd-player {
   cursor: pointer;
 }
 
+/* A link to a place in the page is alone in its paragraph, so it gets the full target. */
+:is(.ls-card, .ls-transcript-card) a[href^='#'] {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: var(--ls-weight-strong);
+}
+
 .ls-link:focus-visible,
 .ls-diff > summary:focus-visible,
 .ls-card a:focus-visible {
