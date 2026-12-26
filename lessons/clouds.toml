@@ -728,9 +728,9 @@ boxes = [
 [[lessons.behaviours]]
 name = "Core banking does not reply"
 runs = ["quiet", "refuse-all-core-down", "approve-all-core-down"]
-aws   = { claim = "same", setting = "The rule for a dependency that does not reply is your code. Test that path.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html", checked = "2026-12-26" }
-azure = { claim = "same", setting = "The rule for a failed part is your code: a different workflow.", source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation", checked = "2026-12-26" }
-gcp   = { claim = "same", setting = "The rule for a backend that is not available is your code. Test that path.", source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures", checked = "2026-12-26" }
+aws   = { claim = "same", setting = "The rule for a dependency that does not reply is your code. Test it.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "The rule for a failed part is your code. It starts a different workflow.", source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The rule for a backend that is not available is your code. Test it.", source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures", checked = "2026-12-26" }
 
 [[lessons.behaviours]]
 name = "The limit check and its write"
@@ -748,7 +748,7 @@ gcp   = { claim = "same", setting = "The payment key is the primary key of the l
 
 # ---------------------------------------------------------------------------------------------
 # Store of the stand-in limits and the stand-in log (E5). The words of each source are in the
-# note of E5.
+# comment above the services of E5 in this file.
 # ---------------------------------------------------------------------------------------------
 
 [[options]]

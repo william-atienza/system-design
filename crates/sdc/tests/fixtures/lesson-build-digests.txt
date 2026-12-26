@@ -205,7 +205,7 @@ b22386d18ee2d252   8361 traces/b5/no-hold-two-channels.json
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-a66c6a86fad3d46e  33546 lessons/e5/lesson.json
+d45f218714aa45d5  33570 lessons/e5/lesson.json
 231095264ce136d9  11462 traces/e5/approve-all-core-down.json
 848b25013bea35e4   7833 traces/e5/quiet.json
 76227f728789edec   7200 traces/e5/refuse-all-core-down.json

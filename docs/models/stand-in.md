@@ -8,7 +8,7 @@ Core banking is down, and cards still pay. The model shows three answers: refuse
 
 ## The model is simplified
 
-- It shows card payments only. A bank cannot call back an instant credit transfer, so stand-in is rare for it.
+- It shows card payments only. An instant credit transfer needs its own, stricter rules. The bank cannot take it back if the bank of the payee refuses.
 - A stand-in approval binds the bank. Core posts it at the replay, also when the balance is too low. The model has no "refuse at the replay".
 - The account is a debit account with no overdraft, in one currency. The other accounts are one number, `others-used`.
 - The limits are amounts only. Real rules also look at the card, the merchant and the number of payments. Each class of payment can have its own limit.
@@ -58,7 +58,7 @@ The stand-in service approves a payment only if two rules are true. The used amo
 | `replay-after`  | 200 ms                  | 1 to 60,000. From the message `replay` to the first entry     |
 | `latency`       | 20 ms                   | 1 to 60,000. One way, on every edge                           |
 
-The idempotency keys are `p1` to `p4`, and `live` for the live payment. The messages `pay`, `debit`, `post` and `reverse` have the key. The `decide` and the answers have only the reference of the payment.
+The idempotency keys are `p1` to `p4`, and `live` for the live payment. The messages `pay`, `debit`, `post` and `reverse` have the key. The `decide`, and the answers of core and of the payments service, have the reference and the amount of the payment. The answers of the stand-in service have only the reference.
 
 Amounts are integer minor units. All amounts have the currency of `opening`.
 

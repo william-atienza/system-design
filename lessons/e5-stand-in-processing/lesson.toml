@@ -19,19 +19,20 @@ mitigates = []
 supported_faults = ["dependency-down", "policy-bypass"]
 
 # Scene: docs/design/scenes/e5-stand-in-processing.md. The boxes are in 2 columns, from x 24
-# to x 984, so the window at 768 px shows each box whole. The payments service is above core banking,
+# to x 960, so the window at 768 px shows each box whole. The payments service is above core banking,
 # and the stand-in service is beside core banking. So 2 pairs are straight, and the pair of the
 # payments service and the stand-in service has one bend (NEP-18 rule 3a). The 2 stores have no
-# edge: the stand-in service writes them in place (ST-17).
+# edge: the stand-in service writes them in place (ST-17). The stand-in service is at x 808, so at
+# 375 px the window that follows it has the 2 rows of the limits whole.
 # Zones (ST-10): the bank operates each system but the terminal. So core banking is in Data and
 # not in External parties. The lesson teaches no zone boundary.
 [scene]
 actors = [
   { id = "terminal", name = "Card terminal", icon = "merchant-device", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 200 },
-  { id = "limits", name = "Stand-in limits", icon = "database", zone = "data", x = 808, y = 560, columns = [{ table = "limits", fields = ["limit", "used"] }] },
+  { id = "limits", name = "Stand-in limits", icon = "database", zone = "data", x = 784, y = 568, columns = [{ table = "limits", fields = ["limit", "used"] }] },
   { id = "log", name = "Stand-in log", icon = "database", zone = "data", x = 200, y = 576 },
-  { id = "stand-in", name = "Stand-in service", icon = "worker", zone = "data", x = 784, y = 432 },
+  { id = "stand-in", name = "Stand-in service", icon = "worker", zone = "data", x = 808, y = 432 },
   { id = "core-banking", name = "Core banking ledger", icon = "core-banking", zone = "data", x = 200, y = 432 },
 ]
 edges = [

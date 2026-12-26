@@ -509,6 +509,12 @@ mod stand_in {
             assert_eq!(answers(&f), expected, "{others}");
             assert_eq!(broken(&f), BTreeSet::new());
         }
+        // The row `total` shows what all the accounts use, and the row `account` only this account.
+        let more = [(OTHERS_USED, eur(85_000))];
+        let f = run(REPLAY_FIRST, &more, &[core_down()]);
+        let used = |key| amounts(&f, key).iter().map(|a| a.1).collect::<Vec<_>>();
+        assert_eq!(used("total"), [85_000, 97_000, 100_000]);
+        assert_eq!(used("account"), [0, 12_000, 15_000]);
         // The invariant uses the smaller limit too: 1,000.00 less 900.00 is 100.00 EUR.
         let more = [(OTHERS_USED, eur(90_000))];
         let f = run(REPLAY_FIRST, &more, &[core_down(), no_limit_check()]);

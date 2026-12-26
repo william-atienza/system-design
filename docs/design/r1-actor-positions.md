@@ -338,7 +338,7 @@ The rule numbers start at RP-35. RP-28 and RP-29 stay free.
 
 - **RP-35** A scene on the reconciliation model puts Payments service at 520, 64. This is an exception to RP-1. The model has two rails that cross the Data zone, and each needs an x clear of both tables. Ledger and Breaks are one above the other at x 200, so that one phone window can hold a posting and its row. The two tables need the full height, so Services is the first row. The row of Mobile app stays empty (RP-2).
 - **RP-36** The table of the payments service is "Ledger", at 200, 240, in the column of Payment records. It shows `Dr` and `Cr` in each run, so it has the word "ledger" (ST-12). RP-15 applies: this `ledger` is the reconciliation model's actor.
-- **RP-37** The statement column is at x 832: Reconciler at y 64 and Payment processor at y 616, with one straight rail. The processor is in External parties.
+- **RP-37** The statement column is at x 808: Reconciler at y 64 and Payment processor at y 616, with one straight rail. The processor is in External parties.
 - **RP-38** The table of the reconciler is "Breaks", at 200, 440, under Ledger. The reconciler writes Breaks and Ledger in place, so neither has an edge from it (ST-17). RP-7 keeps boxes out of x 376 to 824 for the path to core banking; a scene on the reconciliation model has no such path.
 - **RP-39** A scene on the reconciliation model has no node for the auditor. The model has no auditor and no message to one, so no step can light such a node. The EVIDENCE card names the auditor. The space left of x 648 in External parties stays free.
 - **RP-40** Row budget: 4 lines in Ledger, then a `+n` count, and 3 rows in Breaks. The Data rule is at y 112 and the External parties rule at y 552 in each run. The Services rule is not drawn, because Services is the first zone with a box.
@@ -551,11 +551,11 @@ E5 plays the stand-in model (P1-101). It has six actors. Each row here is new. R
 | `terminal`     | Card terminal       | `merchant-device`  | customer | node               | 200, 64     | x 64 to 336, y 32 to 96    | E5      |
 | `payments`     | Payments service    | `payments-service` | services | node               | 200, 200    | x 64 to 336, y 168 to 232  | E5      |
 | `core-banking` | Core banking ledger | `core-banking`     | data     | table, 1 row       | 200, 432    | x 24 to 376, y 372 to 492  | E5      |
-| `stand-in`     | Stand-in service    | `worker`           | data     | node               | 784, 432    | x 648 to 920, y 400 to 464 | E5      |
+| `stand-in`     | Stand-in service    | `worker`           | data     | node               | 808, 432    | x 672 to 944, y 400 to 464 | E5      |
 | `log`          | Stand-in log        | `database`         | data     | table, 0 to 2 rows | 200, 576    | x 24 to 376, y 504 to 648  | E5      |
-| `limits`       | Stand-in limits     | `database`         | data     | table, 2 rows      | 808, 560    | x 632 to 984, y 488 to 632 | E5      |
+| `limits`       | Stand-in limits     | `database`         | data     | table, 2 rows      | 784, 568    | x 608 to 960, y 496 to 640 | E5      |
 
-- **RP-82** The scene has 2 columns, from x 24 to x 984. So the window at 768 px has each box whole. The terminal, the payments service and core banking are one column at x 200, and the stand-in service is in the row of core banking. So the pair of the payments service and the stand-in service has one bend (NEP-18 rule 3a), and each other pair is straight.
+- **RP-82** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The terminal, the payments service and core banking are one column at x 200, and the stand-in service is in the row of core banking, at x 808. So at 375 px the window that follows it has the 2 rows of the limits whole. The pair of the payments service and the stand-in service has one bend (NEP-18 rule 3a), and each other pair is straight.
 - **RP-83** Core banking is in Data, not in External parties. This is an exception to RP-5. In E5 the bank operates each system but the terminal, and the stand-in service and its 2 stores are beside core banking. In External parties, core banking must be below the 2 stores. Then at 375 px, no window has the payments service and the balance.
 - **RP-84** The payments service is 72 px below the terminal, and core banking is 140 px below the payments service. So 2 packets on the first rail and 4 packets on the second rail cover no state chip.
 - **RP-85** The limits store names its columns: `limit` and `used`. The log has 2 rows at most. So a run has 2 stand-in approvals at most.

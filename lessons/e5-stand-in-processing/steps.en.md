@@ -2,7 +2,7 @@
 
 ## stakes: Core banking is down, and cards must still pay
 
-Core banking is down for 30 minutes. A bank that approves each card payment with no limit ends 110.00 EUR below zero.
+Core banking is down for 30 minutes. If the bank approves each card payment with no limit, one account ends 110.00 EUR below zero.
 
 On a good day, the account has 200.00 EUR. Core banking approves 120.00 EUR, refuses a second 120.00 EUR, then approves 40.00 and 30.00 EUR. The balance is 10.00 EUR.
 
@@ -12,45 +12,45 @@ Now core banking is down. The debit of payment 1 gets no reply. The timer runs o
 
 ## all-refused: The terminal counts 4 refused payments
 
-The breaker is open, so the service refuses payments 2, 3 and 4 at once: 310.00 EUR. On a good day, core banking approves 190.00 EUR of these. Core banking comes back, and the service sends a `reverse` for payment 1. The balance stays 200.00 EUR.
+The breaker is open, so the service refuses payments 2, 3 and 4 immediately. The 4 payments are 310.00 EUR. On a good day, core banking approves 190.00 EUR of them. Core banking comes back, and the service sends a `reverse` for payment 1. The balance stays 200.00 EUR.
 
 ## fail-open: The rule "refuse" fails open
 
-A fault changes the rule: with no reply, the service approves. It approves all 4 payments, 310.00 EUR, with no limit and no record. The bank agreed to risk 150.00 EUR for one account. This breaks "Stand-in exposure never exceeds the agreed limit".
+A fault changes the rule: with no reply, the service approves. It approves all 4 payments, 310.00 EUR, with no limit and no stand-in log. The bank agreed to risk 150.00 EUR for one account. This breaks "Stand-in exposure never exceeds the agreed limit".
 
 ## below-zero: The account is 110.00 EUR below zero
 
-Core banking is back. An approval binds the bank, so core banking posts all 4 payments. The balance is −110.00 EUR. A longer fault gives a larger loss.
+Core banking is back. An approval binds the bank, so core banking posts all 4 payments. The balance is −110.00 EUR. A longer fault can give a larger loss.
 
 ## stand-in: The fix: a stand-in service decides
 
-Core banking is down again. Now a stand-in service decides in place of core banking, with limits that the bank agreed before.
+Core banking is down. A stand-in service decides in place of core banking, with limits that the bank agreed before the fault.
 
 ## in-limit: Payment 1 fits the limits
 
-The stand-in service does not know the balance. It has 2 limits: 150.00 EUR for each account and 1 000.00 EUR for all accounts. Payment 1 fits. The service adds 120.00 EUR to the used amount, writes the approval to the stand-in log, then approves.
+The stand-in service does not know the balance. It has 2 limits: 150.00 EUR for each account and 1 000.00 EUR for all accounts. The service adds 120.00 EUR to the used amount, writes the approval to the stand-in log, then approves.
 
 ## limit-reached: The limit refuses 120.00 and 40.00 EUR
 
-120.00 + 120.00 EUR is more than 150.00 EUR, so the stand-in service refuses payment 2. It refuses payment 3 also: 120.00 + 40.00 EUR. A refused payment changes no store.
+120.00 + 120.00 EUR is more than 150.00 EUR, so the stand-in service refuses payment 2. It refuses payment 3 also: 120.00 + 40.00 EUR.
 
 ## fits: 30.00 EUR fits
 
-120.00 + 30.00 EUR is not more than 150.00 EUR, so the service approves payment 4. The used amount is 150.00 EUR. A stand-in approval is a hold until core banking posts it (lesson B5).
+120.00 + 30.00 EUR is not more than 150.00 EUR, so the stand-in service approves payment 4. The used amount is 150.00 EUR.
 
 ## replay: Core banking is back: replay the log
 
-A ping gets a reply. The breaker stays half-open: live payments wait. The stand-in service replays the log in order. Each entry has the idempotency key of its payment (lesson B1), so core banking posts it one time. The balance is 50.00 EUR.
+A ping gets a reply. The breaker stays half-open: live payments wait. The stand-in service replays the log in order. Each row has the idempotency key of its payment (lesson B1), so core banking posts it one time. The balance is 50.00 EUR.
 
 ## live-first: Alternative: live payments first
 
-Here the breaker closes when a ping gets its reply. The run starts as the fix does: the stand-in service approves payment 1 and refuses payment 2.
+Here the breaker closes when a ping gets its reply. The stand-in service approves payment 1 and refuses payment 2, as in the fix.
 
 ## live-return: Core banking is back before the replay
 
-The log has 2 approvals, 150.00 EUR. Core banking is back. It does not have the 2 approvals, so its balance is 200.00 EUR. Next, the terminal sends a live payment of 200.00 EUR.
+The log has 2 approvals, 150.00 EUR. Core banking is back, and its balance is 200.00 EUR. Next, the terminal sends a live payment of 200.00 EUR.
 
-## old-balance: The old balance approves 200.00 EUR
+## old-balance: Core banking approves 200.00 EUR on an old balance
 
 Core banking compares the live payment with its old balance and approves. The balance is 0.00 EUR. Then the replay posts 120.00 and 30.00 EUR. The balance is −150.00 EUR. No invariant breaks: the exposure is 150.00 EUR, and that is the limit.
 
@@ -63,11 +63,11 @@ Core banking compares the live payment with its old balance and approves. The ba
 | Stand-in limits | A limit on the loss | 2 stores, 1 replay   |
 | Balance copy    | It knows a balance  | The copy can be old  |
 
-Examples of stand-in: Mastercard Stand-In and the Visa stand-in service (verify with SME).
+Examples of stand-in: Mastercard Stand-In Authorization and Visa Stand-In Processing (verify with SME).
 
 ## live-waits: The fix: live payments wait
 
-This run has the same live payment. In the fix, it waits: the breaker stays half-open until the replay ends. The live payment waits a short time here. In practice, stand-in continues to decide until the replay ends (verify with SME).
+This run has the same live payment. In the fix, it waits: the breaker stays half-open until the replay ends. Here it waits a short time. In practice, the stand-in service continues to decide until the replay ends (verify with SME).
 
 ## same-return: The breaker is half-open
 
@@ -75,40 +75,40 @@ Core banking is back. Next, the terminal sends the same live payment of 200.00 E
 
 ## live-refused: After the replay, core banking refuses 200.00 EUR
 
-The live payment waits. The replay posts 120.00 and 30.00 EUR, and the balance is 50.00 EUR. Then the breaker closes, and core banking refuses the live payment.
+The replay posts 120.00 and 30.00 EUR, and the balance is 50.00 EUR. Then the breaker closes, and core banking refuses the live payment.
 
 ## costs: What stand-in costs
 
 Indicative (verify with SME).
 
-| Dimension    | Stand-in with limits                       |
-| ------------ | ------------------------------------------ |
-| Risk         | The bank can lose the limit in each period |
-| Availability | The 2 stores must stay up                  |
-| Latency      | A live payment waits for the replay        |
-| Operations   | Set the used amount to zero for a period   |
+| Dimension    | Stand-in with limits                                             |
+| ------------ | ---------------------------------------------------------------- |
+| Risk         | The bank can lose the limit in each period, for example each day |
+| Availability | The 2 stores must stay up                                        |
+| Latency      | A live payment waits for the replay                              |
+| Operations   | Set the used amount to zero at the start of each period          |
 
 ## when-not: When not to use stand-in
 
-- An instant credit transfer: the bank cannot call it back, so stand-in is rare (verify with SME). This lesson shows card payments.
-- One limit in 2 regions: each region counts alone (lesson G4).
+- An instant credit transfer needs its own, stricter rules (verify with SME). The bank cannot take it back if the bank of the payee refuses. This lesson shows card payments.
+- One limit in 2 regions: each region counts only its own approvals (lesson G4).
 - A class of payment with no agreed limit: each limit is a risk decision.
 
 ## audit: What an auditor can check
 
-The stand-in log shows each approval and its one posting. Stand-in must not skip a fraud check or a sanctions check with no record (MF-82). Under DORA (EU), which applies from 2025-01-17, a bank must plan and test such a state (verify with SME).
+The stand-in log shows each approval and its one posting. If stand-in skips a fraud check, it must record this (MF-82). A record does not replace a sanctions check (verify with SME). DORA (EU) applies from 2025-01-17. Under it, a bank must have plans for an outage of its systems and test them (verify with SME).
 
 ## decide-no-limit: Decide: no refused payment
 
-Your limit is 150.00 EUR for each account. The business wants no refused payment while core banking is down. Approve all, or keep a limit? Keep a limit. It is the largest loss that the bank accepts for one period.
+Your limit is 150.00 EUR for each account. The business wants no refused payment while core banking is down. Approve all, or keep a limit? Keep a limit. It is the largest loss that the bank accepts for one account in one period.
 
 ## decide-return: Decide: core banking is back
 
-The stand-in log has approvals that are not posted. Send live payments to core banking at once, or first replay the log? First replay the log. If core banking goes down again, send an entry again with its key.
+The stand-in log has approvals that are not posted. Send live payments to core banking immediately, or first replay the log? First replay the log. Before the replay, core banking reads an old balance.
 
 ## decide-low-balance: Decide: the balance is too low
 
-The replay sends an approval of 120.00 EUR, and the balance is lower. Refuse the entry, or post it? Post it (verify with SME). The approval binds the bank, and the customer has the goods.
+The replay sends an approval of 120.00 EUR, and the balance is lower. Refuse it, or post it? Post it (verify with SME). The approval binds the bank.
 
 ## decide-stores: Decide: the place of the stores
 
@@ -121,7 +121,7 @@ Your limits and your log are tables in the core banking database. Keep them ther
 
 ## Outcomes
 
-- explain-fail-open: Explain the loss of a rule that fails open.
+- explain-fail-open: Explain the loss that a rule causes when it fails open.
 - apply-limits: Decide a card payment with a stand-in limit.
 - explain-replay: Explain how the replay posts each approval one time.
 - explain-return-risk: Explain why live payments wait for the replay.

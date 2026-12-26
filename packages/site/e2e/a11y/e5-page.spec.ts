@@ -2,6 +2,7 @@
 // checks. The lesson has a view of the customer's app. The break and the fix have the same outage and
 // the same 4 payments. So compare mode lines them up. The amounts are those of docs/models/stand-in.md.
 import type { Page } from '@playwright/test';
+import type { SdPlayerElement } from '@sda/player/element';
 import { expect, test } from '../support/fixtures.ts';
 import { lessonPageTests } from '../support/lesson-page.ts';
 
@@ -188,6 +189,33 @@ test('at 375 px the last reply of core banking is whole, reduce', async ({ page 
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
   for (const position of [1, 5, 17])
     expect(await cut(page, position, 'reply'), `step ${String(position)}`).toEqual([]);
+});
+
+test('at 375 px the used amount is whole when it changes, with motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(PAGE);
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  // Step 7. The window follows the stand-in service, and the limits are below it.
+  const whole = await page.evaluate(async () => {
+    const el = document.querySelector('sd-player') as unknown as SdPlayerElement & HTMLElement;
+    el.seek(6);
+    const seen = new Set<string>();
+    void el.step();
+    while (el.player.status === 'playing') {
+      await new Promise(requestAnimationFrame);
+      const frame = el.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
+      for (const row of el.querySelectorAll<SVGElement>('[data-id*="row:limits/limits/"]')) {
+        const box = row.getBoundingClientRect();
+        if (!frame || Number(getComputedStyle(row).opacity) < 1) continue;
+        const inside = box.left >= frame.left - 1 && box.right <= frame.right + 1;
+        if (inside && box.bottom <= frame.bottom) seen.add(row.textContent);
+      }
+    }
+    return [...seen];
+  });
+  expect(whole).toContain('account150.00 EUR120.00 EUR');
+  expect(whole).toContain('total1\u202f000.00 EUR120.00 EUR');
 });
 
 /** The text that the window cuts at a step: of each box and packet, or of the replies of core. */
