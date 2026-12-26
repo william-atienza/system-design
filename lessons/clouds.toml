@@ -1414,7 +1414,7 @@ cloud = "aws"
 label = "EventBridge"
 official = "Amazon EventBridge Scheduler"
 icon = "aws-eventbridge"
-setting = "A rate schedule starts your sweeper code. Delivery is at least once."
+setting = "A schedule starts your code. Delivery is at least once."
 source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
 checked = "2026-12-26"
 
@@ -1424,7 +1424,7 @@ cloud = "azure"
 label = "Azure Functions"
 official = "Azure Functions"
 icon = "azure-functions"
-setting = "A timer trigger starts your sweeper code. A failed run has no retry before the next time."
+setting = "A timer trigger starts your code. A failed run has no retry before the next time."
 source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
 checked = "2026-12-26"
 
@@ -1433,7 +1433,7 @@ job = "scheduler"
 cloud = "gcp"
 label = "Cloud Scheduler"
 official = "Cloud Scheduler"
-setting = "A cron job calls your sweeper code. Delivery is at least once."
+setting = "A cron job calls your code. Delivery is at least once."
 source = "https://docs.cloud.google.com/scheduler/docs/overview"
 checked = "2026-12-26"
 
@@ -1483,6 +1483,138 @@ runs = ["hold-late-capture"]
 aws   = { claim = "same", setting = "Delivery is at least once. A second release of one hold must change nothing.", source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html", checked = "2026-12-26" }
 azure = { claim = "same", setting = "One instance of the timer function runs at a time, also when the app has many instances.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer", checked = "2026-12-26" }
 gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled time. A second release must change nothing.", source = "https://docs.cloud.google.com/scheduler/docs/overview", checked = "2026-12-26" }
+
+# ---------------------------------------------------------------------------------------------
+# C4 Caching, and what must never be cached: names only (P1-110.C4). The ledger
+# uses the job `records`, and the Standing orders job uses the job `scheduler`. The random part of
+# an expiry time and the single fill are your code on each cloud: no row names a service for them.
+#
+# Words of each source, read on 2026-12-26. The hosts of the 3 providers were blocked for a direct
+# read. The read tool gave a stored copy of each page, and a summary model gave the words: a
+# person must compare them with the live page.
+# - ElastiCache, caching strategies (copy of 2026-12-21): "lazy loading is a caching strategy that
+#   loads data into the cache only when necessary"; "data in the cache can become stale. This
+#   result occurs because there are no updates to the cache when data is changed in the database";
+#   "Time to live (TTL) is an integer value that specifies the number of seconds until the key
+#   expires"; "When an application attempts to read an expired key, it is treated as though the
+#   key is not found."
+# - AWS whitepaper "Performance at Scale with Amazon ElastiCache", caching design patterns (copy
+#   of 2026-12-17; only the address with /pt_br/ gave the text, in English): "the thundering herd
+#   effect is what happens when many different application processes simultaneously request a
+#   cache key, get a cache miss, and then each hits the same database query in parallel"; "If you
+#   use the same TTL length (say 60 minutes) consistently, then many of your cache keys might
+#   expire within the same time window"; "add some randomness to your TTL".
+# - What is MemoryDB (copy of 2026-12-24): "stores data durably across multiple Availability
+#   Zones (AZs) using a Multi-AZ transactional log"; "can be used as a high-performance primary
+#   database"; "microsecond read and single-digit millisecond write latency".
+# - What is Azure Managed Redis (copy of 2026-12-16, page of 2026-11-17): "provides an in-memory
+#   data store"; "Use the cache-aside pattern to load data into the cache only as needed";
+#   "the system can set an expiration on data".
+# - Cache-aside with Azure Managed Redis and Azure Database for PostgreSQL (copy of 2026-10-16):
+#   "stores the result in Redis with a time to live (TTL)"; "Add a small random variation to the
+#   TTL when simultaneous expiration could cause a large increase in PostgreSQL queries"; "Limit
+#   concurrent fills for the same key when this behavior can overload the database."
+# - Azure Cache for Redis retirement FAQ (copy of 2026-12-06): the tiers Basic, Standard and
+#   Premium "will be retired on September 30, 2028"; the tiers Enterprise and Enterprise Flash
+#   "will be retired on March 31, 2027". So the Azure row is Azure Managed Redis, with no option.
+# - UPDATE, Transact-SQL (copy of 2026-12-24; it applies to Azure SQL Database): WHERE "Specifies
+#   the conditions that limit the rows that are updated"; "An UPDATE statement acquires an
+#   exclusive (X) lock on any rows that it modifies".
+# - Memorystore for Valkey overview (copy of 2026-12-16, page of 2026-12-10): "a fully managed
+#   Valkey service for Google Cloud"; "a Cluster Mode Disabled instance runs on a single shard";
+#   "supports a subset of the total Valkey command library".
+# - Best practices for Memorystore for Valkey (copy of 2026-11-16, page of 2026-11-10): "You can
+#   use Valkey commands like the EXPIRE command to set evictions for keys."
+# - Memorystore for Redis Cluster overview (copy of 2026-12-04, page of 2026-12-02): "compatible
+#   with open-source Redis versions 7.2 and earlier"; "Your cluster is composed of multiple equally
+#   sized shards"; "you must provision enough shards to serve the keyspace of your entire
+#   application".
+# - PostgreSQL 17, transaction isolation (copy of 2026-12-26), Read Committed: "the would-be
+#   updater will wait for the first updating transaction to commit or roll back"; "The search
+#   condition of the command (the WHERE clause) is re-evaluated".
+# Not found on a page that was read: a Google Cloud page for the random part or for the single
+# fill, and an AWS page for the single fill. So those settings say "your code" and no more.
+# Inference, not a quotation: the Google Cloud settings on the random part and the single fill.
+# The text of each `when` of the options is advice of the author.
+# The job `scheduler` is for B5 and for C4, so its settings and its options say "job", not "sweeper".
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "cache"
+cloud = "aws"
+label = "ElastiCache"
+official = "Amazon ElastiCache"
+icon = "aws-elasticache"
+setting = "Your code fills the cache on a miss and sets an expiry time (TTL). An expired key reads as not found."
+source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "cache"
+cloud = "azure"
+label = "Azure Managed Redis"
+official = "Azure Managed Redis"
+icon = "azure-managed-redis"
+setting = "An in-memory tier. Your code fills the cache only on a miss, and sets an expiry time."
+source = "https://learn.microsoft.com/en-us/azure/redis/overview"
+checked = "2026-12-26"
+
+[[services]]
+job = "cache"
+cloud = "gcp"
+label = "Memorystore"
+official = "Memorystore for Valkey"
+setting = "Your code sets the expiry time of each key, for example with the EXPIRE command."
+source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "c4"
+treatment = "names-only"
+boxes = [
+  { actor = "cache", job = "cache" },
+  { actor = "ledger", job = "records" },
+  { actor = "standing-orders", job = "scheduler" },
+]
+
+[[lessons.behaviours]]
+name = "A read fills the cache"
+runs = ["cache-quiet", "cache-debit-old"]
+aws   = { claim = "same", setting = "Lazy loading. No update comes to the cache when the database changes, so a value can be old.", source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Cache-aside: on a miss, your code reads the database and stores the result in Redis with an expiry time.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "Your code fills the cache. EXPIRE sets the expiry time of a key.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The debit is one conditional write"
+runs = ["ledger-debit-old"]
+aws   = { claim = "same", setting = "One UPDATE with the balance in its WHERE clause. A second writer waits, then the check runs again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "One UPDATE with the balance in its WHERE clause. It locks each row that it changes.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/update-transact-sql?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "One UPDATE with the balance in its WHERE clause. A second writer waits, then the check runs again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "Many keys expire at one time"
+runs = ["herd-same-expiry", "herd-spread-expiry"]
+aws   = { claim = "same", setting = "The same expiry time for each key is the cause. Your code adds a random part to each one.", source = "https://docs.aws.amazon.com/pt_br/whitepapers/latest/scale-performance-elasticache/caching-design-patterns.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Your code adds a small random part to each expiry time, and limits the fills of one key at one time.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The random part and the single fill are your code. EXPIRE sets the expiry time of a key.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices", checked = "2026-12-26" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "AWS names the failure: the thundering herd effect. Many processes get a miss and read the database in parallel."
+source = "https://docs.aws.amazon.com/pt_br/whitepapers/latest/scale-performance-elasticache/caching-design-patterns.html"
+checked = "2026-12-26"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Azure Cache for Redis retires: Basic, Standard and Premium on 2028-09-30, Enterprise and Enterprise Flash on 2027-03-31."
+source = "https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq"
+checked = "2026-12-26"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Memorystore for Valkey supports only a subset of the Valkey commands."
+source = "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
+checked = "2026-12-26"
 
 # =============================================================================================
 # Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
@@ -2022,8 +2154,8 @@ cloud = "aws"
 lesson = true
 official = "Amazon EventBridge Scheduler"
 pro = "It starts your code at each time, outside the ledger database."
-con = "It can deliver one start 2 times, so a second release must change nothing."
-when = "When your team tests and deploys the sweeper as a service."
+con = "It can deliver one start 2 times, so a second run must change nothing."
+when = "When your team tests and deploys the job as a service."
 source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
 checked = "2026-12-26"
 
@@ -2031,9 +2163,9 @@ checked = "2026-12-26"
 jobs = ["scheduler"]
 cloud = "aws"
 official = "Aurora PostgreSQL, pg_cron extension"
-pro = "It runs an SQL command in the database, so you operate no sweeper service."
+pro = "It runs an SQL command in the database, so you operate no job service."
 con = "A job fails if the database has no free background worker process."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/PostgreSQL_pg_cron.html"
 checked = "2026-12-26"
 
@@ -2044,7 +2176,7 @@ lesson = true
 official = "Azure Functions, timer trigger"
 pro = "One instance of the timer function runs at a time."
 con = "A failed run has no retry before the next scheduled time."
-when = "When your team tests and deploys the sweeper as a service."
+when = "When your team tests and deploys the job as a service."
 source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
 checked = "2026-12-26"
 
@@ -2054,7 +2186,7 @@ cloud = "azure"
 official = "Azure SQL Database, elastic jobs"
 pro = "A job runs T-SQL on a schedule, and it runs again after a failure."
 con = "You need one more database for the job data."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview?view=azuresql"
 checked = "2026-12-26"
 
@@ -2064,8 +2196,8 @@ cloud = "gcp"
 lesson = true
 official = "Cloud Scheduler"
 pro = "It calls your code at each time, outside the ledger database."
-con = "It can call your code 2 times for one time, so a second release must change nothing."
-when = "When your team tests and deploys the sweeper as a service."
+con = "It can call your code 2 times for one time, so a second run must change nothing."
+when = "When your team tests and deploys the job as a service."
 source = "https://docs.cloud.google.com/scheduler/docs/overview"
 checked = "2026-12-26"
 
@@ -2073,10 +2205,57 @@ checked = "2026-12-26"
 jobs = ["scheduler"]
 cloud = "gcp"
 official = "Cloud SQL for PostgreSQL, pg_cron extension"
-pro = "It runs an SQL command in the database, so you operate no sweeper service."
+pro = "It runs an SQL command in the database, so you operate no job service."
 con = "Its jobs use the background workers of the ledger database."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://docs.cloud.google.com/sql/docs/postgres/extensions"
+checked = "2026-12-26"
+
+# ---------------------------------------------------------------------------------------------
+# Balance cache (C4). The words of each source are in the note of C4. Azure has one service for
+# this job: Azure Cache for Redis retires, so Azure Managed Redis has no second option.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["cache"]
+cloud = "aws"
+lesson = true
+official = "Amazon ElastiCache"
+pro = "With lazy loading, the cache holds only the data that a request needed."
+con = "A cached value can be old: no update comes to the cache when the database changes."
+when = "When the ledger database stays the book of record."
+source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["cache"]
+cloud = "aws"
+official = "Amazon MemoryDB"
+pro = "It stores data durably in more than one Availability Zone, with a transaction log."
+con = "A write takes milliseconds, not microseconds as a read."
+when = "When the in-memory store is itself the primary database of a service."
+source = "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["cache"]
+cloud = "gcp"
+lesson = true
+official = "Memorystore for Valkey"
+pro = "It runs with cluster mode on or off: an instance can be one shard."
+con = "It supports only a subset of the Valkey commands."
+when = "For a new cache with no code that depends on Redis."
+source = "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["cache"]
+cloud = "gcp"
+official = "Memorystore for Redis Cluster"
+pro = "It is compatible with open-source Redis 7.2 and earlier versions."
+con = "It is a cluster only: you provision sufficient shards for all the keys."
+when = "When your code or your tools depend on Redis."
+source = "https://docs.cloud.google.com/memorystore/docs/cluster/memorystore-for-redis-cluster-overview"
 checked = "2026-12-26"
 
 # ---------------------------------------------------------------------------------------------

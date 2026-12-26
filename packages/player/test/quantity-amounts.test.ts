@@ -50,6 +50,7 @@ const goldenVersions = new Map<string, string>([
   ['b5-holds-and-available-balance', '1.0'],
   ['c1-replication-and-rpo', '1.1'],
   ['c2-consistency-for-balances', '1.1'],
+  ['c4-caching-what-must-never-be-cached', '1.2'],
   ['d1-dual-writes-outbox-cdc', '1.1'],
   ['d2-queues-and-logs', '1.1'],
   ['d3-saga-for-transfers', '1.1'],

@@ -9,7 +9,7 @@
 #              (P1-73)
 #   module-b3  the isolation model (P1-04), lesson B3 only
 #   module-b5  the holds model (P1-39), lesson B5 only
-#   module-c   the replication and consistency models (P1-36)
+#   module-c   the replication and consistency models (P1-36) and the caching model (P1-38)
 #   module-d   the outbox (P1-05), saga (P1-06), event format (P1-270) and queue and log (P1-100)
 #              models
 #   module-d4  the inbox model (P1-100), lesson D4 only

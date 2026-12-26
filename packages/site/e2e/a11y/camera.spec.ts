@@ -17,6 +17,7 @@ const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
+const C4 = '/en/lessons/c4-caching-what-must-never-be-cached/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D2 = '/en/lessons/d2-queues-and-logs/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
@@ -78,6 +79,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [C2]: [
     'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
     null, 'app',
+  ],
+  // The stills `options` and `costs` are null. The last run is `herd-spread-expiry`.
+  // prettier-ignore
+  [C4]: [
+    'app', 'ledger', 'app', 'app', 'app', 'app', 'app', 'payments', 'app', 'app', 'app', 'cache',
+    'ledger', 'app', 'cache', 'app', 'app', null, null,
   ],
   // prettier-ignore
   [D1]: [
