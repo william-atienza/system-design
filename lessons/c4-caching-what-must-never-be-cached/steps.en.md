@@ -12,11 +12,11 @@ The customer pays 120.00 EUR. The cache has 500.00 EUR: a hit. The service appro
 
 ## debit: The service debits the ledger and deletes the key
 
-The service debits the ledger with no condition: 380.00 EUR. Then it deletes the key, so the cache cannot keep the old 500.00 EUR. The app shows the payment as paid. Its next read is a miss.
+The service debits the ledger with no condition: 380.00 EUR. Then it deletes the key, so the cache cannot keep the old 500.00 EUR. The app shows the payment as paid.
 
 ## next-read: The next read shows 380.00 EUR
 
-The service reads 380.00 EUR from the ledger and fills the cache again. Each cached value has an expiry time. The times here are examples, not rules.
+The next read is a miss. The service reads 380.00 EUR from the ledger and fills the cache again. Each cached value has an expiry time. The times here are examples, not rules.
 
 ## rent: The rent posts, and the cache does not know
 
@@ -32,11 +32,11 @@ The app shows −70.00 EUR. The opposite case: a salary of 1 000.00 EUR arrive
 
 ## display-only: The fix: the cache is for display only
 
-The rent posts as before: ledger 50.00 EUR, cache 500.00 EUR. But now the cache is only for display. No payment decision reads it.
+The rent posts as before: ledger 50.00 EUR, cache 500.00 EUR. Now no payment decision reads the cache.
 
 ## age: Each shown balance has its age
 
-The app shows 500.00 EUR, and how old this value is. The balance is old, and the app says so.
+The app shows 500.00 EUR, and how old this value is.
 
 ## refused: One conditional write in the ledger decides
 
@@ -44,32 +44,40 @@ The customer pays 120.00 EUR. The debit has a condition: the balance must be 120
 
 ## true-balance: The app shows 50.00 EUR from the ledger
 
-The service deleted the key after the reply of the ledger. So this read gets 50.00 EUR from the ledger. The customer sees why the bank refused.
+The service deleted the key after the reply of the ledger. So this read gets 50.00 EUR from the ledger.
 
 ## restart: The limit of the fix: 12 keys with one expiry time
 
-A restart on payday morning empties the cache. The next reads fill 12 keys in one moment, so all 12 get the same expiry time. Later, 12 customers open the app.
+A restart on payday morning empties the cache. The next reads fill 12 keys together, so all 12 get the same expiry time. Later, 12 customers open the app.
 
 ## herd: The thundering herd: 12 reads at one time
 
-Each key is expired, so each read is a miss. 12 reads reach the ledger together: it works on 4 at one time. This breaks "The ledger gets 4 reads or fewer at one time". A payment of 120.00 EUR waits. The timer of the app runs out: unknown (lesson A2).
+Each key is expired, so the service reads the ledger for each: 12 reads. The ledger works on 4 at one time. This breaks "The ledger gets 4 reads or fewer at one time". The payment of 120.00 EUR waits in line.
+
+## late: The payment has no reply in time
+
+The ledger answers 4 reads. The payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
 
 ## spread: Rule 1: a random part in each expiry time
 
-The service adds a random part to each expiry time. So the 12 keys expire at different times, and few reads reach the ledger together. The seed gives the random parts.
+The service adds a random part to each expiry time. So the 12 keys expire at different times, and few reads reach the ledger together.
 
 ## one-fill: Rule 2: one request fills a key
 
-A hot key: many reads ask for one key at the moment it expires. One request reads the ledger and fills the key. The others get the old value with its age. The payment of 120.00 EUR gets its reply in time.
+A hot key: many reads ask for one key at the moment it expires. One request reads the ledger. The customer reads the same key, and gets the old value with its age.
+
+## in-time: The payment gets its reply in time
+
+The customer pays 120.00 EUR. The ledger has no line, so it posts the payment. The app shows it as paid.
 
 ## options: 4 ways to show a balance
 
-| Design                       | Pro                     | Con                            |
-| ---------------------------- | ----------------------- | ------------------------------ |
-| Cache with an expiry time    | Few ledger reads        | Old until it expires           |
-| Delete the key at each write | New after each write    | One writer does not know it    |
-| Fill from ledger events      | No writer must know it  | Late events (lesson D1)        |
-| No cache: read a replica     | One store less          | A late replica (lesson C2)     |
+| Design                       | Pro                    | Con                         |
+| ---------------------------- | ---------------------- | --------------------------- |
+| Cache with an expiry time    | Few ledger reads       | Old until it expires        |
+| Delete the key at each write | New after each write   | One writer does not know it |
+| Fill from ledger events      | No writer must know it | Late events (lesson D1)     |
+| No cache: read a replica     | One store less         | A late replica (lesson C2)  |
 
 ## costs: What the cache for display costs
 
@@ -95,7 +103,7 @@ A test with an old cached value shows that no debit decision reads the cache. An
 
 ## decide-salary: Decide: the salary arrived
 
-A salary of 1 000.00 EUR posts. The cache has 50.00 EUR, and the customer pays 120.00 EUR. Which read decides: the cache or the ledger? The ledger, in one conditional write. The cache refuses a customer who has the money.
+A salary of 1 000.00 EUR posts. The cache has 50.00 EUR, and the customer pays 120.00 EUR. Which read decides: the cache or the ledger? The ledger, in one conditional write.
 
 ## decide-values: Decide: which values a cache can hold
 
@@ -107,7 +115,7 @@ One key gets most of the reads, and it expires. A random part does not help one 
 
 ## decide-cache-down: Decide: the cache is down on payday
 
-Each read goes to the ledger. Which go first: balance reads or payments? Payments. Give them their own pool, so that balance reads cannot use it (lesson E1). Some customers see no balance for a short time.
+Each read goes to the ledger. Which go first: balance reads or payments? Payments. Give them their own pool, so that balance reads cannot use it (lesson E1).
 
 ## Designs
 

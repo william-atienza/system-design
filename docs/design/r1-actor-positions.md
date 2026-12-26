@@ -574,7 +574,7 @@ C4 plays the caching model (P1-38). It has five actors. Each row here is new; no
 | `ledger`          | Wallet ledger    | `ledger`           | data     | table, 1 or 4 rows | 200, 480    | x 24 to 376, y 384 to 576  | C4      |
 | `standing-orders` | Standing orders  | `scheduler`        | data     | node               | 784, 480    | x 648 to 920, y 448 to 512 | C4      |
 
-- **RP-86** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The app, the payments service and the ledger are one column at x 200. The cache is in the row of the payments service, and the job is in the row of the ledger. So each of the 4 pairs of rails is straight.
+- **RP-86** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The app, the payments service and the ledger are one column at x 200. The cache is in the row of the payments service, and the job is in the row of the ledger. So each rail is straight: 3 pairs, and the one rail of the job.
 - **RP-87** The cache is in Services, not in Data. It is a part of the payments service and not a book of record. The cache with 4 rows starts 48 px below the app, and the ledger with 4 rows starts 48 px below the cache (ID-10).
 - **RP-88** Each level rail is 272 px long, so a packet with an amount tag and a key tag has room (ST-18). The job has a rail to the ledger and no rail to the cache.
 - **RP-89** At 375 px, one window of 384 by 400 px holds the payments service and the ledger with 4 rows. A second one holds the cache with 4 rows and the job. So the table that changes is whole in its window.
