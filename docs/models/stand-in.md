@@ -58,7 +58,7 @@ The stand-in service approves a payment only if two rules are true. The used amo
 | `replay-after`  | 200 ms                  | 1 to 60,000. From the message `replay` to the first entry     |
 | `latency`       | 20 ms                   | 1 to 60,000. One way, on every edge                           |
 
-A request about a payment has an idempotency key: `p1` to `p4`, and `live` for the live payment. An answer has no key.
+The idempotency keys are `p1` to `p4`, and `live` for the live payment. The messages `pay`, `debit`, `post` and `reverse` have the key. The `decide` and the answers have only the reference of the payment.
 
 Amounts are integer minor units. All amounts have the currency of `opening`.
 

@@ -8,7 +8,8 @@
 //! `payment-4` (`pay-1` to `pay-4`), the first at `first-at` and then one each `gap`. It sends
 //! `live` (`live-1`) at `live-at`. An amount of zero is no payment. The idempotency keys are `p1`
 //! to `p4` and `live`: a key tag shows the last four characters of a key, so it shows each key
-//! whole. A request has the key, and an answer does not.
+//! whole. The messages `pay`, `debit`, `post` and `reverse` have the key. The `decide` and the
+//! answers have the reference.
 //!
 //! **The good day:** the payments service sends a `debit` to core banking. Core compares the
 //! amount with the balance, and posts the debit or refuses it.
@@ -875,8 +876,8 @@ impl StandIn {
         Ok(Message::new(EdgeId::new(edge)?, Slug::new(op)?, data).latency(state.latency))
     }
 
-    /// A request about payment `i`: its reference, its idempotency key and its amount.
-    fn request(
+    /// A message about payment `i` that has its idempotency key too.
+    fn with_key(
         state: &State,
         i: usize,
         edge: &str,
@@ -887,7 +888,7 @@ impl StandIn {
         Ok(Self::about(state, i, edge, op, data)?.key(key))
     }
 
-    /// A message about payment `i`: its reference and its amount. An answer has no key.
+    /// A message about payment `i`: its reference and its amount.
     fn about(
         state: &State,
         i: usize,
@@ -917,7 +918,7 @@ impl StandIn {
         match data {
             Msg::Due(i) => {
                 let note = Self::marker_of(state, ctx, i, "sent")?;
-                let pay = Self::request(state, i, TERMINAL_TO_PAYMENTS, "pay", Msg::Pay(i))?;
+                let pay = Self::with_key(state, i, TERMINAL_TO_PAYMENTS, "pay", Msg::Pay(i))?;
                 ctx.send(pay.on_send(note)).map(|_| ())
             }
             Msg::Answer(i, approved) if state.payment(i)?.received.is_none() => {
@@ -979,7 +980,7 @@ impl StandIn {
 
     /// Asks core to decide payment `i` and to post it.
     fn call(state: &mut State, ctx: &mut Ctx<Msg>, i: usize) -> Result<(), Error> {
-        let debit = Self::request(state, i, PAYMENTS_TO_CORE, "debit", Msg::Debit(i))?;
+        let debit = Self::with_key(state, i, PAYMENTS_TO_CORE, "debit", Msg::Debit(i))?;
         let msg = ctx.send(debit)?;
         let wait = state.call_timeout;
         let timer = timer(ctx, PAYMENTS_SERVICE, wait, Msg::CallTimeout(i))?;
@@ -1013,7 +1014,7 @@ impl StandIn {
             return Self::answer(state, ctx, i, false);
         }
         state.payment_mut(i)?.stage = Stage::Asking;
-        let ask = Self::request(state, i, PAYMENTS_TO_STAND_IN, "decide", Msg::Decide(i))?;
+        let ask = Self::about(state, i, PAYMENTS_TO_STAND_IN, "decide", Msg::Decide(i))?;
         ctx.send(ask).map(|_| ())
     }
 
@@ -1155,7 +1156,7 @@ impl StandIn {
             ("reverse", Msg::Reverse(i), "reverse-sent")
         };
         let note = ctx.marker(marker)?;
-        let message = Self::request(state, i, edge, op, data)?;
+        let message = Self::with_key(state, i, edge, op, data)?;
         let msg = ctx.send(message.attempt(attempt).on_send(note))?;
         let timer = timer(ctx, at, state.call_timeout, Msg::AckTimeout(sender))?;
         state.courier(sender).in_flight = Some((msg, timer));
