@@ -1414,7 +1414,7 @@ cloud = "aws"
 label = "EventBridge"
 official = "Amazon EventBridge Scheduler"
 icon = "aws-eventbridge"
-setting = "A rate schedule starts your sweeper code. Delivery is at least once."
+setting = "A schedule starts your code. Delivery is at least once."
 source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
 checked = "2026-12-26"
 
@@ -1424,7 +1424,7 @@ cloud = "azure"
 label = "Azure Functions"
 official = "Azure Functions"
 icon = "azure-functions"
-setting = "A timer trigger starts your sweeper code. A failed run has no retry before the next time."
+setting = "A timer trigger starts your code. A failed run has no retry before the next time."
 source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
 checked = "2026-12-26"
 
@@ -1433,7 +1433,7 @@ job = "scheduler"
 cloud = "gcp"
 label = "Cloud Scheduler"
 official = "Cloud Scheduler"
-setting = "A cron job calls your sweeper code. Delivery is at least once."
+setting = "A cron job calls your code. Delivery is at least once."
 source = "https://docs.cloud.google.com/scheduler/docs/overview"
 checked = "2026-12-26"
 
@@ -1485,7 +1485,7 @@ azure = { claim = "same", setting = "One instance of the timer function runs at 
 gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled time. A second release must change nothing.", source = "https://docs.cloud.google.com/scheduler/docs/overview", checked = "2026-12-26" }
 
 # ---------------------------------------------------------------------------------------------
-# C4 Caching, and what must never be cached: names only (P1-110.C4, a draft lesson). The ledger
+# C4 Caching, and what must never be cached: names only (P1-110.C4). The ledger
 # uses the job `records`, and the Standing orders job uses the job `scheduler`. The random part of
 # an expiry time and the single fill are your code on each cloud: no row names a service for them.
 #
@@ -1536,8 +1536,7 @@ gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled tim
 # fill, and an AWS page for the single fill. So those settings say "your code" and no more.
 # Inference, not a quotation: the Google Cloud settings on the random part and the single fill.
 # The text of each `when` of the options is advice of the author.
-# Open: the job `scheduler` has the settings of B5, which name the sweeper. The rows have no icon:
-# `icons.json` has no icon of ElastiCache or of Azure Managed Redis.
+# The job `scheduler` is for B5 and for C4, so its settings and its options say "job", not "sweeper".
 # ---------------------------------------------------------------------------------------------
 
 [[services]]
@@ -1545,6 +1544,7 @@ job = "cache"
 cloud = "aws"
 label = "ElastiCache"
 official = "Amazon ElastiCache"
+icon = "aws-elasticache"
 setting = "Your code loads a value on a miss and gives it a TTL. An expired key reads as not found."
 source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
 checked = "2026-12-26"
@@ -1554,6 +1554,7 @@ job = "cache"
 cloud = "azure"
 label = "Azure Managed Redis"
 official = "Azure Managed Redis"
+icon = "azure-managed-redis"
 setting = "An in-memory tier. Your code loads a value only when it needs it, and sets an expiration."
 source = "https://learn.microsoft.com/en-us/azure/redis/overview"
 checked = "2026-12-26"
@@ -2153,8 +2154,8 @@ cloud = "aws"
 lesson = true
 official = "Amazon EventBridge Scheduler"
 pro = "It starts your code at each time, outside the ledger database."
-con = "It can deliver one start 2 times, so a second release must change nothing."
-when = "When your team tests and deploys the sweeper as a service."
+con = "It can deliver one start 2 times, so a second run must change nothing."
+when = "When your team tests and deploys the job as a service."
 source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
 checked = "2026-12-26"
 
@@ -2162,9 +2163,9 @@ checked = "2026-12-26"
 jobs = ["scheduler"]
 cloud = "aws"
 official = "Aurora PostgreSQL, pg_cron extension"
-pro = "It runs an SQL command in the database, so you operate no sweeper service."
+pro = "It runs an SQL command in the database, so you operate no job service."
 con = "A job fails if the database has no free background worker process."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/PostgreSQL_pg_cron.html"
 checked = "2026-12-26"
 
@@ -2175,7 +2176,7 @@ lesson = true
 official = "Azure Functions, timer trigger"
 pro = "One instance of the timer function runs at a time."
 con = "A failed run has no retry before the next scheduled time."
-when = "When your team tests and deploys the sweeper as a service."
+when = "When your team tests and deploys the job as a service."
 source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
 checked = "2026-12-26"
 
@@ -2185,7 +2186,7 @@ cloud = "azure"
 official = "Azure SQL Database, elastic jobs"
 pro = "A job runs T-SQL on a schedule, and it runs again after a failure."
 con = "You need one more database for the job data."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview?view=azuresql"
 checked = "2026-12-26"
 
@@ -2195,8 +2196,8 @@ cloud = "gcp"
 lesson = true
 official = "Cloud Scheduler"
 pro = "It calls your code at each time, outside the ledger database."
-con = "It can call your code 2 times for one time, so a second release must change nothing."
-when = "When your team tests and deploys the sweeper as a service."
+con = "It can call your code 2 times for one time, so a second run must change nothing."
+when = "When your team tests and deploys the job as a service."
 source = "https://docs.cloud.google.com/scheduler/docs/overview"
 checked = "2026-12-26"
 
@@ -2204,9 +2205,9 @@ checked = "2026-12-26"
 jobs = ["scheduler"]
 cloud = "gcp"
 official = "Cloud SQL for PostgreSQL, pg_cron extension"
-pro = "It runs an SQL command in the database, so you operate no sweeper service."
+pro = "It runs an SQL command in the database, so you operate no job service."
 con = "Its jobs use the background workers of the ledger database."
-when = "When the release is one SQL statement, and the database can run it."
+when = "When the job is one SQL statement, and the database can run it."
 source = "https://docs.cloud.google.com/sql/docs/postgres/extensions"
 checked = "2026-12-26"
 

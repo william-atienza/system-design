@@ -214,3 +214,11 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 67efa36ef3478e7e  15418 traces/e5/stand-in-replay-first.json
 # P1-102.B5 and P1-104.E5 (batch 27): the text of 2 cards of B5 and 1 card of E5 changed. No
 # trace changed.
+# P1-110.C4 added the lesson C4: its `lesson.json` and five traces are the lines below, and no
+# other line changed.
+b23ddfb7be9b72ff  31377 lessons/c4/lesson.json
+3bbcc99338264655   9108 traces/c4/cache-debit-old.json
+355e5218a707859b   9002 traces/c4/cache-quiet.json
+e1ef1524848841ef  11113 traces/c4/herd-same-expiry.json
+e8a7b2fbc26e60ad   8585 traces/c4/herd-spread-expiry.json
+247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json

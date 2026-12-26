@@ -8,11 +8,11 @@ The wallet has 500.00 EUR. The app reads the balance. The cache has no value, so
 
 ## check: The naive design: check the cached balance
 
-The customer pays 120.00 EUR. The cache has 500.00 EUR: a hit. The service approves, and it does not read the ledger. In this design, only the service checks the balance.
+The customer pays 120.00 EUR. The cache has 500.00 EUR: a hit. The service approves and sends the debit. It does not read the ledger. In this design, only the service checks the balance.
 
-## debit: The service debits the ledger and deletes the key
+## debit: The ledger posts the debit, and the key is deleted
 
-The service debits the ledger with no condition: 380.00 EUR. Then it deletes the key, so the cache cannot keep the old 500.00 EUR. The app shows the payment as paid.
+The debit has no condition, so the ledger posts it: 380.00 EUR. Then the service deletes the key, so the cache cannot keep the old 500.00 EUR. The app shows the payment as paid.
 
 ## next-read: The next read shows 380.00 EUR
 
@@ -24,7 +24,7 @@ The Standing orders job posts the rent of 450.00 EUR. The ledger has 50.00 EUR. 
 
 ## approved: The service approves 120.00 EUR on an old balance
 
-The customer pays 120.00 EUR. The service finds 500.00 EUR in the cache and approves. The ledger goes from 50.00 to −70.00 EUR. This breaks "No debit decision uses a cached balance" and "The balance is never below 0.00 EUR".
+The customer pays 120.00 EUR. The service finds 500.00 EUR in the cache and approves. The ledger goes from 50.00 to −70.00 EUR. This breaks "The balance is never below 0.00 EUR". The cause: a debit decision used a cached balance.
 
 ## below-zero: The wallet is 70.00 EUR below zero
 
@@ -48,15 +48,15 @@ The service deleted the key after the reply of the ledger. So this read gets 50.
 
 ## restart: The limit of the fix: 12 keys with one expiry time
 
-A restart on payday morning empties the cache. The next reads fill 12 keys together, so all 12 get the same expiry time. Later, 12 customers open the app.
+A restart on payday morning empties the cache. The next reads fill 12 keys together, so all 12 get the same expiry time. Later, all 12 expire: their status is "old". The table shows 4 of them. Then 12 customers open the app.
 
 ## herd: The thundering herd: 12 reads at one time
 
-Each key is expired, so the service reads the ledger for each: 12 reads. The ledger works on 4 at one time. This breaks "The ledger gets 4 reads or fewer at one time". The payment of 120.00 EUR waits in line.
+Each key is old, so the service reads the ledger for each: 12 reads. This breaks "The ledger gets 4 reads or fewer at one time". The ledger works on 4 reads, and the other 8 wait in line.
 
 ## late: The payment has no reply in time
 
-The ledger answers 4 reads. The payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
+The customer pays 120.00 EUR, and the payment waits behind 8 reads. The ledger answers 4 reads, and the payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
 
 ## spread: Rule 1: a random part in each expiry time
 

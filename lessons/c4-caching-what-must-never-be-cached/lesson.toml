@@ -2,8 +2,7 @@
 # of P1-110.C4; batch 27 lane C). It follows the B1 template (docs/authoring-guide.md, "Template
 # notes from B1") and the layout of D2.
 #
-# Status `draft`: the script, the scene and the cloud rows are written. The lesson is not wired:
-# it has no golden trace, and no person has read it. The wiring task sets `unreviewed`.
+# Status `unreviewed`: the Fintech SME review is open. No person has read the lesson.
 # The model, parameter, marker and message names are those of the model `balance-caching` (P1-38,
 # crates/sim-models/src/caching.rs, docs/models/caching.md). Each amount on a card is in the run
 # tables of that page.
@@ -15,7 +14,7 @@
 # - MF-31 of the failure catalogue (docs/plan/full-plan.md): the 2 harms of an old cached balance.
 #
 # Word list: "old" (balance), "expiry time", "refuse (a payment)", "unknown", "reply", "timeout".
-# New words of this lesson, for the word list of the authoring guide (the wiring PR adds them):
+# New words of this lesson, also in the word list of the authoring guide:
 # "hit" and "miss" (the cache has the value, or does not), "fill" (to write a value from the
 # ledger into the cache), "hot key" (a key that many requests read at one time), "herd".
 schema_version = "1.2"
@@ -23,7 +22,7 @@ id = "c4"
 slug = "caching-what-must-never-be-cached"
 title = "Caching, and what must never be cached"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 11
 difficulty = "intermediate"
 prerequisites = ["a2", "b3"]
@@ -81,29 +80,26 @@ model = "balance-caching"
 seed = "42"
 params = { variant = "ledger-check" }
 
-# The limit of the fix: 12 keys expire at one time (BK-28).
+# The limit of the fix: 12 keys expire at one time (BK-28). The service sends one read each 10 ms,
+# and the chip of the ledger counts the requests in line. In the 2 herd runs, a request takes 200 ms at the
+# ledger, and the customer pays at the same time: 295 ms. So only the design is different.
 [[scenarios]]
 id = "herd-same-expiry"
 model = "balance-caching"
 seed = "42"
-params = { herd = "same-expiry" }
+params = { herd = "same-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
 
 # The 2 rules: a random part in each expiry time, and one fill for each key. The model page names
 # seed 9: with it, 2 keys are due at one time. With about 7 seeds in 10 000, more than 4 are.
-# The customer looks at the balance first, so the payment starts 90 ms later than in the herd.
 [[scenarios]]
 id = "herd-spread-expiry"
 model = "balance-caching"
 seed = "9"
-params = { herd = "spread-expiry", herd-pay-after = { qty = "100", unit = "milliseconds" } }
+params = { herd = "spread-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
 
-# 3 invariants, as the plan of batch 27. Each one is violated in a different step: `approved`
-# (the first 2) and `herd` (the third). E5 and C2 show 2 rows, because with 3 the controls can be
-# below the edge of a window of 1280 x 800 px (INV-2). The wiring task measures this.
-[[invariants]]
-id = "no-cached-decision"
-label = "No debit decision uses a cached balance"
-
+# 2 of the 3 invariants of the model (INV-2). With 3 rows, the controls are below the edge of a
+# window of 1280 x 800 px. The third, "No debit decision uses a cached balance", is a rule of the
+# design: the cards teach it. It is also violated on the good day, before a card can explain it.
 [[invariants]]
 id = "balance-not-negative"
 label = "The balance is never below 0.00 EUR"
@@ -126,11 +122,12 @@ scenario = "cache-debit-old"
 scenario = "ledger-debit-old"
 
 # The part plays the herd: one expiry time for all keys. Compare mode puts the 2 rules beside it.
+# For this pair, the run that the part plays must not be the first design.
 [parts.alternatives]
 scenario = "herd-same-expiry"
 designs = [
-  { id = "same-expiry", scenario = "herd-same-expiry" },
   { id = "spread-expiry", scenario = "herd-spread-expiry" },
+  { id = "same-expiry", scenario = "herd-same-expiry" },
 ]
 
 [parts.trade-offs]
@@ -154,6 +151,9 @@ questions = [
 # the events from its marker up to the marker of the next step in the same run. The first step
 # of a run opens at the first event of the run.
 #
+# Compare mode plays one run through all the steps, and a marker opens its first step only. So the
+# good day (`day-...`) and the herd (`herd-...`) have marker names of their own.
+#
 # The app views: each amount is the `amount` of a message that the payments service sends to the
 # app. A `balance` screen with `as_of` shows the age of the value (F PR 1, P1-144). The naive
 # design gives no age, so its screens have no `as_of`.
@@ -172,7 +172,7 @@ app = { screen = "balance", amounts = ["shown-first"] }
 id = "check"
 part = "naive"
 card = "situation"
-marker = "pay-sent"
+marker = "day-pay"
 stage = "authorise"
 app = { screen = "sending", amounts = ["payment"] }
 
@@ -180,7 +180,7 @@ app = { screen = "sending", amounts = ["payment"] }
 id = "debit"
 part = "naive"
 card = "situation"
-marker = "cache-used"
+marker = "day-posted"
 stage = "ledger-write"
 app = { screen = "done", amounts = ["payment"] }
 
@@ -188,7 +188,7 @@ app = { screen = "done", amounts = ["payment"] }
 id = "next-read"
 part = "naive"
 card = "situation"
-marker = "last-look"
+marker = "day-look"
 stage = "inquiry"
 app = { screen = "balance", amounts = ["shown-after"] }
 
@@ -270,14 +270,13 @@ part = "alternatives"
 card = "decision"
 marker = "herd-sent"
 stage = "inquiry"
-app = { screen = "sending", amounts = ["payment"] }
 
-# The run ends when the timer of the app runs out.
+# The payment waits behind 8 reads. The run ends when the timer of the app runs out.
 [[steps]]
 id = "late"
 part = "alternatives"
 card = "decision"
-marker = "pay-waits"
+marker = "herd-pay"
 stage = "timeout"
 app = { screen = "unknown", amounts = ["payment"] }
 
@@ -302,7 +301,7 @@ app = { screen = "balance", amounts = ["herd-old"], as_of = "herd-ready" }
 id = "in-time"
 part = "trade-offs"
 card = "trade-off"
-marker = "pay-sent"
+marker = "herd-pay"
 stage = "ledger-write"
 app = { screen = "done", amounts = ["payment"] }
 
@@ -310,13 +309,13 @@ app = { screen = "done", amounts = ["payment"] }
 id = "options"
 part = "trade-offs"
 card = "trade-off"
-marker = "pay-sent"
+marker = "herd-pay"
 
 [[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "pay-sent"
+marker = "herd-pay"
 
 # 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
 [[steps]]
@@ -391,7 +390,7 @@ field = "amount"
 name = "payment"
 money = { minor = "12000", currency = "EUR" }
 scenario = "cache-quiet"
-marker = "pay-sent"
+marker = "day-pay"
 field = "amount"
 
 [[run_values]]

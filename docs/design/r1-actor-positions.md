@@ -564,7 +564,7 @@ The [E5 scene](scenes/e5-stand-in-processing.md) has the edges and the reason fo
 
 ## Lessons on the caching model
 
-C4 plays the caching model (P1-38). It has five actors. Each row here is new; no row or rule above changes. The lesson is a draft: the places are from the rules, by calculation, and not measured on a built page.
+C4 plays the caching model (P1-38). It has five actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
 
 | Actor id          | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
 | ----------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |

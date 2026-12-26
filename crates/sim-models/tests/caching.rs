@@ -24,7 +24,8 @@ mod caching {
     use sim_core::{Currency, Error, FaultKind, Money, Slug, Text};
     use sim_models::caching::{
         AMOUNT, BALANCE_NOT_NEGATIVE, BalanceCaching, CACHE_START, HERD, HERD_PAY_AFTER, KEYS,
-        LEDGER_READS_BOUNDED, MARKERS, NO_CACHED_DECISION, OPENING, RENT, SPREAD, State, VARIANT,
+        LEDGER_READS_BOUNDED, LEDGER_WORK, MARKERS, NO_CACHED_DECISION, OPENING, RENT, SPREAD,
+        State, VARIANT,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -106,12 +107,11 @@ mod caching {
     }
 
     fn herd_same_expiry() -> Finished<State> {
-        run(&[(HERD, word("same-expiry"))])
+        run(&[(HERD, word("same-expiry")), (LEDGER_WORK, ms(200))])
     }
 
     fn herd_spread_expiry() -> Finished<State> {
-        // The customer sees the balance, and then pays.
-        run(&[(HERD, word("spread-expiry")), (HERD_PAY_AFTER, ms(100))])
+        run(&[(HERD, word("spread-expiry")), (LEDGER_WORK, ms(200))])
     }
 
     fn all() -> [Finished<State>; 5] {
@@ -203,6 +203,17 @@ mod caching {
             .collect()
     }
 
+    /// The state words of `actor`, in order.
+    fn states(f: &Finished<State>, actor: &str) -> Vec<String> {
+        let all = f.run.trace.events().iter();
+        all.filter(|e| e.actor.as_ref().is_some_and(|a| a.as_str() == actor))
+            .filter_map(|e| match &e.payload {
+                Payload::State(p) => Some(p.to.as_str().to_owned()),
+                _ => None,
+            })
+            .collect()
+    }
+
     fn balance(f: &Finished<State>) -> i128 {
         f.state.balance().minor()
     }
@@ -213,7 +224,7 @@ mod caching {
     fn the_good_day_goes_from_500_to_380() {
         let f = cache_quiet();
         assert_eq!(amount(&f, "balance-first"), 50_000);
-        assert_eq!(amount(&f, "pay-sent"), 12_000);
+        assert_eq!(amount(&f, "day-pay"), 12_000);
         assert_eq!(amount(&f, "paid"), 12_000);
         assert_eq!(amount(&f, "balance-after"), 38_000);
         assert_eq!(balance(&f), 38_000);
@@ -307,7 +318,9 @@ mod caching {
     #[test]
     fn twelve_reads_reach_the_ledger_and_the_payment_has_no_answer() {
         let f = herd_same_expiry();
-        assert_eq!(sends(&f, "load"), [170; 12]);
+        // One read each 10 ms. The first reply comes later: at that time all 12 wait for a reply.
+        let reads: Vec<u64> = (0..12).map(|n| 170 + 10 * n).collect();
+        assert_eq!(sends(&f, "load"), reads);
         // The count goes to 12 in one step, and the violation stays.
         let reads = results(&f, LEDGER_READS_BOUNDED);
         let counts: Vec<i128> = reads.iter().map(|r| r.1).collect();
@@ -315,13 +328,18 @@ mod caching {
         assert!(reads.iter().all(|r| r.2 == 4 && r.3 == (r.1 > 4)));
         assert_eq!(broken(&f), BTreeSet::from([LEDGER_READS_BOUNDED]));
         assert_eq!(at(&f, "keys-expired"), Some(170));
-        assert_eq!(at(&f, "pay-waits"), Some(200));
-        assert_eq!(at(&f, "answer-late"), Some(460));
+        assert_eq!(at(&f, "pay-waits"), Some(315));
+        assert_eq!(at(&f, "answer-late"), Some(575));
+        // All the reads are at the ledger before the customer pays.
+        assert_eq!(at(&f, "herd-pay"), Some(295));
+        // The chip of the ledger: 8 reads and the payment wait, and then the ledger takes 4 reads.
+        let line = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5].map(|n| format!("in-line-{n}"));
+        assert_eq!(states(&f, "ledger"), line);
         assert_eq!(f.state.app_state(), "unknown");
         // The ledger gave 4 replies in this time. The payment is still in its line.
-        assert_eq!(sends(&f, "row"), [330; 4]);
+        assert_eq!(sends(&f, "row"), [380, 390, 400, 410]);
         assert_eq!(balance(&f), 50_000);
-        assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 460);
+        assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 575);
     }
 
     #[test]
@@ -329,7 +347,8 @@ mod caching {
         let f = herd_spread_expiry();
         assert!(broken(&f).is_empty());
         // The hot key and one other key are due: the other 10 are not.
-        assert_eq!(sends(&f, "load"), [170; 2]);
+        assert_eq!(sends(&f, "load"), [170, 180]);
+        assert_eq!(states(&f, "ledger"), Vec::<String>::new());
         // The customer looks at the hot key while one request fills it.
         assert_eq!(sends(&f, "old"), [190]);
         assert_eq!(
@@ -342,13 +361,13 @@ mod caching {
         assert_eq!(balance(&f), 38_000);
     }
 
-    /// The two runs of the herd pay at different times. The time is not the reason: a payment at
-    /// the time of the herd is late with one expiry time only.
+    /// The two runs of the herd pay at one time. A payment 40 ms before or after it changes nothing.
     #[test]
     fn the_payment_is_in_time_with_the_two_rules_only() {
-        for after in [10, 100] {
+        for after in [85, 125, 165] {
             for (herd, state) in [("same-expiry", "unknown"), ("spread-expiry", "done")] {
-                let f = run(&[(HERD, word(herd)), (HERD_PAY_AFTER, ms(after))]);
+                let work = (LEDGER_WORK, ms(200));
+                let f = run(&[(HERD, word(herd)), work, (HERD_PAY_AFTER, ms(after))]);
                 assert_eq!(f.state.app_state(), state, "{herd} {after}");
             }
         }
