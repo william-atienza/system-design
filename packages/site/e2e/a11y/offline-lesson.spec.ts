@@ -1,8 +1,10 @@
 // The pane and predict assets are not precached (P0-84, #275). The worker stores them on first use,
 // so a lesson visited under the worker still opens offline with both.
 import { expect, test } from '../support/fixtures.ts';
+import { pressCompare } from '../support/more.ts';
 
 const LESSON = '/en/lessons/a1-anatomy-of-a-payment-request/';
+const B1 = '/en/lessons/b1-idempotency-keys/';
 const LAZY = /\/_astro\/(app-pane|AppScript|predict)\./i;
 
 test.use({ serviceWorkers: 'allow' });
@@ -67,4 +69,29 @@ test('a visited cloud page reloads offline with the icons of its services', asyn
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible();
   expect(await drawn()).toEqual([true, true]);
+});
+
+// ADR-014: the reader never opened the two features online. Their scripts are in the page shell.
+test('the first press of Compare and of "Inspect message" works offline', async ({
+  page,
+  context,
+}) => {
+  await page.goto(B1);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeVisible();
+  await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+  await pressCompare(page);
+  const player = page.locator('sd-player');
+  await expect(player).toHaveAttribute('data-compare', 'wide');
+  await pressCompare(page);
+  await expect(player).not.toHaveAttribute('data-compare');
+  await page.evaluate(() => {
+    (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(5);
+  });
+  await page.getByRole('button', { name: 'Inspect message' }).click();
+  await expect(page.getByRole('region', { name: 'Message inspector' })).toBeVisible();
 });

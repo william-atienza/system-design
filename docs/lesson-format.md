@@ -302,6 +302,17 @@ runs = ["fixed-quota-burst"]
 step = "alt-fixed-quota" # optional: the step that shows the sentence
 aws = { claim = "differs", sentence = "API Gateway: a quota is a target, not a hard limit.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html", checked = "2026-12-24" }
 # azure and gcp have the same form
+
+[[options]] # a service to compare; 2 or 3 rows with the same jobs and cloud are one group
+jobs = ["client-limits"] # one or more jobs with the same service, or only "own-code"
+cloud = "aws"
+lesson = true # only on the first row: the service on the box
+official = "Amazon API Gateway, usage plans" # starts with the official name of the service row
+pro = "API Gateway keeps the counts, so you operate no store."
+con = "The limits are targets, not hard limits: a client can exceed its quota."
+when = "When a small error in a count does no damage."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+checked = "2026-12-25"
 ```
 
 - **Service.** A row has `label` and `official`. If the cloud has no service for the job, it has `own_code = true` instead, and the box says "Your code".
@@ -312,11 +323,12 @@ aws = { claim = "differs", sentence = "API Gateway: a quota is a target, not a h
 - **Sentence.** 20 words at most, plain text. It starts with the label of a service of the lesson and a colon. It shows at the end of the card of `step`, or of the first step that plays one of the runs.
 - **Treatment.** `same`: the design is the same on each cloud, and the lesson has no other field. `names-only`: each claim is `same`. `existing-runs`: any claim.
 - **Notes.** `[[lessons.notes]]` has `cloud`, `text` (20 words at most), `source` and `checked`. A lesson has 3 at most. They show under the table.
+- **Options.** Optional ([ADR-019](adr/ADR-019-service-options-in-cloud-views.md), **CLD-30** to **CLD-35**). A cloud page shows the groups for the jobs of its lesson. `pro`, `con` and `when` have 20 words at most, and `when` starts with "When" or "For". An option makes no claim about a run. The group `own-code` is on each cloud page, as the last one, and has no `lesson` row. If one row of a group is older than 180 days, the page does not show the group. The names on the boxes stay.
 - **Source.** An `https` page of the provider: `docs.aws.amazon.com`, `aws.amazon.com`, `learn.microsoft.com`, `cloud.google.com` or `docs.cloud.google.com`. For a service with PostgreSQL in its official name, also `www.postgresql.org`. `sdc check` refuses this host in other rows (SDC118).
 - **Check date.** The day on which you read the source. After 180 days, or if a claim or a service is missing, the page of that cloud shows the General names for the whole lesson. The build does not fail. A warning comes 30 days before.
 - **No row.** A lesson with no row has its cloud pages, with the General names and one sentence that says so.
 
-The problems are SDC117 to SDC120 ([`docs/sdc-errors.md`](sdc-errors.md#cloud-services)). The Technical Writer reviews each name and sentence. The Fintech SME Reviewer reviews each `differs` and `absent` claim.
+The problems are SDC117 to SDC121 ([`docs/sdc-errors.md`](sdc-errors.md#cloud-services)). The Technical Writer reviews each name and sentence. The Fintech SME Reviewer reviews each `differs` and `absent` claim.
 
 ## Build outputs
 

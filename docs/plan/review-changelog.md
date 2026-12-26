@@ -1,5 +1,25 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-26: The place of the primary and the replica in C1 and C2 (owner request)
+
+- Source: the owner's question of 2026-12-25, verbatim: "In Consistency for balances (and other lessons with replication), should services like the database show the region, etc?" The owner answered "yes, add it" to the offer.
+- The boxes are now "Primary, zone A" and "Replica, zone B", on the General page and on each cloud page. One card of each lesson says that the 2 zones are in one region.
+- The place agrees with the models: each message takes 20 ms, and C1 says that a replica in a different region costs more time. The cloud rows of C1 and C2 are also about one region.
+- No real region name, such as eu-west-1, is on a box. G3 and G4 keep "Region A" and "Region B". A lesson with one database shows no place.
+- The authoring guide has the rule for new lessons. No new task, no new estimate, no change of a count, no change of a trace.
+
+## 2026-12-25: Service options in the cloud views (owner request)
+
+- Source: the owner's words of 2026-12-25, verbatim in ADR-019: "if there are multiple, maybe you can add a pros and cons so user can know which to choose". The Fable lead decided the form and the rows under delegation.
+- Each cloud page has a new part, "Options on AWS", "Options on Azure" or "Options on Google Cloud". It has one table for each job with a real choice: one pro, one con and when to select each service. The last group is "Where your code runs".
+- "Client limits" (E2) now names the part of the gateway that holds the limits. "Dead letters" (D2) and "Wallet ledger" (D2, D3) also have a service.
+- New task (1, Under testing): P1-331 (M3b, Senior Front-End Developer, Opus 5.5, high, 8.6 h, after P1-330). The ID was unused. No existing ID changes.
+- ADR-019 is new. ADR-017 rules 6 and 12 have dated lines. Design language: **CLD-30** to **CLD-35** are new. `sdc check` has the new code SDC121.
+- The options take 0 B of script. The paper does not show them.
+- Sources: `docs/plan/research/cloud-options-sources.md`. No person verified them.
+- Counts are now 555 tasks (Phase 1: 309; M3b: 42) and 4,723 agent-hours (4,714.25 + 8.625). M3b is 455 h. Effort split: 312 high. Models: 155 Opus 5.5.
+- No planned day of an existing task moves. P1-331 finishes on day 11.8, before the end of M3b on day 12.2.
+
 ## 2026-12-25: The nearest service on a "Your code" box (owner request)
 
 - Source: the owner's question of 2026-12-25 on the forwarder and the failover controller, verbatim in ADR-018, and the owner's "ok" to the offer.

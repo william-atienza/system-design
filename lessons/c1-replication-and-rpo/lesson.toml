@@ -4,7 +4,7 @@
 # The runs, markers, amounts and invariants are those of the model `ledger-replication` (P1-36,
 # docs/models/replication.md) and its goldens.
 #
-# The pair of rails between Payments service and Replica database has one bend (P1-256, NEP-18
+# The pair of rails between Payments service and Replica, zone B has one bend (P1-256, NEP-18
 # rule 3a): the three boxes have no straight place.
 #
 # Sources of the sentences that the model does not show:
@@ -49,8 +49,8 @@ supported_faults = ["crash-after-commit", "dependency-down"]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 232 },
-  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "primary", name = "Primary, zone A", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "replica", name = "Replica, zone B", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -154,7 +154,7 @@ questions = [
 
 # Steps, in part order. `replica-down` ends before the copy leaves, so that no phone window ends
 # between the two tables. `lost` and `kept` start at the timeout of Payments service, just before
-# the failover. So the camera at 1280 px shows the whole scene, and not only Replica database. A step that binds a marker that an earlier step of the same run has is a
+# the failover. So the camera at 1280 px shows the whole scene, and not only Replica, zone B. A step that binds a marker that an earlier step of the same run has is a
 # still (ST-29).
 
 [[steps]]

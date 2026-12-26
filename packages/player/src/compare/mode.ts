@@ -32,7 +32,11 @@ export interface Compare {
 
 let ids = 0;
 
-export function mountCompare(host: SdPlayerElement): Compare {
+/**
+ * `region` is an empty polite live region that is in the page before this call. A screen reader can
+ * miss a text that comes together with its region. Without it, this makes one.
+ */
+export function mountCompare(host: SdPlayerElement, region: HTMLElement | null = null): Compare {
   const doc = host.ownerDocument;
   const a = host.player;
   // The parts of compare mode are parts of the stage card, which then spans the shell (CMP-2).
@@ -57,8 +61,8 @@ export function mountCompare(host: SdPlayerElement): Compare {
     const list = side ? saved : a.traces;
     return compareDesigns(a.lesson).filter((d) => list.some((t) => t.scenario === d.scenario));
   };
-  const status = make('div', 'ls-sr-only', { role: 'status' });
-  host.append(status);
+  const status = region ?? make('div', 'ls-sr-only', { role: 'status' });
+  if (!region) host.append(status);
 
   const sides = ['a', 'b'].map((s, k) => {
     const section = make('section', 'ls-cmp-side', { 'data-side': s, id: id + s });

@@ -16,3 +16,22 @@ export async function pressCompare(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1280) < 640) await openMore(page);
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
 }
+
+/**
+ * Turns Compare mode on or off as key C does, and waits for it. The first press loads the script of
+ * the mode (ADR-014), so `el.compare` is there only after it.
+ */
+export async function setCompare(page: Page, on = true): Promise<void> {
+  type Host = { compare: { on: boolean } | null; onCompareKey: (() => boolean) | null };
+  await page.waitForFunction(
+    () => (document.querySelector('sd-player') as unknown as Host | null)?.onCompareKey,
+  );
+  await page.evaluate((to) => {
+    const el = document.querySelector('sd-player') as unknown as Host;
+    if ((el.compare?.on ?? false) !== to) el.onCompareKey?.();
+  }, on);
+  await page.waitForFunction(
+    (to) => ((document.querySelector('sd-player') as unknown as Host).compare?.on ?? false) === to,
+    on,
+  );
+}

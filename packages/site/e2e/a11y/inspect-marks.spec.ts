@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
 import { withContent } from '../support/message-content.ts';
+import { setCompare } from '../support/more.ts';
 
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
@@ -17,7 +18,7 @@ const SIZES = [
   [3840, 2160],
 ] as const;
 
-type Host = HTMLElement & { player: { seek(n: number): void }; onCompareKey(): boolean };
+type Host = HTMLElement & { player: { seek(n: number): void } };
 
 const seek = (page: Page, position: number): Promise<void> =>
   page.evaluate((n) => {
@@ -261,8 +262,7 @@ test('at each width, in one design and in compare mode: each value is whole', as
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(B1);
       await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-      if (mode === 'compare')
-        await page.evaluate(() => document.querySelector<Host>('sd-player')?.onCompareKey());
+      if (mode === 'compare') await setCompare(page);
       // In compare mode each design plays from its first step. The retry is in step 5.
       await seek(page, mode === 'compare' ? 5 : 9);
       await page.getByRole('button', { name: 'Inspect message' }).click();

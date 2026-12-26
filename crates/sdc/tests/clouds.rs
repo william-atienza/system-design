@@ -1,4 +1,4 @@
-//! `lessons/clouds.toml` (ADR-017): the checks SDC117 to SDC120, the age of a row, and the
+//! `lessons/clouds.toml` (ADR-017): the checks SDC117 to SDC121, the age of a row, and the
 //! compiled lesson of each cloud. Each case is the toy lesson in a scratch root, with a cloud
 //! file that has one thing changed.
 #![forbid(unsafe_code)]
@@ -63,6 +63,53 @@ text = "A note."
 source = "https://docs.aws.amazon.com/z"
 checked = "2026-12-01"
 "#;
+
+const OPTIONS: &str = r#"
+[[options]]
+jobs = ["server"]
+cloud = "aws"
+lesson = true
+official = "Amazon API Gateway, REST"
+pro = "First pro."
+con = "First con."
+when = "When it fits."
+source = "https://docs.aws.amazon.com/o"
+checked = "2026-12-01"
+
+[[options]]
+jobs = ["server"]
+cloud = "aws"
+official = "Other"
+pro = "Second pro."
+con = "Second con."
+when = "For small work."
+source = "https://docs.aws.amazon.com/p"
+checked = "2026-12-01"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "aws"
+official = "Containers"
+pro = "A pro."
+con = "A con."
+when = "When it fits."
+source = "https://docs.aws.amazon.com/q"
+checked = "2026-12-01"
+
+[[options]]
+jobs = ["own-code"]
+cloud = "aws"
+official = "Functions"
+pro = "A pro."
+con = "A con."
+when = "When it fits."
+source = "https://docs.aws.amazon.com/r"
+checked = "2026-12-01"
+"#;
+
+fn with_options() -> String {
+    format!("{}{OPTIONS}", file())
+}
 
 fn file() -> String {
     format!("{SERVICES}{LESSON}")
@@ -408,4 +455,120 @@ fn a_build_of_one_day_is_deterministic() {
         let read = |r: &Path| std::fs::read(r.join("target/sdc/lessons/toy").join(f)).unwrap();
         assert_eq!(read(&a), read(&b), "{f}");
     }
+}
+
+#[test]
+fn a_group_of_options_has_its_rules() {
+    let swap = |from: &str, to: &str| {
+        let f = with_options();
+        assert!(f.contains(from), "{from}");
+        f.replacen(from, to, 1)
+    };
+    let second = OPTIONS.split("\n\n").nth(1).unwrap();
+    let own = "jobs = [\"own-code\"]";
+    let cases = [
+        (
+            "job",
+            "SDC117",
+            swap("jobs = [\"server\"]", "jobs = [\"nothing\"]"),
+        ),
+        (
+            "long-pro",
+            "SDC118",
+            swap("First pro.", "word ".repeat(21).trim_end()),
+        ),
+        ("when", "SDC118", swap("For small work.", "Select it.")),
+        (
+            "two-names",
+            "SDC119",
+            swap("\"Other\"", "\"Amazon API Gateway, REST\""),
+        ),
+        (
+            "two-groups",
+            "SDC119",
+            swap(own, "jobs = [\"server\", \"own-code\"]"),
+        ),
+        (
+            "future-option",
+            "SDC120",
+            with_options().replace(
+                "/p\"\nchecked = \"2026-12-01",
+                "/p\"\nchecked = \"2027-12-01",
+            ),
+        ),
+        ("one-row", "SDC121", with_options().replace(second, "")),
+        ("no-lesson", "SDC121", swap("lesson = true\n", "")),
+        (
+            "second-lesson",
+            "SDC121",
+            swap(
+                "official = \"Other\"",
+                "lesson = true\nofficial = \"Other\"",
+            ),
+        ),
+        (
+            "own-lesson",
+            "SDC121",
+            swap(
+                "official = \"Containers\"",
+                "lesson = true\nofficial = \"Containers\"",
+            ),
+        ),
+        (
+            "not-the-box",
+            "SDC121",
+            swap("\"Amazon API Gateway, REST\"", "\"Balancer\""),
+        ),
+    ];
+    for (name, code, clouds) in cases {
+        let out = sdc(
+            "check",
+            &root(&format!("option-{name}"), Some(&clouds)),
+            TODAY,
+        );
+        let shown = text(&out.stdout);
+        assert_eq!(out.status.code(), Some(1), "{name}: {shown}");
+        assert!(
+            shown.contains(&format!("error[{code}]")),
+            "{name}: expected {code}\n{shown}"
+        );
+    }
+}
+
+#[test]
+fn a_cloud_page_has_the_options_of_its_cloud() {
+    let (root, _) = built("options", &with_options(), TODAY);
+    let options = compiled(&root, "aws.json")["cloud"]["options"].clone();
+    let general = compiled(&root, "lesson.json");
+    assert_eq!(options.as_array().unwrap().len(), 2);
+    assert_eq!(
+        options[0]["names"],
+        serde_json::json!([server(&general)["name"]])
+    );
+    assert_eq!(options[0]["rows"][0]["lesson"], true);
+    assert_eq!(options[0]["rows"][1]["con"], "Second con.");
+    assert!(options[0]["rows"][1].get("lesson").is_none());
+    // The group for the code of the team is last and has no box.
+    assert_eq!(options[1]["names"], serde_json::json!([]));
+    assert_eq!(
+        compiled(&root, "azure.json")["cloud"]["options"],
+        serde_json::json!([])
+    );
+
+    // One old row takes its group away, and the names on the boxes stay.
+    let old = with_options().replace(
+        "/p\"\nchecked = \"2026-12-01",
+        "/p\"\nchecked = \"2026-01-01",
+    );
+    let (root, warned) = built("options-old", &old, TODAY);
+    assert!(warned.contains("do not show this group"), "{warned}");
+    let aws = compiled(&root, "aws.json");
+    assert_eq!(aws["cloud"]["state"], "named");
+    assert_eq!(aws["cloud"]["options"].as_array().unwrap().len(), 1);
+
+    // A lesson that is the same on each cloud has only that last group.
+    let same = format!("{SERVICES}{OPTIONS}\n[[lessons]]\nid = \"toy\"\ntreatment = \"same\"\n");
+    let (root, _) = built("options-same", &same, TODAY);
+    let options = compiled(&root, "aws.json")["cloud"]["options"].clone();
+    assert_eq!(options.as_array().unwrap().len(), 1);
 }

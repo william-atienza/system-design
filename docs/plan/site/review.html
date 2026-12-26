@@ -60,6 +60,15 @@ id="toc-changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</a>
 <ul>
 <li><a
+href="#2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request"
+id="toc-2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request">2026-12-26:
+The place of the primary and the replica in C1 and C2 (owner
+request)</a></li>
+<li><a
+href="#2026-12-25-service-options-in-the-cloud-views-owner-request"
+id="toc-2026-12-25-service-options-in-the-cloud-views-owner-request">2026-12-25:
+Service options in the cloud views (owner request)</a></li>
+<li><a
 href="#2026-12-25-the-nearest-service-on-a-your-code-box-owner-request"
 id="toc-2026-12-25-the-nearest-service-on-a-your-code-box-owner-request">2026-12-25:
 The nearest service on a "Your code" box (owner request)</a></li>
@@ -1184,6 +1193,57 @@ files and build before teaching them.</li>
 </ol>
 <h1 id="changelog-mergedmd-to-full-planmd">Changelog: merged.md to
 full-plan.md</h1>
+<h2
+id="2026-12-26-the-place-of-the-primary-and-the-replica-in-c1-and-c2-owner-request">2026-12-26:
+The place of the primary and the replica in C1 and C2 (owner
+request)</h2>
+<ul>
+<li>Source: the owner's question of 2026-12-25, verbatim: "In
+Consistency for balances (and other lessons with replication), should
+services like the database show the region, etc?" The owner answered
+"yes, add it" to the offer.</li>
+<li>The boxes are now "Primary, zone A" and "Replica, zone B", on the
+General page and on each cloud page. One card of each lesson says that
+the 2 zones are in one region.</li>
+<li>The place agrees with the models: each message takes 20 ms, and C1
+says that a replica in a different region costs more time. The cloud
+rows of C1 and C2 are also about one region.</li>
+<li>No real region name, such as eu-west-1, is on a box. G3 and G4 keep
+"Region A" and "Region B". A lesson with one database shows no
+place.</li>
+<li>The authoring guide has the rule for new lessons. No new task, no
+new estimate, no change of a count, no change of a trace.</li>
+</ul>
+<h2
+id="2026-12-25-service-options-in-the-cloud-views-owner-request">2026-12-25:
+Service options in the cloud views (owner request)</h2>
+<ul>
+<li>Source: the owner's words of 2026-12-25, verbatim in ADR-019: "if
+there are multiple, maybe you can add a pros and cons so user can know
+which to choose". The Fable lead decided the form and the rows under
+delegation.</li>
+<li>Each cloud page has a new part, "Options on AWS", "Options on Azure"
+or "Options on Google Cloud". It has one table for each job with a real
+choice: one pro, one con and when to select each service. The last group
+is "Where your code runs".</li>
+<li>"Client limits" (E2) now names the part of the gateway that holds
+the limits. "Dead letters" (D2) and "Wallet ledger" (D2, D3) also have a
+service.</li>
+<li>New task (1, Under testing): P1-331 (M3b, Senior Front-End
+Developer, Opus 5.5, high, 8.6 h, after P1-330). The ID was unused. No
+existing ID changes.</li>
+<li>ADR-019 is new. ADR-017 rules 6 and 12 have dated lines. Design
+language: <strong>CLD-30</strong> to <strong>CLD-35</strong> are new.
+<code>sdc check</code> has the new code SDC121.</li>
+<li>The options take 0 B of script. The paper does not show them.</li>
+<li>Sources: <code>docs/plan/research/cloud-options-sources.md</code>.
+No person verified them.</li>
+<li>Counts are now 555 tasks (Phase 1: 309; M3b: 42) and 4,723
+agent-hours (4,714.25 + 8.625). M3b is 455 h. Effort split: 312 high.
+Models: 155 Opus 5.5.</li>
+<li>No planned day of an existing task moves. P1-331 finishes on day
+11.8, before the end of M3b on day 12.2.</li>
+</ul>
 <h2
 id="2026-12-25-the-nearest-service-on-a-your-code-box-owner-request">2026-12-25:
 The nearest service on a "Your code" box (owner request)</h2>

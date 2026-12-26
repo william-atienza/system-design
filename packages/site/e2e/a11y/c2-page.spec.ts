@@ -94,13 +94,13 @@ lessonPageTests({
     {
       step: 'asks-version',
       count: 8,
-      newest: 'Payments service → Replica database GET 20 ms',
+      newest: 'Payments service → Replica, zone B GET 20 ms',
       meters: ['220 ms', '0'],
     },
     {
       step: 'primary-down',
       count: 8,
-      newest: 'Payments service → Primary database GET lost',
+      newest: 'Payments service → Primary, zone A GET lost',
       meters: ['1 680 ms', '0'],
     },
   ],
