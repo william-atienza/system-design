@@ -29,7 +29,7 @@ export const SCREEN_WORDS = {
   sending: 'Sending',
   done: 'Paid',
   both: 'Both paid.',
-  unknown: 'Checking your payment.',
+  unknown: 'Checking your payment',
   failed: 'Payment failed',
   none: 'No change on the customer’s screen yet.',
   statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
