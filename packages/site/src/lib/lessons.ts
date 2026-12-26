@@ -119,6 +119,7 @@ export const APP_SCREENS = [
   'failed',
   'unknown',
   'statement',
+  'balance',
 ] as const;
 const CARDS = ['situation', 'failure', 'mechanism', 'trade-off', 'decision', 'evidence'] as const;
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -306,7 +307,8 @@ function runValueText(item: Json, where: string): string {
 /**
  * Checks the `app` view of a step (schema 1.2): a screen of the closed set, and amounts that each
  * name a run value, so the pane shows only what the build proved (PANE-3, PANE-6). An amount is a
- * name, or `{ value, pending: true }` on a statement (PANE-5).
+ * name, or `{ value, pending: true }` on a statement (PANE-5). A balance has one amount, and its
+ * `as_of` and `age_ms` come together: `sdc build` read the age from the run (PANE-20).
  */
 function checkApp(
   value: unknown,
@@ -320,6 +322,16 @@ function checkApp(
   if (amounts.length > most) {
     fail(`${where}.amounts`, `a ${screen} screen shows at most ${String(most)}`);
   }
+  if (screen === 'balance' && amounts.length === 0) {
+    fail(`${where}.amounts`, 'a balance screen shows one amount');
+  }
+  const age = app.age_ms;
+  if ((app.as_of !== undefined || age !== undefined) && screen !== 'balance')
+    fail(where, 'only a balance screen has an age');
+  if ((app.as_of === undefined) !== (age === undefined))
+    fail(where, 'as_of and age_ms come together');
+  if (age !== undefined && !(Number.isSafeInteger(age) && (age as number) >= 0))
+    fail(`${where}.age_ms`, 'not a whole number of milliseconds');
   amounts.forEach((a, i) => {
     const w = `${where}.amounts[${String(i)}]`;
     const held = typeof a === 'object' && a !== null;

@@ -1,5 +1,5 @@
 ---
-// The customer-app pane (P1-144; design: docs/design/lesson-companions.md, PANE-1 to PANE-19):
+// The customer-app pane (P1-144; design: docs/design/lesson-companions.md, PANE-1 to PANE-20):
 // a phone outline, in the rail under the step card, that shows what the customer's app says at the current step.
 // It is an illustration of what the app tells the customer, which may be wrong (PANE-7).
 //
@@ -45,7 +45,7 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
     <div class="app-screens">
       {
         model.views.map((view, i) => (
-          <div class="app-view" data-v={String(i)} data-role={view.role} data-live={view.live}>
+          <div class:list={['app-view', view.screen === 'balance' && 'app-view-balance']} data-v={String(i)} data-role={view.role} data-live={view.live}>
             <span class="visually-hidden">{view.text}</span>
             <span class="app-screen" aria-hidden="true">
               {view.glyph && (
@@ -63,6 +63,20 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
                     </span>
                   ))}
                 </span>
+              ) : view.screen === 'balance' ? (
+                // PANE-20: the number, its currency under it, and the age when the app shows one.
+                <>
+                  <span class="app-amount app-balance">
+                    <span class="app-number">{view.amounts[0]?.text.slice(0, -4)}</span>{' '}
+                    <span class="app-currency">{view.amounts[0]?.text.slice(-3)}</span>
+                  </span>
+                  {view.age && (
+                    <span class="app-age">
+                      <Glyph name="clock" />
+                      <span>{view.age}</span>
+                    </span>
+                  )}
+                </>
               ) : (
                 view.amounts.map((amount) => <span class="app-amount">{amount.text}</span>)
               )}
