@@ -36,7 +36,7 @@ The stand-in service does not know the balance. It has 2 limits: 150.00 EUR for 
 
 ## fits: 30.00 EUR fits
 
-120.00 + 30.00 EUR is not more than 150.00 EUR, so the stand-in service approves payment 4. The used amount is 150.00 EUR.
+120.00 + 30.00 EUR is not more than 150.00 EUR, so the stand-in service approves payment 4. The used amount is 150.00 EUR. This approval is like a hold (lesson B5): core banking posts the money later.
 
 ## replay: Core banking is back: replay the log
 
