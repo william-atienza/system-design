@@ -21,27 +21,27 @@ mitigates = ["mf-26", "mf-27"]
 supported_faults = ["delay"]
 
 # Scene: docs/design/scenes/d2-queues-and-logs.md. Positions: docs/design/r1-actor-positions.md,
-# "Lessons on the queue and log model". The layout is that of D1: the event path is one column
-# at x 648, and the space at its right is free for the tags of the packets. Payments service is
-# above the broker and worker 2 is below it. Worker 1 is at the left of the broker. So each pair
-# of rails is straight. The workers write the ledger in place, so it has no edge (ST-17).
-# Zones: the broker and the two workers are in Data, as the broker and the relay are in D1
-# (ST-10). A worker below the broker cannot be in Services (ID-10), and the lesson teaches no
-# zone boundary.
+# "Lessons on the queue and log model". The boxes are in 2 columns, from x 24 to x 984, so the
+# window at 768 px shows each box. Payments service, the broker and worker 2 are one column. The
+# home window of a phone holds the first two. Worker 1 is in the row of the broker. So each pair
+# of rails is straight. The rail to worker 1 is long: its packets are side by side at rest. The
+# workers write the ledger in place, so it has no edge (ST-17).
+# Zones: all the boxes are in Data (ST-10). The ledger is beside Payments service, and two zones
+# need 48 px between them (ID-10). The lesson teaches no zone boundary.
 [scene]
 actors = [
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 648, y = 64 },
-  { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 184, y = 264 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 648, y = 264 },
-  { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 648, y = 600 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 248, y = 544 },
-  { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 840, y = 448 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 200, y = 64 },
+  { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 848, y = 280 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 200, y = 280 },
+  { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 200, y = 544 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 808, y = 128 },
+  { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 712, y = 496 },
 ]
 edges = [
   { id = "payments-to-broker", from = "payments", to = "broker", style = "async" },
   { id = "broker-to-payments", from = "broker", to = "payments", style = "async" },
-  { id = "broker-to-worker-1", from = "broker", to = "worker-1", style = "async" },
   { id = "worker-1-to-broker", from = "worker-1", to = "broker", style = "async" },
+  { id = "broker-to-worker-1", from = "broker", to = "worker-1", style = "async" },
   { id = "broker-to-worker-2", from = "broker", to = "worker-2", style = "async" },
   { id = "worker-2-to-broker", from = "worker-2", to = "broker", style = "async" },
   { id = "broker-to-dead-letters", from = "broker", to = "dead-letters", style = "async" },
@@ -115,7 +115,7 @@ params = { design = "queue", reversal = "no", poison = "first", at-limit = "disc
 # The two invariants of the model. The first one is a count, the second one is money.
 [[invariants]]
 id = "account-order"
-label = "Postings of one account in the wrong order"
+label = "No account has postings out of order"
 
 [[invariants]]
 id = "event-money-counted"

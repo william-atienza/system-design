@@ -180,7 +180,9 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 # notes (`field_notes`). No trace changed.
 # P1-104.D2 added the lesson D2: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
-3734d9fc4d0b6ca8  26964 lessons/d2/lesson.json
+# The review notes of #403 (P1-104, P1-107) updated the D2 `lesson.json`: card text, one invariant label
+# and the places of the scene. Every trace is the same.
+48556afe2e5c367d  26814 lessons/d2/lesson.json
 ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
 47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
 4018db94ea306552   6139 traces/d2/log-late.json

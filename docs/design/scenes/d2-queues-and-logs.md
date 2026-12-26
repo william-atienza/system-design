@@ -2,32 +2,38 @@
 
 Owner: P1-107 (Motion and Visual Designer). Status: built and published, `unreviewed` (P1-110.D2).
 
-It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The layout is that of [D1](d1-dual-writes-outbox-cdc.md): the event path is one column.
+It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The boxes are in two columns, so that a tablet shows each box.
 
 Sources:
 
 - The script: [`lessons/d2-queues-and-logs/`](../../../lessons/d2-queues-and-logs/), with 23 steps and seven runs.
 - The model: [`queue-log`](../../models/queue-log.md).
+- Apache Kafka 4.2, [Topic Configs](https://kafka.apache.org/42/configuration/topic-configs/), read on 2026-12-25. `retention.ms` is the time after which the log discards old segments. Its default is 7 days (`in-order`, `costs`).
+- Apache Kafka 4.2, [Design](https://kafka.apache.org/42/design/design/), read on 2026-12-25. Each partition has "exactly one consumer within each subscribing consumer group". The position is "the offset of the next message to consume" (`account-key`, `in-order`, `which`).
+- Apache Kafka, [KIP-1191](https://cwiki.apache.org/confluence/display/KAFKA/KIP-1191:+Dead-Letter+Queues+for+Share+Groups) and the [4.4.0 release](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/), read on 2026-12-25. In a share group, a broker writes the dead letter. The KIP does not cover consumer groups, so `dead-letter` names the consumer group.
 
 ## Layout
 
-| Actor id       | Name on the node | Icon               | Zone     | Kind  | Centre x, y |
-| -------------- | ---------------- | ------------------ | -------- | ----- | ----------- |
-| `payments`     | Payments service | `payments-service` | services | node  | 648, 64     |
-| `worker-1`     | Worker 1         | `worker`           | data     | node  | 184, 264    |
-| `broker`       | Message broker   | `message-broker`   | data     | store | 648, 264    |
-| `worker-2`     | Worker 2         | `worker`           | data     | node  | 648, 600    |
-| `ledger`       | Wallet ledger    | `ledger`           | data     | store | 248, 544    |
-| `dead-letters` | Dead letters     | `database`         | data     | store | 840, 448    |
+| Actor id       | Name on the node | Icon               | Zone | Kind  | Centre x, y |
+| -------------- | ---------------- | ------------------ | ---- | ----- | ----------- |
+| `payments`     | Payments service | `payments-service` | data | node  | 200, 64     |
+| `worker-1`     | Worker 1         | `worker`           | data | node  | 848, 280    |
+| `broker`       | Message broker   | `message-broker`   | data | store | 200, 280    |
+| `worker-2`     | Worker 2         | `worker`           | data | node  | 200, 544    |
+| `ledger`       | Wallet ledger    | `ledger`           | data | store | 808, 128    |
+| `dead-letters` | Dead letters     | `database`         | data | store | 712, 496    |
 
-- The column of Payments service, the broker and worker 2 is at x 648. Worker 1 is in the row of the broker. So each of the three pairs of rails is straight (SDC092).
-- The space at the right of the column is free. The tags of a packet on a vertical rail are at the right of the rail.
-- The rail to Dead letters has one bend, 16 px above the store. The bend is between the broker and worker 2, so the rail goes through no node (SDC094).
+- Each box is between x 24 and x 984. The window at 768 px is 997 scene px wide, so it shows each box at each step.
+- The column of Payments service, the broker and worker 2 is at x 200. Worker 1 is in the row of the broker. So each of the three pairs of rails is straight (SDC092).
+- The rail to worker 1 is 336 px long. So the packets of steps 8 and 12 rest side by side on it. The edge `worker-1-to-broker` is the first of its pair, so it is the upper rail (ST-16). Then each order badge has a free place at the start of its rail.
+- In compare mode at 768 px, one window holds Payments service and worker 2 (CAM-12). So worker 2 is in the column, and worker 1 is not.
+- At 375 px, the home window has Payments service and the full broker table. The stills show this window.
+- The rail to Dead letters has one bend, 16 px above the store. The bend is between the broker and worker 2, so the rail goes through no node (SDC094). Dead letters is at x 712: the tags of `DEAD` end inside the window at 768 px.
 - The workers write the ledger in place. The ledger has no edge (ST-17).
-- The broker and the two workers are in Data, as the broker and the relay are in D1 (ST-10). A worker below the broker cannot be in Services (ID-10).
+- All the boxes are in Data (ST-10). Two zones need 48 px between them (ID-10), and the ledger is beside Payments service. The lesson teaches no zone boundary. B7 also has one zone.
 - The broker table shows `status`, then `sent` for a queue ("3 times") and `partition` for a log (K-7). The table cannot name its columns: a queue row and a log row have only `status` in common (SDC096).
 - With the account as the key, the key tag of a packet reads "k:w-a" for `wallet-a`.
-- Each packet label has four letters or fewer: `PAY`, `REV`, `ACK`, `COM`, `DEAD`.
+- Each packet label has four letters or fewer: `PAY`, `REV`, `ACK`, `COM`, `DEAD`. The cards explain `ACK` (step 2) and `COM` (step 8).
 - No step has a stage: the closed list has no stage for a publish (#307).
 
 ## State words
@@ -78,11 +84,11 @@ A step that binds a marker that is already used is a still (ST-29).
 
 ## Known gaps
 
-- At 768 px, the window moves right at step 12 to show `DEAD` and Dead letters. Worker 1 and the name of the ledger are then cut at the left. No amount is cut.
-- At 768 px, the window cuts 20 scene px at the right of the Dead letters box at the other steps. All its text is in view.
-- At 375 px with reduced motion, a step shows each of its packets at rest, and the window is on the last node. The packets of an earlier event of the step can be out of the window. With motion, the window follows each packet (RSP-10).
+- At 375 px, one window cannot hold the broker with worker 1 or with Dead letters. With motion, the window follows each packet (RSP-6). So each box that a message goes to is whole in the window during steps 6 and 9 to 13. With reduced motion, the window is on the last node, and an earlier packet can be out of it.
+- In reduced motion at step 12, the order badge 4 is beside worker 2 and not beside the second `DEAD`. The rail to Dead letters starts between the two rails of worker 2, and a badge does not go across another rail (A11Y-3). A correction needs player code.
+- The model does not hold the later events of an account after a dead letter. Step 22 says so.
 - In Compare mode, the steps that one of the two runs does not have say so in the card (steps 7 and 10 to 14, 17 to 19).
 
 ## Captures
 
-Each step at 375, 768 and 1280 px, and Compare mode at 1280 px: `/mnt/project-files/batch25/d2-final/` (reduced motion, the end of each step).
+Each step at 375, 768 and 1280 px, and Compare mode at 1280 px: `/mnt/project-files/batch26/d2/after/` (reduced motion, the end of each step).
