@@ -1,0 +1,75 @@
+# A measurement, never merged (P0-41 slice 10, #234): six machines, the three plays of the gate at 1x,
+# for the five full plays that have no record. It is no gate and judges nothing.
+name: measure-frame-records
+
+on:
+  push:
+    branches: [task/P0-41.10-measure]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-frame-records
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: tools/preview/build-site.sh preview
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-measure
+          path: packages/site/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  plays:
+    name: plays (machine ${{ matrix.machine }})
+    needs: site
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-measure
+          path: packages/site/dist
+      - run: pnpm install --frozen-lockfile
+      # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
+      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter @sda/site exec playwright test -c playwright.perf.config.ts e2e/perf/frame-work.spec.ts
+        env:
+          MEASURE_PLAYS: '3'
+          MEASURE_ROWS: >-
+            b5-holds-and-available-balance-full
+            d2-queues-and-logs-full
+            e5-stand-in-processing-full
+            g3-active-passive-disaster-recovery-full
+            g4-active-active-regions-full
