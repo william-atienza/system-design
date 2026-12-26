@@ -11671,6 +11671,73 @@ updated.</label></li>
 icon needs a change to fit: <code>needs:lead</code>. Row 1 goes over
 60,000 B: <code>needs:arch</code>.</li>
 </ul>
+<h4
+id="p1-331--service-options-with-pros-and-cons-in-the-cloud-views">P1-331
+· Service options with pros and cons in the cloud views</h4>
+<ul>
+<li><strong>Status:</strong> Under testing</li>
+<li><strong>Milestone:</strong> M3b · <strong>Owner:</strong> Senior
+Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 11.8</li>
+<li><strong>Depends on:</strong> P1-330</li>
+<li><strong>Goal:</strong> A learner can select a cloud service for a
+similar design, from one pro, one con and one situation for each
+service.</li>
+<li><strong>Context:</strong> The owner's request of 2026-12-25,
+verbatim in ADR-019; ADR-017 rules 6, 7 and 12;
+<code>docs/design-language.md</code> (<strong>CLD-14</strong> to
+<strong>CLD-20</strong>, <strong>CLD-30</strong> to
+<strong>CLD-35</strong>);
+<code>docs/plan/research/cloud-options-sources.md</code>.</li>
+<li><strong>Scope:</strong> In: a service for "Client limits" (E2),
+"Dead letters" (D2) and "Wallet ledger" (D2, D3); the part "Options on"
+on each cloud page; <code>[[options]]</code> in the cloud file; SDC121.
+Out: prices; an icon in the part; an option on the paper; a new claim
+about a run; a service name on a box of own code.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>[[options]]</code> rows in <code>lessons/clouds.toml</code>,
+each with a source and a check date.</li>
+<li><code>CloudOptions.astro</code>: one table for each job with a
+choice, and the closed group "Where your code runs".</li>
+<li>The rules of a group in <code>sdc check</code> (SDC121), and
+<code>options</code> in the compiled cloud file.</li>
+<li>The source note, with a quotation for each row.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The part is static HTML. A1, A2 and B1 have 33 B of script left, so
+it must take 0 B.</li>
+<li>The first row of a group is the service on the box. It has the tag
+"In this lesson".</li>
+<li>An option is not a claim about a run. The part says so.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- check &amp;&amp; cargo run -p sdc -- build</code>:
+pass.</li>
+<li><code>cargo test --workspace</code> and <code>pnpm -r test</code>:
+pass.</li>
+<li><code>pnpm budget:size</code>: row 1 does not change.</li>
+<li><code>pnpm e2e</code>: pass, with axe on the part at 375 px and 1280
+px.</li>
+<li>A printed cloud page has two pages at most.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged with the two keys of a
+sensitive path.</label></li>
+<li><label><input type="checkbox" />Technical Writer key on each
+text.</label></li>
+<li><label><input type="checkbox" />Fintech SME key on each pro, con and
+situation.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> no provider page supports a pro or a
+con: leave the row out and tell the lead.</li>
+</ul>
 <h2 id="sub-phase-1d-security-curriculum">Sub-phase 1d Security
 curriculum</h2>
 <p>Purpose: deliver the security notes, the Security playbook, lessons

@@ -5,7 +5,8 @@
 //! General file is an input here and never changes.
 
 use lesson_schema::{
-    Behaviour, Claim, Cloud, CloudLesson, Clouds, Date, Lesson, Service, Source, Treatment,
+    Behaviour, Claim, Cloud, CloudLesson, CloudOption, Clouds, Date, Lesson, OWN_CODE_JOB, Service,
+    Slug, Source, Treatment,
 };
 use serde_json::{Map, Value as Json, json};
 
@@ -80,6 +81,10 @@ pub fn cloud_json(
     }
     let table = view.row.map(|row| table(&view, row, lesson));
     let (jobs, behaviours, notes) = table.unwrap_or_default();
+    let options = match (view.row, state) {
+        (Some(row), "named" | "same") => options(&view, row, lesson, cloud),
+        _ => Vec::new(),
+    };
     if let Some(o) = doc.as_object_mut() {
         o.insert(
             "cloud".into(),
@@ -90,6 +95,7 @@ pub fn cloud_json(
                 "jobs": jobs,
                 "behaviours": behaviours,
                 "notes": notes,
+                "options": options,
             }),
         );
     }
@@ -178,10 +184,9 @@ fn cell(setting: Option<&str>, source: &Source, checked: &Date) -> Map<String, J
     o
 }
 
-/// The rows of the table (rule 12). They are the same on each cloud page; a cloud with no
-/// verified row has no cell.
-fn table(view: &View<'_>, row: &CloudLesson, lesson: &Lesson) -> (Vec<Json>, Vec<Json>, Vec<Json>) {
-    let mut jobs: Vec<(&lesson_schema::Slug, Vec<&str>)> = Vec::new();
+/// Each job of the lesson with the General names of its boxes, in scene order.
+fn jobs_of<'a>(row: &'a CloudLesson, lesson: &'a Lesson) -> Vec<(&'a Slug, Vec<&'a str>)> {
+    let mut jobs: Vec<(&Slug, Vec<&str>)> = Vec::new();
     for a in &lesson.scene.actors {
         let Some(b) = row.boxes.iter().find(|b| b.actor == a.id) else {
             continue;
@@ -191,7 +196,64 @@ fn table(view: &View<'_>, row: &CloudLesson, lesson: &Lesson) -> (Vec<Json>, Vec
             None => jobs.push((&b.job, vec![a.name.as_str()])),
         }
     }
-    let jobs = jobs
+    jobs
+}
+
+/// The groups of options of one cloud page (ADR-019): one for each job of the lesson that has
+/// options, in scene order, then the group for the code of the team. A group with a row that is
+/// too old is out.
+fn options(view: &View<'_>, row: &CloudLesson, lesson: &Lesson, cloud: Cloud) -> Vec<Json> {
+    let group = |names: &[&str], ours: &dyn Fn(&CloudOption) -> bool| {
+        let rows: Vec<&CloudOption> = view
+            .clouds
+            .options
+            .iter()
+            .filter(|o| o.cloud == cloud && ours(o))
+            .collect();
+        if rows.is_empty() || !rows.iter().all(|o| fresh(&o.checked, view.today)) {
+            return None;
+        }
+        let rows: Vec<Json> = rows.into_iter().map(option).collect();
+        Some(json!({ "names": names, "rows": rows }))
+    };
+    let mut groups: Vec<(&CloudOption, Vec<&str>)> = Vec::new();
+    for (job, names) in jobs_of(row, lesson) {
+        let shared = view
+            .clouds
+            .options
+            .iter()
+            .find(|o| o.cloud == cloud && o.jobs.iter().any(|j| j == job));
+        let Some(shared) = shared else { continue };
+        match groups.iter_mut().find(|(o, _)| o.jobs == shared.jobs) {
+            Some((_, all)) => all.extend(names),
+            None => groups.push((shared, names)),
+        }
+    }
+    groups
+        .iter()
+        .filter_map(|(first, names)| group(names, &|o| o.jobs == first.jobs))
+        .chain(group(&[], &|o| {
+            o.jobs.iter().any(|j| j.as_str() == OWN_CODE_JOB)
+        }))
+        .collect()
+}
+
+fn option(o: &CloudOption) -> Json {
+    let mut row = cell(None, &o.source, &o.checked);
+    row.insert("official".into(), o.official.as_str().into());
+    if o.lesson {
+        row.insert("lesson".into(), true.into());
+    }
+    row.insert("pro".into(), o.pro.as_str().into());
+    row.insert("con".into(), o.con.as_str().into());
+    row.insert("when".into(), o.when.as_str().into());
+    Json::Object(row)
+}
+
+/// The rows of the table (rule 12). They are the same on each cloud page; a cloud with no
+/// verified row has no cell.
+fn table(view: &View<'_>, row: &CloudLesson, lesson: &Lesson) -> (Vec<Json>, Vec<Json>, Vec<Json>) {
+    let jobs = jobs_of(row, lesson)
         .into_iter()
         .map(|(job, names)| {
             let mut cells = Map::new();

@@ -15,6 +15,7 @@ const CLOUDS = ['aws', 'azure', 'gcp'] as const;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const GATEWAY = { aws: 'API Gateway', azure: 'API Management', gcp: 'Apigee' };
+const LIMITS = { aws: 'Usage plans', azure: 'rate-limit-by-key', gcp: 'SpikeArrest, Quota' };
 const DATABASE = { aws: 'Aurora PostgreSQL', azure: 'Azure SQL Database', gcp: 'Cloud SQL' };
 const REPLICA = { ...DATABASE, aws: 'Aurora Replica' };
 const QUEUE = { aws: 'Amazon SQS', azure: 'Service Bus', gcp: 'Pub/Sub' };
@@ -40,7 +41,9 @@ const ICONS: Readonly<Record<string, string>> = {
   'Glue Schema Registry': 'aws-glue',
   'Step Functions': 'aws-step-functions',
   DynamoDB: 'aws-dynamodb',
+  'Usage plans': 'aws-api-gateway',
   'API Management': 'azure-api-management',
+  'rate-limit-by-key': 'azure-api-management',
   'Azure SQL Database': 'azure-sql-database',
   'Service Bus': 'azure-service-bus',
   'Event Hubs': 'azure-event-hubs',
@@ -49,6 +52,33 @@ const ICONS: Readonly<Record<string, string>> = {
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
 };
+/** The groups of options of three lessons, by hand: the General names and the services, the one on the box first. */
+const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
+  [
+    `${E2}aws/`,
+    {
+      'Open banking API': ['Amazon API Gateway, REST API', 'Amazon API Gateway, HTTP API'],
+      'Client limits': ['Amazon API Gateway, usage plans', 'Amazon ElastiCache'],
+    },
+  ],
+  [
+    `${E2}azure/`,
+    {
+      'Open banking API': [
+        'Azure API Management, managed gateway',
+        'Azure API Management, self-hosted gateway',
+      ],
+      'Client limits': ['Azure API Management, rate-limit-by-key', 'Azure Managed Redis'],
+    },
+  ],
+  [
+    '/en/lessons/d1-dual-writes-outbox-cdc/gcp/',
+    {
+      'Wallet ledger, Outbox': ['Cloud SQL for PostgreSQL', 'Spanner'],
+      'Message broker': ['Pub/Sub', 'Cloud Tasks'],
+    },
+  ],
+];
 /** No service does the full job: the box keeps its General name, and line 2 says so. */
 const OWN = undefined;
 /** The nearest service on line 2 of such a box, by its General name (CLD-29). */
@@ -79,7 +109,7 @@ const LESSONS = [
   },
   {
     url: E2,
-    boxes: { 'Open banking API': GATEWAY },
+    boxes: { 'Open banking API': GATEWAY, 'Client limits': LIMITS },
     sentence: {
       step: 'alt-fixed-quota',
       aws: 'API Gateway: a quota counts for a day, a week or a month, and is not a hard limit.',
@@ -141,7 +171,9 @@ const LESSONS = [
   },
   {
     url: '/en/lessons/d2-queues-and-logs/',
-    boxes: { 'Message broker': QUEUE },
+    // The dead-letter store comes into the scene with its run.
+    open: 'dead-letter',
+    boxes: { 'Message broker': QUEUE, 'Wallet ledger': DATABASE, 'Dead letters': QUEUE },
     sentence: {
       step: 'account-key',
       aws: 'Amazon SQS: a FIFO queue keeps this order for each message group. A message that fails stops only its group.',
@@ -152,7 +184,7 @@ const LESSONS = [
   },
   {
     url: '/en/lessons/d3-saga-for-transfers/',
-    boxes: { 'Saga log': WORKFLOW },
+    boxes: { 'Saga log': WORKFLOW, 'Wallet ledger': DATABASE },
     sentence: {
       step: 'saga-log',
       aws: 'Step Functions: a Standard workflow is the coordinator and the log. Each step runs one time unless you set Retry.',
@@ -319,8 +351,9 @@ for (const lesson of LESSONS)
   for (const cloud of CLOUDS) {
     const url = `${lesson.url}${cloud}/`;
     test(`${url}: the boxes, the card and the table`, async ({ page }) => {
-      // Some boxes are not in the scene before the fix, so the page opens at the step of the sentence.
-      const step = lesson.sentence?.step;
+      // Some boxes are not in the scene before the fix, so the page opens at the step `open`, or at
+      // the step of the sentence.
+      const step = 'open' in lesson ? lesson.open : lesson.sentence?.step;
       await page.goto(step === undefined ? url : `${url}#at-step-${step}`);
       await ready(page);
       const scene = page.locator('.ls-scene');
@@ -469,7 +502,8 @@ for (const lesson of LESSONS)
       await page.emulateMedia({ media: 'print' });
       await expect(control(page).getByText('General')).toBeHidden();
       await expect(control(page).locator('[aria-current]')).toBeVisible();
-      await expect(page.locator('.cloud-table')).toBeVisible();
+      await expect(page.locator('.clouds .cloud-table')).toBeVisible();
+      await expect(page.locator('.cloud-options')).toBeHidden();
       await expect(page.locator('.cloud-near:visible')).toHaveCount(0);
       const small = await page
         .locator('.clouds *')
@@ -482,6 +516,55 @@ for (const lesson of LESSONS)
     });
   }
 
+for (const [url, groups] of OPTIONS)
+  for (const width of [375, 1280])
+    test(`${url} at ${String(width)} px: the options of this cloud, with a pro and a con`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(url);
+      await ready(page);
+      const part = page.locator('.cloud-options');
+      await expect(part.locator('h4')).toHaveText(Object.keys(groups));
+      for (const [name, services] of Object.entries(groups)) {
+        const table = part.getByRole('table', { name: new RegExp(`^Options for ${name} on `) });
+        await expect(table.getByRole('rowheader')).toHaveCount(services.length);
+        for (const [i, service] of services.entries())
+          await expect(table.getByRole('rowheader').nth(i)).toContainText(service);
+        // Only the service on the box has the tag, and it is the first row.
+        await expect(table.getByText('In this lesson')).toHaveCount(1);
+        await expect(table.getByRole('rowheader').first()).toContainText('In this lesson');
+        await expect(table.getByRole('cell')).toHaveCount(services.length * 3);
+      }
+      // The group for the code of the team is closed, and it opens with no script of the page.
+      const own = part.locator('details');
+      await expect(own.locator('table')).toBeHidden();
+      await own.locator('summary').click();
+      await expect(own.locator('table')).toBeVisible();
+      await expect(own.getByText('In this lesson')).toHaveCount(0);
+      for (const link of await part.locator('.cloud-src a').all()) {
+        await expect(link).toHaveAttribute('href', /^https:\/\//);
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        await expect(link).toHaveAccessibleName(/^Source: ./);
+        const box = await link.boundingBox();
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      }
+      const past = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(past).toBe(0);
+      const { violations } = await new AxeBuilder({ page })
+        .include('.cloud-options')
+        .withTags(TAGS)
+        .analyze();
+      expect(violations).toEqual([]);
+    });
+
+test('a General page has no options', async ({ page }) => {
+  await page.goto(E2);
+  await expect(page.locator('.cloud-options')).toHaveCount(0);
+});
+
 test('a lesson with one design for all clouds says so, and shows the General scene', async ({
   page,
 }) => {
@@ -491,7 +574,10 @@ test('a lesson with one design for all clouds says so, and shows the General sce
     'This design is the same on each cloud.',
   );
   await expect(page.locator('.clouds')).toContainText('This design is the same on each cloud.');
-  await expect(page.locator('.cloud-table')).toHaveCount(0);
+  await expect(page.locator('.clouds .cloud-table')).toHaveCount(0);
+  // The code of the team runs on a service, so the page has that one group.
+  await expect(page.locator('.cloud-options h4')).toHaveCount(0);
+  await expect(page.locator('.cloud-options summary')).toHaveText('Where your code runs');
   await expect(page.locator('.ls-node__name + .ls-node__name')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', E1);
 });
