@@ -52,7 +52,7 @@ Decisions:
 - **The name "Wallet ledger" (ST-12).** The plan gives the name, and D2 has it. The node shows balance rows, not `Dr` and `Cr`. E5 made the same decision for "Core banking ledger".
 - **Table columns.** The cache has no `columns`. So it shows the key, `status` and `balance` (K-7). The status is the picture of the lesson: `cached`, `old`, `empty`. The `expiry` shows in "What changed" and in the accessible name.
 - **State words.** `cached`, `old` and `empty` are in no list of K-10: the row has ink text and no glyph. The first draft had `expired` and `deleted`. The player strikes a row for these words (K-8), and the line stays after the refill. So the cache looked dead while it had a new value.
-- **The line at the ledger.** The chip of the ledger counts the requests in line: `IN LINE 1` to `IN LINE 9`. It is in the 2 herd runs only when a request waits.
+- **The line at the ledger.** The chip of the ledger counts the requests in line: `IN LINE 1` to `IN LINE 6`. It is in the 2 herd runs only when a request waits.
 - **2 invariants.** The model has 3. With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2). The page keeps `balance-not-negative` and `ledger-reads-bounded`: each one is broken in one part and holds in its fix. `no-cached-decision` is not on the page. It is violated also on the good day, before a card can explain it, and the cards teach its rule.
 - **Packet labels (ST-21).** `READ`, `PAY`, `GET`, `HIT`, `MISS`, `OLD`, `SET`, `LOAD`, `ROW`, `OK`, `NO`, `PAID`, `BAL`, `POST`, `DEL`, `DEB` (`debit`). No 2 of them are equal.
 
@@ -63,7 +63,7 @@ Decisions:
 | `cache-quiet`        | Stakes, naive | 1 to 4   | 21       | A miss and a fill: 500.00 EUR. A payment. Then 380.00 EUR       |
 | `cache-debit-old`    | Break         | 5 to 7   | 19       | The rent. The cache keeps 500.00 EUR. The ledger has −70.00 EUR |
 | `ledger-debit-old`   | Fix           | 8 to 11  | 17       | The balance with its age. The ledger refuses. 50.00 EUR         |
-| `herd-same-expiry`   | Alternatives  | 12 to 14 | 18       | 12 keys expire together. 12 reads at the ledger. `UNKNOWN`      |
+| `herd-same-expiry`   | Alternatives  | 12 to 14 | 15       | 9 keys expire together. 9 reads at the ledger. `UNKNOWN`        |
 | `herd-spread-expiry` | Trade-offs    | 15 to 19 | 13       | Random expiry times, one fill. The payment gets its reply       |
 
 Steps 20 to 25 show the last frame of the fix. Compare mode puts `cache-debit-old` beside `ledger-debit-old`. At steps 12 to 14 it puts `herd-spread-expiry` beside `herd-same-expiry`: the same payment is paid at the left and unknown at the right.
@@ -88,15 +88,15 @@ B is "The balance is never below 0.00 EUR" and R is "The ledger gets 4 reads or 
 | 10       | `refused`                             | `ledger-debit-old`   | `pay-sent`       | `PAY`, `DEB`, `NO` 50.00 EUR, `DEL`, `NO`; chip `FAILED`. No `GET` for the payment                            | `NO` from the ledger            | Failed 120.00              | H, H |
 | 11       | `true-balance`                        | `ledger-debit-old`   | `last-look`      | A read with a `MISS`, as step 4. `BAL` 50.00 EUR; the cache row: `cached`, 50.00 EUR                          | `BAL`                           | Balance 50.00, updated now | H, H |
 | 12       | `restart`                             | `herd-same-expiry`   | `herd-ready`     | 4 rows in each table. Then the 4 cache rows change to `old` together                                          | The 4 cache rows                | None                       | H, H |
-| 13       | `herd`                                | `herd-same-expiry`   | `herd-sent`      | 12 `LOAD`, one after the other; the chip of the ledger goes to `IN LINE 8`; the count goes to 12              | The rail to the ledger          | None                       | H, V |
-| 14       | `late`                                | `herd-same-expiry`   | `herd-pay`       | `PAY`, `DEB`; `IN LINE 9`; 4 `ROW`; the 4 cache rows: `cached`; `IN LINE 5`; the time is over, chip `UNKNOWN` | The chip of the app             | Unknown 120.00             | H, V |
+| 13       | `herd`                                | `herd-same-expiry`   | `herd-sent`      | 9 `LOAD`, one after the other; the chip of the ledger goes to `IN LINE 5`; the count goes to 9                | The rail to the ledger          | None                       | H, V |
+| 14       | `late`                                | `herd-same-expiry`   | `herd-pay`       | `PAY`, `DEB`; `IN LINE 6`; 4 `ROW`; the 4 cache rows: `cached`; `IN LINE 2`; the time is over, chip `UNKNOWN` | The chip of the app             | Unknown 120.00             | H, V |
 | 15       | `spread`                              | `herd-spread-expiry` | `herd-ready`     | 4 rows with different expiry times. Then 2 of them change to `old`                                            | The 4 cache rows                | None                       | H, H |
 | 16       | `one-fill`                            | `herd-spread-expiry` | `one-fill`       | 2 `LOAD`; `READ`, `GET`, `OLD`, `BAL` 500.00                                                                  | `OLD`                           | Balance 500.00, 200 ms old | H, H |
 | 17       | `in-time`                             | `herd-spread-expiry` | `herd-pay`       | `PAY`, `DEB`, 2 `ROW`; the ledger row: 380.00 EUR; `OK`, `DEL`, `PAID`; chip `DONE`                           | The ledger row                  | Done 120.00                | H, H |
 | 18, 19   | `options`, `costs`                    | `herd-spread-expiry` | `herd-pay`       | Stills                                                                                                        | None                            | None                       | H, H |
 | 20 to 25 | `when-not`, `audit`, the decide steps | `ledger-debit-old`   | `last-look`      | Stills                                                                                                        | None                            | None                       | H, H |
 
-- When R is violated, the bar says the sentence of INV-5 with the measured count, 12, and the limit, 4. The gauge of R is a strong sign of the herd: it goes past the limit in one step (INV-12). The count does not go down again.
+- When R is violated, the bar says the sentence of INV-5 with the measured count, 9, and the limit, 4. The gauge of R is a strong sign of the herd: it goes past the limit in one step (INV-12). The count does not go down again.
 - The first step of each run also holds the events before its marker (ST-27). Steps 5 and 8 depend on this.
 - **Marker names.** Compare mode plays one run through all the steps, and a marker opens its first step only. So the good day has `day-pay`, `day-posted` and `day-look`, and the herds have `herd-pay`. With one name in each run, the break ended at step 4 in compare mode.
 - Rebinding (ST-28): step 2 ends when the debit reaches the ledger. If it ends at `HIT`, the window at 375 px cuts the chip `WAITING` of the app (RSP-10). `rent` and `display-only` end at different markers. In the break, the app must show 500.00 EUR before the payment, so step 6 starts at `pay-sent`. In the fix, the balance with its age has its own step, so step 9 starts at `balance-cached`. Step 13 starts at `herd-sent`, so the answer of the question of step 12 is not early.
@@ -104,13 +104,13 @@ B is "The balance is never below 0.00 EUR" and R is "The ledger gets 4 reads or 
 
 ## The herd as a picture
 
-1. **The table.** 4 cache rows change to `old` together. The model shows 4 of the 12 keys (NEP-10).
-2. **The rail.** 12 `LOAD` packets leave Payments service for the ledger, one after the other, with no reply between them. In each other run, a `LOAD` gets its `ROW` before the next message on this rail. The model sends one read each 10 ms (`read-gap`). With all 12 at one time, 12 packets and the rows move together. That is more than 12 elements (MOT-13), and the step does not play.
-3. **The line.** The chip of the ledger counts up with each read that waits: `IN LINE 1` to `IN LINE 8`.
-4. **The gauge.** The row "The ledger gets 4 reads or fewer at one time" goes from 0 to 12 against the limit 4, and changes to violated.
-5. **The payment.** `DEB` is the last packet in the line: `IN LINE 9`. The ledger answers 4 reads, and the payment still waits. The chip of the app changes from `WAITING` to `UNKNOWN`, and the phone shows the `unknown` screen.
+1. **The table.** 4 cache rows change to `old` together. The model shows 4 of the 9 keys (NEP-10).
+2. **The rail.** 9 `LOAD` packets leave Payments service for the ledger, one after the other, with no reply between them. In each other run, a `LOAD` gets its `ROW` before the next message on this rail. The model sends one read each 10 ms (`read-gap`). With all the reads at one time, the packets and their other parts move together. That can be more than 12 elements (MOT-13), and then the step does not play. The herd has 9 keys and not 12: in reduced motion, the packets at rest on this short rail have a place for an order badge with 1 digit only.
+3. **The line.** The chip of the ledger counts up with each read that waits: `IN LINE 1` to `IN LINE 5`.
+4. **The gauge.** The row "The ledger gets 4 reads or fewer at one time" goes from 0 to 9 against the limit 4, and changes to violated.
+5. **The payment.** `DEB` is the last packet in the line: `IN LINE 6`. The ledger answers 4 reads, and the payment still waits. The chip of the app changes from `WAITING` to `UNKNOWN`, and the phone shows the `unknown` screen.
 
-The requests of the other 11 customers and their questions to the cache are not in the picture. In `herd-spread-expiry`, the same rail has 2 `LOAD`, the ledger has no chip, and the gauge stays below its limit.
+The requests of the other 8 customers and their questions to the cache are not in the picture. In `herd-spread-expiry`, the same rail has 2 `LOAD`, the ledger has no chip, and the gauge stays below its limit.
 
 ## Complexity counts
 
@@ -123,7 +123,7 @@ The requests of the other 11 customers and their questions to the cache are not 
 | SVG elements during a step | 400   | 255 (step 17), 258 on each cloud page: measured                       |
 | Elements animating at once | 12    | 12 or fewer: each step plays, and the player refuses a step with more |
 
-**Play time: 87 s at 1x** for the 25 steps and 88 messages, with "Play" only and with "Next" only, at 320, 375, 768, 1280 and 3840 px. The time to read and to answer the questions is not in it.
+**Play time: 84 s at 1x** for the 25 steps and 85 messages, with "Play" only and with "Next" only, at 320, 375, 768, 1280 and 3840 px. The time to read and to answer the questions is not in it.
 
 ## Reduced motion
 

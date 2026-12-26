@@ -94,8 +94,8 @@ lessonPageTests({
       node: 'cache',
       shows: [`wallet-a${OLD}`, `wallet-b${OLD}`, `wallet-c${OLD}`, `wallet-d${OLD}`],
     },
-    { step: 'herd', node: 'ledger', shows: ['IN LINE 8'] },
-    { step: 'late', node: 'ledger', shows: ['wallet-a500.00 EUR', 'IN LINE 5'] },
+    { step: 'herd', node: 'ledger', shows: ['IN LINE 5'] },
+    { step: 'late', node: 'ledger', shows: ['wallet-a500.00 EUR', 'IN LINE 2'] },
     { step: 'late', node: 'app', shows: ['UNKNOWN'] },
     { step: 'late', node: 'cache', shows: [`wallet-a${CACHED}`, `wallet-d${CACHED}`] },
     {
@@ -121,15 +121,15 @@ lessonPageTests({
     },
     {
       step: 'herd',
-      count: 12,
+      count: 9,
       newest: 'Payments service → Wallet ledger LOAD 10 ms',
-      meters: ['290 ms', '0'],
+      meters: ['260 ms', '0'],
     },
     {
       step: 'in-time',
       count: 13,
       newest: 'Payments service → Mobile app PAID 120.00 EUR 10 ms',
-      meters: ['535 ms', '0'],
+      meters: ['505 ms', '0'],
     },
   ],
   axe: ['below-zero', 'true-balance', 'herd', 'late', 'decide-cache-down'],
@@ -157,8 +157,8 @@ lessonPageTests({
       step: 11,
       reveal: 12,
       question:
-        '12 keys expire together, and 12 customers open the app. How many reads reach the ledger?',
-      answer: '12: one for each key.',
+        '9 keys expire together, and 9 customers open the app. How many reads reach the ledger?',
+      answer: '9: one for each key.',
       other: '4: the ledger works on 4 at one time.',
       reason: 'Each key is a different wallet.',
     },
@@ -249,12 +249,12 @@ const seen = (page: Page, from: number, parts: string): Promise<string[]> =>
   );
 
 for (const width of [1280, 375])
-  test(`at ${String(width)} px the line at the ledger grows from 1 to 8, with motion`, async ({
+  test(`at ${String(width)} px the line at the ledger grows from 1 to 5, with motion`, async ({
     page,
   }) => {
     await open(page, width, 812, 'no-preference');
     // Step 13. Each count is on the screen, and in this order.
     const chips = await seen(page, 12, '.ls-scene [data-id$="chip:ledger"]');
     const counts = chips.map((t) => t.toUpperCase()).filter((t) => t.startsWith('IN LINE'));
-    expect(counts).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `IN LINE ${String(n)}`));
+    expect(counts).toEqual([1, 2, 3, 4, 5].map((n) => `IN LINE ${String(n)}`));
   });

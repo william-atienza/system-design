@@ -316,37 +316,37 @@ mod caching {
     }
 
     #[test]
-    fn twelve_reads_reach_the_ledger_and_the_payment_has_no_answer() {
+    fn nine_reads_reach_the_ledger_and_the_payment_has_no_answer() {
         let f = herd_same_expiry();
-        // One read each 10 ms. The first reply comes later: at that time all 12 wait for a reply.
-        let reads: Vec<u64> = (0..12).map(|n| 170 + 10 * n).collect();
+        // One read each 10 ms. The first reply comes later: at that time all 9 wait for a reply.
+        let reads: Vec<u64> = (0..9).map(|n| 170 + 10 * n).collect();
         assert_eq!(sends(&f, "load"), reads);
-        // The count goes to 12 in one step, and the violation stays.
+        // The count goes to 9 in one step, and the violation stays.
         let reads = results(&f, LEDGER_READS_BOUNDED);
         let counts: Vec<i128> = reads.iter().map(|r| r.1).collect();
-        assert_eq!(counts, [0, 12]);
+        assert_eq!(counts, [0, 9]);
         assert!(reads.iter().all(|r| r.2 == 4 && r.3 == (r.1 > 4)));
         assert_eq!(broken(&f), BTreeSet::from([LEDGER_READS_BOUNDED]));
         assert_eq!(at(&f, "keys-expired"), Some(170));
-        assert_eq!(at(&f, "pay-waits"), Some(315));
-        assert_eq!(at(&f, "answer-late"), Some(575));
+        assert_eq!(at(&f, "pay-waits"), Some(285));
+        assert_eq!(at(&f, "answer-late"), Some(545));
         // All the reads are at the ledger before the customer pays.
-        assert_eq!(at(&f, "herd-pay"), Some(295));
-        // The chip of the ledger: 8 reads and the payment wait, and then the ledger takes 4 reads.
-        let line = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5].map(|n| format!("in-line-{n}"));
+        assert_eq!(at(&f, "herd-pay"), Some(265));
+        // The chip of the ledger: 5 reads and the payment wait, and then the ledger takes 4 reads.
+        let line = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2].map(|n| format!("in-line-{n}"));
         assert_eq!(states(&f, "ledger"), line);
         assert_eq!(f.state.app_state(), "unknown");
         // The ledger gave 4 replies in this time. The payment is still in its line.
         assert_eq!(sends(&f, "row"), [380, 390, 400, 410]);
         assert_eq!(balance(&f), 50_000);
-        assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 575);
+        assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 545);
     }
 
     #[test]
     fn a_random_part_and_one_fill_keep_the_reads_low() {
         let f = herd_spread_expiry();
         assert!(broken(&f).is_empty());
-        // The hot key and one other key are due: the other 10 are not.
+        // The hot key and one other key are due: the other 7 are not.
         assert_eq!(sends(&f, "load"), [170, 180]);
         assert_eq!(states(&f, "ledger"), Vec::<String>::new());
         // The customer looks at the hot key while one request fills it.
@@ -364,7 +364,7 @@ mod caching {
     /// The two runs of the herd pay at one time. A payment 40 ms before or after it changes nothing.
     #[test]
     fn the_payment_is_in_time_with_the_two_rules_only() {
-        for after in [85, 125, 165] {
+        for after in [55, 95, 135] {
             for (herd, state) in [("same-expiry", "unknown"), ("spread-expiry", "done")] {
                 let work = (LEDGER_WORK, ms(200));
                 let f = run(&[(HERD, word(herd)), work, (HERD_PAY_AFTER, ms(after))]);
@@ -377,14 +377,19 @@ mod caching {
     #[test]
     fn the_seed_decides_how_many_keys_are_due() {
         let loads = |seed| {
-            let f = try_run(seed, &[(HERD, word("spread-expiry"))], &[]).unwrap();
+            let f = try_run(
+                seed,
+                &[(HERD, word("spread-expiry")), (KEYS, qty(12, "keys"))],
+                &[],
+            )
+            .unwrap();
             sends(&f, "load").len()
         };
         assert_eq!([0, 9, 4, 273].map(loads), [1, 2, 3, 4]);
         // With a spread of 1 ms, all values are due at one time. The look at the hot key adds no
         // read.
         let f = run(&[(HERD, word("spread-expiry")), (SPREAD, ms(1))]);
-        assert_eq!(sends(&f, "load").len(), 12);
+        assert_eq!(sends(&f, "load").len(), 9);
     }
 
     #[test]

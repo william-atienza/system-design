@@ -216,9 +216,9 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # trace changed.
 # P1-110.C4 added the lesson C4: its `lesson.json` and five traces are the lines below, and no
 # other line changed.
-b23ddfb7be9b72ff  31377 lessons/c4/lesson.json
+29fcc1fba698f16a  31360 lessons/c4/lesson.json
 3bbcc99338264655   9108 traces/c4/cache-debit-old.json
 355e5218a707859b   9002 traces/c4/cache-quiet.json
-e1ef1524848841ef  11113 traces/c4/herd-same-expiry.json
-e8a7b2fbc26e60ad   8585 traces/c4/herd-spread-expiry.json
+1f57b2e07bb0b357  10104 traces/c4/herd-same-expiry.json
+5f38714556605b91   8585 traces/c4/herd-spread-expiry.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json

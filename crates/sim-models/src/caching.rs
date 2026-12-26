@@ -72,10 +72,10 @@
 //! | `ledger-work` | quantity, `milliseconds` | 150 | 1 to 60,000 |
 //! | `answer-limit` | quantity, `milliseconds` | 280 | 1 to 60,000 |
 //! | `ttl` | quantity, `milliseconds` | 1000 | 1 to 60,000; the life of a new cache value |
-//! | `keys` | quantity, `keys` | 12 | 1 to 26; herd only |
+//! | `keys` | quantity, `keys` | 9 | 1 to 26; herd only |
 //! | `herd-expiry` | quantity, `milliseconds` | 130 | 1 to 60,000; when the values expire |
 //! | `herd-at` | quantity, `milliseconds` | 170 | 1 to 60,000; when the reads start |
-//! | `herd-pay-after` | quantity, `milliseconds` | 125 | 1 to 60,000; from the reads to the payment |
+//! | `herd-pay-after` | quantity, `milliseconds` | 95 | 1 to 60,000; from the reads to the payment |
 //! | `read-gap` | quantity, `milliseconds` | 10 | 1 to 60,000; from one read of a herd to the next |
 //! | `spread` | quantity, `milliseconds` | 1000 | 1 to 60,000; the largest random part |
 //!
@@ -317,10 +317,10 @@ const PARAMS: &[ParamSpec] = &[
     milliseconds(LEDGER_WORK, 150),
     milliseconds(ANSWER_LIMIT, 280),
     milliseconds(TTL, 1_000),
-    quantity(KEYS, "keys", (1, 26), 12),
+    quantity(KEYS, "keys", (1, 26), 9),
     milliseconds(HERD_EXPIRY, 130),
     milliseconds(HERD_AT, 170),
-    milliseconds(HERD_PAY_AFTER, 125),
+    milliseconds(HERD_PAY_AFTER, 95),
     milliseconds(READ_GAP, 10),
     milliseconds(SPREAD, 1_000),
 ];
@@ -1345,7 +1345,7 @@ impl BalanceCaching {
         Self::ledger_start(state, ctx, next)
     }
 
-    /// The state word of the ledger: `in-line-8` when 8 requests wait, or `idle`.
+    /// The state word of the ledger: `in-line-5` when 5 requests wait, or `idle`.
     fn show_line(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         let word = match state.line.len() {
             0 => String::from("idle"),

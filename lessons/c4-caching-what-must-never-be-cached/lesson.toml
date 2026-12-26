@@ -80,9 +80,9 @@ model = "balance-caching"
 seed = "42"
 params = { variant = "ledger-check" }
 
-# The limit of the fix: 12 keys expire at one time (BK-28). The service sends one read each 10 ms,
+# The limit of the fix: 9 keys expire at one time (BK-28). The service sends one read each 10 ms,
 # and the chip of the ledger counts the requests in line. In the 2 herd runs, a request takes 200 ms at the
-# ledger, and the customer pays at the same time: 295 ms. So only the design is different.
+# ledger, and the customer pays at the same time: 265 ms. So only the design is different.
 [[scenarios]]
 id = "herd-same-expiry"
 model = "balance-caching"
@@ -90,7 +90,7 @@ seed = "42"
 params = { herd = "same-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
 
 # The 2 rules: a random part in each expiry time, and one fill for each key. The model page names
-# seed 9: with it, 2 keys are due at one time. With about 7 seeds in 10 000, more than 4 are.
+# seed 9: with it, 2 keys are due at one time. With about 2 seeds in 10 000, more than 4 are.
 [[scenarios]]
 id = "herd-spread-expiry"
 model = "balance-caching"
@@ -262,7 +262,7 @@ part = "alternatives"
 card = "decision"
 marker = "herd-ready"
 stage = "inquiry"
-predict = { options = ["one", "four", "twelve"], answer = "twelve", reveal = "herd" }
+predict = { options = ["one", "four", "nine"], answer = "nine", reveal = "herd" }
 
 [[steps]]
 id = "herd"
@@ -271,7 +271,7 @@ card = "decision"
 marker = "herd-sent"
 stage = "inquiry"
 
-# The payment waits behind 8 reads. The run ends when the timer of the app runs out.
+# The payment waits behind 5 reads. The run ends when the timer of the app runs out.
 [[steps]]
 id = "late"
 part = "alternatives"

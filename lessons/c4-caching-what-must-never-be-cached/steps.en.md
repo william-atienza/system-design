@@ -46,21 +46,21 @@ The customer pays 120.00 EUR. The debit has a condition: the balance must be 120
 
 The service deleted the key after the reply of the ledger. So this read gets 50.00 EUR from the ledger.
 
-## restart: The limit of the fix: 12 keys with one expiry time
+## restart: The limit of the fix: 9 keys with one expiry time
 
-A restart on payday morning empties the cache. The next reads fill 12 keys together, so all 12 get the same expiry time. Later, all 12 expire: their status is "old". The table shows 4 of them. Then 12 customers open the app.
+A restart on payday morning empties the cache. The next reads fill 9 keys together, so all 9 get the same expiry time. Later, all 9 expire: their status is "old". The table shows 4 of them. Then 9 customers open the app.
 
-## herd: The thundering herd: 12 reads at one time
+## herd: The thundering herd: 9 reads at one time
 
-Each key is old, so the service reads the ledger for each: 12 reads. This breaks "The ledger gets 4 reads or fewer at one time". The ledger works on 4 reads, and the other 8 wait in line.
+Each key is old, so the service reads the ledger for each: 9 reads. This breaks "The ledger gets 4 reads or fewer at one time". The ledger works on 4 reads, and the other 5 wait in line.
 
 ## late: The payment has no reply in time
 
-The customer pays 120.00 EUR, and the payment waits behind 8 reads. The ledger answers 4 reads, and the payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
+The customer pays 120.00 EUR, and the payment waits behind 5 reads. The ledger answers 4 reads, and the payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
 
 ## spread: Rule 1: a random part in each expiry time
 
-The service adds a random part to each expiry time. So the 12 keys expire at different times, and few reads reach the ledger together.
+The service adds a random part to each expiry time. So the 9 keys expire at different times, and few reads reach the ledger together.
 
 ## one-fill: Rule 2: one request fills a key
 
@@ -141,8 +141,8 @@ Each read goes to the ledger. Which go first: balance reads or payments? Payment
   - paid: The payment.
   - refusal: A refusal.
   - Reason: The ledger decides, and it has 50.00 EUR. The shown balance decides nothing.
-- restart: 12 keys expire together, and 12 customers open the app. How many reads reach the ledger?
+- restart: 9 keys expire together, and 9 customers open the app. How many reads reach the ledger?
   - one: 1: the first read fills the cache.
   - four: 4: the ledger works on 4 at one time.
-  - twelve: 12: one for each key.
+  - nine: 9: one for each key.
   - Reason: Each key is a different wallet. One read fills one key.
