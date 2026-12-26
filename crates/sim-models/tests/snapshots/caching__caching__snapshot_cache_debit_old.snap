@@ -19,8 +19,8 @@ expression: render(&cache_debit_old())
 300 payments Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false }) 
 300 payments Send(SendPayload { msg: MsgId(Slug("m5")), op: Slug("bal"), reference: Some(Text("look-2")), key: None, amount: Some(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-cached
 310 app Receive(ReceivePayload { msg: MsgId(Slug("m5")), delayed_by: None, duplicate: false, reordered: false }) cached-shown
-360 app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None }) 
 360 app Send(SendPayload { msg: MsgId(Slug("m6")), op: Slug("pay"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) pay-sent
+360 app State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None }) 
 370 payments Receive(ReceivePayload { msg: MsgId(Slug("m6")), delayed_by: None, duplicate: false, reordered: false }) 
 370 payments Send(SendPayload { msg: MsgId(Slug("m7")), op: Slug("get"), reference: Some(Text("pay-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
 380 cache Receive(ReceivePayload { msg: MsgId(Slug("m7")), delayed_by: None, duplicate: false, reordered: false }) 
@@ -37,7 +37,7 @@ expression: render(&cache_debit_old())
 560 payments Send(SendPayload { msg: MsgId(Slug("m11")), op: Slug("del"), reference: Some(Text("pay-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
 560 payments Send(SendPayload { msg: MsgId(Slug("m12")), op: Slug("paid"), reference: Some(Text("pay-1")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) paid
 570 cache Receive(ReceivePayload { msg: MsgId(Slug("m11")), delayed_by: None, duplicate: false, reordered: false }) 
-570 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("deleted")) }] }) key-deleted
+570 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("empty")) }, Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Text(Text("none")) }] }) key-deleted
 570 app Receive(ReceivePayload { msg: MsgId(Slug("m12")), delayed_by: None, duplicate: false, reordered: false }) paid-shown
 570 app State(StatePayload { from: Slug("waiting"), to: Slug("done"), caused_by_fault: false, reference: None, key: None }) 
 610 app Send(SendPayload { msg: MsgId(Slug("m13")), op: Slug("read"), reference: Some(Text("look-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) last-look
@@ -54,5 +54,5 @@ expression: render(&cache_debit_old())
 810 payments Send(SendPayload { msg: MsgId(Slug("m18")), op: Slug("set"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: -7000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) 
 810 payments Send(SendPayload { msg: MsgId(Slug("m19")), op: Slug("bal"), reference: Some(Text("look-3")), key: None, amount: Some(WireMoney { minor: -7000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) balance-after
 820 cache Receive(ReceivePayload { msg: MsgId(Slug("m18")), delayed_by: None, duplicate: false, reordered: false }) 
-820 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("deleted")), to: Text(Text("cached")) }, Change { field: Slug("balance"), from: Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: -7000, currency: CurrencyCode([69, 85, 82]) }) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 1000, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1810, unit: Slug("milliseconds") }) }] }) 
+820 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("empty")), to: Text(Text("cached")) }, Change { field: Slug("balance"), from: Text(Text("none")), to: Money(WireMoney { minor: -7000, currency: CurrencyCode([69, 85, 82]) }) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 1000, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1810, unit: Slug("milliseconds") }) }] }) 
 820 app Receive(ReceivePayload { msg: MsgId(Slug("m19")), delayed_by: None, duplicate: false, reordered: false }) after-shown

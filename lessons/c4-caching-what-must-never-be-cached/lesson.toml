@@ -1,0 +1,436 @@
+# C4 Caching, and what must never be cached (P1-103.C4, with the scene of P1-106 and the content
+# of P1-110.C4; batch 27 lane C). It follows the B1 template (docs/authoring-guide.md, "Template
+# notes from B1") and the layout of D2.
+#
+# Status `unreviewed`: the Fintech SME review is open. No person has read the lesson.
+# The model, parameter, marker and message names are those of the model `balance-caching` (P1-38,
+# crates/sim-models/src/caching.rs, docs/models/caching.md). Each amount on a card is in the run
+# tables of that page.
+#
+# Sources of the sentences that the model does not show (docs/plan/research/book-insights.md,
+# the words are ours):
+# - BK-28, "Thundering herd": the names of the failure, the 2 rules, and the decide steps
+#   `decide-hot-key` and `decide-cache-down`.
+# - MF-31 of the failure catalogue (docs/plan/full-plan.md): the 2 harms of an old cached balance.
+#
+# Word list: "old" (balance), "expiry time", "refuse (a payment)", "unknown", "reply", "timeout".
+# New words of this lesson, also in the word list of the authoring guide:
+# "hit" and "miss" (the cache has the value, or does not), "fill" (to write a value from the
+# ledger into the cache), "hot key" (a key that many requests read at one time), "herd".
+schema_version = "1.2"
+id = "c4"
+slug = "caching-what-must-never-be-cached"
+title = "Caching, and what must never be cached"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 11
+difficulty = "intermediate"
+prerequisites = ["a2", "b3"]
+mitigates = []
+supported_faults = ["drop", "delay", "duplicate", "partition", "dependency-down", "dependency-slow"]
+
+# Scene: docs/design/scenes/c4-caching-what-must-never-be-cached.md. The boxes are in 2 columns,
+# from x 24 to x 960, so the window at 768 px shows each box whole. The app, the payments service
+# and the ledger are one column. The cache is in the row of the payments service, and the job is
+# in the row of the ledger. So each rail is straight. At 375 px one window holds
+# the payments service and the full ledger, and one window holds the full cache and the job.
+# Zones (ST-10): the cache is in Services. It is a part of the payments service, and it is not a
+# book of record. The lesson teaches no zone boundary.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 240 },
+  { id = "cache", name = "Balance cache", icon = "cache", zone = "services", x = 784, y = 240 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480 },
+  { id = "standing-orders", name = "Standing orders", icon = "scheduler", zone = "data", x = 784, y = 480 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-cache", from = "payments", to = "cache", style = "sync" },
+  { id = "cache-to-payments", from = "cache", to = "payments", style = "sync" },
+  { id = "payments-to-ledger", from = "payments", to = "ledger", style = "sync" },
+  { id = "ledger-to-payments", from = "ledger", to = "payments", style = "sync" },
+  { id = "orders-to-ledger", from = "standing-orders", to = "ledger", style = "sync" },
+]
+
+# One story: the wallet has 500.00 EUR, the rent is 450.00 EUR, and the customer pays 120.00 EUR.
+# The amounts are the defaults of the model. No run needs a fault: the design causes each failure.
+#
+# The good day: the naive design, with no rent. The cache is empty: the first read fills it.
+[[scenarios]]
+id = "cache-quiet"
+model = "balance-caching"
+seed = "42"
+params = { variant = "cache-check", cache-start = "empty", rent = { minor = "0", currency = "EUR" } }
+
+# In the next 2 runs the cache has 500.00 EUR from 0 ms (marker `cache-filled`).
+#
+# The break (MF-31): the rent posts, the cache keeps 500.00 EUR, and the service approves.
+[[scenarios]]
+id = "cache-debit-old"
+model = "balance-caching"
+seed = "42"
+params = { variant = "cache-check" }
+
+# The fix: the debit is one conditional write in the ledger. The cache is for display only.
+[[scenarios]]
+id = "ledger-debit-old"
+model = "balance-caching"
+seed = "42"
+params = { variant = "ledger-check" }
+
+# The limit of the fix: 9 keys expire at one time (BK-28). The service sends one read each 10 ms,
+# and the chip of the ledger counts the requests in line. In the 2 herd runs, a request takes 200 ms at the
+# ledger, and the customer pays at the same time: 265 ms. So only the design is different.
+[[scenarios]]
+id = "herd-same-expiry"
+model = "balance-caching"
+seed = "42"
+params = { herd = "same-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
+
+# The 2 rules: a random part in each expiry time, and one fill for each key. The model page names
+# seed 9: with it, 2 keys are due at one time. With about 2 seeds in 10 000, more than 4 are.
+[[scenarios]]
+id = "herd-spread-expiry"
+model = "balance-caching"
+seed = "9"
+params = { herd = "spread-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
+
+# 2 of the 3 invariants of the model (INV-2). With 3 rows, the controls are below the edge of a
+# window of 1280 x 800 px. The third, "No debit decision uses a cached balance", is a rule of the
+# design: the cards teach it. It is also violated on the good day, before a card can explain it.
+[[invariants]]
+id = "balance-not-negative"
+label = "The balance is never below 0.00 EUR"
+
+[[invariants]]
+id = "ledger-reads-bounded"
+label = "The ledger gets 4 reads or fewer at one time"
+
+[parts.stakes]
+amount = { minor = "7000", currency = "EUR" }
+scenario = "cache-quiet"
+
+[parts.naive]
+scenario = "cache-quiet"
+
+[parts.break]
+scenario = "cache-debit-old"
+
+[parts.fix]
+scenario = "ledger-debit-old"
+
+# The part plays the herd: one expiry time for all keys. Compare mode puts the 2 rules beside it.
+# For this pair, the run that the part plays must not be the first design.
+[parts.alternatives]
+scenario = "herd-same-expiry"
+designs = [
+  { id = "spread-expiry", scenario = "herd-spread-expiry" },
+  { id = "same-expiry", scenario = "herd-same-expiry" },
+]
+
+[parts.trade-offs]
+scenario = "herd-spread-expiry"
+
+[parts.when-not]
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "salary", options = ["cache", "ledger"], answer = "ledger" },
+  { id = "values", options = ["list-and-balance", "limit-and-result", "all-four"], answer = "list-and-balance" },
+  { id = "hot-key", options = ["random-part", "one-fill", "no-expiry"], answer = "one-fill" },
+  { id = "cache-down", options = ["balance-reads", "payments"], answer = "payments" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+#
+# Compare mode plays one run through all the steps, and a marker opens its first step only. So the
+# good day (`day-...`) and the herd (`herd-...`) have marker names of their own.
+#
+# The app views: each amount is the `amount` of a message that the payments service sends to the
+# app. A `balance` screen with `as_of` shows the age of the value (F PR 1, P1-144). The naive
+# design gives no age, so its screens have no `as_of`.
+
+# 1. Stakes (cache-quiet): the first read. A miss, a read of the ledger, and the fill.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-first"] }
+
+# 2. Naive design (cache-quiet).
+[[steps]]
+id = "check"
+part = "naive"
+card = "situation"
+marker = "day-pay"
+stage = "authorise"
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "debit"
+part = "naive"
+card = "situation"
+marker = "day-posted"
+stage = "ledger-write"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "next-read"
+part = "naive"
+card = "situation"
+marker = "day-look"
+stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-after"] }
+
+# 3. Break it (cache-debit-old). `rent` is the first step of the run, so it also holds the filled
+# cache. It ends when the app has the old balance.
+[[steps]]
+id = "rent"
+part = "break"
+card = "failure"
+marker = "rent-sent"
+stage = "ledger-write"
+app = { screen = "balance", amounts = ["shown-old"] }
+predict = { options = ["approves", "refuses", "reads-ledger"], answer = "approves", reveal = "approved" }
+
+[[steps]]
+id = "approved"
+part = "break"
+card = "failure"
+marker = "pay-sent"
+stage = "authorise"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "below-zero"
+part = "break"
+card = "failure"
+marker = "last-look"
+stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-negative"] }
+
+# 4. The fix (ledger-debit-old). `display-only` holds the filled cache and the rent. `age` holds one
+# message: the old balance with its age.
+[[steps]]
+id = "display-only"
+part = "fix"
+card = "mechanism"
+marker = "rent-sent"
+stage = "ledger-write"
+
+# The age is the time from `cache-filled` (the cache got 500.00 EUR) to `balance-cached`: 300 ms.
+[[steps]]
+id = "age"
+part = "fix"
+card = "mechanism"
+marker = "balance-cached"
+stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-with-age"], as_of = "cache-filled" }
+predict = { options = ["paid", "refusal"], answer = "refusal", reveal = "refused" }
+
+[[steps]]
+id = "refused"
+part = "fix"
+card = "mechanism"
+marker = "pay-sent"
+stage = "authorise"
+app = { screen = "failed", amounts = ["payment"] }
+
+# The ledger gave this balance for this screen: "Updated now".
+[[steps]]
+id = "true-balance"
+part = "fix"
+card = "mechanism"
+marker = "last-look"
+stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-true"], as_of = "balance-after" }
+
+# 5. Alternatives (herd-same-expiry): one expiry time for all keys.
+[[steps]]
+id = "restart"
+part = "alternatives"
+card = "decision"
+marker = "herd-ready"
+stage = "inquiry"
+predict = { options = ["one", "four", "nine"], answer = "nine", reveal = "herd" }
+
+[[steps]]
+id = "herd"
+part = "alternatives"
+card = "decision"
+marker = "herd-sent"
+stage = "inquiry"
+
+# The payment waits behind 5 reads. The run ends when the timer of the app runs out.
+[[steps]]
+id = "late"
+part = "alternatives"
+card = "decision"
+marker = "herd-pay"
+stage = "timeout"
+app = { screen = "unknown", amounts = ["payment"] }
+
+# 6. Trade-offs (herd-spread-expiry): the 2 rules. `options` and `costs` are stills.
+[[steps]]
+id = "spread"
+part = "trade-offs"
+card = "trade-off"
+marker = "herd-ready"
+stage = "inquiry"
+
+# The old value of the hot key, with its age: 200 ms from the start of the run.
+[[steps]]
+id = "one-fill"
+part = "trade-offs"
+card = "trade-off"
+marker = "one-fill"
+stage = "reply"
+app = { screen = "balance", amounts = ["herd-old"], as_of = "herd-ready" }
+
+[[steps]]
+id = "in-time"
+part = "trade-offs"
+card = "trade-off"
+marker = "herd-pay"
+stage = "ledger-write"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "options"
+part = "trade-offs"
+card = "trade-off"
+marker = "herd-pay"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "herd-pay"
+
+# 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "last-look"
+
+# 8. Compliance notes.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "last-look"
+
+# 9. Decide.
+[[steps]]
+id = "decide-salary"
+part = "decide"
+card = "decision"
+marker = "last-look"
+
+[[steps]]
+id = "decide-values"
+part = "decide"
+card = "decision"
+marker = "last-look"
+
+[[steps]]
+id = "decide-hot-key"
+part = "decide"
+card = "decision"
+marker = "last-look"
+
+[[steps]]
+id = "decide-cache-down"
+part = "decide"
+card = "decision"
+marker = "last-look"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-old-decision"
+step = "below-zero"
+
+[[outcomes]]
+id = "apply-conditional-debit"
+step = "refused"
+
+[[outcomes]]
+id = "show-age"
+step = "true-balance"
+
+[[outcomes]]
+id = "explain-herd"
+step = "late"
+
+[[outcomes]]
+id = "select-cached-values"
+step = "options"
+
+# The amounts of the app views (#267). `sdc check` proves each amount against a golden trace. Each
+# one is the `amount` of the first message with the marker (docs/models/caching.md, "Run values").
+[[run_values]]
+name = "shown-first"
+money = { minor = "50000", currency = "EUR" }
+scenario = "cache-quiet"
+marker = "balance-first"
+field = "amount"
+
+[[run_values]]
+name = "payment"
+money = { minor = "12000", currency = "EUR" }
+scenario = "cache-quiet"
+marker = "day-pay"
+field = "amount"
+
+[[run_values]]
+name = "shown-after"
+money = { minor = "38000", currency = "EUR" }
+scenario = "cache-quiet"
+marker = "balance-after"
+field = "amount"
+
+[[run_values]]
+name = "shown-old"
+money = { minor = "50000", currency = "EUR" }
+scenario = "cache-debit-old"
+marker = "balance-cached"
+field = "amount"
+
+[[run_values]]
+name = "shown-negative"
+money = { minor = "-7000", currency = "EUR" }
+scenario = "cache-debit-old"
+marker = "balance-after"
+field = "amount"
+
+[[run_values]]
+name = "shown-with-age"
+money = { minor = "50000", currency = "EUR" }
+scenario = "ledger-debit-old"
+marker = "balance-cached"
+field = "amount"
+
+[[run_values]]
+name = "shown-true"
+money = { minor = "5000", currency = "EUR" }
+scenario = "ledger-debit-old"
+marker = "balance-after"
+field = "amount"
+
+[[run_values]]
+name = "herd-old"
+money = { minor = "50000", currency = "EUR" }
+scenario = "herd-spread-expiry"
+marker = "old-served"
+field = "amount"

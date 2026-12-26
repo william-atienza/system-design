@@ -56,7 +56,8 @@ function wasViolated(timeline: Timeline, seq: number, id: string): boolean {
 /**
  * The violations that begin in step `index`, as one sentence each, with amount then currency. An
  * invariant that is already violated and is checked again, still violated, is one violation, not
- * a new one (INV-8): it is said once, when it first turns from holding to violated.
+ * a new one (INV-8): it is said once, when it first turns from holding to violated. An invariant
+ * that is not on the bar is not announced.
  */
 export function violationsIn(timeline: Timeline, index: number): { seq: number; text: string }[] {
   const step = timeline.steps[index];
@@ -67,9 +68,8 @@ export function violationsIn(timeline: Timeline, index: number): { seq: number; 
     if (e?.kind !== 'invariant' || e.payload.status !== 'violated') continue;
     if (timeline.checked.unknown[seq] === true) continue;
     if (wasViolated(timeline, seq, e.payload.id)) continue;
-    const { id } = e.payload;
-    const label = specNames(timeline.spec).label(id);
-    out.push({ seq, text: violationSentence(label, e.payload) });
+    const label = specNames(timeline.spec).label(e.payload.id);
+    if (label !== undefined) out.push({ seq, text: violationSentence(label, e.payload) });
   }
   return out;
 }
