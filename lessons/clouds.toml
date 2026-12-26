@@ -1545,7 +1545,7 @@ cloud = "aws"
 label = "ElastiCache"
 official = "Amazon ElastiCache"
 icon = "aws-elasticache"
-setting = "Your code loads a value on a miss and gives it a TTL. An expired key reads as not found."
+setting = "Your code fills the cache on a miss and sets an expiry time (TTL). An expired key reads as not found."
 source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
 checked = "2026-12-26"
 
@@ -1555,7 +1555,7 @@ cloud = "azure"
 label = "Azure Managed Redis"
 official = "Azure Managed Redis"
 icon = "azure-managed-redis"
-setting = "An in-memory tier. Your code loads a value only when it needs it, and sets an expiration."
+setting = "An in-memory tier. Your code fills the cache only on a miss, and sets an expiry time."
 source = "https://learn.microsoft.com/en-us/azure/redis/overview"
 checked = "2026-12-26"
 
@@ -1581,7 +1581,7 @@ boxes = [
 name = "A read fills the cache"
 runs = ["cache-quiet", "cache-debit-old"]
 aws   = { claim = "same", setting = "Lazy loading. No update comes to the cache when the database changes, so a value can be old.", source = "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html", checked = "2026-12-26" }
-azure = { claim = "same", setting = "Cache-aside: on a miss, your code reads the database and stores the result in Redis with a TTL.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Cache-aside: on a miss, your code reads the database and stores the result in Redis with an expiry time.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
 gcp   = { claim = "same", setting = "Your code fills the cache. EXPIRE sets the expiry time of a key.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices", checked = "2026-12-26" }
 
 [[lessons.behaviours]]
@@ -1594,8 +1594,8 @@ gcp   = { claim = "same", setting = "One UPDATE with the balance in its WHERE cl
 [[lessons.behaviours]]
 name = "Many keys expire at one time"
 runs = ["herd-same-expiry", "herd-spread-expiry"]
-aws   = { claim = "same", setting = "The same TTL for each key is the cause. Your code adds some randomness to each TTL.", source = "https://docs.aws.amazon.com/pt_br/whitepapers/latest/scale-performance-elasticache/caching-design-patterns.html", checked = "2026-12-26" }
-azure = { claim = "same", setting = "Your code adds a small random variation to each TTL, and limits concurrent fills for one key.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
+aws   = { claim = "same", setting = "The same expiry time for each key is the cause. Your code adds a random part to each one.", source = "https://docs.aws.amazon.com/pt_br/whitepapers/latest/scale-performance-elasticache/caching-design-patterns.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Your code adds a small random part to each expiry time, and limits the fills of one key at one time.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
 gcp   = { claim = "same", setting = "The random part and the single fill are your code. EXPIRE sets the expiry time of a key.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices", checked = "2026-12-26" }
 
 [[lessons.notes]]

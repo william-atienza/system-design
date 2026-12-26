@@ -330,6 +330,19 @@ mod caching {
         assert_eq!(at(&f, "keys-expired"), Some(170));
         assert_eq!(at(&f, "pay-waits"), Some(285));
         assert_eq!(at(&f, "answer-late"), Some(545));
+        // The app records the timeout of its own payment, after 280 ms.
+        let events = || f.run.trace.events().iter();
+        let payment = events().find_map(|e| match &e.payload {
+            Payload::Send(p) if p.op.as_str() == "pay" => Some(p.msg.clone()),
+            _ => None,
+        });
+        let timeouts: Vec<_> = events()
+            .filter_map(|e| match &e.payload {
+                Payload::Timeout(p) => Some((e.t.as_millis(), p.msg.clone(), p.after.as_millis())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(timeouts, [(545, payment.unwrap(), 280)]);
         // All the reads are at the ledger before the customer pays.
         assert_eq!(at(&f, "herd-pay"), Some(265));
         // The chip of the ledger: 5 reads and the payment wait, and then the ledger takes 4 reads.

@@ -258,3 +258,40 @@ for (const width of [1280, 375])
     const counts = chips.map((t) => t.toUpperCase()).filter((t) => t.startsWith('IN LINE'));
     expect(counts).toEqual([1, 2, 3, 4, 5].map((n) => `IN LINE ${String(n)}`));
   });
+
+// The model also checks "no cached decision", and it is violated on the good day. The page does not
+// show that row, so a person with a screen reader must not hear it.
+test('the alert and "What changed" name only the invariants on the page', async ({ page }) => {
+  await open(page, 1280, 812, 'reduce');
+  const next = page.locator('sd-player [data-control="next"]').first();
+  const alert = page.locator('sd-player [role="alert"]');
+  const label = 'The balance is never below 0.00 EUR';
+  const changes = page.locator('.ls-diff li');
+  for (const step of [1, 2, 6]) {
+    if (step === 6)
+      await page.evaluate(() => {
+        (document.querySelector('sd-player') as unknown as SdPlayerElement).seek(5);
+      });
+    await next.click();
+    await expect(page.locator('sd-player .ls-live[role="status"]')).toContainText(
+      `Step ${String(step)} of`,
+    );
+    // A violation is said when the step ends.
+    await page.waitForFunction(() => {
+      const el = document.querySelector('sd-player') as unknown as SdPlayerElement;
+      return el.player.status !== 'playing';
+    });
+    if (step < 6) await expect(alert).toHaveText('');
+    await expect(changes).not.toHaveCount(0);
+    await expect(changes.filter({ hasText: /no cached decision/i })).toHaveCount(0);
+  }
+  await expect(alert).toHaveText(
+    new RegExp(
+      `^${label}: violated\\. \u221270\\.00 EUR, expected 0\\.00 EUR \\(\u221270\\.00 EUR\\)\\.\\s*$`,
+    ),
+  );
+  await page.keyboard.press('t');
+  const steps = page.locator('.ls-transcript-steps');
+  await expect(steps).toContainText(`${label}: violated.`);
+  await expect(steps).not.toContainText(/no cached decision/i);
+});

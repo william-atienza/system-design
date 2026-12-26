@@ -19,8 +19,11 @@ import type { GlyphName } from './types.ts';
 export interface SpecNames {
   /** An actor's name in the lesson, else its id in words. */
   readonly name: (actor: string) => string;
-  /** An invariant's label in the lesson, else its id in words. */
-  readonly label: (invariant: string) => string;
+  /**
+   * An invariant's label in the lesson, or undefined for one that the bar does not show: the live
+   * region, the state diff and the transcript say nothing about a row that is not on the page.
+   */
+  readonly label: (invariant: string) => string | undefined;
   readonly edges: ReadonlyMap<string, EdgeSpec>;
 }
 
@@ -29,7 +32,7 @@ export function specNames(spec: SceneSpec): SpecNames {
   const labels = new Map(spec.invariants.map((i) => [i.id, i.label]));
   return {
     name: (id) => names.get(id) ?? words(id),
-    label: (id) => labels.get(id) ?? words(id),
+    label: (id) => labels.get(id),
     edges: new Map(spec.edges.map((e) => [e.id, e])),
   };
 }
@@ -153,6 +156,7 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
       }
       case 'invariant': {
         const label = names.label(e.payload.id);
+        if (label === undefined) break;
         // A quantity reads with its unit, against its bound when it has one; money as before.
         const reading = quantityReading(e.payload);
         const measured = reading === null ? formatWireAmount(e.payload.measured) : reading.value;

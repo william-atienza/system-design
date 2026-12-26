@@ -117,6 +117,7 @@ export function sentenceFor(timeline: Timeline, e: TraceEvent): Sentence | null 
     case 'invariant': {
       const p = e.payload;
       const label = names.label(p.id);
+      if (label === undefined) return null;
       const reading = quantityReading(p);
       const text =
         p.status === 'holds'

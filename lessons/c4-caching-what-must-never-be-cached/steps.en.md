@@ -56,7 +56,7 @@ Each key is old, so the service reads the ledger for each: 9 reads. This breaks 
 
 ## late: The payment has no reply in time
 
-The customer pays 120.00 EUR, and the payment waits behind 5 reads. The ledger answers 4 reads, and the payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
+The customer pays 120.00 EUR, and the payment waits behind 5 reads. The ledger replies to 4 reads, and the payment still waits. The timer of the app runs out: unknown (lesson A2). The ledger can post the payment later.
 
 ## spread: Rule 1: a random part in each expiry time
 
@@ -68,16 +68,16 @@ A hot key: many reads ask for one key at the moment it expires. One request read
 
 ## in-time: The payment gets its reply in time
 
-The customer pays 120.00 EUR. The ledger has no line, so it posts the payment. The app shows it as paid.
+The customer pays 120.00 EUR. No request waits in line, so the ledger posts the payment. The app shows it as paid.
 
 ## options: 4 ways to show a balance
 
-| Design                       | Pro                    | Con                         |
-| ---------------------------- | ---------------------- | --------------------------- |
-| Cache with an expiry time    | Few ledger reads       | Old until it expires        |
-| Delete the key at each write | New after each write   | One writer does not know it |
-| Fill from ledger events      | No writer must know it | Late events (lesson D1)     |
-| No cache: read a replica     | One store less         | A late replica (lesson C2)  |
+| Design                       | Pro                    | Con                                |
+| ---------------------------- | ---------------------- | ---------------------------------- |
+| Cache with an expiry time    | Few ledger reads       | Old until it expires               |
+| Delete the key at each write | New after each write   | One writer does not know the cache |
+| Fill from ledger events      | Writers need no change | Late events (lesson D1)            |
+| No cache: read a replica     | One store less         | A late replica (lesson C2)         |
 
 ## costs: What the cache for display costs
 
@@ -94,7 +94,7 @@ Client retries make the same load (lesson E2).
 ## when-not: When not to use a cached value
 
 - A decision about money, such as a debit or a limit check: ask the ledger.
-- A ledger that answers each read in time: a cache only adds old values.
+- A ledger that replies to each read in time: a cache only adds old values.
 - A balance with holds: many banks show an available balance from the authorisation system (lesson B5).
 
 ## audit: What an auditor can check
@@ -107,7 +107,7 @@ A salary of 1 000.00 EUR posts. The cache has 50.00 EUR, and the customer pays
 
 ## decide-values: Decide: which values a cache can hold
 
-A branch list, a shown balance, a used daily limit, an idempotency result. Which can a cache hold? The branch list, and the shown balance with its age. The other 2 decide money: keep them in the book of record.
+A branch list, a shown balance, a used daily limit, an idempotency result. Which can a cache hold? The branch list, and the shown balance with its age. The other 2 decide money: keep them in the ledger database.
 
 ## decide-hot-key: Decide: one hot key expires
 
