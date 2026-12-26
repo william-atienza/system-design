@@ -1,8 +1,7 @@
 ---
-// Compare mode (P0-84): the script of a mount whose lesson has two designs or more.
-// No markup: LessonPlayer.astro renders it only where the page uses the feature, so no other page
-// loads the code (the size budget counts the scripts a page emits; a dynamic import() is followed
-// by it and would count everywhere).
+// The hook of compare mode (P0-84): the script of a mount whose lesson has two designs or more. No
+// markup: LessonPlayer.astro renders it only where the page uses the feature, so no other page loads
+// the code. The mode itself loads at the first press (ADR-014).
 ---
 
 <script>

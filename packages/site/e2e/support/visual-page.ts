@@ -2,6 +2,7 @@
 // and no picture of a frame that moves.
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures.ts';
+import { setCompare } from './more.ts';
 import type { Theme } from './visual.ts';
 
 /** A time in the project's own past. No page shows a time today; a later page gets this one. */
@@ -73,13 +74,7 @@ export async function showStep(page: Page, position: number): Promise<void> {
 
 /** Turn compare mode on, and show both runs after `position` steps, at rest. */
 export async function showCompare(page: Page, position: number): Promise<void> {
-  await page.evaluate(() => {
-    (
-      document.querySelector('sd-player') as unknown as {
-        compare: { toggle(on: boolean): boolean };
-      }
-    ).compare.toggle(true);
-  });
+  await setCompare(page);
   await showStep(page, position);
   // Side B commits its step some frames after side A.
   await expect

@@ -2,7 +2,7 @@
 // The page emits this script only when a step of the lesson has `inspect = true`. It puts the
 // "Inspect message" button in the step card, shows it on the marked steps, and gives the `I` key to
 // it. The panel is a script of its own, which loads when the reader opens the panel for the first
-// time (ADR-014). This is the one file of the site with an `import()` (test/split.test.ts).
+// time (ADR-014). test/split.test.ts has the list of the files with an `import()`.
 //
 // The code is short on purpose, because it is in the first load (INS-36). What can wait is in
 // inspect-panel.ts: that file takes over the button and the key after the first press.

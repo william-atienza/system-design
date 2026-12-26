@@ -168,6 +168,7 @@ const deckId = `deck-${lesson.id}`;
     <div class="player-fallback">
       <slot name="fallback"><p>{s('lesson.player.fallback')}</p></slot>
     </div>
+    {data.compare && <div class="ls-sr-only" role="status" data-compare-status />}
   </sd-player>
   {
     first === true && (
@@ -330,7 +331,14 @@ const deckId = `deck-${lesson.id}`;
   }
   {
     data.compare && (
-      <button class="ls-button" type="button" data-compare-toggle aria-pressed="false" hidden>
+      <button
+        class="ls-button"
+        type="button"
+        data-compare-toggle
+        data-failed={s('lesson.compare.failed')}
+        aria-pressed="false"
+        hidden
+      >
         {s('lesson.compare.button')}
       </button>
     )

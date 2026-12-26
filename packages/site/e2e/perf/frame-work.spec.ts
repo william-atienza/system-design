@@ -66,6 +66,7 @@ import {
   playThrough,
   record,
 } from './support.ts';
+import { setCompare } from '../support/more.ts';
 import { PREFETCH_DELAY } from '../../../player/src/player/prefetch.ts';
 
 const RATES = [1, 4] as const;
@@ -119,22 +120,19 @@ async function traced(
   const context = await browser.newContext();
   const page = await context.newPage();
   await open(page, path);
-  await page.evaluate(
-    ([prefix, both]) => {
-      type Marked = { on(type: 'step-start', listener: (d: { index: number }) => void): void };
-      const el = document.querySelector('sd-player') as unknown as {
-        player: Marked;
-        compare?: { toggle(on: boolean): boolean; side: Marked | null };
-      };
-      // Compare mode (P1-24): side B's commits are marked `sda-step-b<i>`.
-      if (both && el.compare?.toggle(true) !== true) throw new Error('no compare mode');
-      el.player.on('step-start', ({ index }) => performance.mark(`${prefix}${String(index)}`));
-      el.compare?.side?.on('step-start', ({ index }) =>
-        performance.mark(`${prefix}b${String(index)}`),
-      );
-    },
-    [STEP_MARK, compare] as const,
-  );
+  if (compare) await setCompare(page);
+  await page.evaluate((prefix) => {
+    type Marked = { on(type: 'step-start', listener: (d: { index: number }) => void): void };
+    const el = document.querySelector('sd-player') as unknown as {
+      player: Marked;
+      compare?: { side: Marked | null };
+    };
+    // Compare mode (P1-24): side B's commits are marked `sda-step-b<i>`.
+    el.player.on('step-start', ({ index }) => performance.mark(`${prefix}${String(index)}`));
+    el.compare?.side?.on('step-start', ({ index }) =>
+      performance.mark(`${prefix}b${String(index)}`),
+    );
+  }, STEP_MARK);
   // Let compare mode's entrance (the scene token) end before the trace starts.
   if (compare) await page.waitForTimeout(1000);
   const cdp = await context.newCDPSession(page);
