@@ -1946,6 +1946,9 @@ Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 17.2
 agent-hours (elapsed about the same); planned finish day 5.1</li>
 <li><strong>Depends on:</strong> P0-27, P1-22, P0-41</li>
+<li><strong>Status note (batch 26):</strong> Under testing. #425 marks a
+run in the compare strip with "Ended" or "Not ended" (#404). #418 loads
+the mode when the reader first starts it.</li>
 <li><strong>Status note (batches 24 and 25):</strong> Under testing. The
 compare strip counted only the money invariants, so a violated count was
 too low or absent. The reviews of #395 found this in D2 and in other
@@ -2495,6 +2498,10 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 6.6</li>
 <li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P1-142</li>
+<li><strong>Status note (batch 26):</strong> Under testing. #416 (owner
+request): a green check and "Your answer is correct!", or a red cross
+before a wrong answer. The link "See the answer here" goes to the
+answer.</li>
 <li><strong>Goal:</strong> On a predict step the card asks the question
 before the next step plays, the learner answers or skips, and the reveal
 step (schema 1.2 <code>predict.reveal</code>, design PRD-3) then plays
@@ -2585,6 +2592,10 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 6.4</li>
 <li><strong>Depends on:</strong> P0-83, P0-84, P1-141, P0-30</li>
+<li><strong>Status note (batch 26):</strong> Under testing. #423 (owner
+request) adds the customer view to B3, C1, D3, E1, G3 and G4. B7, D2, D7
+and G1 stay without it: no customer uses a phone in those runs. C2 needs
+a new screen that shows an old balance (#404).</li>
 <li><strong>Goal:</strong> Beside the diagram, a phone outline shows
 what the customer sees at each step ("pending", "paid twice",
 "unknown"), so the learner connects the system to the customer's
@@ -3714,6 +3725,9 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 7.7</li>
 <li><strong>Depends on:</strong> P1-139, P1-152</li>
+<li><strong>Status note (batch 26):</strong> Under testing. #425
+corrects the sideways scroll of C1 at 320 px with wide text spacing
+(#409).</li>
 <li><strong>Status note (batches 14 to 20):</strong> Under testing. #369
 corrects picture faults of the lesson pages. The faults that stay are in
 #368. #369 also adds stages to C1, C2 and D3, a part of #307. D1 has no
@@ -6286,12 +6300,15 @@ id="p1-39--models-for-a3-to-a5-and-b5-latency-arithmetic-load-balancing-cap-with
 · Models for A3 to A5 and B5: latency arithmetic, load balancing, CAP
 with balances, holds</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 9</li>
 <li><strong>Depends on:</strong> P1-35</li>
+<li><strong>Status note (batch 26):</strong> In progress. The holds
+model of B5 is merged (#419), in a new bundle, <code>module-b5</code>
+(ADR-001, amended). The models of A3 to A5 are open.</li>
 <li><strong>Goal:</strong> Models back the remaining foundation lessons
 and the holds lesson, so A3 to A5 and B5 animate real simulated
 behaviour.</li>
@@ -6601,12 +6618,16 @@ id="p1-101--models-for-e3-e4-and-e5-backpressure-deadlines-and-hedging-stand-in-
 · Models for E3, E4 and E5: backpressure, deadlines and hedging,
 stand-in processing</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Product
 Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 8.7</li>
 <li><strong>Depends on:</strong> P1-35, P1-07</li>
+<li><strong>Status note (batch 26):</strong> In progress. The stand-in
+model of E5 is merged (#422). The models of E3 and E4 are open.
+<code>module-e</code> has 111,500 B of 125,000 B, so they possibly need
+a second bundle.</li>
 <li><strong>Goal:</strong> Models show overload handled by shedding
 instead of collapse, deadlines that stop wasted work, and stand-in
 approval within pre-agreed limits.</li>
@@ -6845,12 +6866,14 @@ or the lint exception cannot be scoped to one module:
 <h4 id="p1-102--scripts-for-a3-to-a5-b5-and-b6">P1-102 · Scripts for A3
 to A5, B5 and B6</h4>
 <ul>
-<li><strong>Status:</strong> Pending</li>
+<li><strong>Status:</strong> In progress</li>
 <li><strong>Milestone:</strong> M3a · <strong>Owner:</strong> Fintech
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batch 26):</strong> In progress. The B5 script
+is merged (#427). The scripts of A3 to A5 and B6 are open.</li>
 <li><strong>Goal:</strong> Five lesson scripts, written to the B1
 template, that a designer can draw and an engineer can bind to trace
 markers.</li>
@@ -7015,6 +7038,9 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (batch 26):</strong> In progress. The E5 script
+is merged (#429). #421 corrects the text of D2 (#403). The other five
+scripts are open.</li>
 <li><strong>Status note (batches 24 and 25):</strong> In progress. The
 D2 script is merged (#395). The other six scripts are open. Text
 follow-ups: #403.</li>
@@ -7350,6 +7376,8 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.7</li>
 <li><strong>Depends on:</strong> P1-102, P1-103, P1-12</li>
+<li><strong>Status note (batch 26):</strong> In progress. The B5 scene
+is merged (#427). The other eight are open.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
 scenes of C1 and C2 are merged (#366), in
 <code>docs/design/scenes/</code>. The other nine are open.</li>
@@ -7433,6 +7461,9 @@ Visual Designer · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.8</li>
 <li><strong>Depends on:</strong> P1-104, P1-105, P1-12</li>
+<li><strong>Status note (batch 26):</strong> In progress. The E5 scene
+is merged (#429). #421 corrects the D2 scene on phones and tablets.
+Eight of the twelve scenes are open.</li>
 <li><strong>Status note (batches 24 and 25):</strong> In progress. The
 D2 scene is merged (#395). Nine of the twelve scenes are open.</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. The
@@ -7657,6 +7688,9 @@ sub-issues of 3.8 h; about 37.5 h elapsed with three agents in
 parallel); planned finish day 11</li>
 <li><strong>Depends on:</strong> P1-36, P1-38 to P1-40, P1-99 to P1-101,
 P1-106 to P1-109, P1-73, P1-115</li>
+<li><strong>Status note (batch 26):</strong> In progress. B5 (#427) and
+E5 (#429) are published as <code>unreviewed</code>: 8 of 29
+lessons.</li>
 <li><strong>Status note (batches 24 and 25):</strong> In progress. D2 is
 published as <code>unreviewed</code> (#395): 6 of 29 lessons.</li>
 <li><strong>Status note (batches 21 to 23):</strong> In progress. G3
