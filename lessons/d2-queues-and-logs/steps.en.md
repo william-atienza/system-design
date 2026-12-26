@@ -40,7 +40,7 @@ Each partition gets the same load. But the reversal is in partition 1, and worke
 
 ## retry: Alternative: deliver the early reversal again
 
-After 500 ms, the log delivers the reversal again. Worker 2 posts it at 640 ms, not at 360 ms. A queue can do the same. If the payment never comes, the reversal goes to the dead-letter store. The ledger must ignore a duplicate: a later lesson shows how.
+After 500 ms, the log delivers the reversal again. Worker 2 posts it at 640 ms, not at 360 ms. A queue can do the same. If the payment never comes, the reversal goes to the dead-letter store. The ledger must ignore a duplicate: lesson D4 shows how.
 
 ## cannot-read: The cost: one event that no worker can read
 
