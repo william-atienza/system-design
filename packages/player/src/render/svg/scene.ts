@@ -55,7 +55,7 @@ export interface SceneOptions {
 /** Extra elements a staging frame adds (crossfade twins and packets that appear in the step). */
 export interface Extras {
   readonly packets?: readonly { packet: PacketState; id: string }[];
-  readonly chips?: ReadonlyMap<string, VNode>;
+  readonly chips?: ReadonlyMap<string, readonly VNode[]>;
   readonly rows?: readonly { readonly node: string; readonly row: VNode }[];
   /** The old rows of the crossfade twins, by store: tables size their columns over them too. */
   readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;
@@ -545,7 +545,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
   const reading = [...frame.spec.nodes].sort(
     (a, b) => (zoneOrder.get(a.zone) ?? 0) - (zoneOrder.get(b.zone) ?? 0) || a.x - b.x || a.y - b.y,
   );
-  const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id) ?? null));
+  const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id)));
   const rows = (extras.rows ?? []).map(({ node, row }) => {
     const spec = ctx.nodes.get(node);
     if (!spec) return null;

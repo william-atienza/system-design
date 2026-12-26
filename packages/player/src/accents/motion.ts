@@ -103,7 +103,8 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     /** Show and animate an element of the renderer when the event comes. */
     const enter = (id: string, frames: Keyframe[], more?: KeyframeAnimationOptions): void => {
       wait(start, () => {
-        const el = elements.get(id);
+        // A new row that changes later in the step shows as its twin first (render/svg/motion.ts).
+        const el = elements.get(`old:${id}`) ?? elements.get(id);
         if (!el) return;
         el.removeAttribute('display');
         animate(el, frames, more);
