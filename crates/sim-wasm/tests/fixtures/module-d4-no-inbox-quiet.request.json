@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"inbox","scenario":"no-inbox-quiet","seed":"42","params":{"design":"no-inbox","first-read":"yes","read-at":{"qty":"240","unit":"milliseconds"}},"faults":[]}

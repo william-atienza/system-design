@@ -1,0 +1,33 @@
+---
+source: crates/sim-models/tests/inbox.rs
+expression: render(&inbox_one_tx_stop())
+---
+   0     0ms row-insert broker RowInsert(RowInsertPayload { table: Slug("events"), key: Text("evt-41"), row: Fields({Slug("amount"): Money(WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }), Slug("status"): Text(Text("waiting"))}) })
+   1     0ms row-insert ledger RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 2000, currency: CurrencyCode([69, 85, 82]) }), Slug("credits"): Quantity(Quantity { qty: 0, unit: Slug("credits") })}) })
+   2     0ms invariant - Invariant(InvariantPayload { id: Slug("credited-once"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+   3     0ms invariant - Invariant(InvariantPayload { id: Slug("acked-in-ledger"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+   4     0ms invariant - Invariant(InvariantPayload { id: Slug("one-message"), status: Holds, measured: Quantity { qty: 0, unit: Slug("messages") }, expected: Quantity { qty: 0, unit: Slug("messages") }, discrepancy: Quantity { qty: 0, unit: Slug("messages") } })
+   5   100ms send broker via broker-to-wallet [delivered] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("evt"), reference: Some(Text("dep-41")), key: Some(Text("evt-41")), amount: Some(WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }), attempt: Some(1), injected: false, duplicate_of: None })
+   6   100ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("events"), key: Text("evt-41"), changes: [Change { field: Slug("status"), from: Text(Text("waiting")), to: Text(Text("sent")) }] })
+   7   120ms receive wallet via broker-to-wallet Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
+   8   140ms state wallet State(StatePayload { from: Slug("up"), to: Slug("crashed"), caused_by_fault: true, reference: None, key: None })
+   9   140ms marker - [service-stopped] Marker
+  10   240ms state wallet State(StatePayload { from: Slug("crashed"), to: Slug("up"), caused_by_fault: true, reference: None, key: None })
+  11   400ms send broker via broker-to-wallet [redelivered] Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("evt"), reference: Some(Text("dep-41")), key: Some(Text("evt-41")), amount: Some(WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }), attempt: Some(2), injected: false, duplicate_of: None })
+  12   420ms receive wallet via broker-to-wallet Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
+  13   440ms row-insert inbox [inbox-written] RowInsert(RowInsertPayload { table: Slug("inbox"), key: Text("evt-41"), row: Fields({Slug("status"): Text(Text("done"))}) })
+  14   440ms row-update ledger [credited] RowUpdate(RowUpdatePayload { table: Slug("accounts"), key: Text("wallet-a"), changes: [Change { field: Slug("balance"), from: Money(WireMoney { minor: 2000, currency: CurrencyCode([69, 85, 82]) }), to: Money(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }) }, Change { field: Slug("credits"), from: Quantity(Quantity { qty: 0, unit: Slug("credits") }), to: Quantity(Quantity { qty: 1, unit: Slug("credits") }) }] })
+  15   440ms send wallet via wallet-to-notifications [message-sent] Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("msg"), reference: None, key: Some(Text("evt-41")), amount: None, attempt: None, injected: false, duplicate_of: None })
+  16   440ms send wallet via wallet-to-broker Send(SendPayload { msg: MsgId(Slug("m4")), op: Slug("ack"), reference: None, key: Some(Text("evt-41")), amount: None, attempt: None, injected: false, duplicate_of: None })
+  17   440ms marker wallet [acked] Marker
+  18   440ms invariant - Invariant(InvariantPayload { id: Slug("credited-once"), status: Holds, measured: WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+  19   460ms receive notifications via wallet-to-notifications Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false })
+  20   460ms row-insert notifications RowInsert(RowInsertPayload { table: Slug("messages"), key: Text("evt-41"), row: Fields({Slug("sent"): Quantity(Quantity { qty: 1, unit: Slug("messages") })}) })
+  21   460ms invariant - Invariant(InvariantPayload { id: Slug("one-message"), status: Holds, measured: Quantity { qty: 1, unit: Slug("messages") }, expected: Quantity { qty: 1, unit: Slug("messages") }, discrepancy: Quantity { qty: 0, unit: Slug("messages") } })
+  22   460ms receive broker via wallet-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false })
+  23   460ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("events"), key: Text("evt-41"), changes: [Change { field: Slug("status"), from: Text(Text("sent")), to: Text(Text("done")) }] })
+  24   460ms invariant - Invariant(InvariantPayload { id: Slug("acked-in-ledger"), status: Holds, measured: WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 10000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
+  25   520ms send app via app-to-wallet [balance-asked] Send(SendPayload { msg: MsgId(Slug("m5")), op: Slug("read"), reference: None, key: None, amount: None, attempt: None, injected: false, duplicate_of: None })
+  26   540ms receive wallet via app-to-wallet Receive(ReceivePayload { msg: MsgId(Slug("m5")), delayed_by: None, duplicate: false, reordered: false })
+  27   540ms send wallet via wallet-to-app [balance-read] Send(SendPayload { msg: MsgId(Slug("m6")), op: Slug("balance"), reference: None, key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None, reply_to: Some(MsgId(Slug("m5"))), made_from: None, content: None })
+  28   560ms receive app via wallet-to-app Receive(ReceivePayload { msg: MsgId(Slug("m6")), delayed_by: None, duplicate: false, reordered: false })

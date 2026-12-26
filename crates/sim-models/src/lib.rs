@@ -33,6 +33,8 @@ pub mod formats;
 pub mod holds;
 #[cfg(feature = "module-b")]
 pub mod idempotency;
+#[cfg(feature = "module-d4")]
+pub mod inbox;
 // The outbox (module D) and reconciliation (module G) models post to the ledger component; only
 // module B registers the ledger as a model of its own.
 #[cfg(any(
@@ -40,6 +42,7 @@ pub mod idempotency;
     feature = "module-b3",
     feature = "module-b5",
     feature = "module-d",
+    feature = "module-d4",
     feature = "module-g"
 ))]
 pub mod ledger;
@@ -96,6 +99,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &formats::EventFormats,
     #[cfg(feature = "module-d")]
     &queue_log::QueueLog,
+    #[cfg(feature = "module-d4")]
+    &inbox::Inbox,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
