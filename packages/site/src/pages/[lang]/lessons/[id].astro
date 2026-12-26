@@ -257,7 +257,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                       </div>
                       <h4 id={`title-${step.id}`} data-step-title>{prose.title ?? s('lesson.step', { number: String(index + 1), count })}</h4>
                       {step.part === 'trade-offs' ? (
-                        <TradeOffTable lang={lang} step={step.id} labelledby={`title-${step.id}`} blocks={prose.body} />
+                        <TradeOffTable lang={lang} labelledby={`title-${step.id}`} blocks={prose.body} />
                       ) : step.part === 'when-not' ? (
                         <WhenNotToUse lang={lang} step={step.id} blocks={prose.body} />
                       ) : step.part === 'compliance' ? (
