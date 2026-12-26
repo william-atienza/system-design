@@ -1179,3 +1179,103 @@ cloud = "gcp"
 text = "The scene has 2 regions. A multi-region Spanner configuration has a third region, the witness."
 source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
 checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# B5 Holds, authorisations and available balance: names only (P1-110.B5). The ledger uses the
+# job `records`. The sweeper is your code, and the scheduler service of each cloud starts it.
+# The authorisation service is your code on each cloud.
+#
+# Words of each source, read on 2026-12-26. The read tool gave a stored copy of each page:
+# - EventBridge Scheduler (copy of 2026-12-12): "create schedules using cron and rate expressions
+#   for recurring patterns"; "provides at-least-once event delivery to targets".
+# - Azure Functions timer trigger (copy of 2026-12-19): "A timer trigger lets you run a function
+#   on a schedule."; "only a single instance of a timer-triggered function is run across all
+#   instances"; "the timer trigger doesn't retry after a function fails".
+# - Cloud Scheduler (copy of 2026-12-17): "Each cron job created using Cloud Scheduler is sent
+#   (according to a specified schedule) to a target"; "designed to provide at-least-once delivery".
+# - PostgreSQL 17, explicit locking (copy of 2026-12-25): "FOR UPDATE causes the rows retrieved
+#   by the SELECT statement to be locked as though for update."
+# - Table hints, Transact-SQL (copy of 2026-12-25): UPDLOCK "Specifies that update locks are to be
+#   taken and held until the transaction completes." The page applies to Azure SQL Database.
+# - AWS playbook, transactions (copy of 2026-12-25): "Transactions are an all-or-nothing unit of
+#   work."
+# - Transactions, Transact-SQL (copy of 2026-12-25): "A transaction is a single unit of work."
+# - Cloud SQL for PostgreSQL, best practices (copy of 2026-12-19): "Keep transactions small and
+#   short."
+# Inference, not a quotation: no cloud has a service that decides a card authorisation for a bank.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "scheduler"
+cloud = "aws"
+label = "EventBridge"
+official = "Amazon EventBridge Scheduler"
+setting = "A rate schedule starts your sweeper code. Delivery is at least once."
+source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "scheduler"
+cloud = "azure"
+label = "Azure Functions"
+official = "Azure Functions"
+icon = "azure-functions"
+setting = "A timer trigger starts your sweeper code. A failed run has no retry before the next time."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
+checked = "2026-12-26"
+
+[[services]]
+job = "scheduler"
+cloud = "gcp"
+label = "Cloud Scheduler"
+official = "Cloud Scheduler"
+setting = "A cron job calls your sweeper code. Delivery is at least once."
+source = "https://docs.cloud.google.com/scheduler/docs/overview"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "aws"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one transaction: all or nothing."
+source = "https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "azure"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one transaction: one unit of work."
+source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "gcp"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one short transaction."
+source = "https://docs.cloud.google.com/sql/docs/postgres/best-practices"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "b5"
+treatment = "names-only"
+boxes = [
+  { actor = "authorisation", job = "authorisation" },
+  { actor = "sweeper", job = "scheduler" },
+  { actor = "ledger", job = "records" },
+]
+
+[[lessons.behaviours]]
+name = "The check and its write: one transaction"
+runs = ["no-hold-quiet", "no-hold-two-channels", "hold-two-channels", "hold-amount-match", "hold-reference-match"]
+aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the holds and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The sweeper runs on a timer"
+runs = ["hold-late-capture"]
+aws   = { claim = "same", setting = "Delivery is at least once. A second release of one hold must change nothing.", source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "One instance of the timer function runs at a time, also when the app has many instances.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled time. A second release must change nothing.", source = "https://docs.cloud.google.com/scheduler/docs/overview", checked = "2026-12-26" }

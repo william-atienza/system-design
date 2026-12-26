@@ -1,0 +1,397 @@
+# B5 Holds, authorisations and available balance (P1-102 slice B5, with the scene of P1-106 and
+# the content of P1-110.B5; batch 26 lane B). It follows the B1 template
+# (docs/authoring-guide.md, "Template notes from B1") and the shape of D2.
+#
+# Status `unreviewed`: the Fintech SME review is open. No person has read the lesson.
+# The model, parameter, fault and marker names are those of the holds model (P1-39,
+# crates/sim-models/src/holds.rs, docs/models/holds.md). Each amount on a card is in the table
+# "The balances after each event" of that page, and in the golden trace of its run.
+#
+# Word list: a "hold" is here the money that an authorisation promised. A reader that "holds" an
+# event (D7) is a different lesson. The authoring guide has the row.
+schema_version = "1.2"
+id = "b5"
+slug = "holds-and-available-balance"
+title = "Holds, authorisations and available balance"
+kind = "design"
+status = "unreviewed"
+duration_minutes = 11
+difficulty = "intermediate"
+prerequisites = ["b3"]
+mitigates = ["mf-12", "mf-24"]
+supported_faults = ["delay"]
+
+# Scene: docs/design/scenes/b5-holds-and-available-balance.md. The two paths into the bank are
+# two columns: the card path at x 160 and the app path at x 560. The card processor and the
+# authorisation service are one row, so each of the 4 pairs of rails is straight. The capture and
+# the release of the sweeper enter the sides of the ledger (NEP-18 rule 3b). Each box ends before
+# x 997, the right edge of the window at 768 px.
+# Zones (ST-10): the processor and the authorisation service are in Edge, where a message from
+# outside enters the bank. The merchant is in Customer. The lesson teaches no zone boundary.
+[scene]
+actors = [
+  { id = "merchant", name = "Merchant", icon = "merchant-device", zone = "customer", x = 160, y = 64 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 560, y = 64 },
+  { id = "processor", name = "Card processor", icon = "card-network", zone = "edge", x = 160, y = 176 },
+  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "edge", x = 560, y = 176 },
+  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "services", x = 856, y = 288 },
+  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 560, y = 464 },
+]
+edges = [
+  { id = "merchant-to-processor", from = "merchant", to = "processor", style = "sync" },
+  { id = "processor-to-merchant", from = "processor", to = "merchant", style = "sync" },
+  { id = "processor-to-authorisation", from = "processor", to = "authorisation", style = "sync" },
+  { id = "authorisation-to-processor", from = "authorisation", to = "processor", style = "sync" },
+  { id = "app-to-authorisation", from = "app", to = "authorisation", style = "sync" },
+  { id = "authorisation-to-app", from = "authorisation", to = "app", style = "sync" },
+  { id = "authorisation-to-ledger", from = "authorisation", to = "ledger", style = "sync" },
+  { id = "ledger-to-authorisation", from = "ledger", to = "authorisation", style = "sync" },
+  { id = "processor-to-ledger", from = "processor", to = "ledger", style = "async" },
+  { id = "sweeper-to-ledger", from = "sweeper", to = "ledger", style = "async" },
+]
+
+# One story, one seed: the account has 500.00 EUR, a hotel authorises 120.00 EUR and captures
+# 118.40 EUR. The amounts are the defaults of the model. In the model, 1 day is 400 ms.
+#
+# The good day: the naive design, and no second payment.
+[[scenarios]]
+id = "no-hold-quiet"
+model = "account-holds"
+seed = "42"
+params = { design = "no-hold" }
+
+# The break (MF-12): the capture is 1 day late, and a transfer of 450.00 EUR comes before it.
+[[scenarios]]
+id = "no-hold-two-channels"
+model = "account-holds"
+seed = "42"
+params = { design = "no-hold", transfer = { minor = "45000", currency = "EUR" } }
+faults = [{ id = "late-capture", kind = "delay", target = "processor-to-ledger", params = { by = { qty = "400", unit = "milliseconds" } } }]
+
+# The fix: a hold with its reference and its expiry time. The fault is that of the break.
+[[scenarios]]
+id = "hold-two-channels"
+model = "account-holds"
+seed = "42"
+params = { design = "hold-reference", transfer = { minor = "45000", currency = "EUR" } }
+faults = [{ id = "late-capture", kind = "delay", target = "processor-to-ledger", params = { by = { qty = "400", unit = "milliseconds" } } }]
+
+# The first alternative (MF-24): a capture finds its hold by the amount. No fault.
+[[scenarios]]
+id = "hold-amount-match"
+model = "account-holds"
+seed = "42"
+params = { design = "hold-amount" }
+
+# The fix on the same day as the first alternative. No part plays it: it is a design of Compare
+# mode, at the last step of the alternatives.
+[[scenarios]]
+id = "hold-reference-match"
+model = "account-holds"
+seed = "42"
+params = { design = "hold-reference" }
+
+# The limit of the fix: the capture is 7 days late, so it comes after the expiry of its hold.
+# The transfer comes after the expiry too.
+[[scenarios]]
+id = "hold-late-capture"
+model = "account-holds"
+seed = "42"
+params = { design = "hold-reference", transfer = { minor = "45000", currency = "EUR" }, transfer-after = { qty = "3000", unit = "milliseconds" } }
+faults = [{ id = "late-capture", kind = "delay", target = "processor-to-ledger", params = { by = { qty = "2800", unit = "milliseconds" } } }]
+
+# The three invariants of the model. Each is money.
+[[invariants]]
+id = "available-not-negative"
+label = "Available balance is never negative"
+
+[[invariants]]
+id = "holds-closed"
+label = "Each hold is captured, released or expired"
+
+[[invariants]]
+id = "ledger-matches-postings"
+label = "The ledger balance equals the sum of the postings"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "no-hold-quiet"
+
+[parts.naive]
+scenario = "no-hold-quiet"
+
+[parts.break]
+scenario = "no-hold-two-channels"
+
+[parts.fix]
+scenario = "hold-two-channels"
+
+# The part plays its first alternative. Compare mode puts it beside the fix at the first 2 steps,
+# and the second design beside the fix at the third step.
+[parts.alternatives]
+scenario = "hold-amount-match"
+designs = [
+  { id = "hold-amount", scenario = "hold-amount-match" },
+  { id = "hold-reference-quiet", scenario = "hold-reference-match" },
+]
+
+[parts.trade-offs]
+scenario = "hold-late-capture"
+
+[parts.when-not]
+
+[parts.compliance]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "fuel", options = ["read-only", "hold", "debit-now"], answer = "hold" },
+  { id = "two-balances", options = ["each-its-own", "one-authority"], answer = "one-authority" },
+  { id = "old-holds", options = ["keep", "release-now", "expiry-and-sweeper"], answer = "expiry-and-sweeper" },
+  { id = "late-capture", options = ["refuse", "post"], answer = "post" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+#
+# The app views (PANE-7): the phone shows what the app tells the customer. At `no-record` and
+# `transfer-passes` it shows no hold. At `orphan` it shows 2 lines for one payment.
+
+# 1. Stakes (no-hold-quiet): events 0 to 12.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "authorise-sent"
+stage = "authorise"
+app = { screen = "idle" }
+
+# 2. Naive design, on a good day (no-hold-quiet): events 13 to 19 and 20 to 29.
+[[steps]]
+id = "reads"
+part = "naive"
+card = "situation"
+marker = "balance-read"
+stage = "authorise"
+
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "capture-sent"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["captured-amount"] }
+
+# 3. Break it (no-hold-two-channels): events 0 to 19, 20 to 23, 24 to 38 and 39 to 44. The capture
+# arrives at the ledger at the end of `transfer-passes`, and `overdrawn` posts it.
+[[steps]]
+id = "no-record"
+part = "break"
+card = "failure"
+marker = "approved"
+stage = "authorise"
+app = { screen = "idle" }
+
+[[steps]]
+id = "capture-late"
+part = "break"
+card = "failure"
+marker = "capture-sent"
+stage = "request"
+predict = { options = ["rejects", "posts"], answer = "posts", reveal = "transfer-passes" }
+
+[[steps]]
+id = "transfer-passes"
+part = "break"
+card = "failure"
+marker = "transfer-sent"
+stage = "request"
+app = { screen = "done", amounts = ["transfer-amount"] }
+
+[[steps]]
+id = "overdrawn"
+part = "break"
+card = "failure"
+marker = "capture-posted"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["transfer-amount", "captured-amount"] }
+
+# 4. The fix (hold-two-channels): events 0 to 24, 25 to 39 and 40 to 47.
+[[steps]]
+id = "hold"
+part = "fix"
+card = "mechanism"
+marker = "approved"
+stage = "record"
+app = { screen = "statement", amounts = [{ value = "held-amount", pending = true }] }
+
+[[steps]]
+id = "refused"
+part = "fix"
+card = "mechanism"
+marker = "capture-sent"
+stage = "request"
+app = { screen = "failed", amounts = ["transfer-amount"] }
+
+[[steps]]
+id = "captured"
+part = "fix"
+card = "mechanism"
+marker = "hold-captured"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["captured-amount"] }
+
+# 5. Alternatives (hold-amount-match): events 0 to 24 and 25 to 36. `options` is a still.
+[[steps]]
+id = "by-amount"
+part = "alternatives"
+card = "decision"
+marker = "approved"
+stage = "record"
+app = { screen = "statement", amounts = [{ value = "held-amount", pending = true }] }
+
+predict = { options = ["ends-hold", "hold-stays", "rejects-capture"], answer = "hold-stays", reveal = "orphan" }
+
+[[steps]]
+id = "orphan"
+part = "alternatives"
+card = "decision"
+marker = "capture-sent"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["captured-amount", { value = "held-amount", pending = true }] }
+
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "capture-sent"
+
+# 6. Trade-offs (hold-late-capture): events 0 to 28, 29 to 35, 36 to 50 and 51 to 57. `costs` is
+# a still.
+[[steps]]
+id = "expiry"
+part = "trade-offs"
+card = "trade-off"
+marker = "approved"
+stage = "record"
+app = { screen = "statement", amounts = [{ value = "held-amount", pending = true }] }
+
+[[steps]]
+id = "swept"
+part = "trade-offs"
+card = "trade-off"
+marker = "sweep-started"
+stage = "record"
+app = { screen = "idle" }
+
+predict = { options = ["rejects", "posts"], answer = "posts", reveal = "late-capture" }
+
+[[steps]]
+id = "late-transfer"
+part = "trade-offs"
+card = "trade-off"
+marker = "transfer-sent"
+stage = "request"
+app = { screen = "done", amounts = ["transfer-amount"] }
+
+[[steps]]
+id = "late-capture"
+part = "trade-offs"
+card = "trade-off"
+marker = "hold-not-found"
+stage = "ledger-write"
+app = { screen = "statement", amounts = ["transfer-amount", "captured-amount"] }
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "hold-not-found"
+
+# 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "hold-captured"
+
+# 8. Compliance notes.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "hold-captured"
+
+# 9. Decide.
+[[steps]]
+id = "decide-fuel"
+part = "decide"
+card = "decision"
+marker = "hold-captured"
+
+[[steps]]
+id = "decide-two-balances"
+part = "decide"
+card = "decision"
+marker = "hold-captured"
+
+[[steps]]
+id = "decide-old-holds"
+part = "decide"
+card = "decision"
+marker = "hold-captured"
+
+[[steps]]
+id = "decide-late-capture"
+part = "decide"
+card = "decision"
+marker = "hold-captured"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-double-spend"
+step = "overdrawn"
+
+[[outcomes]]
+id = "calculate-available"
+step = "hold"
+
+[[outcomes]]
+id = "explain-orphaned-hold"
+step = "orphan"
+
+[[outcomes]]
+id = "state-late-capture-risk"
+step = "late-capture"
+
+[[outcomes]]
+id = "select-hold-design"
+step = "options"
+
+# The amounts of the app views (#267). `sdc check` proves each amount against the golden trace:
+# the authorisation and the capture that leave the merchant, and the transfer that leaves the app.
+
+# The amounts of the app views (#267). `sdc check` proves each amount against the golden trace of
+# the fix: the authorisation and the capture that leave the merchant, and the transfer that
+# leaves the app. Each run of the lesson has the same 3 amounts.
+[[run_values]]
+name = "held-amount"
+money = { minor = "12000", currency = "EUR" }
+scenario = "hold-two-channels"
+marker = "authorise-sent"
+field = "amount"
+
+[[run_values]]
+name = "captured-amount"
+money = { minor = "11840", currency = "EUR" }
+scenario = "hold-two-channels"
+marker = "capture-sent"
+field = "amount"
+
+[[run_values]]
+name = "transfer-amount"
+money = { minor = "45000", currency = "EUR" }
+scenario = "hold-two-channels"
+marker = "transfer-sent"
+field = "amount"
