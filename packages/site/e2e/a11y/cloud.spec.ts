@@ -231,6 +231,22 @@ const LESSONS = [
     },
   },
   {
+    url: '/en/lessons/d4-inbox-idempotent-consumer/',
+    boxes: {
+      'Message broker': QUEUE,
+      'Wallet service': OWN,
+      'Wallet ledger': DATABASE,
+      Inbox: DATABASE,
+    },
+    sentence: {
+      step: 'options',
+      aws: 'Amazon SQS: a FIFO queue removes a repeated send in a 5-minute interval. After that, the inbox must reject it.',
+      azure:
+        'Service Bus: duplicate detection compares the message ID in a window of 7 days at most. Keep the inbox.',
+      gcp: 'Pub/Sub: exactly-once delivery is for a pull subscription in one region. A second publish has a new message ID.',
+    },
+  },
+  {
     url: '/en/lessons/d7-data-formats/',
     boxes: { 'Schema registry': REGISTRY, 'Message broker': LOG, 'Fee records': DATABASE },
     sentence: {

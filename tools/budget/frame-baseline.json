@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson at 1x as rows of its own (`<lesson>-full`); they name run 51627735896. Slice 10 added B5, D2, E5, G3 and G4 the same way, from six machines of run 51929218413. A full play with no row here is report only: each full play at 4x, and at 1x a lesson that is new or whose data changed after its record (docs/budgets.md, Report-only rows).",
+  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson at 1x as rows of its own (`<lesson>-full`); they name run 51627735896. Slice 10 added B5, D2, E5, G3 and G4 the same way, from six machines of run 51929218413. Slice 12 added C4 and D4 the same way, from six machines of run 51984753540. A full play with no row here is report only: each full play at 4x, and at 1x a lesson that is new or whose data changed after its record (docs/budgets.md, Report-only rows).",
   "tolerance": 0.2,
   "runs": [
     {
@@ -970,6 +970,92 @@
             "run": 51929218413,
             "attempt": 1,
             "job": 160554612724
+          }
+        ]
+      },
+      "c4-caching-what-must-never-be-cached-full": {
+        "baseline": 24.76,
+        "medians": [17.15, 14.31, 16.19, 24.76, 14.73, 19.31],
+        "owner": "#250; full play, first record (P0-41 slice 12): six hosted machines at 508a4c7 (the site of the head of #439, b281f6f), run 51984753540, highest median",
+        "runs": [
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169212
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169113
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169140
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169177
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169195
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169207
+          }
+        ]
+      },
+      "d4-inbox-idempotent-consumer-full": {
+        "baseline": 16.97,
+        "medians": [16.1, 15.15, 15.55, 16.69, 15.73, 16.97],
+        "owner": "#250; full play, first record (P0-41 slice 12): six hosted machines at 508a4c7 (the site of the head of #439, b281f6f), run 51984753540, highest median",
+        "runs": [
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169212
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169113
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169140
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169177
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169195
+          },
+          {
+            "sha": "508a4c7",
+            "run": 51984753540,
+            "attempt": 1,
+            "job": 160732169207
           }
         ]
       }

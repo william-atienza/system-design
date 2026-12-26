@@ -25,7 +25,7 @@ export type GridRow =
  * The rows. Each planned lesson turns into the built lesson with the same id as soon as one
  * builds. A built curriculum lesson that is not in the planned list goes to its place in the
  * curriculum, before the first lesson with a later id: B5, B7 and C4
- * come after B3 and before D1, D2 comes after D1 and before D3, D7 comes after D3 and before E1, and
+ * come after B3 and before D1, D2 comes after D1 and before D3, D4 and D7 come after D3 and before E1, and
  * E5 comes after E2 and before G1.
  * The sample lesson is not one of them.
  */
