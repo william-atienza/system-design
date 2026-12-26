@@ -60,6 +60,8 @@ pub mod reconciliation;
 pub mod replication;
 #[cfg(feature = "module-d")]
 pub mod saga;
+#[cfg(feature = "module-e")]
+pub mod stand_in;
 #[cfg(feature = "toy")]
 pub mod toy;
 
@@ -93,6 +95,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
     &breaker::CircuitBreaker,
+    #[cfg(feature = "module-e")]
+    &stand_in::StandIn,
     #[cfg(feature = "module-g")]
     &reconciliation::Reconciliation,
     #[cfg(feature = "module-g")]

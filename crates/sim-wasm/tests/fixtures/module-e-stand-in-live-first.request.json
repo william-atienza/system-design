@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"stand-in","scenario":"stand-in-live-first","seed":"42","params":{"design":"stand-in-live-first","live":{"minor":"20000","currency":"EUR"}},"faults":[{"id":"core-down","kind":"dependency-down","target":"core-banking","params":{"at":{"qty":"50","unit":"milliseconds"},"for":{"qty":"1500","unit":"milliseconds"}}}]}
