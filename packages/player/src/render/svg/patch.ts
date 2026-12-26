@@ -95,8 +95,9 @@ const ahead = new WeakMap<VNode, { root: Element; ids: Map<string, Element> }>()
 
 /**
  * Build the parts of `node` that are not drawn yet, off the page, so that the commit only puts
- * them in place. A part is a subtree whose `data-id` is not in `drawn`. An element is used once,
- * and only by a patch to the same virtual node.
+ * them in place. A part is a subtree whose `data-id` is not in `drawn`, or an old value (`old:`),
+ * which leaves the scene before its step ends. An element is used once, and only by a patch to the
+ * same virtual node.
  */
 export function buildAhead(
   doc: PatchDocument,
@@ -105,7 +106,8 @@ export function buildAhead(
 ): void {
   for (const child of node.children) {
     const id = attr(child, 'data-id');
-    if (id !== undefined && !drawn.has(id)) ahead.set(child, build(doc, child));
+    if (id !== undefined && (!drawn.has(id) || id.startsWith('old:')))
+      ahead.set(child, build(doc, child));
     else buildAhead(doc, child, drawn);
   }
 }

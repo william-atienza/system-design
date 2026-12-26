@@ -158,21 +158,20 @@ test('resume carries on: a packet that has gone does not come back', async ({ pa
     el.seek(3);
     void el.play();
     const first = () => el.querySelector('[data-id="packet:m1"]');
-    const gone = () => {
+    const opacity = () => {
       const p = first();
-      return p !== null && getComputedStyle(p).opacity === '0';
+      return p === null ? '0' : getComputedStyle(p).opacity;
     };
-    // It fades in first.
-    while (gone() || first() === null) await new Promise(requestAnimationFrame);
-    while (!gone()) await new Promise(requestAnimationFrame);
+    // It fades in first. It leaves the scene when it has gone.
+    while (opacity() === '0') await new Promise(requestAnimationFrame);
+    while (opacity() !== '0') await new Promise(requestAnimationFrame);
     el.pause();
     void el.play();
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    const p = first();
-    const opacity = p === null ? '0' : getComputedStyle(p).opacity;
+    const now = opacity();
     el.pause();
-    return opacity;
+    return now;
   });
   expect(shown).toBe('0');
 });
