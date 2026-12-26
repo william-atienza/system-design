@@ -348,7 +348,8 @@ pub enum Breaker {
 }
 
 impl Breaker {
-    const fn word(self) -> &'static str {
+    /// The state word on screen.
+    pub(crate) const fn word(self) -> &'static str {
         match self {
             Self::Closed => "closed",
             Self::Open => "open",

@@ -47,3 +47,5 @@ mod reconciliation;
 mod replication;
 #[cfg(feature = "module-d")]
 mod saga;
+#[cfg(feature = "module-e")]
+mod stand_in;
