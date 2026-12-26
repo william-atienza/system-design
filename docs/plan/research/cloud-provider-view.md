@@ -12,6 +12,7 @@ The owner asked on 2026-12-24: "I was thinking how we can present all lessons us
 | Lessons | 16 published. 13 change. B2, B7 and E1 show "This design is the same on each cloud." |
 | Pilot | The control, A1, B3 and E2. Then a stop for the owner's review |
 | Tasks | P1-302 to P1-320: about 137 agent-hours. Base 35.8, pilot 30.1, rollout 70.8 |
+| Options | Added on 2026-12-25: the services to compare for each job, with one pro and one con (ADR-019, P1-331: 8.6 agent-hours) |
 | Icons | Added on 2026-12-25: the icon of the provider on each service box (ADR-018, P1-330: 8.6 agent-hours) |
 
 Build work starts after batch 25. Rollout waits for the owner's word.
@@ -144,7 +145,7 @@ Wallet database and Wallet ledger get the database name, with their job on line 
 
 ### E2: claims for each run
 
-Open banking API gets the gateway name. Client limits keeps its name.
+Open banking API gets the gateway name. Client limits keeps its name. Changed on 2026-12-25: it names the part of the gateway that holds the limits (ADR-019).
 
 | Run | AWS: API Gateway | Azure: API Management | Google Cloud: Apigee |
 |---|---|---|---|

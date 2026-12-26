@@ -146,6 +146,8 @@ pub enum Code {
     CloudDuplicate,
     /// A check date of `clouds.toml` is not a day up to today.
     CloudDate,
+    /// A group of options of `clouds.toml` gives no choice, or does not start with the service of the box.
+    CloudOptions,
     /// A run value's literal or money is not what the default golden carries, or the golden cannot say.
     RunValueLiteral,
     /// A card cites a declared run value in a spelling other than its literal.
@@ -214,6 +216,7 @@ pub enum Code {
 impl Code {
     /// The stable code, such as `SDC011`.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "one arm for each code")]
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Unreadable => "SDC001",
@@ -302,6 +305,7 @@ impl Code {
             Self::CloudClaim => "SDC118",
             Self::CloudDuplicate => "SDC119",
             Self::CloudDate => "SDC120",
+            Self::CloudOptions => "SDC121",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -410,7 +414,7 @@ impl Code {
     }
 
     /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC116), and the cloud codes
-    /// (SDC117 to SDC120).
+    /// (SDC117 to SDC121).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -460,6 +464,9 @@ impl Code {
             }
             Self::CloudDuplicate => "keep one row",
             Self::CloudDate => "write the day on which you read the source, as YYYY-MM-DD",
+            Self::CloudOptions => {
+                "docs/lesson-format.md, \"The cloud file\", has the rules for a group of options"
+            }
             _ => return None,
         })
     }

@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 554 tasks, 106 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 555 tasks, 106 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -478,7 +478,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>554</td>
+<td>555</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -486,7 +486,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,714 agent-hours, including 25% contingency</td>
+<td>4,723 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -509,7 +509,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>308</td>
+<td>309</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -529,12 +529,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>554</strong></td>
+<td><strong>555</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,714.25 hours), so rows may not add exactly.</p>
+rounded exact sum (4,722.875 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -549,7 +549,7 @@ rounded exact sum (4,714.25 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,780</td>
+<td>2,789</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -569,11 +569,11 @@ rounded exact sum (4,714.25 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,714</strong></td>
+<td><strong>4,723</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -1844,6 +1844,9 @@ answered "Yes, all other lessons" on 2026-12-25.</li>
 of its provider, with no change of the icon (ADR-018, P1-330). Google
 Cloud has no icons until Google gives its permission. The owner asked
 for it on 2026-12-25. Names stay plain text.</li>
+<li><strong>Options.</strong> A cloud page compares the services that
+can do each job: one pro, one con and when to select it (ADR-019,
+P1-331). The owner asked for it on 2026-12-25.</li>
 </ul>
 <p>This view changes no cloud lab: the labs stay on AWS and Azure
 (ADR-015). The <a
@@ -5004,7 +5007,7 @@ label.</li>
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>308</td>
+<td>309</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
@@ -5034,7 +5037,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>554</strong></td>
+<td><strong>555</strong></td>
 </tr>
 </tbody>
 </table>
@@ -5064,7 +5067,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M3b</td>
-<td>41</td>
+<td>42</td>
 </tr>
 <tr class="even">
 <td>M3c</td>
@@ -5104,12 +5107,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>554</strong></td>
+<td><strong>555</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Models: 135
-Fable 5.2, 154 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Models: 135
+Fable 5.2, 155 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -8424,6 +8427,19 @@ cloud view, from recorded files that the site build checks.</td>
 <td>Opus 5.5</td>
 <td>high</td>
 <td>P1-318</td>
+<td>M3b</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-331</td>
+<td>A cloud page compares the services that can do each job, with one
+pro, one con and a time to select each one; Client limits and Dead
+letters get their services.</td>
+<td>Senior Front-End Developer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-330</td>
 <td>M3b</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -22045,7 +22061,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 554 tasks and 106 lessons</td>
+<td>The plan is large: 555 tasks and 106 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -22463,7 +22479,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,714 agent-hours</td>
+<td>4,723 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -22572,15 +22588,16 @@ the extraction. Decisions 7, 9 and 12 closed or defaulted at entry.</td>
 </tr>
 <tr class="odd">
 <td>M3b Security, flows and systems</td>
-<td>41</td>
+<td>42</td>
 <td>F7 to F13 and the Security playbook. Module I, B4 and the race
 explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of
 the other published lessons (P1-312 to P1-320), only after the owner's
-word. The provider icons on the boxes (P1-330).</td>
+word. The provider icons on the boxes (P1-330). The service options with
+pros and cons (P1-331).</td>
 <td>Each batch passes the same gates as R1. Every "(verify with SME)"
 tag in shipped content is cleared or badged. Graph has no broken links
 or orphans. Graphify audit triaged; advisory only.</td>
-<td>446 h; days 2.1 to 12.2</td>
+<td>455 h; days 2.1 to 12.2</td>
 </tr>
 <tr class="even">
 <td>M3c Extension modules</td>
@@ -22661,7 +22678,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 554 tasks and 4,714
+The six expansion tasks add 68 h. That makes 555 tasks and 4,723
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

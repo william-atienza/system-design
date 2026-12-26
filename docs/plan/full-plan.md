@@ -35,34 +35,34 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 554 |
+| Tasks | 555 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,714 agent-hours, including 25% contingency |
+| Estimated effort | 4,723 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
 |---|---|
 | Phase 0: foundation | 89 |
-| Phase 1: general system design | 308 |
+| Phase 1: general system design | 309 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
 | Phase 4: best-practice sample code | 73 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **554** |
+| **Total** | **555** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,714.25 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,722.875 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
 | Phase 0: foundation | 617 |
-| Phase 1: general system design | 2,780 |
+| Phase 1: general system design | 2,789 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
 | Phase 4: best-practice sample code | 640 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,714** |
+| **Total** | **4,723** |
 
-Effort split: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -394,6 +394,7 @@ Each lesson has four views: General, AWS, Azure and Google Cloud (ADR-017). The 
 - **One data file.** `lessons/clouds.toml` holds each name, setting, claim, source and check date. A check is good for 180 days.
 - **Pilot first.** The control, A1, B3 and E2. The owner answered "Yes, all other lessons" on 2026-12-25.
 - **Icons.** An AWS or Azure service box shows the icon of its provider, with no change of the icon (ADR-018, P1-330). Google Cloud has no icons until Google gives its permission. The owner asked for it on 2026-12-25. Names stay plain text.
+- **Options.** A cloud page compares the services that can do each job: one pro, one con and when to select it (ADR-019, P1-331). The owner asked for it on 2026-12-25.
 
 This view changes no cloud lab: the labs stay on AWS and Azure (ADR-015). The [design record](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/cloud-provider-view.md) has the services and the first claims.
 
@@ -1410,12 +1411,12 @@ How to read the tables:
 | Phase | Sub-phases | Epics | Tasks |
 |---|---|---|---|
 | Phase 0: foundation | 6 | 9 | 89 |
-| Phase 1: general system design | 9 | 14 | 308 |
+| Phase 1: general system design | 9 | 14 | 309 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
 | Phase 4: best-practice sample code | 4 | 7 | 73 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **554** |
+| **Total** | **34** | **47** | **555** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1423,7 +1424,7 @@ How to read the tables:
 | M1 | 11 |
 | M2 | 69 |
 | M3a | 57 |
-| M3b | 41 |
+| M3b | 42 |
 | M3c | 61 |
 | M3d | 27 |
 | M3e | 14 |
@@ -1433,9 +1434,9 @@ How to read the tables:
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **554** |
+| **Total** | **555** |
 
-Effort: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Models: 135 Fable 5.2, 154 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 312 high, 187 medium, 6 low. Models: 135 Fable 5.2, 155 Opus 5.5, 258 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -1775,6 +1776,7 @@ Effort: 3 max, 47 xhigh, 311 high, 187 medium, 6 low. Models: 135 Fable 5.2, 154
 | P1-328 | Compliance wording review of G8: evidence and operational resilience claims. | Security and Compliance Reviewer | Opus 5.5 | medium | P1-327 | M3c | 4.3 h | Pending |
 | P1-329 | Accessibility pass on G8 and its 3 cloud pages: 2 tables, chip words, compare view, transcript, reduced motion. | Accessibility Reviewer | Sonnet 5.5 | medium | P1-325 | M3c | 3.8 h | Pending |
 | P1-330 | The player draws the icon of the provider on each service box of a cloud view, from recorded files that the site build checks. | Senior Front-End Developer | Opus 5.5 | high | P1-318 | M3b | 8.6 h | Pending |
+| P1-331 | A cloud page compares the services that can do each job, with one pro, one con and a time to select each one; Client limits and Dead letters get their services. | Senior Front-End Developer | Opus 5.5 | high | P1-330 | M3b | 8.6 h | Pending |
 
 #### Sub-phase 1d Security curriculum
 
@@ -4220,7 +4222,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 554 tasks and 106 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 555 tasks and 106 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4293,7 +4295,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,714 agent-hours |
+| Total effort | 4,723 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4315,7 +4317,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M1 Template lesson | 11 | B1 Idempotency keys complete in all nine parts, with fault deck, invariant bar and compare mode. A1 and A2 playable. | Fable lead and SME Verifier approve B1 as the template. Accessibility gate passes on B1. The look is shown to the owner in the digest; feedback becomes new tasks. | 114 h; days 3.1 to 5.7 |
 | M2 Release 1 (public) | 69 | All ten R1 lessons, offline support, search, progress, failure catalogue with break-it mode, embeddable player, security notes, contributor docs. | QA, accessibility, SME and security gates pass for all ten lessons, the catalogue and the embed. Performance budgets met. Threat model current. Scorecard target of 7 met. Signed release with SBOM. Disclosure policy live. Rollback rehearsed. Decisions 3, 6 and 13 closed or defaulted. | 527 h; days 0.5 to 7.8 |
 | M3a Core curriculum | 57 | The rest of modules A to G: 29 lessons in four batches, starting with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02). The payload inspector (P1-278 to P1-288). The payment router as its parts in G3 and G4 (P1-289 to P1-293). The cloud view and its pilot, A1, B3 and E2 (P1-302 to P1-311). | Each batch passes the same gates as R1. Golden traces unchanged by the extraction. Decisions 7, 9 and 12 closed or defaulted at entry. | 589 h; days 2.4 to 11.7 |
-| M3b Security, flows and systems | 41 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of the other published lessons (P1-312 to P1-320), only after the owner's word. The provider icons on the boxes (P1-330). | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 446 h; days 2.1 to 12.2 |
+| M3b Security, flows and systems | 42 | F7 to F13 and the Security playbook. Module I, B4 and the race explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of the other published lessons (P1-312 to P1-320), only after the owner's word. The provider icons on the boxes (P1-330). The service options with pros and cons (P1-331). | Each batch passes the same gates as R1. Every "(verify with SME)" tag in shipped content is cleared or badged. Graph has no broken links or orphans. Graphify audit triaged; advisory only. | 455 h; days 2.1 to 12.2 |
 | M3c Extension modules | 61 | Napkin math with the calculator. Lesson D7 on data formats. Lesson G7 on the reconciliation design. Lesson G8 on Kubernetes. Modules J, K and N. Cheat sheets. One additional language if chosen. | Each batch passes the same gates as R1. All 81 lessons of modules A to K and N live. The 70 entries from MF-01 to MF-72 and the 12 entries MF-132 to MF-143 live. Worked examples recomputed by `napkin`. | 484 h; days 1.6 to 12.4 |
 | M3d Fraud and detection | 27 | Q1 to Q12 of module Q, the Detection bench, the Python reference trainer. | Q1 to Q12 and 103 catalogue entries live. Committed model tables reproduce. Content-safety review and Red-Team co-sign recorded. | 332 h; days 16 to 22 |
 | M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 114 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 21 |
@@ -4326,7 +4328,7 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 
 If M3f is released before M3e, the M3f gate has 102 lessons and 130 entries. The M3e gate then has "All 106 lessons and 141 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 554 tasks and 4,714 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 555 tasks and 4,723 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 
