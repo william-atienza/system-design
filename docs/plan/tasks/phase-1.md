@@ -6624,7 +6624,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - `PENDING_AUTHORISATION` is a mandate state. State this once, so it is not confused with a transfer state.
   - Apply the breakdown test of `docs/authoring-guide.md` (P1-289) to each box. Draw a box that passes as its parts in the lesson scene. Probable box: the payment scheduler (N3).
   - N3 is responsible for the run ledger and the catch-up (MF-63, MF-64). G7 applies them to a reconciliation run and links to N3. Do not teach a run that waits for a file.
-  - N4 links to N5 two times: at the approval, and at the write-off for the allowance.
+  - Write no link to N5. P1-333 adds 2 links from N4 when N5 exists: at the approval, and at the write-off for the allowance.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -6826,9 +6826,9 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Status:** Pending
 - **Milestone:** M3c  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 6.9
 - **Depends on:** P0-12, P1-02, P1-03, P1-130
-- **Goal:** One model runs the credit decisions of a bank through the quarter of the design record. It reproduces MF-144 to MF-147 and shows the design that prevents them.
+- **Goal:** One model runs the credit decisions of a bank through the four months of the design record. It reproduces MF-144 to MF-147 and shows the design that prevents them.
 - **Context:** `docs/plan/research/credit-risk-rating-lesson.md` (read fully); "Coding standards per language" (Rust); "Compare mode"; "Scenarios and fault injection"; the faults `dependency-down`, `delay`, `concurrent-pair`, `inject-message` and `drop` in `crates/sim-core/src/fault/`; the ledger model (P1-03); the loan model (P1-130).
-- **Scope:** In: the model `credit-decision` with 6 actors, the quarter, 2 designs, 7 scenarios and 4 invariants. Out: the loan schedule and interest (P1-130); a fit of a model (P1-341); a fraud check; a new fault kind.
+- **Scope:** In: the model `credit-decision` with 6 actors, four months, 2 designs, 7 scenarios and 4 invariants. Out: the loan schedule and interest (P1-130); a fit of a model (P1-341); a fraud check; a new fault kind.
 - **Deliverables:**
   - `crates/sim-models/src/credit_decision.rs` in the `module-n` bundle.
   - `docs/models/credit-decision.md`: parameters, actors, tables, markers, invariants, and the rows of "Where the lesson simplifies".
@@ -6843,7 +6843,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - The allowance posting is the difference, with a key of loan and rating date. A second run posts nothing (MF-63).
   - Scenarios: `good`, `quarter-naive`, `quarter-fix`, `rules-only`, `event-rating`, `retry-apply`, `rerun`. Publish the marker list in the model page.
 - **Acceptance checks:**
-  - `cargo test -p sim-models` passes. A test checks each amount, ratio and day of the design record: 14,000.00 EUR paid against the policy and an allowance 3,492.00 EUR short in `naive`; an allowance of 3,600.00 EUR in `fix`.
+  - `cargo test -p sim-models` passes. A test checks each amount, ratio and day of the design record: 14,000.00 EUR paid against the policy and an allowance 3,492.00 EUR short in `naive`; an allowance of 3,600.00 EUR for loan l-6 in `fix`.
   - `cargo insta test --workspace --check`: no existing golden differs.
   - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
   - `pnpm wasm:build && pnpm budget:size` passes.
@@ -6867,6 +6867,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - `kb/failure-modes/mf-144.md` to `mf-147.md` with `status: planned`, and links to N5.
   - The N5 rows in `lessons/clouds.toml`, with treatment `names-only` and the existing job `records`.
   - The account "Credit loss expense" in the chart of accounts.
+  - The 2 links from N4 to N5: at the approval, and at the write-off for the allowance.
   - The word list of the authoring guide: credit bureau, probability of default, loss given default, exposure at default, expected loss, grade, allowance, referral.
 - **Implementation notes:**
   - Use the 28 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
@@ -6874,6 +6875,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - Say that the fraud check comes first, with links to Q25 and Q10.
   - Do not teach again: the loan (N4), the limit race (B3, B4), the hold (B5), the key (B1), maker-checker (F10), the run ledger (N3). Give one line and a link.
   - Write no link to N6. P1-342 adds the links when N6 exists.
+  - Say in one line that the decision record holds personal data: limited access, a retention period and a deletion rule (F5).
   - Say that each PD, LGD, limit and threshold is invented. Name no real bureau, vendor or score product. Give no advice.
   - Each claim on a rule has a source from the design record or the tag "(verify with SME)". Open each source again. Record the read date.
   - Check one more cloud claim: 2 transactions that reserve for one borrower do not both commit above the limit.
@@ -7025,6 +7027,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Implementation notes:**
   - No sentence gives advice, or says that a design meets a law.
   - The card `fair-inputs` names no group as a risk.
+  - No text says how an applicant gets a higher score or avoids a check.
   - Each claim about a rule has its country, its source and its date, or the tag "(verify with SME)".
   - The text separates the credit risk rating from the customer risk rating of due diligence.
 - **Acceptance checks:**
@@ -7081,13 +7084,13 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - Actors: `loans`, `decision`, `jobs`, `validation`, `history`, `registry`. `history` and `registry` have the trace kind `store` (ST-6).
   - Parameters: `design` (`naive`, `fix`) and `model` (`m-1` to `m-4`).
   - The fixture has opaque ids and invented inputs. No input of a table is a protected attribute.
-  - First use hand-set tables in the format of P1-165. P1-341 replaces them.
+  - First use hand-set tables in the format of P1-165. P1-341 replaces them. The bundle compiles the shared scorers of P1-165: record its measured size.
   - A score is an integer, a rate is in bp, and an amount is in minor units. Permit no float and no wall time.
   - The decision service takes a table only with 2 approvals and the hash of the gate results. It compares the hash of the table (MF-104).
   - Each meter has the label simulated. No meter is on the invariant bar.
   - Scenarios: `good-quarter`, `year-naive`, `year-fix`, `scorecard`, `hand-set`, `bypass`, `hash-mismatch`. Publish the marker list in the model page.
 - **Acceptance checks:**
-  - `cargo test -p sim-models` passes. A test checks each count, rate and amount of the design record that does not come from a fit: an allowance of 180,000.00 EUR in `fix`, and 58,800.00 EUR short in `naive`.
+  - `cargo test -p sim-models` passes. A test checks each count, rate and amount of the design record against the hand-set tables: an allowance of 180,000.00 EUR in `fix`, and 58,800.00 EUR short in `naive`. The test marks each value that depends on a model table. P1-341 replaces those values.
   - `cargo insta test --workspace --check`: no existing golden differs.
   - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
   - `pnpm wasm:build && pnpm budget:size` passes.
@@ -7113,6 +7116,9 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - Rust constants that the existing table tooling generates.
 - **Implementation notes:**
   - Read only the fixture of P1-340. Use fixed seeds and one thread.
+  - Change the expected values and snapshots of P1-340 that depend on a model table to the output of the fit, through a reviewed difference. The fix allowance stays the sum of EAD x measured PD x LGD of each band.
+  - Set a maximum tree depth and a size limit for the credit tables. If the 16 KB limit of P1-165 is too small: `needs:arch`.
+  - The rank order of `m-3` must agree with the defaults of its score bands.
   - The search has a fixed list of 36 fits or fewer. The search code has no path to the test set.
   - The direction rules are a parameter of the fit. A higher income never gives a lower score.
   - Use only loans with 12 months of outcome in a fit or a test (MF-89).
@@ -7144,11 +7150,13 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - `kb/failure-modes/mf-148.md` to `mf-151.md` with `status: planned`, and links to N6.
   - The N6 rows in `lessons/clouds.toml`, with treatment `names-only` and the existing job `records`.
   - The word list of the authoring guide: model search, rank order, calibration, out-of-time test, champion, challenger.
-  - The links from N5 to N6.
+  - The links to N6 from N5, Q7, Q11 and Q12.
 - **Implementation notes:**
   - Use the 29 steps, the step ids and the first card text of the design record. Change a text only to make it shorter or more correct.
   - Replace each placeholder of the gate with the output of P1-341. Each result has the label simulated.
   - Say what AI does and what it does not do: a search proposes models, and 2 persons approve one.
+  - Say which applicants check 5 counts, and that automatic approvals decrease when applicants outside the tested range go to officers.
+  - Say in one line that the data sets hold personal data: limited access, a retention period and a deletion rule (F5).
   - Keep the honest case for the scorecard. It is the correct choice when the history is short.
   - The language model has one step. It drafts text that a person approves. It sees no application and sets no score, PD, grade or decision.
   - Do not teach again: the fit, the reason codes and the threshold bond (Q7), matured labels, drift and the shadow run (Q11), the assistant (Q12), maker-checker (F10). Give one line and a link.
@@ -7928,7 +7936,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Technique limits use the form "this layer cannot see X". The same step shows the layer that can see it.
   - Q5 links to E2, B3 and MF-43. Q8 shows links between accounts and never operations (safety rule 6).
   - The Q7 "alternatives" part names the model exchange format with its "(verify with SME)" flag.
-  - Q7 links to N5 as a second use of a score, and to N6 for the use in credit.
+  - Q7 links to N5 as a second use of a score. P1-342 adds the link from Q7 to N6.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.
@@ -7966,7 +7974,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - Show injected text only as `INJ` (safety rule 9). Never show working prompt text.
   - Reimbursement, data-sharing and hold claims stay in the jurisdiction toggles with their flags.
   - Q10 says in one line that sanctions, monitoring and identity checks are not on the bench.
-  - Q10 and Q11 link to N5. Q11 and Q12 link to N6 for the use in credit.
+  - Q10 and Q11 link to N5. P1-342 adds the links from Q11 and Q12 to N6.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes for the four lessons, with the P0-87 lint.
   - `vale . && lychee --offline .` reports no error-level finding.

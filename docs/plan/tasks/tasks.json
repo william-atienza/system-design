@@ -5720,7 +5720,7 @@
  },
  {
   "ID": "P1-332",
-  "Task": "Model for N5: the credit decision. 6 actors, one quarter, 2 designs, 7 scenarios, 4 invariants: bureau result, end date, limit reservation, decision record, monthly rating and allowance.",
+  "Task": "Model for N5: the credit decision. 6 actors, four months, 2 designs, 7 scenarios, 4 invariants: bureau result, end date, limit reservation, decision record, monthly rating and allowance.",
   "Owner persona": "Principal Software Engineer",
   "Model": "Opus 5.5",
   "Effort": "high",

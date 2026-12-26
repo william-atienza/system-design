@@ -2101,9 +2101,8 @@ a balancing final instalment.</li>
 <li><strong>Context:</strong> "N4 Loans"; "Phase 2 and Phase 4 impact"
 (module N); MF-68, MF-69, MF-70, MF-71, MF-50; lessons N4 and B7.</li>
 <li><strong>Scope:</strong> In: <code>labs/loan/&lt;language&gt;/</code>
-for five languages. Out: credit decisions, collections, the schedule
-table UI (P4-59). One sub-issue per language; how the bank decides an
-approval (P4-92).</li>
+for five languages. Out: credit decisions (P4-92), collections, the
+schedule table UI (P4-59). One sub-issue per language.</li>
 <li><strong>Deliverables:</strong>
 <ul>
 <li>Failing tests for allocation order, day-count mismatch, final
@@ -3408,8 +3407,8 @@ all match scores.</li>
 <ul>
 <li>Copy no fixture by hand. Generate each file from the committed
 lesson fixture, and record the source path and hash.</li>
-<li>The Python labs are P4-71 and P4-72 only. All other labs use Java,
-Kotlin, Rust, Go and TypeScript. P4-68 is React.</li>
+<li>The Python labs are P4-71, P4-72 and P4-94 only. All other labs use
+Java, Kotlin, Rust, Go and TypeScript. P4-68 is React.</li>
 <li>Golden-score parity: the same input row, table hash and model
 version give the same integer score and reason codes. Tolerance is
 zero.</li>
@@ -3430,8 +3429,7 @@ committed table file.</li>
 <li>Name each lab folder by design, so
 <code>make -C labs test LANG=&lt;language&gt; DESIGN=&lt;design&gt;</code>
 works.</li>
-<li>The table format includes a calibration table. P4-94 is also a
-Python lab.</li>
+<li>The table format includes a calibration table.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>

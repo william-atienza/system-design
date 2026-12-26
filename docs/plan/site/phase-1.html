@@ -15443,8 +15443,8 @@ scene. Probable box: the payment scheduler (N3).</li>
 <li>N3 is responsible for the run ledger and the catch-up (MF-63,
 MF-64). G7 applies them to a reconciliation run and links to N3. Do not
 teach a run that waits for a file.</li>
-<li>N4 links to N5 two times: at the approval, and at the write-off for
-the allowance.</li>
+<li>Write no link to N5. P1-333 adds 2 links from N4 when N5 exists: at
+the approval, and at the write-off for the allowance.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -15891,8 +15891,8 @@ Software Engineer · <strong>Model:</strong> Opus 5.5 ·
 agent-hours (elapsed about the same); planned finish day 6.9</li>
 <li><strong>Depends on:</strong> P0-12, P1-02, P1-03, P1-130</li>
 <li><strong>Goal:</strong> One model runs the credit decisions of a bank
-through the quarter of the design record. It reproduces MF-144 to MF-147
-and shows the design that prevents them.</li>
+through the four months of the design record. It reproduces MF-144 to
+MF-147 and shows the design that prevents them.</li>
 <li><strong>Context:</strong>
 <code>docs/plan/research/credit-risk-rating-lesson.md</code> (read
 fully); "Coding standards per language" (Rust); "Compare mode";
@@ -15902,7 +15902,7 @@ fully); "Coding standards per language" (Rust); "Compare mode";
 <code>drop</code> in <code>crates/sim-core/src/fault/</code>; the ledger
 model (P1-03); the loan model (P1-130).</li>
 <li><strong>Scope:</strong> In: the model <code>credit-decision</code>
-with 6 actors, the quarter, 2 designs, 7 scenarios and 4 invariants.
+with 6 actors, four months, 2 designs, 7 scenarios and 4 invariants.
 Out: the loan schedule and interest (P1-130); a fit of a model (P1-341);
 a fraud check; a new fault kind.</li>
 <li><strong>Deliverables:</strong>
@@ -15946,7 +15946,7 @@ Publish the marker list in the model page.</li>
 <li><code>cargo test -p sim-models</code> passes. A test checks each
 amount, ratio and day of the design record: 14,000.00 EUR paid against
 the policy and an allowance 3,492.00 EUR short in <code>naive</code>; an
-allowance of 3,600.00 EUR in <code>fix</code>.</li>
+allowance of 3,600.00 EUR for loan l-6 in <code>fix</code>.</li>
 <li><code>cargo insta test --workspace --check</code>: no existing
 golden differs.</li>
 <li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
@@ -16006,6 +16006,8 @@ with <code>status: planned</code>, and links to N5.</li>
 <li>The N5 rows in <code>lessons/clouds.toml</code>, with treatment
 <code>names-only</code> and the existing job <code>records</code>.</li>
 <li>The account "Credit loss expense" in the chart of accounts.</li>
+<li>The 2 links from N4 to N5: at the approval, and at the write-off for
+the allowance.</li>
 <li>The word list of the authoring guide: credit bureau, probability of
 default, loss given default, exposure at default, expected loss, grade,
 allowance, referral.</li>
@@ -16022,6 +16024,8 @@ Q10.</li>
 (B5), the key (B1), maker-checker (F10), the run ledger (N3). Give one
 line and a link.</li>
 <li>Write no link to N6. P1-342 adds the links when N6 exists.</li>
+<li>Say in one line that the decision record holds personal data:
+limited access, a retention period and a deletion rule (F5).</li>
 <li>Say that each PD, LGD, limit and threshold is invented. Name no real
 bureau, vendor or score product. Give no advice.</li>
 <li>Each claim on a rule has a source from the design record or the tag
@@ -16341,6 +16345,8 @@ rewriting; N6 (P1-348).</li>
 <ul>
 <li>No sentence gives advice, or says that a design meets a law.</li>
 <li>The card <code>fair-inputs</code> names no group as a risk.</li>
+<li>No text says how an applicant gets a higher score or avoids a
+check.</li>
 <li>Each claim about a rule has its country, its source and its date, or
 the tag "(verify with SME)".</li>
 <li>The text separates the credit risk rating from the customer risk
@@ -16465,7 +16471,8 @@ have the trace kind <code>store</code> (ST-6).</li>
 <li>The fixture has opaque ids and invented inputs. No input of a table
 is a protected attribute.</li>
 <li>First use hand-set tables in the format of P1-165. P1-341 replaces
-them.</li>
+them. The bundle compiles the shared scorers of P1-165: record its
+measured size.</li>
 <li>A score is an integer, a rate is in bp, and an amount is in minor
 units. Permit no float and no wall time.</li>
 <li>The decision service takes a table only with 2 approvals and the
@@ -16481,9 +16488,10 @@ in the model page.</li>
 <li><strong>Acceptance checks:</strong>
 <ul>
 <li><code>cargo test -p sim-models</code> passes. A test checks each
-count, rate and amount of the design record that does not come from a
-fit: an allowance of 180,000.00 EUR in <code>fix</code>, and 58,800.00
-EUR short in <code>naive</code>.</li>
+count, rate and amount of the design record against the hand-set tables:
+an allowance of 180,000.00 EUR in <code>fix</code>, and 58,800.00 EUR
+short in <code>naive</code>. The test marks each value that depends on a
+model table. P1-341 replaces those values.</li>
 <li><code>cargo insta test --workspace --check</code>: no existing
 golden differs.</li>
 <li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
@@ -16540,6 +16548,14 @@ hash.</li>
 <ul>
 <li>Read only the fixture of P1-340. Use fixed seeds and one
 thread.</li>
+<li>Change the expected values and snapshots of P1-340 that depend on a
+model table to the output of the fit, through a reviewed difference. The
+fix allowance stays the sum of EAD x measured PD x LGD of each
+band.</li>
+<li>Set a maximum tree depth and a size limit for the credit tables. If
+the 16 KB limit of P1-165 is too small: <code>needs:arch</code>.</li>
+<li>The rank order of <code>m-3</code> must agree with the defaults of
+its score bands.</li>
 <li>The search has a fixed list of 36 fits or fewer. The search code has
 no path to the test set.</li>
 <li>The direction rules are a parameter of the fit. A higher income
@@ -16616,7 +16632,7 @@ with <code>status: planned</code>, and links to N6.</li>
 <code>names-only</code> and the existing job <code>records</code>.</li>
 <li>The word list of the authoring guide: model search, rank order,
 calibration, out-of-time test, champion, challenger.</li>
-<li>The links from N5 to N6.</li>
+<li>The links to N6 from N5, Q7, Q11 and Q12.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
@@ -16626,6 +16642,10 @@ record. Change a text only to make it shorter or more correct.</li>
 result has the label simulated.</li>
 <li>Say what AI does and what it does not do: a search proposes models,
 and 2 persons approve one.</li>
+<li>Say which applicants check 5 counts, and that automatic approvals
+decrease when applicants outside the tested range go to officers.</li>
+<li>Say in one line that the data sets hold personal data: limited
+access, a retention period and a deletion rule (F5).</li>
 <li>Keep the honest case for the scorecard. It is the correct choice
 when the history is short.</li>
 <li>The language model has one step. It drafts text that a person
@@ -18363,8 +18383,8 @@ step shows the layer that can see it.</li>
 never operations (safety rule 6).</li>
 <li>The Q7 "alternatives" part names the model exchange format with its
 "(verify with SME)" flag.</li>
-<li>Q7 links to N5 as a second use of a score, and to N6 for the use in
-credit.</li>
+<li>Q7 links to N5 as a second use of a score. P1-342 adds the link from
+Q7 to N6.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -18449,8 +18469,8 @@ show working prompt text.</li>
 toggles with their flags.</li>
 <li>Q10 says in one line that sanctions, monitoring and identity checks
 are not on the bench.</li>
-<li>Q10 and Q11 link to N5. Q11 and Q12 link to N6 for the use in
-credit.</li>
+<li>Q10 and Q11 link to N5. P1-342 adds the links from Q11 and Q12 to
+N6.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>

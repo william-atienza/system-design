@@ -928,7 +928,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
 - **Depends on:** P4-02, P4-03, P4-17, P1-131, P4-32
 - **Goal:** Reproduce the four loan-schedule failures and fix them with one allocation function, a typed day-count convention and a balancing final instalment.
 - **Context:** "N4 Loans"; "Phase 2 and Phase 4 impact" (module N); MF-68, MF-69, MF-70, MF-71, MF-50; lessons N4 and B7.
-- **Scope:** In: `labs/loan/<language>/` for five languages. Out: credit decisions, collections, the schedule table UI (P4-59). One sub-issue per language; how the bank decides an approval (P4-92).
+- **Scope:** In: `labs/loan/<language>/` for five languages. Out: credit decisions (P4-92), collections, the schedule table UI (P4-59). One sub-issue per language.
 - **Deliverables:**
   - Failing tests for allocation order, day-count mismatch, final instalment residue and prepayment.
   - Amortisation, accrual and allocation modules reusing the money module from P4-32.
@@ -1499,7 +1499,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - A check that each shared file equals its lesson source by hash.
 - **Implementation notes:**
   - Copy no fixture by hand. Generate each file from the committed lesson fixture, and record the source path and hash.
-  - The Python labs are P4-71 and P4-72 only. All other labs use Java, Kotlin, Rust, Go and TypeScript. P4-68 is React.
+  - The Python labs are P4-71, P4-72 and P4-94 only. All other labs use Java, Kotlin, Rust, Go and TypeScript. P4-68 is React.
   - Golden-score parity: the same input row, table hash and model version give the same integer score and reason codes. Tolerance is zero.
   - Name-matching parity: the counts per variant class and the digest of all match scores are equal. No shared file, test name or failure message pairs a variant with a score or a verdict. Define the row order and the byte format of the digest.
   - Event-log parity stays as P4-04 defines it. State for each lab which of the two rules applies.
@@ -1508,7 +1508,7 @@ Goal: labs for the money failures that hurt most: unknown outcomes, rounding, sc
   - Labs have no loader for other data, no free-text name input and no network client for a real system.
   - No Python runs in the five-language lab builds. They read the committed table file.
   - Name each lab folder by design, so `make -C labs test LANG=<language> DESIGN=<design>` works.
-  - The table format includes a calibration table. P4-94 is also a Python lab.
+  - The table format includes a calibration table.
 - **Acceptance checks:**
   - The hash check passes, and fails when a scratch branch changes one fixture byte.
   - `cargo run -p sdc -- check` passes, including the P0-87 content-safety lint on the fixtures.

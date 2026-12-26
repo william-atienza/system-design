@@ -3104,8 +3104,9 @@ performance."</li>
 and no trace-contract change.</li>
 <li>Graph features use a bounded two-hop walk over at most 64 accounts
 and a fixed number of rounds.</li>
-<li>N6 of module N adds a third set of 4 meters, for credit, with the
-label simulated. The ADR covers it.</li>
+<li>N6 of module N adds a third set of 4 meters, for credit. Its fixed
+label is "Simulated loans. Not real-world credit performance." The ADR
+covers it, and says if the 16 KB limit is for each bundle.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -3192,7 +3193,8 @@ both.</li>
 <li>A concept lesson can have meters and no invariant, as Q1 has.</li>
 <li>Files of earlier schema versions stay valid and build to the same
 bytes. A file of an earlier version that uses meters is an error.</li>
-<li>The format permits the third set of 4 meters, for credit (N6).</li>
+<li>The format permits the third set of 4 meters, for credit (N6), with
+its own label.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -3278,8 +3280,8 @@ checks that the fixture has a record of the block-list check, with
 method, source, date and result.</li>
 <li>Reject a text input that is bound to a matcher on module Q
 pages.</li>
-<li>Permit Python only in Q5, Q6, Q7, Q8, Q11 and Q12. For Q5, permit
-only the training-join excerpt.</li>
+<li>Permit Python only in Q5, Q6, Q7, Q8, Q11, Q12 and N6 (ADR-011, line
+of 2026-12-26). For Q5, permit only the training-join excerpt.</li>
 <li>Banned phrases include words that blame a victim or treat a match as
 guilt.</li>
 <li>Add the module Q terms to the project word list in
@@ -3293,8 +3295,7 @@ copy in <code>AGENTS.md</code>, CODEOWNERS and the <code>two-key</code>
 check.</li>
 <li>A clean lint is not a content-safety approval. State this in the
 output and in the guide.</li>
-<li>The lint permits Python in N6 of module N also (ADR-011, line of
-2026-12-26). It applies rules 22 and 29 to N6.</li>
+<li>The lint applies rules 22 and 29 to N6 of module N.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
