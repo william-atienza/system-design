@@ -8,7 +8,9 @@ It reproduces MF-12 (double spend across channels) and MF-24 (orphaned hold).
 
 ## The model is simplified
 
-- One authorisation has one capture. The model has no part capture, and an authorisation cannot grow.
+- One authorisation has one capture. The model has no part capture, and an authorisation cannot grow. A capture can be higher than its authorisation, and the ledger posts it.
+- There is one hold. So the model cannot show a capture that ends the hold of a different payment.
+- The transfer goes through the authorisation service. In many banks, a transfer does not use the card authorisation service.
 - The account is a debit account with no overdraft. A credit account calculates "available" in another way.
 - There is one currency, with no currency change between the authorisation and the capture.
 - There is one balance authority: the account ledger. In many banks, the card processor has a second balance.
@@ -72,7 +74,7 @@ MF-24 has a second cause: the end of the payment is lost. The fault `lost-end` i
 
 ## The balances after each event
 
-We calculated these amounts by hand. A test compares each line with the rows of the trace. All amounts are in EUR. An event that is not here changes no balance.
+We calculated these amounts by hand. A test compares each line that changes a balance with the rows of the trace. All amounts are in EUR. An event that is not here changes no balance.
 
 ### `no-hold-quiet`
 
