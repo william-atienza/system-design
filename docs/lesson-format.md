@@ -199,12 +199,12 @@ app = { screen = "statement", amounts = ["charged-amount", "charged-amount"] }  
 # A line that is held and has not posted: { value = "held-amount", pending = true }
 ```
 
-| Field     | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stage`   | one of `request`, `authorise`, `record`, `ledger-write`, `reply`, `timeout`, `retry`, `inquiry`, `reverse`, `settle`, `reconcile` (at most twelve; the list of P1-141 on [#259](https://github.com/william-atienza/system-design/issues/259)). If any **playing step** has a stage, every playing step needs one (`stage-coverage`). A playing step is the first step of the lesson to bind its marker in the scenario it plays; a later step on the same scenario and marker shows the same moment and plays nothing new, and may have a stage or none.                                                                                 |
-| `predict` | `options` (2 to 5 unique option ids), `answer` (one of them) and `reveal`: the step that shows the answer, a later playing step of the same scenario (`predict-reveal`). No other question is asked after the predict step and up to its reveal step (`predict-overlap`; design PRD-25). At most three steps of a lesson have one (`predict-count`). The question is never recorded and never blocks (ruling 3).                                                                                                                                                                                                                         |
-| `app`     | `screen`, one of `idle`, `sending`, `pending`, `done`, `done-both`, `failed`, `unknown`, `statement`; and `amounts`, names of `[[run_values]]` entries in screen order, never a written amount (ruling 4). A run value with `money` shows as the player formats it: 120.00 EUR. On a `statement`, `{ value = "<name>", pending = true }` marks a line that is held and has not posted: it reads "Pending" in place of "Payment taken" (design PANE-5). `statement` shows 1 to 3 amounts, one line each, and a name may repeat; `done-both` shows none; every other screen shows 0 or 1 (`app-amounts`). A screen has no text of its own. |
-| `lens`    | at most 3 notes, at most one of each kind, in the order `attacker`, `scope`, `audit` (`lens-order`; design LNS-4). Each has `kind`, `id` (unique in the step) and, for `scope` and `audit` only, `control`: the id of a note in `kb/controls/` (`lens-control`; `sdc check` reports a control with no note there as SDC105). One id may appear on several steps as the same note, with the same kind and control (`duplicate-id` otherwise). Attacker notes give defences and effects only.                                                                                                                                              |
+| Field     | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage`   | one of `request`, `authorise`, `record`, `ledger-write`, `reply`, `timeout`, `retry`, `inquiry`, `reverse`, `settle`, `reconcile` (at most twelve; the list of P1-141 on [#259](https://github.com/william-atienza/system-design/issues/259)). If any **playing step** has a stage, every playing step needs one (`stage-coverage`). A playing step is the first step of the lesson to bind its marker in the scenario it plays; a later step on the same scenario and marker shows the same moment and plays nothing new, and may have a stage or none.                                                                                                                                                                                       |
+| `predict` | `options` (2 to 5 unique option ids), `answer` (one of them) and `reveal`: the step that shows the answer, a later playing step of the same scenario (`predict-reveal`). No other question is asked after the predict step and up to its reveal step (`predict-overlap`; design PRD-25). At most three steps of a lesson have one (`predict-count`). The question is never recorded and never blocks (ruling 3).                                                                                                                                                                                                                                                                                                                               |
+| `app`     | `screen`, one of `idle`, `sending`, `pending`, `done`, `done-both`, `failed`, `unknown`, `statement`, `balance`; and `amounts`, names of `[[run_values]]` entries in screen order, never a written amount (ruling 4). A run value with `money` shows as the player formats it: 120.00 EUR. On a `statement`, `{ value = "<name>", pending = true }` marks a line that is held and has not posted: it reads "Pending" in place of "Payment taken" (design PANE-5). `statement` shows 1 to 3 amounts, one line each, and a name may repeat; `done-both` shows none; `balance` shows exactly 1; every other screen shows 0 or 1 (`app-amounts`). `as_of` is for `balance` only ([below](#the-age-of-a-balance)). A screen has no text of its own. |
+| `lens`    | at most 3 notes, at most one of each kind, in the order `attacker`, `scope`, `audit` (`lens-order`; design LNS-4). Each has `kind`, `id` (unique in the step) and, for `scope` and `audit` only, `control`: the id of a note in `kb/controls/` (`lens-control`; `sdc check` reports a control with no note there as SDC105). One id may appear on several steps as the same note, with the same kind and control (`duplicate-id` otherwise). Attacker notes give defences and effects only.                                                                                                                                                                                                                                                    |
 
 The texts go in two sections of each `steps.<lang>.md`, as plain text:
 
@@ -229,6 +229,40 @@ The texts go in two sections of each `steps.<lang>.md`, as plain text:
 `sdc build` writes the four fields into `lesson.json` on each step as in `lesson.toml`, and for a 1.2 or later lesson `predict_texts.<lang>.<step-id>` (`question`, `options` by option id, and `reason`) and `lens_texts.<lang>.<note-id>`, as plain strings; both maps are present, perhaps empty, in every lesson of 1.2 or later and absent before it. The codes are in [`docs/sdc-errors.md`](sdc-errors.md#lesson-schema-12-step-companions).
 
 These strings are text, never markup. Character references in the Markdown decode, so `&lt;script&gt;` in a steps file is the string `<script>`. Every consumer (the predict card, the lens, the no-script step list) must insert them with `textContent` or a text node, never `innerHTML`, as for card titles.
+
+### The age of a balance
+
+The screen `balance` shows one amount: a run value with `money`. With `as_of`, it also shows the age of that balance. An author never writes the age. `sdc build` reads it from the run.
+
+```toml
+[[run_values]]
+name = "shown-old"
+money = { minor = "50000", currency = "EUR" }
+scenario = "ledger-debit-old"
+marker = "balance-shown"        # the app gets the balance
+field = "balance"
+
+[[steps]]
+id = "shown-with-age"
+part = "fix"
+card = "mechanism"
+marker = "balance-shown"
+app = { screen = "balance", amounts = ["shown-old"], as_of = "cache-filled" }
+```
+
+| `as_of`                     | The phone shows      | Use it when                                           |
+| --------------------------- | -------------------- | ----------------------------------------------------- |
+| absent                      | No line for the age  | The app does not tell the customer the age            |
+| The marker of the run value | "Updated now"        | The ledger gives this balance for this screen         |
+| An earlier marker           | "Updated 480 ms ago" | The balance is a copy, from a cache or a late replica |
+
+- `as_of` is a marker in the scenario of the run value. The age is the time from the first event with that marker to the event of the run value, in milliseconds of the run.
+- The event of `as_of` must have the same money in its payload, at any depth. The old value of a change (`from`) does not count.
+- The event of `as_of` must not be after the event of the run value.
+- If the age is more than 0 ms, the scenario of the run value must be the scenario that the step plays.
+- "Updated now" does not include the network time of the answer. `sdc check` cannot know which actor is the ledger, so the reviewer checks that the ledger gave this balance.
+
+`sdc check` reports a problem as SDC122. `sdc build` writes the age into `lesson.json` as `steps[].app.age_ms`, beside `as_of`. A lesson with no `as_of` builds to the same bytes as before.
 
 ## Schema 1.3: the inspector switch
 

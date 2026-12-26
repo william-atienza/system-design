@@ -35,7 +35,18 @@ void test('the fixture builds one view per distinct screen, in the closed set', 
   assert.ok(model);
   assert.deepEqual(
     model.views.map((v) => v.screen),
-    ['sending', 'statement', 'done', 'unknown', 'failed', 'pending', 'idle'],
+    [
+      'sending',
+      'statement',
+      'done',
+      'unknown',
+      'failed',
+      'pending',
+      'idle',
+      'balance',
+      'balance',
+      'balance',
+    ],
   );
   assert.deepEqual(
     model.views.map((v) => v.word),
@@ -47,12 +58,26 @@ void test('the fixture builds one view per distinct screen, in the closed set', 
       'Payment failed',
       'Pending',
       'Ready to pay',
+      'Balance',
+      'Balance',
+      'Balance',
     ],
   );
-  // Every status screen has a glyph, "Ready to pay" too; the statement has none (PANE-3, PANE-4).
+  // Every status screen has a glyph, "Ready to pay" too; the statement and the balance have none (PANE-3, PANE-4).
   assert.deepEqual(
     model.views.map((v) => v.glyph),
-    ['hourglass', undefined, 'tick', 'unknown', 'cross', 'hourglass', 'chevron'],
+    [
+      'hourglass',
+      undefined,
+      'tick',
+      'unknown',
+      'cross',
+      'hourglass',
+      'chevron',
+      undefined,
+      undefined,
+      undefined,
+    ],
   );
 });
 
@@ -69,6 +94,9 @@ void test('an amount is the money of its run value as the player formats it, and
     'The customer’s app shows: Payment failed, 120.00 EUR.',
     'The customer’s app shows: Pending, 120.00 EUR.',
     'The customer’s app shows: Ready to pay.',
+    'The customer’s app shows: Balance, 120.00 EUR, updated 200 ms ago.',
+    'The customer’s app shows: Balance, 120.00 EUR, updated now.',
+    'The customer’s app shows: Balance, 120.00 EUR.',
   ]);
   // The live sentence is the same sentence without "customer’s" (PANE-13).
   assert.deepEqual(
@@ -86,8 +114,8 @@ void test('a step with no view shows the nearest earlier view of the same scenar
   const model = appPane(pane, 'en');
   assert.ok(model);
   // stakes: no view and nothing earlier; compare carries key-found's; the rest name their own.
-  assert.deepEqual(model.own, [undefined, 0, 1, 2, undefined, 3, 4, 5, 6]);
-  assert.deepEqual(model.shown, [undefined, 0, 1, 2, 2, 3, 4, 5, 6]);
+  assert.deepEqual(model.own, [undefined, 0, 1, 2, undefined, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(model.shown, [undefined, 0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9]);
   // A view never crosses scenarios: the first fixed step after the naive ones starts with its own.
   const scenarios = pane.steps.map((s) => s.scenario);
   assert.equal(scenarios[3], 'fixed-reply-lost');
@@ -103,7 +131,7 @@ void test('two steps that show the same thing share one view, so it neither fade
   const model = appPane(checkLesson(twice, 't'), 'en');
   assert.ok(model);
   assert.equal(model.own[3], model.own[4]);
-  assert.equal(model.views.length, 7);
+  assert.equal(model.views.length, 10);
 });
 
 void test('done-both says that two payments are paid, with a tick and no amount', () => {
@@ -122,6 +150,56 @@ void test('done-both says that two payments are paid, with a tick and no amount'
   // One amount cannot name two payments.
   step.app = { screen: 'done-both', amounts: ['payment'] };
   assert.throws(() => checkLesson(lesson, 't'), /a done-both screen shows at most 0/);
+});
+
+void test('a balance shows its sign, and the age that the run gives, or no age (PANE-20)', () => {
+  const lesson = structuredClone(raw) as {
+    run_values: { name: string; money: unknown }[];
+    steps: { id: string; app?: unknown }[];
+  };
+  const value = lesson.run_values.find((v) => v.name === 'balance');
+  const step = lesson.steps.find((s) => s.id === 'old-balance');
+  assert.ok(value && step);
+  value.money = { minor: '-7000', currency: 'EUR' };
+  step.app = { screen: 'balance', amounts: ['balance'], as_of: 'charged', age_ms: 1200 };
+  const model = appPane(checkLesson(lesson, 't'), 'en');
+  assert.ok(model);
+  const views = model.views.filter((v) => v.screen === 'balance');
+  assert.deepEqual(
+    views.map((v) => v.age),
+    ['Updated 1\u202f200\u00a0ms\u00a0ago', 'Updated now', undefined],
+  );
+  assert.deepEqual(
+    views.map((v) => v.live),
+    [
+      'The app shows: Balance, \u221270.00 EUR, updated 1\u202f200 ms ago.',
+      'The app shows: Balance, \u221270.00 EUR, updated now.',
+      'The app shows: Balance, \u221270.00 EUR.',
+    ],
+  );
+  // The sign counts as one of the 13 characters.
+  value.money = { minor: '-999900', currency: 'EUR' };
+  assert.doesNotThrow(() => checkLesson(lesson, 't'));
+  value.money = { minor: '-9999900', currency: 'EUR' };
+  assert.throws(() => checkLesson(lesson, 't'), /longer than 13 characters/);
+  value.money = { minor: '-7000', currency: 'EUR' };
+  for (const [app, says] of [
+    [{ screen: 'balance' }, /a balance screen shows one amount/],
+    [{ screen: 'balance', amounts: ['balance', 'balance'] }, /shows at most 1/],
+    [{ screen: 'balance', amounts: ['balance'], as_of: 'charged' }, /come together/],
+    [{ screen: 'balance', amounts: ['balance'], age_ms: 3 }, /come together/],
+    [
+      { screen: 'balance', amounts: ['balance'], as_of: 'charged', age_ms: -1 },
+      /not a whole number of milliseconds/,
+    ],
+    [
+      { screen: 'done', amounts: ['balance'], as_of: 'charged', age_ms: 3 },
+      /only a balance screen has an age/,
+    ],
+  ] as const) {
+    step.app = app;
+    assert.throws(() => checkLesson(lesson, 't'), says);
+  }
 });
 
 void test('a bad app view fails the build, never the page', () => {
@@ -144,7 +222,7 @@ void test('a bad app view fails the build, never the page', () => {
         edit((s) => (on('decide', s).app = { screen: 'refunded' })),
         't',
       ),
-    /app\.screen: must be one of idle, sending, pending, done, done-both, failed, unknown, statement/,
+    /app\.screen: must be one of idle, sending, pending, done, done-both, failed, unknown, statement, balance/,
   );
   assert.throws(
     () =>

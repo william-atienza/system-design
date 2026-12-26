@@ -402,9 +402,14 @@ pub fn trace_json(t: &Trace) -> String {
 /// player needs no naming rule of its own. It also resolves, once, which scenario each step
 /// plays (`steps[].scenario`) and which one the page loads by default (`default_scenario`), so
 /// no reader re-derives the part fallback (#161, #166). A lesson that names no part scenario
-/// plays the same traces as before.
+/// plays the same traces as before. `ages` has the age of the balance of each step in
+/// milliseconds, where the step has one: it goes into `steps[].app.age_ms`.
 #[must_use]
-pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> String {
+pub fn lesson_json(
+    loaded: &LoadedLesson,
+    trace_files: &[(String, String)],
+    ages: &[Option<u64>],
+) -> String {
     // A `Lesson` is plain data; serialising it cannot fail. An empty object would fail the
     // schema check downstream rather than pass unnoticed.
     let mut doc = match serde_json::to_value(&loaded.lesson) {
@@ -468,6 +473,11 @@ pub fn lesson_json(loaded: &LoadedLesson, trace_files: &[(String, String)]) -> S
         for (step, out) in lesson.steps.iter().zip(steps.iter_mut()) {
             if let (Json::Object(o), Some(id)) = (out, bind::played_scenario(lesson, step.part)) {
                 o.insert("scenario".into(), Json::String(id.to_owned()));
+            }
+        }
+        for (out, age) in steps.iter_mut().zip(ages) {
+            if let (Some(Json::Object(app)), Some(ms)) = (out.get_mut("app"), age) {
+                app.insert("age_ms".into(), (*ms).into());
             }
         }
     }

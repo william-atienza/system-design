@@ -126,7 +126,7 @@ card = "failure"
 marker = "reply-lost"
 stage = "reply"
 predict = { options = ["retry", "wait"], answer = "retry", reveal = "charged-twice" }
-app = { screen = "pending" }
+app = { screen = "balance", amounts = ["charged-amount"], as_of = "charged" }
 
 [[steps]]
 id = "charged-twice"

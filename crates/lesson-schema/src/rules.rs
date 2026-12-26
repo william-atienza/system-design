@@ -625,7 +625,12 @@ impl Lesson {
             .map(|(n, s)| (s.id.as_str(), n))
             .rev()
             .collect();
-        let run_values: BTreeSet<&str> = self.run_values.iter().map(|v| v.name.as_str()).collect();
+        // Each run value, and whether it is money.
+        let run_values: BTreeMap<&str, bool> = self
+            .run_values
+            .iter()
+            .map(|v| (v.name.as_str(), v.literal().is_none()))
+            .collect();
         let mut predicts = 0usize;
         let mut notes: BTreeMap<&str, (usize, &LensNote)> = BTreeMap::new();
         for (n, s) in self.steps.iter().enumerate() {
@@ -719,12 +724,20 @@ impl Lesson {
     }
 
     /// The app view of step `n`: as many amounts as its screen shows, each a declared run value,
-    /// and pending ones on a statement only.
-    fn check_app(n: usize, s: &Step, app: &AppView, run_values: &BTreeSet<&str>, out: &mut Out) {
+    /// pending ones on a statement only, and money and an `as_of` on a balance.
+    fn check_app(
+        n: usize,
+        s: &Step,
+        app: &AppView,
+        run_values: &BTreeMap<&str, bool>,
+        out: &mut Out,
+    ) {
         let (fewest, most) = app.screen.amounts();
         let count = app.amounts.len();
         if !(fewest..=most).contains(&count) {
-            let want = if fewest == 0 {
+            let want = if fewest == most && most > 0 {
+                format!("exactly {most}")
+            } else if fewest == 0 {
                 format!("at most {most}")
             } else {
                 format!("{fewest} to {most}")
@@ -735,6 +748,16 @@ impl Lesson {
                 format!(
                     "screen `{}` on step `{}` shows {want} amounts; this one names {count}",
                     app.screen, s.id
+                ),
+            );
+        }
+        if app.as_of.is_some() && app.screen != AppScreen::Balance {
+            out.push(
+                Rule::AppAmounts,
+                format!("steps[{n}].app.as_of"),
+                format!(
+                    "step `{}` has as_of, but screen `{}` shows no age: only a `balance` screen does",
+                    s.id, app.screen
                 ),
             );
         }
@@ -749,7 +772,18 @@ impl Lesson {
                     ),
                 );
             }
-            if !run_values.contains(a.value.as_str()) {
+            let money = run_values.get(a.value.as_str());
+            if app.screen == AppScreen::Balance && money == Some(&false) {
+                out.push(
+                    Rule::AppAmounts,
+                    format!("steps[{n}].app.amounts[{m}]"),
+                    format!(
+                        "app amount `{}` on step `{}` is a literal: a balance is a run value with money",
+                        a.value, s.id
+                    ),
+                );
+            }
+            if money.is_none() {
                 out.push(
                     Rule::UnknownReference,
                     format!("steps[{n}].app.amounts[{m}]"),

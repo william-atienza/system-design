@@ -166,6 +166,8 @@ pub enum Code {
     /// An app view names more or fewer amounts than its screen shows, or marks one pending off a
     /// statement (schema 1.2).
     AppAmounts,
+    /// The run cannot give the age of a balance on an app screen (`as_of`, schema 1.2).
+    AppAge,
     /// A step has two lens notes of one kind, or notes out of the order attacker, scope, audit
     /// (schema 1.2).
     LensOrder,
@@ -306,6 +308,7 @@ impl Code {
             Self::CloudDuplicate => "SDC119",
             Self::CloudDate => "SDC120",
             Self::CloudOptions => "SDC121",
+            Self::AppAge => "SDC122",
             Self::GraphUnresolved => "SDC080",
             Self::GraphTargetType => "SDC081",
             Self::GraphOneWay => "SDC082",
@@ -414,7 +417,7 @@ impl Code {
     }
 
     /// The hints for the schema 1.2 to 1.4 codes and the design names (SDC102 to SDC116), and the cloud codes
-    /// (SDC117 to SDC121).
+    /// (SDC117 to SDC121), and the age of a balance (SDC122).
     fn companion_hint(self) -> Option<&'static str> {
         Some(match self {
             Self::PredictCount => {
@@ -434,7 +437,10 @@ impl Code {
                 "keep at most one lens note of each kind on a step, in the order attacker, scope, audit"
             }
             Self::AppAmounts => {
-                "name one to three amounts on a statement screen and at most one on any other screen; mark only a statement line pending"
+                "name one to three amounts on a statement screen, one on a balance screen and at most one on any other screen; mark only a statement line pending; write as_of only on a balance screen"
+            }
+            Self::AppAge => {
+                "set as_of to the marker of the event that reads or copies this balance in the run of its run value, or to the marker of the run value for a balance of this moment"
             }
             Self::PredictText => {
                 "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option and \"- Reason: <text>\" in \"## Predict\", plain text"

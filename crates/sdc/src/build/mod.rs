@@ -122,7 +122,12 @@ fn compile_lesson(
         files.push((rel.clone(), emit::trace_json(trace)));
         trace_files.push(((*scenario).to_owned(), rel));
     }
-    let text = emit::lesson_json(loaded, &trace_files);
+    let ages = check::app_age::ages(lesson, |scenario| {
+        let (_, rel) = trace_files.iter().find(|(id, _)| id == scenario)?;
+        let (_, text) = files.iter().find(|(file, _)| file == rel)?;
+        Some(text.as_str())
+    });
+    let text = emit::lesson_json(loaded, &trace_files, &ages);
     let size = Size {
         lesson: id.to_owned(),
         raw: text.len(),

@@ -27,6 +27,9 @@ const VIEWS = [
   'The customer’s app shows: Payment failed, 120.00 EUR.',
   'The customer’s app shows: Pending, 120.00 EUR.',
   'The customer’s app shows: Ready to pay.',
+  'The customer’s app shows: Balance, 120.00 EUR, updated 200 ms ago.',
+  'The customer’s app shows: Balance, 120.00 EUR, updated now.',
+  'The customer’s app shows: Balance, 120.00 EUR.',
 ];
 const LIVE = [
   'No change on the customer’s screen yet.',
@@ -38,6 +41,9 @@ const LIVE = [
   'The app shows: Payment failed, 120.00 EUR.',
   'The app shows: Pending, 120.00 EUR.',
   'The app shows: Ready to pay.',
+  'The app shows: Balance, 120.00 EUR, updated 200 ms ago.',
+  'The app shows: Balance, 120.00 EUR, updated now.',
+  'The app shows: Balance, 120.00 EUR.',
 ];
 
 async function open(
@@ -310,6 +316,9 @@ test('without script the views read in the step list in step order, and the pane
     ['Payment failed', VIEWS[6]],
     ['Pending', VIEWS[7]],
     ['Ready to pay', VIEWS[8]],
+    ['Balance', VIEWS[9]],
+    ['Balance', VIEWS[10]],
+    ['Balance', VIEWS[11]],
   ];
   expect(forms).toHaveLength(expected.length);
   forms.forEach((text, i) => {
@@ -423,6 +432,56 @@ test('the longest amount of a statement stays inside the phone, on one line, at 
   }
 });
 
+for (const theme of THEMES) {
+  for (const width of [320, 1280]) {
+    test(`a balance: ${theme} ${String(width)} px, the number, its sign and its age stay inside the phone (PANE-20)`, async ({
+      page,
+    }) => {
+      await open(page, { theme, width, reduce: true });
+      const tops: number[] = [];
+      for (const [step, number] of [
+        [10, '99\u202f999.00'],
+        [11, '\u22129\u202f999.00'],
+        [12, '\u221270.00'],
+      ] as const) {
+        await seek(page, step);
+        await page.waitForFunction(() =>
+          document.getAnimations().every((a) => a.playState !== 'running'),
+        );
+        const box = await page.evaluate((text) => {
+          const view = document.querySelector('.app-view[data-on]') as Element;
+          const phone = (document.querySelector('.app-phone') as Element).getBoundingClientRect();
+          const n = view.querySelector('.app-number') as Element;
+          n.textContent = text;
+          const rects = (e: Element): DOMRect[] => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            return [...range.getClientRects()];
+          };
+          const words = [
+            ...view.querySelectorAll('.app-word, .app-number, .app-currency, .app-age'),
+          ];
+          return {
+            inside: words
+              .flatMap(rects)
+              .every((r) => r.left >= phone.left + 2 && r.right <= phone.right - 2),
+            lines: rects(n).length,
+            top: n.getBoundingClientRect().top - phone.top,
+            sameInk: getComputedStyle(n).color === getComputedStyle(document.body).color,
+            scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          };
+        }, number);
+        expect(box).toMatchObject({ inside: true, lines: 1, sameInk: true, scrollX: false });
+        tops.push(box.top);
+        const result = await new AxeBuilder({ page }).withTags(TAGS).include('.app-pane').analyze();
+        expect(result.violations.map((v) => v.id)).toEqual([]);
+      }
+      // The number does not jump when the age line comes or goes.
+      expect(new Set(tops.map((t) => Math.round(t))).size).toBe(1);
+    });
+  }
+}
+
 test('reduced motion: the crossfade is 120 ms, opacity only; full motion 240 ms', async ({
   page,
 }) => {
@@ -468,7 +527,7 @@ for (const theme of THEMES) {
             ),
             `step ${String(step)}`,
           ).toEqual([]);
-          if (CAPTURES && step % 2 === 1 && (step === 3 || step === 6 || step === 1)) {
+          if (CAPTURES && step % 2 === 1 && (step === 3 || step === 1 || step === 11)) {
             await page.locator('.app-pane').screenshot({
               path: `${CAPTURES}/pane-${theme}-${String(width)}${reduce ? '-reduced' : ''}-step${String(step)}.png`,
             });
@@ -506,5 +565,7 @@ test('a status screen has its glyph in a 32 px disc, and "Ready to pay" is one l
     lines: 1,
   });
   for (const b of box)
-    expect(b.disc, b.word).toEqual(b.word === 'Account activity' ? undefined : [32, 32]);
+    expect(b.disc, b.word).toEqual(
+      ['Account activity', 'Balance'].includes(b.word) ? undefined : [32, 32],
+    );
 });

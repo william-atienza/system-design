@@ -9,7 +9,7 @@ use lesson_schema::{Lesson, Rule, Violation};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use super::{list_dir, prose, read, run_values};
+use super::{app_age, list_dir, prose, read, run_values};
 use crate::diag::{Code, Diag, line_col};
 
 /// Most raw bytes of `lesson.toml` and its steps files together. `sdc build` (P0-20) enforces
@@ -211,6 +211,7 @@ fn check_lesson(
         check_steps_prose(file, text, &lesson, &toml_rel, &src, &table, out);
         check_card_text(file, text, &lesson, &toml_rel, &src, &table, out);
     }
+    app_age::check(root, dir, &lesson, (&toml_rel, &src, &table), out);
     run_values::check(
         root,
         dir,

@@ -35,8 +35,8 @@ export const SCREEN_WORDS = {
   statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
 
-/** The words of a statement that is not B1's, such as a statement with one line. */
-type Activity = `account activity: ${string}.`;
+/** The words of a statement that is not B1's, such as a statement with one line, or of a balance. */
+type Activity = `account activity: ${string}.` | `Balance, ${string}.`;
 
 export interface Companions {
   page: string;

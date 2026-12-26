@@ -159,11 +159,13 @@ pub enum AppScreen {
     /// Account activity: one to three lines, one amount each. Two lines of the same amount show
     /// a customer paid twice; the pane does no arithmetic and shows no total.
     Statement,
+    /// The balance of the account: one amount, and a line for its age when the view has `as_of`.
+    Balance,
 }
 
 impl AppScreen {
     /// Every screen; the JSON Schema enum lists the same words.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Idle,
         Self::Sending,
         Self::Pending,
@@ -172,6 +174,7 @@ impl AppScreen {
         Self::Failed,
         Self::Unknown,
         Self::Statement,
+        Self::Balance,
     ];
 
     /// The word as written in `lesson.toml`.
@@ -186,17 +189,19 @@ impl AppScreen {
             Self::Failed => "failed",
             Self::Unknown => "unknown",
             Self::Statement => "statement",
+            Self::Balance => "balance",
         }
     }
 
     /// How many amounts the screen shows, fewest and most (`Rule::AppAmounts`): one to three
-    /// statement lines, none on `done-both` (one amount cannot name two payments), otherwise none
-    /// or one.
+    /// statement lines, none on `done-both` (one amount cannot name two payments), exactly one on
+    /// `balance`, otherwise none or one.
     #[must_use]
     pub fn amounts(self) -> (usize, usize) {
         match self {
             Self::Statement => (1, crate::limits::MAX_APP_AMOUNTS),
             Self::DoneBoth => (0, 0),
+            Self::Balance => (1, 1),
             _ => (0, 1),
         }
     }
@@ -220,6 +225,12 @@ pub struct AppView {
     /// A name may repeat: a statement of two equal lines shows a double charge.
     #[serde(default, skip_serializing_if = "List::is_empty")]
     pub amounts: List<AppAmount, 0, MAX_APP_AMOUNTS>,
+    /// On a `balance` screen only: the marker of the event at which this balance was read or
+    /// copied, in the scenario of its run value. The age on the screen is the time from that event
+    /// to the event of the run value, so the run gives it and no author writes it. The marker of
+    /// the run value itself gives "Updated now". Without `as_of` the app shows no age.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub as_of: Option<Slug>,
 }
 
 /// One amount of an app view: the name of a run value, written `"charged-amount"`, or
