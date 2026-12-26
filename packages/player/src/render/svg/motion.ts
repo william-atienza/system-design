@@ -5,7 +5,8 @@
 // rotates (NEP-27).
 import type { Intent } from '../../scheduler/timeline.ts';
 import { easings, type EasingToken } from '../../scheduler/motion.ts';
-import type { PacketState, RowState, SceneState } from '../../scene/types.ts';
+import { applyEvent, thaw } from '../../scene/reducer.ts';
+import type { Chip, PacketState, RowState, SceneState } from '../../scene/types.ts';
 import type { MotionKeyframe } from '../../anim/driver.ts';
 import type { MotionSpec, StepTransition } from '../renderer.ts';
 import { clampScale, makeContext, type DrawContext } from './context.ts';
@@ -14,12 +15,14 @@ import { along, ease } from './edge-router.ts';
 import { chipId, nodeChip } from './node.ts';
 import { placeOf } from './packet.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
-import { groupColumns, rowId, storeRow, tableGroups, type TableGroup } from './store-table.ts';
+import { groupColumns, storeRow, tableGroups, type TableGroup } from './store-table.ts';
 import { sceneTree, type Extras, type SceneOptions } from './scene.ts';
 import { num, type VNode } from './vtree.ts';
 
 /** Samples per travel segment. */
 const TRAVEL_SAMPLES = 12;
+/** The most values that a step shows and then replaces: each is a twin in the stage (PERF-1). */
+export const PASSING_VALUES_MAX = 8;
 
 interface Fade {
   readonly kind: 'opacity';
@@ -55,23 +58,46 @@ function finalPlace(
   return place;
 }
 
-/** The row a `row:` target updates: its store, its old state, its table as shown and its line. */
+/** The row a `row:` target updates: its store, its state in `before`, its table as shown and its line. */
 function updatedRow(
   ctx: DrawContext,
   target: string,
-  before: SceneState,
-  after: SceneState,
+  before: Pick<SceneState, 'rows'>,
 ): { node: string; row: RowState; group: TableGroup; line: number } | null {
   const [node = '', table = '', ...rest] = target.slice('row:'.length).split('/');
   const key = rest.join('/');
   const is = (r: RowState) => r.table === table && r.key === key;
   const row = (before.rows.get(node) ?? []).find(is);
   if (row)
-    for (const group of tableGroups(after.rows.get(node) ?? [], ctx.nodes.get(node)?.columns)) {
+    for (const group of tableGroups(ctx.state.rows.get(node) ?? [], ctx.nodes.get(node)?.columns)) {
       const index = group.rows.findIndex(is);
       if (index >= 0) return { node, row, group, line: group.line + index };
     }
   return null;
+}
+
+/** Whether an intent gives a row or a chip a new value. */
+const isChange = (i: Intent): boolean => /^(row-|chip|timeout)/.test(i.kind);
+
+/**
+ * The changes, by intent, whose value a stage does not show: it is replaced before its fade ends, or
+ * the step has more than PASSING_VALUES_MAX values that pass, and it is one of the shortest. The
+ * value before it then stays to the next change of its row or chip.
+ */
+function hiddenValues(intents: readonly Intent[]): ReadonlySet<Intent> {
+  const last = new Map<string, Intent>();
+  const passing: { i: Intent; time: number }[] = [];
+  for (const next of intents.filter(isChange)) {
+    const i = last.get(next.target);
+    if (i) passing.push({ i, time: next.start - i.start });
+    last.set(next.target, next);
+  }
+  passing.sort((a, b) => b.time - a.time);
+  return new Set(
+    passing
+      .filter(({ i, time }, at) => at >= PASSING_VALUES_MAX || time < i.duration)
+      .map(({ i }) => i),
+  );
 }
 
 /** The staged scene of a transition: what the step shows at its start, twins included. */
@@ -100,8 +126,7 @@ export function stageTree(
   const resting = new Set(restingPackets(after, step, tr.motion).map((p) => p.id));
   const kept = (id: string) => resting.has(id) || after.packets.has(id);
   const extraPackets: { packet: PacketState; id: string }[] = [];
-  const chips = new Map<string, VNode>();
-  const rows: { node: string; row: VNode }[] = [];
+  const chips = new Map<string, VNode[]>();
   const segments = new Map<string, Segment[]>();
   const add = (id: string, seg: Segment) => {
     segments.set(id, [...(segments.get(id) ?? []), seg]);
@@ -124,13 +149,55 @@ export function stageTree(
     fade(id, intent, i, 0, 1);
   };
   const events = tr.timeline.checked.trace.events;
-  // The old rows this stage crossfades out, by store: the columns are sized over them too.
+  // Rows and chips. A change gives element `id` a new value. The element shows the last value of the
+  // step, so it appears with the last change. Each value before that is a twin: it appears with its
+  // own change, if that is in this step, and goes with the next one.
+  const hidden = hiddenValues(step.intents);
+  /** The old rows this stage crossfades out, by store: the columns are sized over them too. */
   const twinRows = new Map<string, RowState[]>();
-  for (const i of step.intents) {
-    if (i.seq < 0 || i.kind !== 'row-update') continue;
-    const old = updatedRow(ctx, i.target, before, after);
-    if (old) twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
-  }
+  const oldRows: (NonNullable<ReturnType<typeof updatedRow>> & { twin: string })[] = [];
+  /** The value that a row or a chip shows while the next ones are hidden. */
+  const held = new Map<string, ReturnType<typeof updatedRow> | Chip>();
+  const work = thaw(before);
+  let seq = step.first;
+  step.intents.forEach((i, n) => {
+    if (!isChange(i)) return;
+    for (; seq < i.seq; seq++) {
+      const event = events[seq];
+      if (event)
+        applyEvent(work, event, tr.timeline.index, tr.timeline.checked.unknown[seq] === true);
+    }
+    const node = i.target.slice('node:'.length);
+    const isRow = i.target.startsWith('row:');
+    const id = isRow ? i.target : chipId(node);
+    let old = held.get(id);
+    if (old === undefined)
+      old = isRow ? updatedRow(ctx, id, work) : (work.nodes.get(node)?.chip ?? null);
+    held.delete(id);
+    if (hidden.has(i)) {
+      held.set(id, old);
+      return;
+    }
+    if (old) {
+      let twin = 'old:';
+      while (segments.has(twin + id)) twin += 'old:';
+      const shown = segments.get(id);
+      if (shown) segments.set(twin + id, shown);
+      fade(twin + id, n, i, 1, 0);
+      const spec = ctx.nodes.get(node);
+      if ('row' in old) {
+        oldRows.push({ ...old, twin });
+        twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
+      } else if (spec)
+        chips.set(node, [...(chips.get(node) ?? []), nodeChip(ctx, spec, old, twin + id)]);
+    }
+    segments.delete(id);
+    fade(id, n, i, 0, 1);
+  });
+  const rows = oldRows.map(({ node, row, group, line, twin }) => ({
+    node,
+    row: storeRow(ctx, node, row, groupColumns(ctx, group, twinRows.get(node)), line, twin),
+  }));
   step.intents.forEach((i, n) => {
     if (i.seq < 0) return;
     switch (i.kind) {
@@ -171,55 +238,17 @@ export function stageTree(
         }
         return;
       }
-      case 'chip':
       case 'timeout': {
-        const node = i.target.slice('node:'.length);
-        const old = before.nodes.get(node)?.chip ?? null;
-        if (old) {
-          const spec = ctx.nodes.get(node);
-          if (spec) chips.set(node, nodeChip(ctx, spec, old, `old:${chipId(node)}`));
-          fade(`old:${chipId(node)}`, n, i, 1, 0);
-        }
-        fade(chipId(node), n, i, 0, 1);
         const event = events[i.seq];
-        if (i.kind === 'timeout' && event?.kind === 'timeout') {
+        if (event?.kind === 'timeout') {
           const edge = after.messages.get(event.payload.msg)?.edge;
           if (edge !== undefined) badge(edge, n, i);
         }
         return;
       }
-      case 'row-insert':
       case 'post-entry':
         fade(i.target, n, i, 0, 1);
         return;
-      case 'row-update': {
-        const found = updatedRow(ctx, i.target, before, after);
-        if (found) {
-          const { node, row: old, group, line } = found;
-          const beforeCtx = makeContext(
-            tr.timeline.spec,
-            { ...before, lit: after.lit },
-            tr.motion,
-            step,
-            options.prefix ?? 'ls-',
-            scale,
-          );
-          rows.push({
-            node,
-            row: storeRow(
-              beforeCtx,
-              node,
-              old,
-              groupColumns(beforeCtx, group, twinRows.get(node)),
-              line,
-              'old:',
-            ),
-          });
-          fade(`old:${rowId(node, old)}`, n, i, 1, 0);
-        }
-        fade(i.target, n, i, 0, 1);
-        return;
-      }
       default:
         return;
     }
