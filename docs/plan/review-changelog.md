@@ -1,5 +1,13 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-26: The place of the primary and the replica in C1 and C2 (owner request)
+
+- Source: the owner's question of 2026-12-25, verbatim: "In Consistency for balances (and other lessons with replication), should services like the database show the region, etc?" The owner answered "yes, add it" to the offer.
+- The boxes are now "Primary, zone A" and "Replica, zone B", on the General page and on each cloud page. One card of each lesson says that the 2 zones are in one region.
+- The place agrees with the models: each message takes 20 ms, and C1 says that a replica in a different region costs more time. The cloud rows of C1 and C2 are also about one region.
+- No real region name, such as eu-west-1, is on a box. G3 and G4 keep "Region A" and "Region B". A lesson with one database shows no place.
+- The authoring guide has the rule for new lessons. No new task, no new estimate, no change of a count, no change of a trace.
+
 ## 2026-12-25: Service options in the cloud views (owner request)
 
 - Source: the owner's words of 2026-12-25, verbatim in ADR-019: "if there are multiple, maybe you can add a pros and cons so user can know which to choose". The Fable lead decided the form and the rows under delegation.
