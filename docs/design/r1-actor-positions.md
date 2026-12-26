@@ -527,17 +527,17 @@ B5 plays the holds model (P1-39). It has six actors. Each row here is new; no ro
 
 | Actor id        | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
 | --------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
-| `merchant`      | Merchant         | `merchant-device`  | customer | node               | 160, 64     | x 24 to 296, y 32 to 96    | B5      |
-| `app`           | Mobile app       | `mobile-app`       | customer | node               | 560, 64     | x 424 to 696, y 32 to 96   | B5      |
-| `processor`     | Card processor   | `card-network`     | edge     | node               | 160, 176    | x 24 to 296, y 144 to 208  | B5      |
-| `authorisation` | Authorisation    | `payments-service` | edge     | node               | 560, 176    | x 424 to 696, y 144 to 208 | B5      |
-| `sweeper`       | Hold sweeper     | `scheduler`        | services | node               | 856, 288    | x 720 to 992, y 256 to 320 | B5      |
-| `ledger`        | Account ledger   | `ledger`           | data     | table, 3 or 4 rows | 560, 464    | x 384 to 736, y 368 to 560 | B5      |
+| `ledger`        | Account ledger   | `ledger`           | data     | table, 3 or 4 rows | 224, 376    | x 48 to 400, y 280 to 472  | B5      |
+| `merchant`      | Merchant         | `merchant-device`  | external | node               | 160, 592    | x 24 to 296, y 560 to 624  | B5      |
+| `app`           | Mobile app       | `mobile-app`       | customer | node               | 856, 64     | x 720 to 992, y 32 to 96   | B5      |
+| `processor`     | Card processor   | `card-network`     | external | node               | 856, 592    | x 720 to 992, y 560 to 624 | B5      |
+| `authorisation` | Authorisation    | `payments-service` | data     | node               | 856, 376    | x 720 to 992, y 344 to 408 | B5      |
+| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node               | 224, 176    | x 88 to 360, y 144 to 208  | B5      |
 
-- **RP-77** The scene has 2 columns: the card path at x 160 and the app path at x 560. The card processor and the authorisation service are one row. So each of the 4 pairs of rails is straight.
-- **RP-78** The rail between the card processor and the authorisation service is 128 px long. With less, the tags of its 2 packets are on the boxes.
-- **RP-79** The capture enters the left side of the ledger, and the release of the sweeper enters its right side (NEP-18 rule 3b). The 2 rails are apart, and no rail is between the 2 rails of the pair above the ledger.
-- **RP-80** The right edge of the sweeper is at x 992. It is before x 997, the right edge of the window at 768 px.
+- **RP-77** The scene has 2 columns: the sweeper and the ledger at x 224 with the merchant at x 160, and the app, the authorisation service and the card processor at x 856. The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight.
+- **RP-78** The rail between the ledger and the authorisation service is 320 px long. So the 2 packets and their tags are apart.
+- **RP-79** The capture enters the bottom of the ledger, and the release of the sweeper enters its top. So their amount tags are in the window of a phone. The bend of the capture rail is between the ledger and the merchant.
+- **RP-80** The merchant is 216 px below the ledger. So at 375 px the window that has the full ledger has the full chip of the merchant (RSP-10).
 - **RP-81** The ledger has 4 rows at most: `ledger`, `held`, `available` and the hold `auth-1`. So a run has one authorisation.
 
 The [B5 scene](scenes/b5-holds-and-available-balance.md) has the edges and the reason for each place.

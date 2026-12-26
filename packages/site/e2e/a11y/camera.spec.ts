@@ -13,6 +13,7 @@ const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
@@ -54,6 +55,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
     'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
     'app', 'app',
+  ],
+  // The still `options` is null. At `capture-late` the capture is on its rail at the end. The last
+  // run is `hold-late-capture`.
+  // prettier-ignore
+  [B5]: [
+    'ledger', 'merchant', 'ledger', 'merchant', 'packet:m8', 'ledger', 'ledger', 'merchant', 'app',
+    'ledger', 'merchant', 'ledger', null, 'merchant', 'ledger', 'ledger', 'ledger',
   ],
   // prettier-ignore
   [B7]: [

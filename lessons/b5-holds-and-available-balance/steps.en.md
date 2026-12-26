@@ -18,13 +18,13 @@ The next day, the hotel sends the capture: the final amount, 118.40 EUR. The led
 
 In a second run, the service approves 120.00 EUR again. The ledger and the app show no payment. Only the hotel has the promise.
 
-## capture-late: The capture is 1 day late
+## capture-late: The capture arrives 1 day later
 
-The hotel sends the capture of 118.40 EUR. It is 1 day late on its way from the card processor to the ledger.
+The hotel sends the capture of 118.40 EUR. It arrives at the ledger 1 day later. This is normal for a card payment. It is not an error.
 
 ## transfer-passes: The transfer passes the same check
 
-The app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The balance is 50.00 EUR. Each channel is correct alone.
+The app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The balance is 50.00 EUR. This model is simplified: in many banks, a transfer does not go through the card authorisation service (verify with SME).
 
 ## overdrawn: The account is 68.40 EUR below zero
 
@@ -36,15 +36,15 @@ In one transaction, the ledger checks the available balance and writes the hold 
 
 ## refused: The ledger rejects the transfer of 450.00 EUR
 
-The capture is 1 day late. The app sends the transfer. The ledger compares it with the available balance. 380.00 EUR is less than 450.00 EUR, so the ledger rejects it.
+The hotel sends the capture, which arrives 1 day later. Before that, the app sends the transfer. The ledger compares it with the available balance. 380.00 EUR is less than 450.00 EUR, so the ledger rejects it.
 
 ## captured: The capture finds its hold by the reference
 
-The capture has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and ends the hold. Both balances are 381.60 EUR. A real capture can be higher, or come in parts. This model has one capture.
+Then the capture arrives. It has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and ends the hold. Both balances are 381.60 EUR. A real capture can be higher, or come in parts. This model has one capture.
 
 ## by-amount: Alternative: find the hold by its amount
 
-Here the ledger looks for a hold with the amount of the capture, not with its reference. The hotel authorised 120.00 EUR. Its final bill is 118.40 EUR.
+Here the ledger looks for a hold with the amount of the capture, not with its reference. The hotel authorised 120.00 EUR. Its final amount is 118.40 EUR.
 
 ## orphan: The hold stays, and nobody can spend 120.00 EUR
 
@@ -61,11 +61,11 @@ The ledger finds no hold of 118.40 EUR. It posts the capture, and the hold of 12
 
 ## expiry: Each hold has an expiry time
 
-Here the expiry time is 7 days after the authorisation, as an example. The card scheme and the merchant type set the real time. A reversal from the merchant releases a hold immediately. In this run, the capture is 7 days late.
+Here the expiry time is 7 days after the authorisation, as an example. The card scheme and the merchant type set the real time. A reversal from the merchant releases a hold immediately.
 
 ## swept: The sweeper releases the hold after 7 days
 
-The hold sweeper reads the holds on a timer. The time of `auth-1` is over, so the sweeper releases it. The available balance is 500.00 EUR again.
+The hotel sends the capture, but here it arrives 7 days later. Before that, the time of `auth-1` is over. The hold sweeper reads the holds on a timer and releases it. The available balance is 500.00 EUR again. From now, the bank has the risk of a late capture (verify with SME).
 
 ## late-transfer: The customer spends the released money
 
@@ -73,7 +73,7 @@ The app sends the transfer of 450.00 EUR. No hold exists, so the ledger posts it
 
 ## late-capture: The limit: a capture after the expiry
 
-Then the capture arrives. The ledger finds no open hold, but the bank approved the payment. So the ledger must post it (verify with SME). The balance is −68.40 EUR, and the bank has the risk. "Available balance is never negative" is a rule for the channels of the bank, not a guarantee.
+Then the capture arrives. The ledger finds no open hold, but the bank approved the payment. So the ledger must post it. The balance is −68.40 EUR. The bank that issued the card has the risk, not the hotel (verify with SME). "Available balance is never negative" is a rule for the channels of the bank, not a guarantee.
 
 ## costs: What the fix costs
 
@@ -88,7 +88,7 @@ Indicative (verify with SME).
 
 ## when-not: When not to use this design alone
 
-- The card processor also keeps a balance: first select one balance authority. Here it is the ledger.
+- The card processor also keeps a balance: first select one balance authority.
 - A credit account: its available balance has a different calculation.
 - A capture in a different currency: the rate can change the amount.
 
@@ -106,7 +106,7 @@ Your card processor approves payments from its own balance. Your core approves t
 
 ## decide-old-holds: Decide: old holds with no capture
 
-Your ledger has holds that are months old, with no capture. Keep them, release them all now, or add an expiry time and a sweeper? The expiry time and the sweeper. Then count the late captures.
+Your ledger has holds that are months old, with no capture. Keep them, release them all now, or add an expiry time and a sweeper? The expiry time and the sweeper.
 
 ## decide-late-capture: Decide: a capture after the expiry
 

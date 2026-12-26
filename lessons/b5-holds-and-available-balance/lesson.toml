@@ -21,21 +21,27 @@ prerequisites = ["b3"]
 mitigates = ["mf-12", "mf-24"]
 supported_faults = ["delay"]
 
-# Scene: docs/design/scenes/b5-holds-and-available-balance.md. The two paths into the bank are
-# two columns: the card path at x 160 and the app path at x 560. The card processor and the
-# authorisation service are one row, so each of the 4 pairs of rails is straight. The capture and
-# the release of the sweeper enter the sides of the ledger (NEP-18 rule 3b). Each box ends before
-# x 997, the right edge of the window at 768 px.
-# Zones (ST-10): the processor and the authorisation service are in Edge, where a message from
-# outside enters the bank. The merchant is in Customer. The lesson teaches no zone boundary.
+# Scene: docs/design/scenes/b5-holds-and-available-balance.md. The boxes are in 2 columns, from
+# x 24 to x 992, so the window at 768 px shows each box. The left column has the ledger, with the
+# sweeper above it and the merchant below it. So a phone shows the full ledger table when a step
+# ends at the merchant. The capture and the release enter the bottom and the top of the ledger, so
+# their amount tags are inside the window of a phone. The right column has the app, the
+# authorisation service and the card processor. So each of the 4 pairs of rails is straight.
+# The merchant is 64 px more to the left than the ledger, so the window of a phone does not cut its
+# chip at `capture-late`.
+# Zones (ST-10): the merchant and the card processor are external parties. The authorisation
+# service and the sweeper are in Data, in the row and the column of the ledger. The lesson teaches
+# no zone boundary.
+# The ledger is the first actor: the camera of a phone reads the actors in order (CAM-14). With the
+# ledger first, the window stays on the ledger and the sweeper at the step `swept`.
 [scene]
 actors = [
-  { id = "merchant", name = "Merchant", icon = "merchant-device", zone = "customer", x = 160, y = 64 },
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 560, y = 64 },
-  { id = "processor", name = "Card processor", icon = "card-network", zone = "edge", x = 160, y = 176 },
-  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "edge", x = 560, y = 176 },
-  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "services", x = 856, y = 288 },
-  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 560, y = 464 },
+  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 224, y = 376 },
+  { id = "merchant", name = "Merchant", icon = "merchant-device", zone = "external", x = 160, y = 592 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 856, y = 64 },
+  { id = "processor", name = "Card processor", icon = "card-network", zone = "external", x = 856, y = 592 },
+  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "data", x = 856, y = 376 },
+  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "data", x = 224, y = 176 },
 ]
 edges = [
   { id = "merchant-to-processor", from = "merchant", to = "processor", style = "sync" },
@@ -60,7 +66,9 @@ model = "account-holds"
 seed = "42"
 params = { design = "no-hold" }
 
-# The break (MF-12): the capture is 1 day late, and a transfer of 450.00 EUR comes before it.
+# The break (MF-12): the capture arrives 1 day after the hotel sends it. That is normal for a card
+# payment, and it is not an error. The model uses its `delay` for this day. A transfer of 450.00 EUR
+# comes before the capture.
 [[scenarios]]
 id = "no-hold-two-channels"
 model = "account-holds"
@@ -100,7 +108,9 @@ seed = "42"
 params = { design = "hold-reference", transfer = { minor = "45000", currency = "EUR" }, transfer-after = { qty = "3000", unit = "milliseconds" } }
 faults = [{ id = "late-capture", kind = "delay", target = "processor-to-ledger", params = { by = { qty = "2800", unit = "milliseconds" } } }]
 
-# The three invariants of the model. Each is money.
+# Two of the three invariants of the model. Each is money. The third, "The ledger balance equals the
+# sum of the postings", holds in each run. The model tests and the golden traces check it. With
+# three rows the controls are below the edge of a window of 1280 x 800 px (INV-2).
 [[invariants]]
 id = "available-not-negative"
 label = "Available balance is never negative"
@@ -108,10 +118,6 @@ label = "Available balance is never negative"
 [[invariants]]
 id = "holds-closed"
 label = "Each hold is captured, released or expired"
-
-[[invariants]]
-id = "ledger-matches-postings"
-label = "The ledger balance equals the sum of the postings"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
@@ -217,7 +223,8 @@ marker = "capture-posted"
 stage = "ledger-write"
 app = { screen = "statement", amounts = ["transfer-amount", "captured-amount"] }
 
-# 4. The fix (hold-two-channels): events 0 to 24, 25 to 39 and 40 to 47.
+# 4. The fix (hold-two-channels): events 0 to 24, 25 to 39 and 40 to 47. The capture
+# arrives at the end of `refused`, and `captured` posts it.
 [[steps]]
 id = "hold"
 part = "fix"
@@ -267,8 +274,8 @@ part = "alternatives"
 card = "decision"
 marker = "capture-sent"
 
-# 6. Trade-offs (hold-late-capture): events 0 to 28, 29 to 35, 36 to 50 and 51 to 57. `costs` is
-# a still.
+# 6. Trade-offs (hold-late-capture): events 0 to 24, 25 to 35, 36 to 50 and 51 to 57. The
+# hotel sends the capture at `swept`. `costs` is a still.
 [[steps]]
 id = "expiry"
 part = "trade-offs"
@@ -281,7 +288,7 @@ app = { screen = "statement", amounts = [{ value = "held-amount", pending = true
 id = "swept"
 part = "trade-offs"
 card = "trade-off"
-marker = "sweep-started"
+marker = "capture-sent"
 stage = "record"
 app = { screen = "idle" }
 
@@ -368,9 +375,6 @@ step = "late-capture"
 [[outcomes]]
 id = "select-hold-design"
 step = "options"
-
-# The amounts of the app views (#267). `sdc check` proves each amount against the golden trace:
-# the authorisation and the capture that leave the merchant, and the transfer that leaves the app.
 
 # The amounts of the app views (#267). `sdc check` proves each amount against the golden trace of
 # the fix: the authorisation and the capture that leave the merchant, and the transfer that
