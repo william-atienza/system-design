@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"inbox","scenario":"inbox-late-replay","seed":"42","params":{"design":"inbox","keep-for":{"qty":"300","unit":"milliseconds"},"replay-at":{"qty":"700","unit":"milliseconds"},"read-at":{"qty":"820","unit":"milliseconds"}},"faults":[]}

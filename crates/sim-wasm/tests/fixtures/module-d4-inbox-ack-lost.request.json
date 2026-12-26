@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"inbox","scenario":"inbox-ack-lost","seed":"42","params":{"design":"inbox"},"faults":[{"id":"ack-lost","kind":"drop","target":"wallet-to-broker","params":{"nth":{"qty":"1","unit":"messages"}}}]}
