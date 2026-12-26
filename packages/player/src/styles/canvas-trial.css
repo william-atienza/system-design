@@ -1,0 +1,19 @@
+/*
+ * CANVAS TRIAL, not live (task P1-32). The box of the scene, and the canvas over its viewport. Only
+ * the build of the trial loads this file.
+ */
+.ls-scene-scroll:has(> .ls-scene--canvas) {
+  position: relative;
+}
+
+.ls-scene--canvas {
+  aspect-ratio: 16 / 9;
+}
+
+/* The canvas has the size of the viewport. The camera moves what it draws. */
+.ls-scene--canvas > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
