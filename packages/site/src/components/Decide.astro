@@ -12,11 +12,13 @@ import Prose from './Prose.astro';
 
 interface Props {
   lang: Locale;
+  /** The id of the step. The link of the player's card goes to `answer-` and this id. */
+  step: string;
   /** The id of the step's title, which tells one "Show the answer" from the next. */
   labelledby: string;
   blocks: readonly Block[];
 }
-const { lang, labelledby, blocks } = Astro.props;
+const { lang, step, labelledby, blocks } = Astro.props;
 const s = strings(lang);
 const parts = decide(blocks);
 ---
@@ -43,7 +45,7 @@ const parts = decide(blocks);
           <span class="decide-show">{s('decide.show')}</span>
           <span class="decide-hide">{s('decide.hide')}</span>
         </summary>
-        <div class="decide-answer">
+        <div class="decide-answer" id={`answer-${step}`} tabindex="-1">
           <p class="decide-label">{s('decide.answer')}</p>
           <Prose blocks={parts.answer} />
         </div>

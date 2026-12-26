@@ -46,25 +46,14 @@ if (pane && el && live) {
     say();
   };
   const inFrame = el.cardFrame();
-  const go = (step: number): void => {
-    inFrame(() => {
-      show(step);
-    });
-  };
-  const on_ = (type: string, fn: (d: { index: number; position: number }) => void): void => {
+  for (const type of ['step-start', 'seek', 'design'])
     el.addEventListener(`sd-${type}`, (e) => {
-      fn((e as CustomEvent<{ index: number; position: number }>).detail);
+      // Only a step that starts has an index. After the other two, the player is at the position.
+      const { index = el.player.position - 1 } = (e as CustomEvent<{ index?: number }>).detail;
+      inFrame(() => {
+        show(index);
+      });
     });
-  };
-  on_('step-start', (d) => {
-    go(d.index);
-  });
-  on_('seek', (d) => {
-    go(d.position - 1);
-  });
-  on_('design', (d) => {
-    go(d.position - 1);
-  });
   el.addEventListener('sd-compare', () => {
     show(at);
   });
