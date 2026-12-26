@@ -1170,6 +1170,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Solution Architect  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 4.7
 - **Depends on:** P0-82
+- **Status note (batch 27):** Under testing. #434 adds the screen `balance` and the field `as_of` to schema 1.2. The new check SDC122 reports an age that the run cannot give.
 - **Goal:** A lesson can say which stage each step belongs to, ask a predict question on a step, show the customer app screen of a step and attach threat and compliance lens notes to a step, all as optional additive fields of lesson schema 1.2. Nothing else in the lesson format changes, and no existing lesson changes until it declares 1.2.
 - **Context:** Batch 13 plan (findings 1 and 2; rulings 2, 3, 4, 10); P0-82 (schema 1.1 and its additive pattern); P0-18, P0-20; ADR-003; "Lesson anatomy"; P1-27 (the decide-part quiz stays separate); P1-48 and P1-49 (the drawn threat overlay stays at M3b). Today the step type carries `id`, `part`, `card` and `marker` only (`crates/lesson-schema/src/step.rs`).
 - **Scope:**
@@ -1548,6 +1549,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 - **Status:** Under testing
 - **Milestone:** M0  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 2.9
 - **Depends on:** P0-23, P0-06
+- **Status note (batch 27):** Under testing. #436 removes old table rows and arrival rings when their motion ends (#404). E5 step 1 then has 336 elements in motion on the AWS page (before: 401).
 - **Status note (batch 26):** Under testing. #427 (which carries #430) shows each value of a row or a chip in its order, when one step changes it two or more times. A step shows at most 8 passing values. Open: the player keeps old rows and arrival rings until the step ends, so E5 step 1 has 401 elements in motion on the AWS page (#404).
 - **Goal:** Render a scene-graph state as SVG in the Ledger Sheet grammar: zones, nodes, state chips, store tables, orthogonal edges and packets, in both themes.
 - **Context:** "Graphics and animation design language" (Identity and themes, Palette roles, Typography, Node, edge and packet grammar, Money-specific glyphs, Responsive behaviour, Performance budget); the P0-05 specification; tokens from P0-06; "S8" rule on `style=` attributes. P0-21 runs this renderer in Node.
@@ -1753,6 +1755,7 @@ Goal: a framework-free, accessible SVG player that plays a precomputed trace wit
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 5.4
 - **Depends on:** P0-30, P1-24, P1-140
+- **Status note (batch 27):** Under testing. After #438, the first load of A1 is 57,634 B of 60,000 B. The page of lesson D4 has 57,118 B (#439).
 - **Status note (batch 26):** Under testing. Slice 4 (#418): the Compare script loads when the reader first starts Compare mode. The first load of A1, A2 and B1 was then 57,327 B of 60,000 B.
 - **Status note (batches 21 to 23):** Under testing. Slice 3 (#376) took 1,222 B of script from each lesson page but the toy lesson, which lost 915 B.
 - **Goal:** Player JavaScript per page falls to what the page uses, so the companion features of batch 13 fit under the 60,000 B limit. Compare (P1-24, #254) left the home page at 59,966 B and each lesson page at 59,236 B. No behaviour changes.
@@ -2365,6 +2368,7 @@ Goal: every standard acceptance command runs the same locally and in CI, and a f
 - **Status:** In progress
 - **Milestone:** M0  ·  **Owner:** QA and QE Lead  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 4.4
 - **Depends on:** P0-39, P0-29
+- **Status note (batch 27):** In progress. Slice 11 (#432): the frame rows run in twelve shards. The planned longest shard is 860 s (E5, alone). Slice 12: the full plays of C4 and D4 have their first record at 1x, 24.76 ms and 16.97 ms. Six machines measured them, and they gate now. Each is over the limit of 8 ms. #433, #438 and #439 each had one red frame job, and no frame job ran again. Open: the long frame (#250) and the noise of the runner (#234).
 - **Status note (batch 26):** In progress. Slice 8 (#417): ten shards with a balanced play time use one build of the site. The longest shard took 11.5 minutes (before: 20.7). Slice 9: five plays for each row, measured on twelve machines. The Solution Architect ruled that the figures do not prove half the false failures or fewer, so nothing changed (#426 is closed, figures in #234). Slice 10: the full plays of B5, D2, E5, G3 and G4 have their first record at 1x, from six machines, and they gate now. Their baselines are 16.13 to 18.42 ms, so each is over the limit of 8 ms. Open: the long frame (#250) and the noise of the runner (#234).
 - **Status note (batches 24 and 25):** In progress. #387 is merged. Each published lesson has a row for its full play, at 1x and at 4x. The ten older rows and their baselines do not change. 14 full plays gate at 1x, on the 20% ratchet. The full plays at 4x, and G3 and G4 at 1x, are report only. In its last run, 14 of 16 lessons are over 8 ms at 1x (13.77 to 19.50 ms), with 0 to 2 frames over 16 ms in a play. At 4x all are over 16 ms (18.86 to 32.91 ms). Open: the long frame (#250), and a record for G3, G4 and D2 at 1x (#234).
 - **Status note (batches 21 to 23):** In progress. A correction: the 1x and 4x figures of A1, A2 and B1 in the older notes from batch 13 to batch 20 came from short plays. The frame check stopped at the first predict question (#274), after 2 to 4 of 16 to 18 step changes. The baselines are older and come from full plays. With full plays, the collector sweep is still there, and #250 is open again. #387 corrects this: see the note above.
