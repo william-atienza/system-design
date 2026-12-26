@@ -327,6 +327,14 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | poison message     | an event that no worker can read                                     | bad message, toxic message         |
 | dead-letter store  | the place for an event that got the limit of deliveries              | dead-letter queue, DLQ             |
 | go past (an event) | a worker leaves an event and reads the next one                      | skip, drop                         |
+| stand-in service   | the service that decides a payment when core banking is down         | fallback, backup authoriser        |
+| stand-in limit     | the largest amount that the bank agrees to risk in stand-in          | floor limit, cap, threshold        |
+| used amount        | the sum of the stand-in approvals that count against a limit         | consumed, drawn, usage             |
+| stand-in log       | the store that has one row for each stand-in approval                | journal, queue, advice file        |
+| replay (the log)   | to send each row of the stand-in log to core banking, in order       | drain, flush, catch up             |
+| refuse (a payment) | the bank says no to a payment                                        | decline, deny, reject              |
+| live payment       | a payment that comes when core banking is up again                   | fresh payment, online payment      |
+| fail open          | with no reply from a dependency, a service permits the request       | fail unsafe, default allow         |
 | authorisation      | the question of a merchant: can the customer pay this amount         | pre-auth, approval request         |
 | approve            | the bank says yes to an authorisation                                | accept, grant                      |
 | hold (of money)    | money that the ledger keeps for an approved authorisation            | block, reserve, lien               |

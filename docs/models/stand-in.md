@@ -2,24 +2,26 @@
 
 Model id: `stand-in`. Source: `crates/sim-models/src/stand_in.rs` (P1-101, slice E5). Bundle: `module-e`. The module documentation has the edges and the full rules.
 
-Core banking is down, and cards still pay. The model shows three answers: refuse each payment, approve each payment, or approve in an agreed limit.
+Core banking is down, and cards still pay. The model shows three answers: refuse each payment, approve each payment, or approve within an agreed limit.
 
 **Review state:** the SME has not reviewed this page.
 
 ## The model is simplified
 
-- It shows card payments only. A bank cannot call back an instant credit transfer, so stand-in is rare for it.
+- It shows card payments only. An instant credit transfer needs its own, stricter rules. The bank cannot take it back if the bank of the payee refuses.
 - A stand-in approval binds the bank. Core posts it at the replay, also when the balance is too low. The model has no "refuse at the replay".
 - The account is a debit account with no overdraft, in one currency. The other accounts are one number, `others-used`.
 - The limits are amounts only. Real rules also look at the card, the merchant and the number of payments. Each class of payment can have its own limit.
-- There is no fraud check and no sanctions check. A bank must not skip them with no record.
+- There is no fraud check and no sanctions check. If a bank skips a check, it must record this.
 - The used amounts do not go down. A bank sets them back to zero for each new period. A run shows one period.
 - There is one region, so there is one count for each limit.
 - The stand-in service writes the limits and then the log, in place. There is no message to a store.
 - The two stores do not fail with core. No run stops a store.
 - A message is lost only when it arrives at an actor that is down.
+- One timeout opens the breaker. In lesson E1, the default is two.
 - A `ping` finds the return of core. In lesson E1, a payment does this. Here, core must not get a payment before it has the approvals.
-- An approved payment is posted at once. Lesson B5 shows the hold between an approval and its posting.
+- In `stand-in-replay-first`, a live payment waits for the end of the replay: 300 ms in the run. A card terminal does not wait that long. In practice, the stand-in service continues to decide until the replay ends, with what is left of the limit.
+- The model has no hold: core posts the full amount in one step. Lesson B5 shows the hold between an approval and its posting.
 - Time is short: 1,500 ms show an outage of about 30 minutes.
 
 ## Designs
@@ -30,9 +32,9 @@ Core banking is down, and cards still pay. The model shows three answers: refuse
 | `stand-in-live-first`   | The stand-in service decides      | Live payments can come before the replay |
 | `stand-in-replay-first` | The stand-in service decides      | Live payments wait for the replay to end |
 
-There is no design with the name "approve all". It is `no-stand-in` with the fault `fail-open`: the rule "refuse" fails open.
+There is no design with the name "approve all". It is `no-stand-in` with the fault `fail-open`: the rule "refuse" fails open. The payments service keeps its approvals only in its memory. If it stops, they are lost. The model does not show this.
 
-The stand-in service approves a payment only if two rules are true. The used amount of the account stays in `account-limit`. The used amount of all accounts stays in `total-limit`. It does not know the balance. So the largest loss for one account is `account-limit`.
+The stand-in service approves a payment only if two rules are true. The used amount of the account is not more than `account-limit`. The used amount of all accounts is not more than `total-limit`. It does not know the balance. So the largest loss for one account is `account-limit`, for each period. A fault that continues into a second period can cost two limits.
 
 ## Parameters
 
@@ -55,6 +57,8 @@ The stand-in service approves a payment only if two rules are true. The used amo
 | `open-for`      | 700 ms                  | 1 to 60,000. How long the breaker stays open                  |
 | `replay-after`  | 200 ms                  | 1 to 60,000. From the message `replay` to the first entry     |
 | `latency`       | 20 ms                   | 1 to 60,000. One way, on every edge                           |
+
+The idempotency keys are `p1` to `p4`, and `live` for the live payment. The messages `pay`, `debit`, `post` and `reverse` have the key. The `decide`, and the answers of core and of the payments service, have the reference and the amount of the payment. The answers of the stand-in service have only the reference.
 
 Amounts are integer minor units. All amounts have the currency of `opening`.
 
@@ -168,11 +172,11 @@ The first payment always goes to core, because the breaker is closed. Its call t
 
 ## The three stores
 
-| Store          | Table       | Rows                                                         | `status`                 |
-| -------------- | ----------- | ------------------------------------------------------------ | ------------------------ |
-| `limits`       | `limits`    | `account-limit`, `account-used`, `total-limit`, `total-used` | `limit` or `used`        |
-| `log`          | `approvals` | One for each approval, with the payment as the key           | `pending`, then `posted` |
-| `core-banking` | `account`   | `balance`                                                    | `posted`                 |
+| Store          | Table       | Rows                                                               | `status`                 |
+| -------------- | ----------- | ------------------------------------------------------------------ | ------------------------ |
+| `limits`       | `limits`    | `account` and `total`, each with its `limit` and its `used` amount | None                     |
+| `log`          | `approvals` | One for each approval, with the payment as the key                 | `pending`, then `posted` |
+| `core-banking` | `account`   | `balance`                                                          | `posted`                 |
 
 A store shows four rows. If the live payment is a fifth approval, it has no row. The replay sends it too.
 
@@ -213,13 +217,13 @@ A run records each marker at most once. `<ref>` is `pay-1`, `pay-2`, `pay-3`, `p
 | `probe-failed`    | the payments service, when it changes to `open` after a `ping` with no answer |
 | `core-back`       | a marker on the payments service: core answers a `ping`                       |
 | `circuit-closed`  | the payments service, when it changes back to `closed`                        |
-| `limit-taken`     | the row `account-used`, when it first changes                                 |
+| `limit-taken`     | the used amount of the account, when it first changes                         |
 | `approval-logged` | the first row of the log                                                      |
 | `limit-reached`   | the first refusal that leaves the stand-in service                            |
 | `limit-broken`    | a marker on the actor that approves: the exposure is above the limit          |
 | `payment-waits`   | a marker on the payments service: a payment waits for the end of the replay   |
 | `replay-started`  | the first `post` of an approval                                               |
-| `replay-ended`    | the `replayed` that leaves the stand-in service                               |
+| `replay-ended`    | the `done` that leaves the stand-in service                                   |
 | `stale-approval`  | a marker on core: it approves a payment and does not have each approval       |
 | `overdrawn`       | a marker on core: the balance is below zero                                   |
 | `reverse-sent`    | the first `reverse` that leaves the payments service                          |

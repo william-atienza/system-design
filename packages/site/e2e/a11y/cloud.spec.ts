@@ -12,6 +12,7 @@ const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const E5 = '/en/lessons/e5-stand-in-processing/';
 const CLOUDS = ['aws', 'azure', 'gcp'] as const;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -56,7 +57,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
 };
-/** The groups of options of four lessons, by hand: the General names and the services, the one on the box first. */
+/** The groups of options of five lessons, by hand: the General names and the services, the one on the box first. */
 const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
   [
     `${E2}aws/`,
@@ -89,6 +90,7 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
       'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
     },
   ],
+  [`${E5}gcp/`, { 'Stand-in limits, Stand-in log': ['Cloud SQL for PostgreSQL', 'Firestore'] }],
 ];
 /** No service does the full job: the box keeps its General name, and line 2 says so. */
 const OWN = undefined;
@@ -221,6 +223,11 @@ const LESSONS = [
         'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.',
       gcp: 'Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.',
     },
+  },
+  {
+    url: E5,
+    boxes: { 'Stand-in service': OWN, 'Stand-in limits': DATABASE, 'Stand-in log': DATABASE },
+    sentence: undefined,
   },
   {
     url: '/en/lessons/g1-reconciliation/',

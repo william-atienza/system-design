@@ -12,7 +12,7 @@
 #   module-c   the replication and consistency models (P1-36)
 #   module-d   the outbox (P1-05), saga (P1-06), event format (P1-270) and queue and log (P1-100)
 #              models
-#   module-e   the rate limiter (P1-08) and the circuit breaker (P1-07)
+#   module-e   the rate limiter (P1-08), the circuit breaker (P1-07) and the stand-in model (P1-101)
 #   module-g   the reconciliation model (P1-09) and the two disaster recovery models (P1-36)
 # Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check

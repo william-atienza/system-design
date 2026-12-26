@@ -23,6 +23,7 @@ const D3 = '/en/lessons/d3-saga-for-transfers/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const E5 = '/en/lessons/e5-stand-in-processing/';
 const G1 = '/en/lessons/g1-reconciliation/';
 const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
 const G4 = '/en/lessons/g4-active-active-regions/';
@@ -109,6 +110,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [E2]: [
     'third-party', 'bank-app', 'bank-app', 'limits', 'third-party', 'bank-app', null, 'limits',
     'third-party', null, null, null, null, 'bank-app', 'third-party',
+  ],
+  // The still `options` is null. The last run is `stand-in-replay-first`.
+  // prettier-ignore
+  [E5]: [
+    'terminal', 'terminal', 'payments', 'payments', 'payments', 'stand-in', 'terminal', 'terminal',
+    'payments', 'payments', 'terminal', 'payments', 'payments', null, 'terminal', 'payments',
+    'terminal',
   ],
   // prettier-ignore
   [G1]: [

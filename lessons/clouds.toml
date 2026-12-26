@@ -618,6 +618,202 @@ gcp   = { claim = "same", setting = "numeric(12,2), or bigint for whole minor un
 id = "e1"
 treatment = "same"
 
+# ---------------------------------------------------------------------------------------------
+# E5 Stand-in processing: names only (P1-110.E5). The stand-in service is your code on each
+# cloud. The stand-in limits and the stand-in log use the job `stand-in-store`.
+#
+# Words of each source, read on 2026-12-26. The read tool gave a stored copy of each page:
+# - AWS Well-Architected, REL05-BP01 (copy of 2026-12-20): "Application components should
+#   continue to perform their core function even if dependencies become unavailable."; the
+#   pathways "need to be tested and should be significantly simpler than the primary pathway."
+# - Azure Well-Architected, self-preservation (copy of 2026-12-11): "This mode is a distinct
+#   workflow that's enabled in reaction to failed components."
+# - Google Cloud Well-Architected, testing for recovery (copy of 2026-12-19): "Test cascading
+#   failure impacts, such as how frontend systems behave when backend services are unavailable."
+# - Aurora, replication (copy of 2026-12-23): "if the primary instance fails, an Aurora Replica
+#   is promoted to the primary instance."; "There is a brief interruption during which read and
+#   write requests made to the primary instance fail with an exception."
+# - Azure SQL Database, reliability (copy of 2026-11-14): "There's no data loss expected during
+#   an availability zone failover."; requests in the faulty zone "are terminated and must be
+#   retried."; "The Basic and Standard service tiers don't support zone redundancy."
+# - Cloud SQL for PostgreSQL, high availability (copy of 2026-12-21): "replicated to disks in
+#   both zones before a transaction is reported as committed."; "any existing connections to the
+#   primary instance and read replicas are closed".
+# - PostgreSQL 17, transaction isolation (copy of 2026-12-24): "the would-be updater will wait
+#   for the first updating transaction to commit or roll back"; "The search condition of the
+#   command (the WHERE clause) is re-evaluated".
+# - Table hints, Transact-SQL (copy of 2026-12-26): UPDLOCK "Specifies that update locks are to be
+#   taken and held until the transaction completes." The page applies to Azure SQL Database.
+# - PostgreSQL 17, constraints (copy of 2026-12-25): a primary key "requires that the values be
+#   both unique and not null."
+# - Unique constraints, SQL Server (copy of 2026-12-25): "the Database Engine returns an error
+#   message that states the UNIQUE constraint was violated, and doesn't add the row to the
+#   table." The page applies to Azure SQL Database.
+# - DynamoDB, working with items (copy of 2026-12-13): "A conditional write succeeds only if the
+#   item attributes meet one or more expected conditions."; "With an atomic counter, the updates
+#   are not idempotent."
+# - Azure Cosmos DB, optimistic concurrency (copy of 2026-11-29): "the server rejects the
+#   operation"; with multi-region writes "data can be committed independently into secondary
+#   regions"; "the secondary region is rolled back".
+# - Firestore, transactions (copy of 2026-12-01): "either all of the operations succeed, or none
+#   of them are applied."; "In the case of a concurrent edit, Firestore runs the entire
+#   transaction again."; "A transaction can fail".
+# Inference, not a quotation: no cloud has a service that decides a card payment for a bank.
+# "Apart from core banking" is the design of the lesson, not a word of a provider.
+# The text of each `when` of the options is advice of the author.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "stand-in"
+cloud = "aws"
+own_code = true
+setting = "A service that you run. Make its path simpler than the usual path, and test it."
+source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in"
+cloud = "azure"
+own_code = true
+setting = "A service that you run. It is a different workflow, and it starts when a part fails."
+source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in"
+cloud = "gcp"
+own_code = true
+setting = "A service that you run. Test how it behaves when the backend service is not available."
+source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "aws"
+label = "Aurora PostgreSQL"
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+icon = "aws-aurora"
+setting = "A DB cluster apart from core banking. If its primary instance fails, a replica becomes the primary."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+icon = "azure-sql-database"
+setting = "A database apart from core banking. The Basic and Standard tiers have no zone redundancy."
+source = "https://learn.microsoft.com/en-us/azure/reliability/reliability-sql-database"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "An HA instance apart from core banking. A failover closes each connection to it."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "e5"
+treatment = "names-only"
+boxes = [
+  { actor = "stand-in", job = "stand-in" },
+  { actor = "limits", job = "stand-in-store" },
+  { actor = "log", job = "stand-in-store" },
+]
+
+[[lessons.behaviours]]
+name = "Core banking does not reply"
+runs = ["quiet", "refuse-all-core-down", "approve-all-core-down"]
+aws   = { claim = "same", setting = "The rule for a dependency that does not reply is your code. Test it.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "The rule for a failed part is your code. It starts a different workflow.", source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The rule for a backend that is not available is your code. Test it.", source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The limit check and its write"
+runs = ["stand-in-core-down"]
+aws   = { claim = "same", setting = "One UPDATE adds the amount only if the limit permits it. A second writer waits, then checks again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the limit row with the table hint UPDLOCK. Then check the limit and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "One UPDATE adds the amount only if the limit permits it. A second writer waits, then checks again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "One log row for each approval"
+runs = ["stand-in-live-first", "stand-in-replay-first"]
+aws   = { claim = "same", setting = "The payment key is the primary key of the log table: each value is unique.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "A UNIQUE constraint on the payment key: the database does not add a second row.", source = "https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The payment key is the primary key of the log table: each value is unique.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-26" }
+
+# ---------------------------------------------------------------------------------------------
+# Store of the stand-in limits and the stand-in log (E5). The words of each source are in the
+# comment above the services of E5 in this file.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "aws"
+lesson = true
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+pro = "If the primary instance fails, Aurora promotes a replica to be the primary instance."
+con = "During that change, read and write requests fail for a short time."
+when = "When the limit check is one SQL statement."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "aws"
+official = "Amazon DynamoDB"
+pro = "A conditional write changes an item only if the item agrees with your condition."
+con = "An update that only adds to a counter is not idempotent: a retry can add 2 times."
+when = "When your code reads the limits and the log only by key."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "azure"
+lesson = true
+official = "Azure SQL Database"
+pro = "With zone redundancy, the failure of a zone loses no data."
+con = "The requests in the failed zone stop, and your code must send them again."
+when = "When the limit check is one SQL statement."
+source = "https://learn.microsoft.com/en-us/azure/reliability/reliability-sql-database"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "azure"
+official = "Azure Cosmos DB"
+pro = "The server refuses a write if the item changed after your read."
+con = "With writes in many regions, a region can commit a write, and a conflict can undo it later."
+when = "When your code reads the limits and the log only by key."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/database-transactions-optimistic-concurrency"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "gcp"
+lesson = true
+official = "Cloud SQL for PostgreSQL"
+pro = "With high availability, a commit is in 2 zones before the client gets its reply."
+con = "A failover closes each connection, and your code must connect again."
+when = "When the limit check is one SQL statement."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "gcp"
+official = "Firestore"
+pro = "A transaction reads and writes the used amount: all of it succeeds, or nothing changes."
+con = "After a concurrent edit, Firestore runs the full transaction again, and a transaction can fail."
+when = "When your code reads the limits and the log only by key."
+source = "https://docs.cloud.google.com/firestore/native/docs/manage-data/transactions"
+checked = "2026-12-26"
+
 # =============================================================================================
 # Cloud rollout, part B: lessons D1, D2, D3, G3 and G4 (P1-315, P1-317, and D2 by the owner's
 # word of 2026-12-25).
