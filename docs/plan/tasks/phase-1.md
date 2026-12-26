@@ -7155,7 +7155,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
 - **Depends on:** P1-340, P1-341, P1-333, P1-170, P1-171, P1-320, P1-11, P0-58
 - **Goal:** The N6 script helps a bank or a fintech to use AI to build and select its credit model, and to know who must approve it.
 - **Context:** `docs/plan/research/ai-credit-rating-lesson.md` (read fully); "Lesson anatomy"; the overlap rules for N6; the scripts of N5, Q7, Q11, Q12 and F10; `docs/authoring-guide.md`; content safety rules 2, 3, 7, 8, 11, 22, 29 and 30 of module Q. Catalogue: MF-148 to MF-151, MF-79, MF-81, MF-89, MF-104, MF-111.
-- **Scope:** In: the N6 script, all nine parts; the gate table; the trade-off table; the build table; the registry sketch; three decide questions; three predict questions; `failure-mode` notes MF-148 to MF-151; the N6 cloud rows; the links from N5 to N6. Out: how a scorecard or a tree is fitted (Q7); the Python text (P1-343); scene (P1-344); wiring (P1-345).
+- **Scope:** In: the N6 script, all nine parts; the gate table; the trade-off table; the build table; the registry sketch; three decide questions; three predict questions; `failure-mode` notes MF-148 to MF-151; the N6 cloud rows; the links to N6 from N5, Q7, Q11 and Q12. Out: how a scorecard or a tree is fitted (Q7); the Python text (P1-343); scene (P1-344); wiring (P1-345).
 - **Deliverables:**
   - `lessons/n6-ai-credit-rating/steps.en.md` and `lesson.toml`. Review state `draft`. Prerequisites `n5` and `q7`.
   - `kb/failure-modes/mf-148.md` to `mf-151.md` with `status: planned`, and links to N6.
@@ -7185,7 +7185,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - [ ] Technical Writer key recorded.
   - [ ] Peer review by the Motion and Visual Designer.
   - [ ] Status label and this file updated.
-- **Escalate if:** a card needs more than 60 words: `needs:lead`. A claim does not agree with its source: `needs:sme`.
+- **Escalate if:** a card needs more than 60 words: `needs:lead`. A claim does not agree with its source: `needs:sme`. A link to Q19 fails the graph check before M3f: `needs:lead`.
 
 #### P1-343 · Python walkthrough for N6
 
@@ -7290,7 +7290,7 @@ Goal: four product lessons (deposits, withdrawals, recurring payments, loans), t
   - Status change to `reproducible` for each entry, when its test and its lesson binding exist.
 - **Implementation notes:**
   - Put a young loan in each data set. No fit and no test counts it.
-  - Send a table with one approval, a wrong hash, or the calibration table of a different model. The decision service refuses each one.
+  - Send a table with one approval, two approvals from one person, a wrong hash, or the calibration table of a different model. The decision service refuses each one.
   - Send an applicant at each side of the tested range. No automatic approval is outside it.
   - Each PD in an allowance comes from the calibration table of the model that gave the score.
   - Each input of a served model is on the approved list.

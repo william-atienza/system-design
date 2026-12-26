@@ -5910,7 +5910,7 @@
  },
  {
   "ID": "P1-342",
-  "Task": "Script for N6, all nine anatomy parts, with the gate table, the build table, the trade-off table and the registry sketch. Author catalogue entries MF-148 to MF-151, the cloud rows and the links from N5.",
+  "Task": "Script for N6, all nine anatomy parts, with the gate table, the build table, the trade-off table and the registry sketch. Author catalogue entries MF-148 to MF-151, the cloud rows, and the links to N6 from N5, Q7, Q11 and Q12.",
   "Owner persona": "Fintech Domain SME and Content Author",
   "Model": "Fable 5.2",
   "Effort": "high",
