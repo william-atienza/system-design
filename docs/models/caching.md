@@ -1,0 +1,210 @@
+# Model `balance-caching` (P1-38, lesson C4)
+
+Source: `crates/sim-models/src/caching.rs` (bundle `module-c`). The module documentation has all
+parameters, faults and rules.
+
+## Actors, edges and tables
+
+| Actor             | Kind      | Role                                                               |
+| ----------------- | --------- | ------------------------------------------------------------------ |
+| `app`             | `client`  | Mobile app of one customer, who has `wallet-a`                     |
+| `payments`        | `service` | Payments service. In a herd, the reads of all customers start here |
+| `cache`           | `store`   | Balance cache, table `balances`: `status`, `balance`, `expiry`     |
+| `ledger`          | `store`   | Wallet ledger, table `wallets`: `balance`                          |
+| `standing-orders` | `service` | The job that posts the rent. It does not know the cache            |
+
+Edges: `app-to-payments` (`read`, `pay`), `payments-to-app` (`bal`, `paid`, `no`),
+`payments-to-cache` (`get`, `set`, `del`), `cache-to-payments` (`hit`, `miss`, `old`),
+`payments-to-ledger` (`load`, `debit`), `ledger-to-payments` (`row`, `ok`, `no`),
+`orders-to-ledger` (`post`).
+
+Each packet label is different: `READ`, `PAY`, `BAL`, `PAID`, `NO`, `GET`, `SET`, `DEL`, `HIT`,
+`MISS`, `OLD`, `LOAD`, `DEB`, `ROW`, `OK`, `POST`. `NO` is a refusal on two edges.
+
+The runs do not show the replies of the cache to `set` and `del`. They also do not show the reply
+of the ledger to the standing order.
+
+Row status in the cache: `cached`, `expired`, `deleted`. A row changes to `expired` when a read
+finds it, not at its expiry time. A table shows `wallet-a` to `wallet-d`. `expiry` is a time of
+the run in milliseconds.
+
+## Invariants
+
+| Id                     | Name on the screen                           | Measured                                          |
+| ---------------------- | -------------------------------------------- | ------------------------------------------------- |
+| `no-cached-decision`   | No debit decision uses a cached balance      | decisions from a cached balance                   |
+| `balance-not-negative` | The balance is never below 0.00 EUR          | ledger balance of `wallet-a`                      |
+| `ledger-reads-bounded` | The ledger gets 4 reads or fewer at one time | the most reads at one time that have no reply yet |
+
+The value of `ledger-reads-bounded` does not go down again. In a herd it changes one time, from 0
+to 12 or to 2. So the screen shows the largest count at the end of the run.
+
+## Runs
+
+| Run                  | Parameters (other values are defaults)                                | Seed | Messages | Ends at |
+| -------------------- | --------------------------------------------------------------------- | ---- | -------- | ------- |
+| `cache-quiet`        | `variant = "cache-check"`, `cache-start = "empty"`, `rent` = 0.00 EUR | any  | 21       | 820 ms  |
+| `cache-debit-old`    | `variant = "cache-check"`                                             | any  | 19       | 820 ms  |
+| `ledger-debit-old`   | none                                                                  | any  | 17       | 800 ms  |
+| `herd-same-expiry`   | `herd = "same-expiry"`                                                | any  | 18       | 460 ms  |
+| `herd-spread-expiry` | `herd = "spread-expiry"`, `herd-pay-after` = 100 ms                   | 9    | 13       | 460 ms  |
+
+The times are the times of the last event. No run needs a fault: the design causes each failure.
+Compare mode: `cache-debit-old` and `ledger-debit-old` have the same times until the payment
+reaches the service (370 ms). Each message takes 10 ms. Each request takes 150 ms at the ledger.
+
+Each line below is: time, event, **marker**.
+
+### `cache-quiet` (good day)
+
+| ms  | Event                                                                               | Marker                                      |
+| --- | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| 0   | app sends `read`                                                                    | **start**                                   |
+| 10  | payments asks the cache; 20 the cache says `miss`; 30 payments sends `load`         |                                             |
+| 190 | ledger sends `row` 500.00                                                           |                                             |
+| 200 | payments sends `set`, then `bal` 500.00 to the app                                  | **balance-first** (send)                    |
+| 210 | cache row `cached` 500.00; app gets the balance                                     | **cache-filled**, **first-shown** (receive) |
+| 360 | chip `waiting`; app sends `pay` 120.00                                              | **pay-sent**                                |
+| 380 | cache sends `hit` 500.00                                                            |                                             |
+| 390 | payments decides from the cache and sends `debit`. `no-cached-decision` is violated | **cache-used**                              |
+| 550 | ledger balance 500.00 → 380.00                                                      | **posted**                                  |
+| 560 | payments sends `del`, then `paid` 120.00. It does not wait for the cache            | **paid** (send)                             |
+| 570 | cache row `deleted`; app gets `paid`, chip `done`                                   | **key-deleted**, **paid-shown**             |
+| 610 | app sends `read`; then `get`, `miss`, `load`                                        | **last-look**                               |
+| 800 | ledger sends `row` 380.00                                                           |                                             |
+| 810 | payments sends `set`, then `bal` 380.00                                             | **balance-after** (send)                    |
+| 820 | cache row `cached` 380.00; app gets the balance                                     | **after-shown** (receive)                   |
+
+### `cache-debit-old` (failure MF-31)
+
+| ms  | Event                                                                      | Marker                          |
+| --- | -------------------------------------------------------------------------- | ------------------------------- |
+| 0   | ledger row 500.00; the cache has 500.00, filled at this time               | **cache-filled**                |
+| 20  | standing-orders sends `post` 450.00                                        | **rent-sent**                   |
+| 180 | ledger 500.00 → 50.00. The cache does not change                           | **rent-posted**                 |
+| 270 | app sends `read`; 290 cache sends `hit` 500.00                             |                                 |
+| 300 | payments sends `bal` 500.00                                                | **balance-cached** (send)       |
+| 310 | app gets the old balance                                                   | **cached-shown** (receive)      |
+| 360 | app sends `pay` 120.00                                                     | **pay-sent**                    |
+| 390 | payments decides from the cached 500.00, sends `debit`. Invariant violated | **cache-used**                  |
+| 550 | ledger 50.00 → -70.00. `balance-not-negative` is violated                  | **posted**, then **overdrawn**  |
+| 560 | payments sends `del`, then `paid` 120.00                                   | **paid**                        |
+| 570 | row `deleted`; chip `done`                                                 | **key-deleted**, **paid-shown** |
+| 610 | app sends `read`; then `get`, `miss`, `load`                               | **last-look**                   |
+| 810 | payments sends `set`, then `bal` -70.00                                    | **balance-after**               |
+| 820 | row `cached` -70.00; app gets the balance                                  | **after-shown**                 |
+
+### `ledger-debit-old` (fix)
+
+As `cache-debit-old` to 360 ms. The phone shows the `bal` of 300 ms with its age, 300 ms (see
+"Age of a balance"). Then:
+
+| ms  | Event                                                                  | Marker                             |
+| --- | ---------------------------------------------------------------------- | ---------------------------------- |
+| 370 | payments sends `debit` 120.00 to the ledger. It does not ask the cache |                                    |
+| 530 | ledger sends `no` with 50.00. Nothing is posted                        | **ledger-refused** (send)          |
+| 540 | payments sends `del`, then `no` 120.00 to the app                      | **refused** (send)                 |
+| 550 | row `deleted`; chip `failed`                                           | **key-deleted**, **refused-shown** |
+| 590 | app sends `read`; then `get`, `miss`, `load`                           | **last-look**                      |
+| 790 | payments sends `set`, then `bal` 50.00                                 | **balance-after**                  |
+| 800 | row `cached` 50.00; app gets the balance                               | **after-shown**                    |
+
+### The start of a herd
+
+The design is `ledger-check`. No rent. Each of 12 wallets has 500.00 in the ledger and in the
+cache. At 170 ms each of the 12 customers looks at the balance. The run shows only the reads that
+the service sends to the ledger, one for each expired key. The requests of the other customers,
+the questions to the cache and the answers are not messages. Their cache rows change in place.
+The ledger works on 4 requests at one time.
+
+### `herd-same-expiry` (the thundering herd)
+
+All expiry times are 130 ms.
+
+| ms  | Event                                                                         | Marker                   |
+| --- | ----------------------------------------------------------------------------- | ------------------------ |
+| 0   | 4 rows in each table                                                          | **herd-ready**           |
+| 170 | the 4 cache rows change to `expired` together                                 | **keys-expired**         |
+| 170 | payments sends 12 `load`. The count is 12: `ledger-reads-bounded` is violated | **herd-sent** (first)    |
+| 180 | app sends `pay` 120.00, chip `waiting`; the 12 reads arrive                   | **pay-sent**             |
+| 190 | payments sends `debit`                                                        |                          |
+| 200 | the debit arrives and waits in line behind 8 reads                            | **pay-waits**            |
+| 330 | ledger sends 4 `row`                                                          |                          |
+| 340 | the 4 cache rows change to `cached`                                           | **cache-filled** (first) |
+| 460 | the app has no answer in 280 ms; chip `unknown`                               | **answer-late**          |
+
+The run ends here. At this time the ledger works on reads 5 to 8. Reads 9 to 12 and the debit are
+in line. The debit is not stopped: the ledger can still post it later. So the outcome is unknown,
+not failed (lesson A2). The ledger balance at the end of the run is 500.00.
+
+### `herd-spread-expiry` (the two fixes), seed 9
+
+Each expiry time has a random part of up to 1,000 ms. The key of the customer, `wallet-a`, is hot:
+it has no random part. The customer looks at it while one request fills it.
+
+| ms  | Event                                                                                    | Marker                                   |
+| --- | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 0   | 4 rows in each table. Expiry in the cache: 130, 132, 381 and 262 ms                      | **herd-ready**                           |
+| 170 | cache rows `wallet-a` and `wallet-b` change to `expired`. The other 10 keys have a value | **keys-expired**                         |
+| 170 | payments sends 2 `load`, one for each expired key. The count is 2: the invariant holds   | **one-fill**, then **herd-sent** (first) |
+| 170 | app sends `read`; 180 `get`; 190 the cache sends `old` 500.00                            |                                          |
+| 200 | a fill of `wallet-a` is in work: no second `load`. payments sends `bal` 500.00           | **old-served** (send)                    |
+| 210 | app gets the old balance                                                                 | **old-shown** (receive)                  |
+| 270 | app sends `pay` 120.00                                                                   | **pay-sent**                             |
+| 280 | payments sends `debit`. It does not wait at the ledger                                   |                                          |
+| 330 | ledger sends 2 `row`; 340 the 2 cache rows change to `cached`                            | **cache-filled** (first)                 |
+| 440 | ledger 500.00 → 380.00                                                                   | **posted**                               |
+| 450 | payments sends `del`, then `paid`                                                        | **paid**                                 |
+| 460 | row `wallet-a` `deleted`; app gets `paid`, chip `done`                                   | **key-deleted**, **paid-shown**          |
+
+The customer pays 90 ms later than in `herd-same-expiry`, because the balance comes first. This is
+not the reason for the good result. A test pays at the same time in the two runs. With one expiry
+time the payment is `unknown`. With the two fixes it is `done`.
+
+### Steps of 15 messages or fewer
+
+`herd-same-expiry`: from `keys-expired` 14 messages, from `pay-waits` 4. `herd-spread-expiry`: 13
+messages in one step, or 6 and 7 with a step at `pay-sent`.
+
+## Run values
+
+A money run value reads `amount` from the first event with a marker.
+
+| Marker                              | `amount` in `cache-quiet` / `cache-debit-old` / `ledger-debit-old` |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `balance-first`                     | 500.00 / none / none                                               |
+| `balance-cached`                    | none / 500.00 / 500.00                                             |
+| `balance-after`                     | 380.00 / -70.00 / 50.00                                            |
+| `pay-sent`, `paid` or `refused`     | 120.00                                                             |
+| `rent-sent`                         | none / 450.00 / 450.00                                             |
+| `ledger-refused`                    | none / none / 50.00                                                |
+| `old-served` (`herd-spread-expiry`) | 500.00                                                             |
+
+## Age of a balance
+
+The age starts when the cache gets the balance. It ends at the event of the `bal`. A `balance`
+screen names the first marker in `as_of` (P1-144).
+
+| Screen shows                                   | Run value marker | `as_of` marker  | Age    |
+| ---------------------------------------------- | ---------------- | --------------- | ------ |
+| 500.00 after the rent, `ledger-debit-old`      | `balance-cached` | `cache-filled`  | 300 ms |
+| Last balance, `ledger-debit-old`               | `balance-after`  | `balance-after` | now    |
+| Old value of the hot key, `herd-spread-expiry` | `old-served`     | `herd-ready`    | 200 ms |
+
+The screens of `cache-check` show no age: give them no `as_of`.
+
+**Counts of a herd.** Do not write them as numbers for `herd-spread-expiry`. The strip of
+`ledger-reads-bounded` shows the count of the run. A run value cannot hold a count.
+
+## Limits
+
+- A look needs the cache: with no answer from it, the service reads no balance. A payment in
+  `ledger-check` does not need the cache.
+- The service answers a payment and does not wait for the delete. A lost `del` leaves an old
+  balance in the cache.
+- One payments service knows that a fill is in work. A real system puts this mark in the cache,
+  with a time limit.
+- A fill that reads the ledger before a debit can write its old value after the delete.
+- No message is sent again. A lost message leaves the app `unknown` after `answer-limit`.
+- With some seeds, more than 4 keys are due at one time. Then the invariant breaks in
+  `herd-spread-expiry` (about 7 seeds in 10,000). A random part makes a herd rare, not impossible.
