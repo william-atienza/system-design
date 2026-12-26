@@ -561,3 +561,43 @@ E5 plays the stand-in model (P1-101). It has six actors. Each row here is new. R
 - **RP-85** The limits store names its columns: `limit` and `used`. The log has 2 rows at most. So a run has 2 stand-in approvals at most.
 
 The [E5 scene](scenes/e5-stand-in-processing.md) has the edges and the reason for each place.
+
+## Lessons on the caching model
+
+C4 plays the caching model (P1-38). It has five actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+
+| Actor id          | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| ----------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `app`             | Mobile app       | `mobile-app`       | customer | node               | 200, 64     | x 64 to 336, y 32 to 96    | C4      |
+| `payments`        | Payments service | `payments-service` | services | node               | 200, 240    | x 64 to 336, y 208 to 272  | C4      |
+| `cache`           | Balance cache    | `cache`            | services | table, 1 or 4 rows | 784, 240    | x 608 to 960, y 144 to 336 | C4      |
+| `ledger`          | Wallet ledger    | `ledger`           | data     | table, 1 or 4 rows | 200, 480    | x 24 to 376, y 384 to 576  | C4      |
+| `standing-orders` | Standing orders  | `scheduler`        | data     | node               | 784, 480    | x 648 to 920, y 448 to 512 | C4      |
+
+- **RP-86** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The app, the payments service and the ledger are one column at x 200. The cache is in the row of the payments service, and the job is in the row of the ledger. So each rail is straight: 3 pairs, and the one rail of the job.
+- **RP-87** The cache is in Services, not in Data. It is a part of the payments service and not a book of record. The cache with 4 rows starts 48 px below the app, and the ledger with 4 rows starts 48 px below the cache (ID-10).
+- **RP-88** Each level rail is 272 px long, so a packet with an amount tag and a key tag has room (ST-18). The job has a rail to the ledger and no rail to the cache.
+- **RP-89** At 375 px, one window of 384 by 400 px holds the payments service and the ledger with 4 rows. A second one holds the cache with 4 rows and the job. So the table that changes is whole in its window.
+
+The [C4 scene](scenes/c4-caching-what-must-never-be-cached.md) has the edges and the reason for each place.
+
+## Lessons on the inbox model
+
+D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no row or rule above changes. The places are those of the built page.
+
+| Actor id        | Name on the node | Icon               | Zone     | Kind              | Centre x, y | Box at its tallest         | Used by |
+| --------------- | ---------------- | ------------------ | -------- | ----------------- | ----------- | -------------------------- | ------- |
+| `app`           | Mobile app       | `mobile-app`       | customer | node              | 168, 64     | x 32 to 304, y 32 to 96    | D4      |
+| `wallet`        | Wallet service   | `payments-service` | data     | node              | 168, 208    | x 32 to 304, y 176 to 240  | D4      |
+| `broker`        | Message broker   | `message-broker`   | data     | table, 1 row      | 808, 208    | x 632 to 984, y 148 to 268 | D4      |
+| `notifications` | Notifications    | `worker`           | data     | table, 0 or 1 row | 808, 416    | x 632 to 984, y 356 to 476 | D4      |
+| `ledger`        | Wallet ledger    | `database`         | data     | table, 1 row      | 200, 448    | x 24 to 376, y 388 to 508  | D4      |
+| `inbox`         | Inbox            | `database`         | data     | table, 1 row      | 200, 584    | x 24 to 376, y 524 to 644  | D4      |
+
+- **RP-90** The scene has 2 columns, from x 24 to x 984. So the window at 768 px, which is 997 px wide, has each box. The app and the wallet service are at x 168, the place of the app in the shared scene (RP-1). The ledger and the inbox are below them, at x 200. The broker is in the row of the service. So the 2 pairs of rails are straight.
+- **RP-91** The app is in Customer, and each other box is in Data (ST-10). The broker must be in the row of the service, and the 2 tables are below the service. The top of the broker is 52 px below the app (ID-10).
+- **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVT` have room above the rail.
+- **RP-93** The service and the ledger are 332 px high together, and the ledger and the inbox are 256 px. At 375 px the window is 442 px high, so it holds each of the 2 groups with 16 px around them. It does not hold the 3 boxes together: they are 468 px high.
+- **RP-94** Each table has one row, and the ledger names its columns: `credits` and `balance`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
+
+The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.

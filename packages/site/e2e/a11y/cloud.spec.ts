@@ -10,6 +10,7 @@ const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
 const B5 = '/en/lessons/b5-holds-and-available-balance/';
+const C4 = '/en/lessons/c4-caching-what-must-never-be-cached/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const E5 = '/en/lessons/e5-stand-in-processing/';
@@ -29,6 +30,7 @@ const REGISTRY = {
 };
 const WORKFLOW = { aws: 'Step Functions', azure: 'Durable Functions', gcp: 'Workflows' };
 const SCHEDULER = { aws: 'EventBridge', azure: 'Azure Functions', gcp: 'Cloud Scheduler' };
+const CACHE = { aws: 'ElastiCache', azure: 'Azure Managed Redis', gcp: 'Memorystore' };
 const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
 const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
 const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
@@ -45,6 +47,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'Step Functions': 'aws-step-functions',
   EventBridge: 'aws-eventbridge',
   DynamoDB: 'aws-dynamodb',
+  ElastiCache: 'aws-elasticache',
   'Usage plans': 'aws-api-gateway',
   'API Management': 'azure-api-management',
   'rate-limit-by-key': 'azure-api-management',
@@ -56,8 +59,9 @@ const ICONS: Readonly<Record<string, string>> = {
   'Durable Functions': 'azure-functions',
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
+  'Azure Managed Redis': 'azure-managed-redis',
 };
-/** The groups of options of five lessons, by hand: the General names and the services, the one on the box first. */
+/** The groups of options of six lessons, by hand: the General names and the services, the one on the box first. */
 const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
   [
     `${E2}aws/`,
@@ -88,6 +92,14 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
     {
       'Account ledger': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
       'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
+    },
+  ],
+  [
+    `${C4}gcp/`,
+    {
+      'Balance cache': ['Memorystore for Valkey', 'Memorystore for Redis Cluster'],
+      'Wallet ledger': ['Cloud SQL for PostgreSQL', 'Spanner'],
+      'Standing orders': ['Cloud Scheduler', 'Cloud SQL for PostgreSQL, pg_cron extension'],
     },
   ],
   [`${E5}gcp/`, { 'Stand-in limits, Stand-in log': ['Cloud SQL for PostgreSQL', 'Firestore'] }],
@@ -181,6 +193,11 @@ const LESSONS = [
     },
   },
   {
+    url: C4,
+    boxes: { 'Balance cache': CACHE, 'Wallet ledger': DATABASE, 'Standing orders': SCHEDULER },
+    sentence: undefined,
+  },
+  {
     url: '/en/lessons/d1-dual-writes-outbox-cdc/',
     boxes: { 'Wallet ledger': DATABASE, Outbox: DATABASE, Relay: OWN, 'Message broker': QUEUE },
     sentence: {
@@ -211,6 +228,22 @@ const LESSONS = [
       azure:
         'Durable Functions: the orchestration continues from its history. An activity can run again, so each step must be idempotent.',
       gcp: 'Workflows: an HTTP call runs at most one time by default. Add a retry policy, and make each step idempotent.',
+    },
+  },
+  {
+    url: '/en/lessons/d4-inbox-idempotent-consumer/',
+    boxes: {
+      'Message broker': QUEUE,
+      'Wallet service': OWN,
+      'Wallet ledger': DATABASE,
+      Inbox: DATABASE,
+    },
+    sentence: {
+      step: 'options',
+      aws: 'Amazon SQS: a FIFO queue removes a repeated send in a 5-minute interval. After that, the inbox must reject it.',
+      azure:
+        'Service Bus: duplicate detection compares the message ID in a window of 7 days at most. Keep the inbox.',
+      gcp: 'Pub/Sub: exactly-once delivery is for a pull subscription in one region. A second publish has a new message ID.',
     },
   },
   {

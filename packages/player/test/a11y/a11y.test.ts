@@ -21,10 +21,19 @@ import { attr, walk } from '../../src/render/svg/vtree.ts';
 import type { VNode } from '../../src/render/svg/vtree.ts';
 import { createSvgRenderer } from '../../src/render/svg/renderer.ts';
 import { mountTransport } from '../../src/transport/transport.ts';
+import { buildTimeline } from '../../src/scheduler/timeline.ts';
 import { PlayerSettings } from '../../src/settings.ts';
 import { cases, frameAt } from '../render/cases.ts';
 import { FakeDocument, FakeElement } from '../render/fake-dom.ts';
-import { FakeTimeline, RecordingRenderer, clone, example, flush, lesson } from '../helpers.ts';
+import {
+  FakeTimeline,
+  RecordingRenderer,
+  clone,
+  example,
+  flush,
+  lesson,
+  twoViolations,
+} from '../helpers.ts';
 import type { Trace } from '../../src/types/index.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../ui-fake.ts';
 
@@ -237,6 +246,36 @@ void test('violationsIn gives amount then currency from the shared formatter', (
   const text = t.steps.flatMap((_, i) => violationsIn(t, i)).map((v) => v.text);
   assert.ok(text.length > 0);
   for (const x of text) assert.match(x, /\d\.\d\d [A-Z]{3}|\d [A-Z]{3}/);
+});
+
+/** `duplicate-without-key` with a lesson that has one invariant on its page. */
+const withInvariant = (id: string) => {
+  const base = clone(lesson('b1-lesson.json'));
+  return { ...base, invariants: [{ id, label: 'The one on the page' }] };
+};
+
+void test('an invariant that is not on the page is not announced, diffed or listed', () => {
+  const trace = twoViolations();
+  for (const [shown, count] of [
+    ['charged-once', 1],
+    ['debits-equal-credits', 1],
+    ['on-the-page-only', 0],
+  ] as const) {
+    const t = buildTimeline({ trace, lesson: withInvariant(shown) });
+    const all = t.steps.map((_, i) => i);
+    const said = all.flatMap((i) => violationsIn(t, i)).map((v) => v.text);
+    assert.equal(said.length, count, shown);
+    assert.ok(said.every((x) => x.startsWith('The one on the page: violated.')));
+    const diff = all.flatMap((i) => stateDiff(t, i)).filter((l) => l.kind === 'invariant');
+    const listed = trace.events.filter((e) => e.kind === 'invariant' && sentenceFor(t, e));
+    assert.equal(diff.length, listed.length, shown);
+    assert.ok(diff.every((l) => l.text.startsWith('The one on the page: ')));
+    assert.equal(diff.filter((l) => l.text.includes('violated')).length, count, shown);
+  }
+  // A lesson that declares none shows what the run carries, so both are said.
+  const bare = { ...withInvariant('x'), invariants: [] };
+  const t = buildTimeline({ trace, lesson: bare });
+  assert.equal(t.steps.flatMap((_, i) => violationsIn(t, i)).length, 2);
 });
 
 // ---- the transcript ----

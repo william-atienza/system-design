@@ -343,9 +343,17 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | available balance  | the ledger balance minus the holds                                   | free balance, spendable balance    |
 | reject a transfer  | the available balance is too low, so the ledger posts nothing        | refuse, decline                    |
 | release (a hold)   | to end a hold with no posting                                        | void, free, unblock                |
-| expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
+| expiry time        | the time at which a hold, or a value in a cache, ends                | time to live, TTL                  |
 | sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
 | balance authority  | the one system that decides if money is available                    | balance master, balance owner      |
+| hit                | the cache has the value that a request asks for                      | cache match                        |
+| miss               | the cache does not have the value that a request asks for            | fault, not found                   |
+| fill (a cache)     | to write a value from the ledger into the cache                      | load, warm, populate               |
+| hot key            | a key that many requests read at one time                            | popular key, hotspot               |
+| herd               | many requests that reach the ledger together, because keys expire    | stampede, avalanche                |
+| in line            | a request waits at the ledger, because the ledger does other work    | queued, backlog                    |
+| inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
+| keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
 
 Add a word in the same pull request as the first text that uses it.
 

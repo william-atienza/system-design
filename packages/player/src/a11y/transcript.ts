@@ -1,7 +1,8 @@
 // The transcript (A11Y-7 to A11Y-10): the whole run as an ordered list of steps. Each step has its
 // card text and a table of its events: number, simulated time, actor, event, detail and invariant
 // status. It is built from the same timeline and trace as the scene, so it holds every event,
-// state change, amount and violation the animation shows, with full values (K-24). It opens with
+// state change, amount and violation the animation shows, with full values (K-24). It leaves out
+// the checks of an invariant that is not on the bar. It opens with
 // `T` or its button, marks the current step, and returns focus to its opener on close.
 import { words } from '../scene/vocabulary.ts';
 import { renderBlocks } from '../card/prose.ts';
@@ -110,9 +111,9 @@ export function createTranscript(options: TranscriptOptions): Transcript {
         const e = events[seq];
         if (!e) continue;
         if (e.kind === 'marker') markers += 1;
-        else listed += 1;
         const s = sentenceFor(own, e);
         if (s === null) continue;
+        listed += 1;
         const text = (value: string): HTMLElement => make(doc, 'td', {}, value);
         const show = makeButton(
           doc,

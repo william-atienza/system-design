@@ -17,9 +17,11 @@ const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
+const C4 = '/en/lessons/c4-caching-what-must-never-be-cached/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D2 = '/en/lessons/d2-queues-and-logs/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
+const D4 = '/en/lessons/d4-inbox-idempotent-consumer/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
@@ -79,6 +81,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
     null, 'app',
   ],
+  // The stills `options` and `costs` are null. The last run is `herd-spread-expiry`.
+  // prettier-ignore
+  [C4]: [
+    'app', 'ledger', 'app', 'app', 'app', 'app', 'app', 'payments', 'app', 'app', 'app', 'cache',
+    'ledger', 'app', 'cache', 'app', 'app', null, null,
+  ],
   // prettier-ignore
   [D1]: [
     'payments', 'broker', 'ledger', null, null, 'ledger', 'relay', 'notifications', 'broker',
@@ -94,6 +102,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [D2]: [
     'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
     'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'worker-1', 'broker',
+  ],
+  // The stills `options` and `costs` are null. The last run is `inbox-late-replay`.
+  // prettier-ignore
+  [D4]: [
+    'app', 'ledger', 'app', 'notifications', 'ledger', 'app', 'ledger', 'notifications', 'wallet',
+    'app', 'inbox', 'app', null, 'broker', 'inbox', 'ledger', 'app', null,
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore

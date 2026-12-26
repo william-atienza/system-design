@@ -51,6 +51,13 @@
       "sha256": "e044947a855478352e2a6223fba5e2814da6dc4efd1b1af49eeb878ffb1b5b6b"
     },
     {
+      "name": "aws-elasticache",
+      "shows": "Amazon ElastiCache",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Databases/64/Arch_Amazon-ElastiCache_64.png",
+      "sha256": "f4a625fa3fb6bceaf5655c0a130bf2abe2932b22e94ae51ad50dce02217b1727"
+    },
+    {
       "name": "aws-eventbridge",
       "shows": "Amazon EventBridge",
       "pack": "aws",
@@ -131,6 +138,14 @@
       "path": "Azure_Public_Service_Icons/Icons/compute/10029-icon-service-Function-Apps.svg",
       "sha256": "56a838378ea6381a07a852ff4a9751fd44217285c03c2ef5c72609fdac993b45",
       "original_sha256": "1a6c9c108d5f63f7b78bc6fbc464059acd2eaa8c1d111e9bcd28a8b2cdf470b9"
+    },
+    {
+      "name": "azure-managed-redis",
+      "shows": "Azure Managed Redis",
+      "pack": "azure",
+      "path": "Azure_Public_Service_Icons/Icons/databases/03675-icon-service-Azure-Managed-Redis.svg",
+      "sha256": "3335dc890aeb87c8c9ca3d9d8bf5117ac9351aaf112f25b92930838e0a7db7b1",
+      "original_sha256": "fa4b65d5946115084be1e842ecb934ab7f01b3019a450d19640ea3c3eaf9bab0"
     },
     {
       "name": "azure-service-bus",
