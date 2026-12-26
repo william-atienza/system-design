@@ -440,7 +440,7 @@ impl Code {
                 "name one to three amounts on a statement screen, one on a balance screen and at most one on any other screen; mark only a statement line pending; write as_of only on a balance screen"
             }
             Self::AppAge => {
-                "set as_of to the marker of the event that reads or copies this balance in the run of its run value, or to the marker of the run value for a balance of this moment"
+                "set as_of to the marker of the event that reads or copies this balance in the run of its run value, or to the marker of the run value for a present balance"
             }
             Self::PredictText => {
                 "write \"- <step-id>: <question>\" with a nested \"- <option-id>: <text>\" per option and \"- Reason: <text>\" in \"## Predict\", plain text"

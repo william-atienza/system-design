@@ -400,7 +400,7 @@ fn an_age_the_run_cannot_give_fails() {
         "amounts = [\"first-debit\"], as_of = \"charged-again\"",
         "is at 2055 ms, after the event of run value `first-debit` at 55 ms",
     );
-    // An age belongs to the run that the step plays. A balance of this moment does not.
+    // An age belongs to the run that the step plays. A present balance does not.
     let on_replayed = |as_of: &'static str| {
         move |t: &str, s: &str| {
             let at = t.find("id = \"replayed\"").unwrap();

@@ -155,4 +155,23 @@ mod tests {
             serde_json::json!({ "row": { "balance": { "minor": "50000", "currency": "USD" } } });
         assert!(!holds(&row, &money));
     }
+
+    #[test]
+    fn a_marker_names_its_first_event_and_equal_times_are_now() {
+        let v: RunValue = serde_json::from_value(serde_json::json!({
+            "name": "shown", "money": { "minor": "50000", "currency": "EUR" },
+            "scenario": "herd", "marker": "shown", "field": "balance",
+        }))
+        .unwrap();
+        let event = |t: u64, marker: &str| {
+            serde_json::json!({ "t": t, "marker": marker,
+                "payload": { "balance": { "minor": "50000", "currency": "EUR" } } })
+        };
+        let run = serde_json::json!({ "events": [
+            event(10, "filled"), event(40, "filled"), event(90, "read"), event(90, "shown"),
+            event(200, "shown"),
+        ] });
+        assert_eq!(age(&run, &v, "filled"), Ok(80));
+        assert_eq!(age(&run, &v, "read"), Ok(0));
+    }
 }

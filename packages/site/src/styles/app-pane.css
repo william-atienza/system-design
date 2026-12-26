@@ -242,7 +242,6 @@
 .app-number {
   font-size: var(--ls-text-16);
   line-height: var(--ls-leading-16);
-  font-weight: var(--ls-weight-strong);
 }
 
 .app-currency {

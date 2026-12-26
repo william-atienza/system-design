@@ -428,7 +428,7 @@ pub fn json_schema() -> Value {
         o.insert(
             "age_ms".into(),
             json!({
-                "description": "The age of the balance in milliseconds of the run: from the event marked as_of to the event of the run value. 0 is a balance of this moment. Present when as_of is.",
+                "description": "The age of the balance in milliseconds of the run: from the event marked as_of to the event of the run value. 0 is a present balance. Present when as_of is.",
                 "type": "integer",
                 "minimum": 0,
             }),

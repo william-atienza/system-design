@@ -438,6 +438,8 @@ The optional `## Designs` section (P1-105) needs no new version, for the same re
 
 Money run values and pending statement lines (#267) are part of 1.2, by the Solution Architect's ruling on P0-83. They complete the `app` field that 1.2 added: its amounts were always meant to be money, and no run value could hold one. Every valid 1.2 file stays valid and builds to the same bytes, a 1.0 or 1.1 lesson may use neither (SDC077), and every reader of the format ships from this repository, so a new version would tell no reader anything. The trace contract is unchanged.
 
+The optional `as_of` of the `balance` screen (P1-144) is part of 1.2 and needs no new version (ruling of the Solution Architect on #403). `sdc build` writes it with `age_ms` into `steps[].app`. Every valid file stays valid and builds to the same bytes. A 1.0 or 1.1 lesson has no `app` field, so it cannot use `as_of`. The trace contract is unchanged.
+
 A new stage, app screen or lens kind is additive and needs no new version. Renaming or removing one after a lesson uses it is a major version, as for fault kinds.
 
 A new fault kind is additive and raises the minor version. Renaming or removing a fault kind after the first lesson ships is a major version, with an `sdc` migration.
