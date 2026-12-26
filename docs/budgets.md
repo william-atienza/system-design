@@ -60,6 +60,8 @@ The figures of the six runs in the file give these times, without the setup of a
 
 The last two lines are a dry run. B5 plays as D2 (556 s), E5 as E1 (345 s), and each compare row as that of B1 (144 s). The new rows have no figure, so the division uses the largest figure of their kind. Before this division, the longest job took 1,246 s in the same six runs.
 
+**After B5 and E5.** The real figures are 410 s for B5 and 860 s for E5, which has the longest play (143 s). With them, the longest shard has 860 s and the next one has 783 s. The row of E5 is alone in its shard, so one more shard does not make the longest shard shorter. A job with this row takes about 16 minutes with its setup. The limit is 25 minutes.
+
 Before a change of the rows, run `node --test tools/budget/perf.test.mjs`. It runs in `budget-perf`, on the same changes as the frame shards.
 
 **Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
@@ -134,12 +136,22 @@ P0-41 slice 6 ([#387](https://github.com/william-atienza/system-design/pull/387)
 | E2 full at 1x | 16.56, 15.75, 14.81, 14.34, 14.97, 13.32 | 16.56        | 19.87           | OVER 8 ms; #250         |
 | G1 full at 1x | 16.60, 16.03, 17.55, 15.36, 15.43, 16.61 | 17.55        | 21.06           | OVER 8 ms; #250         |
 
+P0-41 slice 10 gives five more full plays their first record at 1x, in the same way: B5, D2 and E5 are new lessons, and #398 changed the data of G3 and G4. The figures are from six machines of run 51929218413. That run measured the site of `main` at d7ff0c9 with the harness of the gate, but at 1x only. Its commit is c5e105d, on a branch that never merges. Before the record, the gate job had measured these rows 33 times at the heads of batch 26. Each of the 33 medians passes.
+
+| Row           | Hosted medians, ms                       | Baseline, ms | Fails above, ms | Absolute verdict, owner |
+| ------------- | ---------------------------------------- | ------------ | --------------- | ----------------------- |
+| B5 full at 1x | 16.43, 16.71, 15.67, 16.72, 14.90, 16.07 | 16.72        | 20.06           | OVER 8 ms; #250         |
+| D2 full at 1x | 16.46, 18.11, 14.44, 17.01, 15.64, 14.91 | 18.11        | 21.73           | OVER 8 ms; #250         |
+| E5 full at 1x | 16.04, 15.75, 18.42, 16.19, 16.60, 13.17 | 18.42        | 22.10           | OVER 8 ms; #250         |
+| G3 full at 1x | 17.21, 16.44, 15.43, 16.07, 16.92, 13.84 | 17.21        | 20.65           | OVER 8 ms; #250         |
+| G4 full at 1x | 14.37, 15.13, 14.25, 16.13, 15.49, 12.89 | 16.13        | 19.36           | OVER 8 ms; #250         |
+
 ### Report-only rows
 
 Ruling of the Solution Architect, 2026-12-24, on [#387](https://github.com/william-atienza/system-design/pull/387). A report-only row prints its figure and its absolute verdict (`ok` or `OVER`). It has no baseline and **no gate**: the job does not fail when the row gets worse. These rows are report only:
 
 - **Each full play at 4x.** The figures are not stable on the hosted runner. On the same player code, the runs of one row differ by up to 2 times, and sometimes by more. A baseline of six runs did not hold. D3 had 34.09 ms as its highest median, and the next run had 57.57 ms. G1 had 30.67 ms, and a later run had 36.92 ms. A gate on such figures fails at random, and a baseline high enough to stop that catches little.
-- **A full play at 1x that has no record.** This is a new lesson, or a lesson whose data changed after its record. Now these are G3 and G4: [#398](https://github.com/william-atienza/system-design/pull/398) changed their data after the six runs. The row gates when six hosted runs give it a record.
+- **A full play at 1x that has no record.** This is a new lesson, or a lesson whose data changed after its record. Now there is no such row (P0-41 slice 10). The row of a new lesson gates when six hosted runs give it a record.
 
 **What this does not change.** `main` never measured a full play, so this removes no gate that `main` has. The ten rows of the first table play as on `main`, with the same baselines and the same gate. An earlier head of #387 had baselines for all 32 full plays, and a record of seven runs for D3 at 4x. The 16 at 4x, and G3 and G4 at 1x, are gone.
 

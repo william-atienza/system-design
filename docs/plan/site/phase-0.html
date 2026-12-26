@@ -3864,6 +3864,12 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 2.9</li>
 <li><strong>Depends on:</strong> P0-23, P0-06</li>
+<li><strong>Status note (batch 26):</strong> Under testing. #427 (which
+carries #430) shows each value of a row or a chip in its order, when one
+step changes it two or more times. A step shows at most 8 passing
+values. Open: the player keeps old rows and arrival rings until the step
+ends, so E5 step 1 has 401 elements in motion on the AWS page
+(#404).</li>
 <li><strong>Goal:</strong> Render a scene-graph state as SVG in the
 Ledger Sheet grammar: zones, nodes, state chips, store tables,
 orthogonal edges and packets, in both themes.</li>
@@ -4378,6 +4384,10 @@ Front-End Developer · <strong>Model:</strong> Sonnet 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
 agent-hours (elapsed about the same); planned finish day 5.4</li>
 <li><strong>Depends on:</strong> P0-30, P1-24, P1-140</li>
+<li><strong>Status note (batch 26):</strong> Under testing. Slice 4
+(#418): the Compare script loads when the reader first starts Compare
+mode. The first load of A1, A2 and B1 was then 57,327 B of 60,000
+B.</li>
 <li><strong>Status note (batches 21 to 23):</strong> Under testing.
 Slice 3 (#376) took 1,222 B of script from each lesson page but the toy
 lesson, which lost 915 B.</li>
@@ -5928,6 +5938,16 @@ Lead · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 4.4</li>
 <li><strong>Depends on:</strong> P0-39, P0-29</li>
+<li><strong>Status note (batch 26):</strong> In progress. Slice 8
+(#417): ten shards with a balanced play time use one build of the site.
+The longest shard took 11.5 minutes (before: 20.7). Slice 9: five plays
+for each row, measured on twelve machines. The Solution Architect ruled
+that the figures do not prove half the false failures or fewer, so
+nothing changed (#426 is closed, figures in #234). Slice 10: the full
+plays of B5, D2, E5, G3 and G4 have their first record at 1x, from six
+machines, and they gate now. Their baselines are 16.13 to 18.42 ms, so
+each is over the limit of 8 ms. Open: the long frame (#250) and the
+noise of the runner (#234).</li>
 <li><strong>Status note (batches 24 and 25):</strong> In progress. #387
 is merged. Each published lesson has a row for its full play, at 1x and
 at 4x. The ten older rows and their baselines do not change. 14 full

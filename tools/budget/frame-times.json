@@ -1,5 +1,5 @@
 {
-  "source": "Seconds that each frame row takes on the hosted runner: its six plays, and for the toy lesson and B1 the profile runs. Each figure is the median of the budget-perf-frame jobs of the runs in `runs`, from the time stamps of the job logs (docs/budgets.md, Shards). The figures only divide the rows among the shards. They are no limit and no baseline. A row that is not here takes the largest figure of its kind.",
+  "source": "Seconds that each frame row takes on the hosted runner: its six plays, and for the toy lesson and B1 the profile runs. Each figure is the median of the budget-perf-frame jobs of the runs in `runs`, from the time stamps of the job logs (docs/budgets.md, Shards). The figures only divide the rows among the shards. They are no limit and no baseline. A row that is not here takes the largest figure of its kind. B5 and E5 came later (P0-41 slice 10): the median of the six runs 51902384753, 51908172158, 51919252894, 51922762404, 51922791883 and 51926415487 for B5, and of five for E5, the runs 51902384753, 51919252894, 51922791883, 51926415487 and 51929127932.",
   "runs": [
     "51769997429",
     "51827457316",
@@ -18,6 +18,7 @@
     "b1-idempotency-keys-full": 276,
     "b2-money-types-double-entry-ledger-full": 152,
     "b3-isolation-levels-and-balances-full": 351,
+    "b5-holds-and-available-balance-full": 410,
     "b7-decimals-and-rounding-in-ledgers-full": 421,
     "c1-replication-and-rpo-full": 261,
     "c2-consistency-for-balances-full": 402,
@@ -27,6 +28,7 @@
     "d7-data-formats-full": 365,
     "e1-circuit-breaker-bulkhead-full": 345,
     "e2-rate-limiting-open-banking-full": 370,
+    "e5-stand-in-processing-full": 860,
     "g1-reconciliation-full": 300,
     "g3-active-passive-disaster-recovery-full": 641,
     "g4-active-active-regions-full": 293,

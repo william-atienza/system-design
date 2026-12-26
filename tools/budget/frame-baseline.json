@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson at 1x as rows of its own (`<lesson>-full`); they name run 51627735896. A full play with no row here is report only: each full play at 4x, and at 1x a lesson that is new or whose data changed after its record (docs/budgets.md, Report-only rows).",
+  "source": "Batch 10 ruling 1 (Fable lead, 2026-12-05) on #198, as amended the same day: the frame rows below are a ratchet. Each is judged against its baseline and fails when its median is more than `tolerance` worse. The absolute limits of budgets.json still print and are manual release checks (docs/budgets.md). Re-recorded downward by #234 (P0-41, batch 12 lane B) at 4138774, and A1 and A2 added by batch 12 ruling 8: a row's baseline is the highest of six hosted budget-perf-frame medians of the top-level `runs` (run 48922979367 attempts 2 to 7; attempt 1 failed to install its browser and measured nothing). Lower a baseline when the code gets faster; never raise one to make a run pass. A change to a lesson's event workload re-records that lesson's rows in the same change. Remove a row when it passes its absolute limit (docs/budgets.md, Ratchet). P0-41 slice 6 (PR #387) added the full play of each published lesson at 1x as rows of its own (`<lesson>-full`); they name run 51627735896. Slice 10 added B5, D2, E5, G3 and G4 the same way, from six machines of run 51929218413. A full play with no row here is report only: each full play at 4x, and at 1x a lesson that is new or whose data changed after its record (docs/budgets.md, Report-only rows).",
   "tolerance": 0.2,
   "runs": [
     {
@@ -755,6 +755,221 @@
             "run": 51627735896,
             "attempt": 6,
             "job": 159626187074
+          }
+        ]
+      },
+      "b5-holds-and-available-balance-full": {
+        "baseline": 16.72,
+        "medians": [16.43, 16.71, 15.67, 16.72, 14.9, 16.07],
+        "owner": "#250; full play, first record (P0-41 slice 10): six hosted machines at c5e105d (the site of main at d7ff0c9), run 51929218413, highest median",
+        "runs": [
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612697
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612729
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612677
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612634
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612703
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612724
+          }
+        ]
+      },
+      "d2-queues-and-logs-full": {
+        "baseline": 18.11,
+        "medians": [16.46, 18.11, 14.44, 17.01, 15.64, 14.91],
+        "owner": "#250; full play, first record (P0-41 slice 10): six hosted machines at c5e105d (the site of main at d7ff0c9), run 51929218413, highest median",
+        "runs": [
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612697
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612729
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612677
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612634
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612703
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612724
+          }
+        ]
+      },
+      "e5-stand-in-processing-full": {
+        "baseline": 18.42,
+        "medians": [16.04, 15.75, 18.42, 16.19, 16.6, 13.17],
+        "owner": "#250; full play, first record (P0-41 slice 10): six hosted machines at c5e105d (the site of main at d7ff0c9), run 51929218413, highest median",
+        "runs": [
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612697
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612729
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612677
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612634
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612703
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612724
+          }
+        ]
+      },
+      "g3-active-passive-disaster-recovery-full": {
+        "baseline": 17.21,
+        "medians": [17.21, 16.44, 15.43, 16.07, 16.92, 13.84],
+        "owner": "#250; full play, first record (P0-41 slice 10): six hosted machines at c5e105d (the site of main at d7ff0c9), run 51929218413, highest median",
+        "runs": [
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612697
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612729
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612677
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612634
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612703
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612724
+          }
+        ]
+      },
+      "g4-active-active-regions-full": {
+        "baseline": 16.13,
+        "medians": [14.37, 15.13, 14.25, 16.13, 15.49, 12.89],
+        "owner": "#250; full play, first record (P0-41 slice 10): six hosted machines at c5e105d (the site of main at d7ff0c9), run 51929218413, highest median",
+        "runs": [
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612697
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612729
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612677
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612634
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612703
+          },
+          {
+            "sha": "c5e105d",
+            "run": 51929218413,
+            "attempt": 1,
+            "job": 160554612724
           }
         ]
       }
