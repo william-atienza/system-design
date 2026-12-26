@@ -28,7 +28,8 @@
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
 # playing step has a stage. No lens notes, as D3. The app view of a step shows the
-# payment that its card speaks about: pay-1 in `crash` and `lost`, pay-2 in `sends-again`.
+# payment that its card speaks about. A step with no `app`, such as `sends-again`, keeps the view
+# before it.
 schema_version = "1.2"
 id = "c1"
 slug = "replication-and-rpo"

@@ -41,7 +41,7 @@
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 11a5ac48e9ebb810  28700 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
-408bbb4dd00d9e33  32786 lessons/e1/lesson.json
+8fc8d2c4c43d2282  32838 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
 ffdc66878f495624   5442 traces/a1/happy-path.json
 550572a49411a018   5823 traces/a1/slow-core-flat-timeouts.json

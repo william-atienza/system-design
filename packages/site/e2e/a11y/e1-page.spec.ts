@@ -90,7 +90,9 @@ lessonPageTests({
     'unknown',
     'failed',
     'sending',
-    ...Array<'done'>(11).fill('done'),
+    ...Array<'done'>(9).fill('done'),
+    'unknown',
+    'unknown',
   ],
   amounts: ['120.00 EUR', '120.00 EUR', '120.00 EUR', '120.00 EUR'],
   questions: [

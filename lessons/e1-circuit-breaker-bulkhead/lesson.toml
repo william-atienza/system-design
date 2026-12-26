@@ -318,6 +318,7 @@ id = "decide-no-reply"
 part = "decide"
 card = "decision"
 marker = "timeout"
+app = { screen = "unknown" }
 
 [[steps]]
 id = "decide-probe-count"
