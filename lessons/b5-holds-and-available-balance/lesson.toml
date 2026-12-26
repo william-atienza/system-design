@@ -22,12 +22,12 @@ mitigates = ["mf-12", "mf-24"]
 supported_faults = ["delay"]
 
 # Scene: docs/design/scenes/b5-holds-and-available-balance.md. The boxes are in 2 columns, from
-# x 24 to x 992, so the window at 768 px shows each box. The left column has the ledger, with the
+# x 24 to x 968, so the window at 768 px shows each box. The left column has the ledger, with the
 # sweeper above it and the merchant below it. So a phone shows the full ledger table when a step
 # ends at the merchant. The capture and the release enter the bottom and the top of the ledger, so
 # their amount tags are inside the window of a phone. The right column has the app, the
 # authorisation service and the card processor. So each of the 4 pairs of rails is straight.
-# The merchant is 64 px more to the left than the ledger, so the window of a phone does not cut its
+# The merchant is 88 px more to the left than the ledger, so the window of a phone does not cut its
 # chip at `capture-late`.
 # Zones (ST-10): the merchant and the card processor are external parties. The authorisation
 # service and the sweeper are in Data, in the row and the column of the ledger. The lesson teaches
@@ -36,12 +36,12 @@ supported_faults = ["delay"]
 # ledger first, the window stays on the ledger and the sweeper at the step `swept`.
 [scene]
 actors = [
-  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 224, y = 376 },
+  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 248, y = 376 },
   { id = "merchant", name = "Merchant", icon = "merchant-device", zone = "external", x = 160, y = 592 },
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 856, y = 64 },
-  { id = "processor", name = "Card processor", icon = "card-network", zone = "external", x = 856, y = 592 },
-  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "data", x = 856, y = 376 },
-  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "data", x = 224, y = 176 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 832, y = 64 },
+  { id = "processor", name = "Card processor", icon = "card-network", zone = "external", x = 832, y = 592 },
+  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "data", x = 832, y = 376 },
+  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "data", x = 248, y = 176 },
 ]
 edges = [
   { id = "merchant-to-processor", from = "merchant", to = "processor", style = "sync" },

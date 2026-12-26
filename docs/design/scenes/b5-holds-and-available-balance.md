@@ -15,19 +15,20 @@ Sources:
 
 | Actor id        | Name on the node | Icon               | Zone     | Kind  | Centre x, y |
 | --------------- | ---------------- | ------------------ | -------- | ----- | ----------- |
-| `ledger`        | Account ledger   | `ledger`           | data     | store | 224, 376    |
+| `ledger`        | Account ledger   | `ledger`           | data     | store | 248, 376    |
 | `merchant`      | Merchant         | `merchant-device`  | external | node  | 160, 592    |
-| `app`           | Mobile app       | `mobile-app`       | customer | node  | 856, 64     |
-| `processor`     | Card processor   | `card-network`     | external | node  | 856, 592    |
-| `authorisation` | Authorisation    | `payments-service` | data     | node  | 856, 376    |
-| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node  | 224, 176    |
+| `app`           | Mobile app       | `mobile-app`       | customer | node  | 832, 64     |
+| `processor`     | Card processor   | `card-network`     | external | node  | 832, 592    |
+| `authorisation` | Authorisation    | `payments-service` | data     | node  | 832, 376    |
+| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node  | 248, 176    |
 
-- The scene has 2 columns. At the left: the sweeper and the ledger at x 224, and the merchant at x 160. At the right, x 856: the app, the authorisation service and the card processor.
+- The scene has 2 columns. At the left: the sweeper and the ledger at x 248, and the merchant at x 160. At the right, x 832: the app, the authorisation service and the card processor.
 - The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight (SDC092).
 - The capture has no reply. Its rail goes from the card processor to the bottom of the ledger. The release of the sweeper goes into the top of the ledger. So the amount tags of both are in the window of a phone.
 - The ledger is the first actor. The camera of a phone reads the actors in order (CAM-14), so the window stays on the ledger at `swept`.
 - The merchant is 216 px below the ledger. So at 375 px its chip is whole when the window has the ledger (RSP-10).
-- At `capture-late` the capture stops in the middle of its rail. The window of a phone then starts at x 283, and the chip of the merchant ends at x 282. So no edge cuts the chip.
+- At `capture-late` the capture stops in the middle of its rail. The window of a phone then starts at x 282 or more, and the chip of the merchant ends at x 282. So no edge cuts the chip.
+- The amount tag beside the card processor ends before the label of the zone "External parties" at scale 0.72 (x 832, not more).
 - Each box ends before x 997, the right edge of the window at 768 px.
 - The sweeper is only in the runs of the design `hold-reference`. The other runs do not draw it.
 - The ledger table shows the key, `status` and `amount` (K-7). It names no columns.
@@ -89,8 +90,7 @@ The phone shows what the app tells the customer (PANE-7). At steps 4 to 6 it sho
 
 ## Known gaps
 
-- At 375 px with reduced motion, the window has the full ledger and cuts the packet beside it. This is the transfer at steps 6 and 16, and the hold at steps 8, 11 and 14. Its amount tag shows 4 or 5 characters. The card and the app view give the amount.
-- At 768 px with reduced motion, the last 2 characters of the tag "120.00 EUR" beside the card processor are cut at steps 2, 4, 8, 11 and 14. The number is whole.
+- At 375 px with reduced motion, the window has the full ledger and cuts the packet beside it. This is the transfer at steps 6 and 16, and the hold at steps 8, 11 and 14. Its amount tag shows 2 or 3 characters. The card and the app view give the amount.
 - At 375 px, step 9 ends at the app. The ledger does not change in that step. Step 5 ends at the capture, in the middle of its rail.
 - At 375 px, a still shows the top left of the scene: the sweeper and the top of the ledger (RSP-7).
 - At steps 3, 5, 9, 12 and 15, the order number of the capture is at the right of the authorisation service, far from its rail. D2 has the same gap. A correction needs player code.
