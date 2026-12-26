@@ -2551,7 +2551,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 8.9
 - **Depends on:** P1-35
-- **Status note (batch 27):** In progress. The caching model of C4 is merged (#433, corrected in #437). The herd has 9 keys, not 12. At most 12 elements can move at one time. Also, a packet covered an order badge that had 2 digits. The models of C3 and C5 are open. With the C2 phone view, `module-c` has 125,320 B. The allowance of batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5 possibly need a second bundle.
+- **Status note (batch 27):** In progress. The caching model of C4 is merged (#433, corrected in #437). The herd has 9 keys, not 12, because a packet covered an order badge that had 2 digits. The models of C3 and C5 are open. With the C2 phone view, `module-c` has 125,320 B. The allowance of batch 27 was 125,000 B, and the lead permits 126,000 B. So C3 and C5 possibly need a second bundle.
 - **Goal:** Models show hot-account contention under partitioning, a stale cached balance being spent, and a CQRS view lagging its ledger, each with its fix.
 - **Context:** "Phase 1: general system design" (module C, overlap rules: C3 is the concept lesson for hot keys, I8 applies it); "Trace contract"; "Scenarios and fault injection". Catalogue: MF-17, MF-31.
 - **Scope:**
