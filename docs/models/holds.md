@@ -171,8 +171,8 @@ A run records each marker at most once.
 | `transfer-refused`  | the refusal that leaves the ledger                                                |
 | `transfer-answered` | the app, when it gets the answer                                                  |
 | `hold-not-found`    | a marker on the ledger: a capture finds no open hold                              |
-| `hold-captured`     | the row of the hold, when it changes to `captured`                                |
-| `capture-posted`    | the `ledger` row, when the capture is posted                                      |
+| `capture-posted`    | the `ledger` row, when the capture is posted: the first row of its transaction    |
+| `hold-captured`     | the row of the hold, when it changes to `captured`: the last row                  |
 | `overdrawn`         | a marker on the ledger: available is below zero                                   |
 | `reversal-sent`     | the reversal that leaves the merchant                                             |
 | `hold-released`     | the row of the hold, when a reversal releases it                                  |

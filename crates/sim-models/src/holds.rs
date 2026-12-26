@@ -139,8 +139,8 @@
 //! | `transfer-refused` | the refusal leaves the ledger |
 //! | `transfer-answered` | the app, when it gets the answer |
 //! | `hold-not-found` | a `marker` event on `ledger`: a capture finds no open hold |
-//! | `hold-captured` | the row of the hold, when it changes to `captured` |
-//! | `capture-posted` | the `ledger` row, when the capture is posted |
+//! | `capture-posted` | the `ledger` row, when the capture is posted: the first row of its transaction |
+//! | `hold-captured` | the row of the hold, when it changes to `captured`: the last row |
 //! | `overdrawn` | a `marker` event on `ledger`: available is below zero |
 //! | `reversal-sent` | the reversal leaves the merchant |
 //! | `hold-released` | the row of the hold, when a reversal releases it |
@@ -695,9 +695,19 @@ impl AccountHolds {
         Ok(())
     }
 
-    /// Writes the three balance rows of one transaction. `note` is on the first row that
-    /// changes.
+    /// Writes the three balance rows of one transaction, and says if the account is overdrawn.
+    /// `note` is on the first row that changes.
     fn show(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        group: &Slug,
+        note: Annotations,
+    ) -> Result<(), Error> {
+        Self::balances(state, ctx, group, note)?;
+        Self::warn(state, ctx)
+    }
+
+    fn balances(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         group: &Slug,
@@ -715,6 +725,10 @@ impl AccountHolds {
                 note = Annotations::NONE;
             }
         }
+        Ok(())
+    }
+
+    fn warn(state: &State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         if state.available()?.is_negative() {
             ctx.record_marker(Some(ActorId::new(LEDGER)?), "overdrawn")?;
         }
@@ -727,7 +741,7 @@ impl AccountHolds {
         Slug::new(&format!("commit-{}", state.commits))
     }
 
-    /// Closes the hold with `to`, as the first row of the transaction `group`.
+    /// Closes the hold with `to`, as a row of the transaction `group`.
     fn close(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
@@ -809,13 +823,20 @@ impl AccountHolds {
             };
         let group = Self::transaction(state)?;
         if is_match {
-            Self::close(state, ctx, &group, HoldStatus::Captured, "hold-captured")?;
+            // The held amount below is without this hold.
+            state.hold = Some(HoldStatus::Captured);
         } else if state.design != Design::NoHold {
             ctx.record_marker(Some(ActorId::new(LEDGER)?), "hold-not-found")?;
         }
         Self::post(state, CUSTOMER, CARD_SCHEME, state.captured)?;
+        // The balances come first. A step that starts at `capture-posted` then has the full
+        // transaction, and the step before it has none of it.
         let note = ctx.marker("capture-posted")?;
-        Self::show(state, ctx, &group, note)?;
+        Self::balances(state, ctx, &group, note)?;
+        if is_match {
+            Self::close(state, ctx, &group, HoldStatus::Captured, "hold-captured")?;
+        }
+        Self::warn(state, ctx)?;
         state.authorisation_over = true;
         Self::finish(state, ctx)
     }

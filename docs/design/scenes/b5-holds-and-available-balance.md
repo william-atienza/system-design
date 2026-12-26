@@ -38,7 +38,7 @@ Decisions:
 
 - **Zones (ST-10).** The merchant and the card processor are external parties. The authorisation service and the sweeper are in Data, because they are in the row and the column of the ledger. A zone for services between the 2 rows has no space with straight rails. The lesson teaches no zone boundary. The SME can object to this.
 - **Two invariants, not three.** The model has a third: "The ledger balance equals the sum of the postings". It holds in each run. With 3 rows, the controls are below the edge of a window of 1280 x 800 px, and INV-2 puts only 2 rows side by side. The golden traces check the third invariant.
-- **The name "Account ledger" (ST-12).** The node shows rows, not `Dr` and `Cr`. The plan of batch 26 gives the name, and the node is the book of record of the balance. The model checks the journal and does not show it. The Design reviewer rules on this.
+- **The name "Account ledger" (ST-12).** The node shows rows, not `Dr` and `Cr`. The plan of batch 26 gives the name, and the node is the book of record of the balance. The model checks the journal and does not show it. This is an exception to ST-12. The Design reviewer accepted it (#427).
 - **The name "Authorisation".** "Authorisation service" has 21 characters, and the limit is 20 (SDC093). The cards say "authorisation service".
 
 ## State words
@@ -75,7 +75,7 @@ A step that binds a marker that is already used is a still (ST-29).
 | 7     | `overdrawn`                           | `no-hold-two-channels` | `capture-posted`    | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
 | 8     | `hold`                                | `hold-two-channels`    | `approved`          | `HOLD`, the row `auth-1`, held 120.00 EUR, available 380.00 EUR, `HELD`                              | Pending 120.00 EUR                              |
 | 9     | `refused`                             | `hold-two-channels`    | `capture-sent`      | `CAP` stops on its rail; `TRA`, `REF`; the app is `rejected`                                         | Payment failed 450.00 EUR                       |
-| 10    | `captured`                            | `hold-two-channels`    | `hold-captured`     | `auth-1` is `captured`; the rows change to 381.60 EUR                                                | Payment taken 118.40 EUR                        |
+| 10    | `captured`                            | `hold-two-channels`    | `capture-posted`    | `auth-1` is `captured`; the rows change to 381.60 EUR                                                | Payment taken 118.40 EUR                        |
 | 11    | `by-amount`                           | `hold-amount-match`    | `approved`          | As step 8                                                                                            | Pending 120.00 EUR                              |
 | 12    | `orphan`                              | `hold-amount-match`    | `capture-sent`      | `CAP` into the ledger; `auth-1` stays `held`; available 261.60 EUR. The second invariant is violated | Payment taken 118.40 EUR and pending 120.00 EUR |
 | 13    | `options`                             | `hold-amount-match`    | `capture-sent`      | Still                                                                                                | The same                                        |
@@ -84,7 +84,7 @@ A step that binds a marker that is already used is a still (ST-29).
 | 16    | `late-transfer`                       | `hold-late-capture`    | `transfer-sent`     | `TRA`, the rows change to 50.00 EUR, `POS`, `DONE`; `CAP` arrives                                    | Paid 450.00 EUR                                 |
 | 17    | `late-capture`                        | `hold-late-capture`    | `hold-not-found`    | The rows change to −68.40 EUR. The first invariant is violated                                       | Payment taken 450.00 and 118.40 EUR             |
 | 18    | `costs`                               | `hold-late-capture`    | `hold-not-found`    | Still                                                                                                | The same                                        |
-| 19-24 | `when-not`, `audit`, the decide steps | `hold-two-channels`    | `hold-captured`     | Stills                                                                                               | Payment taken 118.40 EUR                        |
+| 19-24 | `when-not`, `audit`, the decide steps | `hold-two-channels`    | `capture-posted`    | Stills                                                                                               | Payment taken 118.40 EUR                        |
 
 The phone shows what the app tells the customer (PANE-7). At steps 4 to 6 it shows no hold, and the hotel has an approval. At step 12 it shows 2 lines for one payment. The card says the difference each time.
 
@@ -95,7 +95,7 @@ The phone shows what the app tells the customer (PANE-7). At steps 4 to 6 it sho
 - At 375 px, steps 6 and 9 end at the app, which is the last receiver. The ledger does not change in step 9. In step 6 it changes to 50.00 EUR: the window shows this before it goes to the app, and the first invariant and the card give the amount. Step 5 ends at the card processor.
 - At 375 px, a still shows the top left of the scene: the sweeper and the top of the ledger (RSP-7).
 - At steps 3, 6, 9, 12 and 15, the order number of the capture is at the right of the authorisation service, far from its rail. D2 has the same gap. A correction needs player code.
-- In Compare mode, a step whose marker one of the 2 runs does not have says so in the card: steps 10, 17, 18 and 19 to 24. The naive run has no hold to capture.
+- In Compare mode, a step whose marker one of the 2 runs does not have says so in the card: steps 17 and 18. No run of that pair has a capture with no hold.
 - On a cloud page, the sweeper box has the name of the scheduler service. The scheduler only starts the sweeper code, and the table under the scene says so.
 
 ## Captures

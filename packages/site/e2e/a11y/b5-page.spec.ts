@@ -73,18 +73,8 @@ lessonPageTests({
       options: ['Hold found by its reference', 'hh'],
     },
     // The steps that one of the two runs in view does not have.
-    // The naive run has no hold to capture.
-    missing: [
-      'captured',
-      'late-capture',
-      'costs',
-      'when-not',
-      'audit',
-      'decide-fuel',
-      'decide-two-balances',
-      'decide-old-holds',
-      'decide-late-capture',
-    ],
+    // No run of this pair has a capture with no hold.
+    missing: ['late-capture', 'costs'],
   },
   scene: [
     { step: 'stakes', node: 'ledger', shows: ['ledgerposted500.00 EUR'], not: ['auth-1'] },

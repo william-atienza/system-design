@@ -126,7 +126,7 @@ export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): s
 const contents = reuse<readonly VNode[]>();
 const nodes = reuse<VNode>();
 
-export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | null): VNode {
+export function drawNode(ctx: DrawContext, node: NodeSpec, extraChips?: readonly VNode[]): VNode {
   const box = nodeBox(node);
   const id = `node:${node.id}`;
   const chip = ctx.state.nodes.get(node.id)?.chip ?? null;
@@ -147,8 +147,8 @@ export function drawNode(ctx: DrawContext, node: NodeSpec, extraChip?: VNode | n
     ],
     () => nodeContent(ctx, node),
   );
-  // The old chip of a crossfade is of one step alone.
-  if (extraChip) return wholeNode(ctx, node, box, id, chip, lit, inside, extraChip);
+  // The old chips of a crossfade are of one step alone.
+  if (extraChips) return wholeNode(ctx, node, box, id, chip, lit, inside, extraChips);
   return nodes(node, [inside, chip, lit, ctx.spec.zones], () =>
     wholeNode(ctx, node, box, id, chip, lit, inside),
   );
@@ -246,13 +246,13 @@ function wholeNode(
   chip: Chip | null,
   lit: string | null,
   inside: readonly VNode[],
-  extraChip?: VNode,
+  extraChips: readonly VNode[] = [],
 ): VNode {
   const role = roleOf(chip);
   const content = [...inside];
   // The chip hangs over the outline and is drawn last.
   if (chip) content.push(nodeChip(ctx, node, chip, chipId(node.id)));
-  if (extraChip) content.push(extraChip);
+  content.push(...extraChips);
   // PAL-15: a double outline is a second 1 px line inside the first, 2 px apart (device px).
   const gap = DOUBLE_OUTLINE_GAP * ctx.sprite;
   return h(

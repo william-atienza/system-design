@@ -341,6 +341,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | capture            | the request that posts the final amount of an authorisation          | completion, clearing               |
 | ledger balance     | the sum of the postings of an account                                | book balance, current balance      |
 | available balance  | the ledger balance minus the holds                                   | free balance, spendable balance    |
+| reject a transfer  | the available balance is too low, so the ledger posts nothing        | refuse, decline                    |
 | release (a hold)   | to end a hold with no posting                                        | void, free, unblock                |
 | expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
 | sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
