@@ -68,7 +68,10 @@ import {
 } from './support.ts';
 import { PREFETCH_DELAY } from '../../../player/src/player/prefetch.ts';
 
-const RATES = [1, 4] as const;
+const RATES = [1] as const;
+// Measurement only (P0-41 slice 9), never merged: the rows and the plays come from the workflow.
+const ROWS = (process.env['MEASURE_ROWS'] ?? '').split(' ');
+const PLAYS = Number(process.env['MEASURE_PLAYS']);
 const LIMIT = { 1: 8, 4: 16 } as const;
 /** The user-timing mark of each step change (the commit frame); `sda-step-b<i>` for side B. */
 const STEP_MARK = 'sda-step-';
@@ -181,7 +184,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     compareCommit: Record<string, number[]>;
   } = { frameWork1x: {}, frameWork4x: {}, compareCommit: {} };
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
-  const measured = shardOf(
+  const all = shardOf(
     [
       ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, 'question'] as const),
       ...Object.entries(FULL_PLAY_LESSONS).map(([l, p]) => [l, p, 'full'] as const),
@@ -190,6 +193,11 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     process.env['PERF_SHARD'],
     ([lesson]) => playSeconds(TIMES, lesson),
   );
+  const measured = ROWS.map((row) => {
+    const found = all.find(([l]) => l === row);
+    if (!found) throw new Error(`no row ${row}`);
+    return found;
+  });
   const planned = measured.reduce((sum, [lesson]) => sum + playSeconds(TIMES, lesson), 0);
   console.log(
     `frame shard ${process.env['PERF_SHARD'] ?? 'all'}: ${String(measured.length)} rows, ` +
@@ -198,7 +206,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
   // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
   // for about 87 s, and its row takes more than 10 minutes. A balanced shard can hold one row, so
   // the limit of the test is also at least two times the planned time.
-  test.setTimeout(Math.max(measured.length * 10 * 60_000, planned * 2_000));
+  test.setTimeout(Math.max(25 * 60_000, planned * 2_000));
   for (const [lesson, path, kind] of measured) {
     const compare = kind === 'compare';
     for (const rate of RATES) {
@@ -210,7 +218,7 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       const over16: number[] = [];
       if (kind === 'full' && rate === 1) Object.assign(row, { over8, over16 });
       const shared: number[] = [];
-      for (let run = 0; run < RUNS; run++) {
+      for (let run = 0; run < PLAYS; run++) {
         const events = await traced(
           browser,
           path,
@@ -243,25 +251,5 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
       if (compare) results.compareCommit[`${lesson} at ${String(rate)}x`] = shared;
     }
   }
-  for (const lesson of PROFILE_LESSONS) {
-    if (!measured.some(([l]) => l === lesson)) continue;
-    const path = FRAME_LESSONS[lesson];
-    const mine: Record<string, ReturnType<typeof frameProfile>> = (profiles[lesson] = {});
-    for (const rate of RATES) {
-      const events = await traced(browser, path, rate, PROFILE_CATEGORIES);
-      mine[`${String(rate)}x`] = frameProfile(events, () => undefined, LIMIT[rate]);
-    }
-    // Regions at 1x only: the same work, and a 4x run adds nothing to where it comes from.
-    let regions = new Map<number, string>();
-    const events = await traced(browser, path, 1, PROFILE_REGION_CATEGORIES, async (cdp, ev) => {
-      regions = await regionsOf(cdp, ev);
-    });
-    mine['regions'] = frameProfile(
-      events,
-      (id) => (id === undefined ? undefined : regions.get(id)),
-      LIMIT[1],
-    );
-  }
-  record('frame-profile', profiles);
-  check('frame-work', results);
+  record('frame-work', results);
 });
