@@ -106,6 +106,24 @@ void test('two steps that show the same thing share one view, so it neither fade
   assert.equal(model.views.length, 7);
 });
 
+void test('done-both says that two payments are paid, with a tick and no amount', () => {
+  const lesson = structuredClone(raw) as { steps: { id: string; app?: unknown }[] };
+  const step = lesson.steps.find((s) => s.id === 'compare');
+  assert.ok(step);
+  step.app = { screen: 'done-both' };
+  const model = appPane(checkLesson(lesson, 't'), 'en');
+  const view = model?.views.find((v) => v.screen === 'done-both');
+  assert.ok(view);
+  assert.equal(view.word, 'Both paid');
+  assert.equal(view.role, 'committed');
+  assert.equal(view.glyph, 'tick');
+  assert.equal(view.live, 'The app shows: Both paid.');
+  assert.equal(view.text, 'The customer’s app shows: Both paid.');
+  // One amount cannot name two payments.
+  step.app = { screen: 'done-both', amounts: ['payment'] };
+  assert.throws(() => checkLesson(lesson, 't'), /a done-both screen shows at most 0/);
+});
+
 void test('a bad app view fails the build, never the page', () => {
   const edit = (change: (steps: { id: string; app?: unknown }[]) => void): unknown => {
     const lesson = structuredClone(raw) as { steps: { id: string; app?: unknown }[] };
@@ -126,7 +144,7 @@ void test('a bad app view fails the build, never the page', () => {
         edit((s) => (on('decide', s).app = { screen: 'refunded' })),
         't',
       ),
-    /app\.screen: must be one of idle, sending, pending, done, failed, unknown, statement/,
+    /app\.screen: must be one of idle, sending, pending, done, done-both, failed, unknown, statement/,
   );
   assert.throws(
     () =>

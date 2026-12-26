@@ -51,6 +51,13 @@
       "sha256": "e044947a855478352e2a6223fba5e2814da6dc4efd1b1af49eeb878ffb1b5b6b"
     },
     {
+      "name": "aws-eventbridge",
+      "shows": "Amazon EventBridge",
+      "pack": "aws",
+      "path": "Architecture-Service-Icons_07312026/Arch_Application-Integration/64/Arch_Amazon-EventBridge_64.png",
+      "sha256": "797e5b5d1085e11a1777a17f5db3f29be64fc8c8b83a03eb9c503825acc3fce3"
+    },
+    {
       "name": "aws-glue",
       "shows": "AWS Glue",
       "pack": "aws",

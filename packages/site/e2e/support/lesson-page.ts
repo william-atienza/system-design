@@ -11,6 +11,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { companionTests, type Companions } from './companions.ts';
 import { expect, fast, test } from './fixtures.ts';
+import { setCompare } from './more.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const THEMES = ['sheet', 'vault'] as const;
@@ -71,12 +72,6 @@ async function seek(page: Page, position: number): Promise<void> {
     document.getAnimations().every((a) => a.playState !== 'running'),
   );
 }
-
-const compare = (page: Page, on: boolean): Promise<void> =>
-  page.evaluate((to) => {
-    type Host = { compare: { toggle(on: boolean): boolean } };
-    (document.querySelector('sd-player') as unknown as Host).compare.toggle(to);
-  }, on);
 
 /** The text of the scene that ends in "…": a name, a header or a cell that its box cuts. */
 const cutText = (page: Page): Promise<string[]> =>
@@ -203,9 +198,9 @@ export function lessonPageTests(c: LessonPage): void {
       let naive: Rows = base;
       for (const [i, [id]] of c.steps.entries()) {
         naive = c.compare.naive.find(([step]) => step === id)?.[1] ?? naive;
-        await compare(page, false);
+        await setCompare(page, false);
         await seek(page, i + 1);
-        await compare(page, true);
+        await setCompare(page);
         const alternative = c.compare.alternatives[id];
         const pair: readonly (readonly [string, Rows])[] = alternative
           ? [c.compare.first ?? ['Fixed design', base], alternative]

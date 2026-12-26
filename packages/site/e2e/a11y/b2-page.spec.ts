@@ -9,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { companionTests } from '../support/companions.ts';
 import { expect, fast, test } from '../support/fixtures.ts';
+import { setCompare } from '../support/more.ts';
 
 const PAGE = '/en/lessons/b2-money-types-double-entry-ledger/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -212,18 +213,10 @@ test('compare mode pairs the right designs at every step, and its card shows whe
   /** The markers of the run on side A: the naive run, and the fix in the alternatives. */
   const naive = ['opening', 'start', 'debit-written', 'service-crashed'];
   const fixed = ['opening', 'start', 'posted', 'service-crashed'];
-  const toggle = (on: boolean): Promise<void> =>
-    page.evaluate((to) => {
-      (
-        document.querySelector('sd-player') as unknown as {
-          compare: { toggle(on: boolean): boolean };
-        }
-      ).compare.toggle(to);
-    }, on);
   for (const [i, [id, , , marker]] of STEPS.entries()) {
-    await toggle(false);
+    await setCompare(page, false);
     await seek(page, i + 1);
-    await toggle(true);
+    await setCompare(page);
     const alternative = id.startsWith('alt-');
     const pair = !alternative
       ? ['Naive design', 'Fixed design']

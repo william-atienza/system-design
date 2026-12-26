@@ -4,7 +4,7 @@
 # The runs, markers, amounts and invariants are those of the model `ledger-replication` (P1-36,
 # docs/models/replication.md) and its goldens.
 #
-# The pair of rails between Payments service and Replica database has one bend (P1-256, NEP-18
+# The pair of rails between Payments service and Replica, zone B has one bend (P1-256, NEP-18
 # rule 3a): the three boxes have no straight place.
 #
 # Sources of the sentences that the model does not show:
@@ -27,7 +27,9 @@
 # is G3 (P1-103, implementation notes).
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
-# playing step has a stage. No app view and no lens notes, as D3.
+# playing step has a stage. No lens notes, as D3. The app view of a step shows the
+# payment that its card speaks about. A step with no `app`, such as `sends-again`, keeps the view
+# before it.
 schema_version = "1.2"
 id = "c1"
 slug = "replication-and-rpo"
@@ -48,8 +50,8 @@ supported_faults = ["crash-after-commit", "dependency-down"]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 232 },
-  { id = "primary", name = "Primary database", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
-  { id = "replica", name = "Replica database", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "primary", name = "Primary, zone A", icon = "database", zone = "data", x = 200, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
+  { id = "replica", name = "Replica, zone B", icon = "database", zone = "data", x = 784, y = 496, columns = [{ table = "payments", fields = ["status", "seq"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -153,7 +155,7 @@ questions = [
 
 # Steps, in part order. `replica-down` ends before the copy leaves, so that no phone window ends
 # between the two tables. `lost` and `kept` start at the timeout of Payments service, just before
-# the failover. So the camera at 1280 px shows the whole scene, and not only Replica database. A step that binds a marker that an earlier step of the same run has is a
+# the failover. So the camera at 1280 px shows the whole scene, and not only Replica, zone B. A step that binds a marker that an earlier step of the same run has is a
 # still (ST-29).
 
 [[steps]]
@@ -162,6 +164,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "two-databases"
@@ -169,6 +172,7 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "reply-first"
@@ -176,6 +180,7 @@ part = "break"
 card = "failure"
 marker = "start"
 stage = "reply"
+app = { screen = "sending", amounts = ["sent-crash"] }
 
 [[steps]]
 id = "crash"
@@ -184,6 +189,7 @@ card = "failure"
 marker = "paid"
 stage = "ledger-write"
 predict = { options = ["payment", "nothing", "pending"], answer = "nothing", reveal = "lost" }
+app = { screen = "done", amounts = ["sent-crash"] }
 
 [[steps]]
 id = "lost"
@@ -204,6 +210,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "record"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "confirmed"
@@ -219,6 +226,7 @@ card = "mechanism"
 marker = "paid"
 stage = "record"
 predict = { options = ["payment", "nothing"], answer = "payment", reveal = "kept" }
+app = { screen = "done", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "kept"
@@ -253,6 +261,7 @@ card = "trade-off"
 marker = "start"
 stage = "request"
 predict = { options = ["replies", "waits", "deletes"], answer = "waits", reveal = "writes-stop" }
+app = { screen = "sending", amounts = ["sent-replica-down"] }
 
 [[steps]]
 id = "writes-stop"
@@ -260,6 +269,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "posted"
 stage = "timeout"
+app = { screen = "unknown", amounts = ["sent-replica-down"] }
 
 [[steps]]
 id = "replica-back"
@@ -267,6 +277,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "copy-retried"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-replica-down"] }
 
 [[steps]]
 id = "costs"
@@ -339,3 +350,33 @@ step = "when-not"
 [[outcomes]]
 id = "choose-reference"
 step = "reference"
+
+# The amounts on the phone (PANE-6). All payments of a run have one amount, and the marker `start`
+# carries it.
+[[run_values]]
+name = "sent-good-day"
+money = { minor = "12000", currency = "EUR" }
+scenario = "async-good"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-crash"
+money = { minor = "12000", currency = "EUR" }
+scenario = "async-crash"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-fix"
+money = { minor = "12000", currency = "EUR" }
+scenario = "sync-crash"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-replica-down"
+money = { minor = "12000", currency = "EUR" }
+scenario = "sync-replica-down"
+marker = "start"
+field = "amount"

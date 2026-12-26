@@ -1,6 +1,6 @@
 // The C1 Replication and RPO page in real Chromium (P1-103.C1). support/lesson-page.ts says what it
-// checks. The lesson has no app view. The two alternatives are in words only: the
-// model has one replica, so compare mode offers the naive and the fixed design.
+// checks. The two alternatives are in words only: the model has one replica, so compare mode offers
+// the naive and the fixed design.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'async-good';
@@ -81,19 +81,19 @@ lessonPageTests({
     {
       step: 'two-databases',
       count: 6,
-      newest: 'Replica database → Primary database ACK 120.00 EUR 20 ms',
+      newest: 'Replica, zone B → Primary, zone A ACK 120.00 EUR 20 ms',
       meters: ['230 ms', '0'],
     },
     {
       step: 'confirmed',
       count: 5,
-      newest: 'Primary database → Payments service OK 120.00 EUR 20 ms',
+      newest: 'Primary, zone A → Payments service OK 120.00 EUR 20 ms',
       meters: ['100 ms', '0'],
     },
     {
       step: 'writes-stop',
       count: 3,
-      newest: 'Primary database → Replica database COPY 120.00 EUR lost',
+      newest: 'Primary, zone A → Replica, zone B COPY 120.00 EUR lost',
       meters: ['1 500 ms', '0'],
     },
     {
@@ -104,6 +104,22 @@ lessonPageTests({
     },
   ],
   axe: ['lost', 'kept', 'writes-stop', 'decide-reference'],
+  // `lost` keeps "Paid" for a payment that the new primary does not have.
+  screens: [
+    'sending',
+    'done',
+    'sending',
+    'done',
+    'done',
+    'done',
+    'sending',
+    'sending',
+    ...Array<'done'>(5).fill('done'),
+    'sending',
+    'unknown',
+    ...Array<'done'>(8).fill('done'),
+  ],
+  amounts: ['120.00 EUR', '120.00 EUR', '120.00 EUR'],
   questions: [
     {
       step: 3,

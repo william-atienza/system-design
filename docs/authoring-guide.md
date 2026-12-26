@@ -161,6 +161,8 @@ Actor names render at 14 px, or 12 px when the scene is scaled below 0.86. `sdc`
 | node            | 272   | 64                      |
 | store or ledger | 352   | 96 plus 24 for each row |
 
+A scene with a primary and a replica shows where each one is, in the names of the boxes: "Primary, zone A" and "Replica, zone B" in one region, or "Region A" and "Region B". The place must agree with the delays of the model. Do not write the name of a real region, such as eu-west-1. A lesson with one database shows no place.
+
 Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 64 to 616 on the grid. A store with n rows (at most 4) has its centre between 32 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The first zone label reaches y 22 at scale 0.72, so the first box needs 10 px below it. The toy lesson sits inside these ranges (client and service at x 168, store at x 1000), so it is safe to copy.
 
 A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. The columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
@@ -198,7 +200,7 @@ Of the 17 published lessons, only one box has four times "yes": the payment rout
 | API gateway, Open banking API, Message broker, Schema registry             | 1                              |
 | Core banking ledger, Payment processor, Third-party provider               | 1                              |
 | Payments, Transfers and Fee services; Payments API                         | 2: their stores are boxes      |
-| Primary and Replica database, Region A, Region B                           | 3: C1, H6                      |
+| Primary and Replica (zone A, B), Region A, B                               | 3: C1, H6                      |
 | Reconciler, Relay, Notifications                                           | 3: G1, K2, D4                  |
 | Withdrawal w-1, Withdrawal w-2                                             | A transaction, not a component |
 
@@ -314,6 +316,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | stop (of payments) | a time in which no payment completes                                 | outage, downtime                   |
 | RTO                | the longest stop that you accept                                     | recovery window                    |
 | home region        | the one region that posts the debits of an account                   | owner region, master region        |
+| zone A, zone B     | two data centres of one region ("availability zone" on a cloud)      | AZ, site                           |
 | queue              | a broker gives each event to one free worker                         | work queue, task queue             |
 | log                | a broker keeps the events in order for each reader                   | stream, topic, journal             |
 | partition          | one part of a log, with its own order and one worker                 | shard, bucket                      |
@@ -332,6 +335,16 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | refuse (a payment) | the bank says no to a payment                                        | decline, deny, reject              |
 | live payment       | a payment that comes when core banking is up again                   | fresh payment, online payment      |
 | fail open          | with no reply from a dependency, a service permits the request       | fail unsafe, default allow         |
+| authorisation      | the question of a merchant: can the customer pay this amount         | pre-auth, approval request         |
+| approve            | the bank says yes to an authorisation                                | accept, grant                      |
+| hold (of money)    | money that the ledger keeps for an approved authorisation            | block, reserve, lien               |
+| capture            | the request that posts the final amount of an authorisation          | completion, clearing               |
+| ledger balance     | the sum of the postings of an account                                | book balance, current balance      |
+| available balance  | the ledger balance minus the holds                                   | free balance, spendable balance    |
+| release (a hold)   | to end a hold with no posting                                        | void, free, unblock                |
+| expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
+| sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
+| balance authority  | the one system that decides if money is available                    | balance master, balance owner      |
 
 Add a word in the same pull request as the first text that uses it.
 
@@ -478,7 +491,7 @@ Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `sc
 
 - **Stage.** Tag each step with where it is in the payment's life: `stage = "ledger-write"` reads "STEP 2 / 5 · LEDGER WRITE". Give every playing step a stage, or none (SDC104). A playing step is the first step to show its marker in its scenario; the steps after the run has ended, such as trade-offs and decide, usually show the last marker again and need no stage. Use the word that says what the step shows, not what the lesson is about: a lost reply is `reply`, its resend is `retry`.
 - **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Ask the next question only after that step: one question is open at a time (SDC110). Put the question, the option texts and a `Reason:` in the `## Predict` section; the reason says why the answer is right and shows once it is revealed. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
-- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. The run value holds the amount in `money` ([below](#values-the-run-decides)), and the phone shows it as "120.00 EUR". To show a double charge, use `statement` with one amount for each debit. Mark a line that is held and has not posted: `{ value = "held-amount", pending = true }` reads "Pending" in place of "Payment taken".
+- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. The run value holds the amount in `money` ([below](#values-the-run-decides)), and the phone shows it as "120.00 EUR". When a run has more than one payment, show the payment that the card speaks about. When the app got "paid" for 2 payments and the card speaks about both, use `done-both`: it reads "Both paid" and has no amount. To show a double charge, use `statement` with one amount for each debit. Mark a line that is held and has not posted: `{ value = "held-amount", pending = true }` reads "Pending" in place of "Payment taken".
 - **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). A step has at most one note of each kind, in the order attacker, scope, audit (SDC109). Scope and audit notes name a note that exists in `kb/controls/` in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
 
 The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.

@@ -26,6 +26,8 @@
 # the last node of each run is then in the window (step 5: the fix does not move).
 # The stills of `alternatives`, `when-not`, `compliance` and `decide` show the end of the fix.
 # The steps of `home-down` end at `posted`, `pay-retried` and `answer-late`: no copy is on its rail then.
+# The app view of a step shows the payment that its card speaks about. `second-debit` is about both
+# payments, so its screen is `done-both`.
 schema_version = "1.2"
 id = "g4"
 slug = "active-active-regions"
@@ -139,6 +141,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "two-regions"
@@ -146,6 +149,7 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "first-debit"
@@ -154,6 +158,7 @@ card = "failure"
 marker = "start"
 stage = "ledger-write"
 predict = { options = ["rejects", "posts"], answer = "posts", reveal = "second-debit" }
+app = { screen = "sending", amounts = ["payment-amount"] }
 
 [[steps]]
 id = "second-debit"
@@ -161,6 +166,7 @@ part = "break"
 card = "failure"
 marker = "paid"
 stage = "ledger-write"
+app = { screen = "done-both" }
 
 [[steps]]
 id = "overdrawn"
@@ -175,6 +181,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "sent-home"
@@ -182,6 +189,7 @@ part = "fix"
 card = "mechanism"
 marker = "paid"
 stage = "authorise"
+app = { screen = "failed", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "agree"
@@ -207,6 +215,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-home-down"] }
 
 [[steps]]
 id = "other-home"
@@ -214,6 +223,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "posted"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["sent-home-down"] }
 
 [[steps]]
 id = "no-reply"
@@ -221,6 +231,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "pay-retried"
 stage = "retry"
+app = { screen = "sending", amounts = ["sent-home-down"] }
 
 [[steps]]
 id = "unknown"
@@ -228,6 +239,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "answer-late"
 stage = "timeout"
+app = { screen = "unknown", amounts = ["sent-home-down"] }
 
 [[steps]]
 id = "costs"
@@ -286,5 +298,28 @@ step = "when-not"
 name = "payment-amount"
 money = { minor = "30000", currency = "EUR" }
 scenario = "two-debits"
+marker = "start"
+field = "amount"
+
+# The amounts on the phone (PANE-6). All payments of a run have one amount, and the marker `start`
+# carries it.
+[[run_values]]
+name = "sent-good-day"
+money = { minor = "30000", currency = "EUR" }
+scenario = "good"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-fix"
+money = { minor = "30000", currency = "EUR" }
+scenario = "home-region"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-home-down"
+money = { minor = "20000", currency = "EUR" }
+scenario = "home-down"
 marker = "start"
 field = "amount"

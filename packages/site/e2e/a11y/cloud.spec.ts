@@ -9,6 +9,7 @@ import { expect, test } from '../support/fixtures.ts';
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
 const CLOUDS = ['aws', 'azure', 'gcp'] as const;
@@ -26,6 +27,7 @@ const REGISTRY = {
   gcp: 'Pub/Sub schema',
 };
 const WORKFLOW = { aws: 'Step Functions', azure: 'Durable Functions', gcp: 'Workflows' };
+const SCHEDULER = { aws: 'EventBridge', azure: 'Azure Functions', gcp: 'Cloud Scheduler' };
 const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
 const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
 const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
@@ -40,6 +42,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'Kinesis Data Streams': 'aws-kinesis-data-streams',
   'Glue Schema Registry': 'aws-glue',
   'Step Functions': 'aws-step-functions',
+  EventBridge: 'aws-eventbridge',
   DynamoDB: 'aws-dynamodb',
   'Usage plans': 'aws-api-gateway',
   'API Management': 'azure-api-management',
@@ -48,11 +51,12 @@ const ICONS: Readonly<Record<string, string>> = {
   'Service Bus': 'azure-service-bus',
   'Event Hubs': 'azure-event-hubs',
   'Schema Registry': 'azure-event-hubs',
+  'Azure Functions': 'azure-functions',
   'Durable Functions': 'azure-functions',
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
 };
-/** The groups of options of three lessons, by hand: the General names and the services, the one on the box first. */
+/** The groups of options of four lessons, by hand: the General names and the services, the one on the box first. */
 const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
   [
     `${E2}aws/`,
@@ -76,6 +80,13 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
     {
       'Wallet ledger, Outbox': ['Cloud SQL for PostgreSQL', 'Spanner'],
       'Message broker': ['Pub/Sub', 'Cloud Tasks'],
+    },
+  ],
+  [
+    `${B5}azure/`,
+    {
+      'Account ledger': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
+      'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
     },
   ],
 ];
@@ -134,13 +145,20 @@ const LESSONS = [
     sentence: undefined,
   },
   {
+    // The sweeper is not in the scene before the fix.
+    url: B5,
+    open: 'hold',
+    boxes: { Authorisation: OWN, 'Hold sweeper': SCHEDULER, 'Account ledger': DATABASE },
+    sentence: undefined,
+  },
+  {
     url: '/en/lessons/b7-decimals-and-rounding-in-ledgers/',
     boxes: { 'Fee ledger': DATABASE },
     sentence: undefined,
   },
   {
     url: '/en/lessons/c1-replication-and-rpo/',
-    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    boxes: { 'Primary, zone A': DATABASE, 'Replica, zone B': REPLICA },
     sentence: {
       step: 'alt-one-of-two',
       aws: 'Aurora PostgreSQL: a write does not wait for an Aurora Replica, so a replica that is down stops no write.',
@@ -151,7 +169,7 @@ const LESSONS = [
   },
   {
     url: '/en/lessons/c2-consistency-for-balances/',
-    boxes: { 'Primary database': DATABASE, 'Replica database': REPLICA },
+    boxes: { 'Primary, zone A': DATABASE, 'Replica, zone B': REPLICA },
     sentence: {
       step: 'own-write',
       aws: 'Aurora Replica: with local write forwarding, a session on the replica waits for its own writes and sends no LATE.',

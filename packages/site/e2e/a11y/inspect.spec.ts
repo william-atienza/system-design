@@ -5,6 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { setCompare } from '../support/more.ts';
 
 const LESSON = '/_fixtures/inspect/en/lessons/insp-payload-inspector/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -19,7 +20,6 @@ const SIZES = [
 
 type Host = HTMLElement & {
   player: { seek(n: number): void; position: number };
-  onCompareKey(): boolean;
 };
 interface Options {
   readonly width?: number;
@@ -44,8 +44,6 @@ const seek = (page: Page, position: number): Promise<void> =>
   }, position);
 const position = (page: Page): Promise<number | undefined> =>
   page.evaluate(() => document.querySelector<Host>('sd-player')?.player.position);
-const compare = (page: Page): Promise<boolean | undefined> =>
-  page.evaluate(() => document.querySelector<Host>('sd-player')?.onCompareKey());
 
 const opener = (page: Page): Locator => page.getByRole('button', { name: 'Inspect message' });
 const panel = (page: Page): Locator => page.getByRole('region', { name: 'Message inspector' });
@@ -292,7 +290,7 @@ test('Pin keeps the message while the steps change', async ({ page }) => {
 
 test('compare mode shows one design at a time', async ({ page }) => {
   await open(page);
-  await compare(page);
+  await setCompare(page);
   await seek(page, 5);
   await opener(page).click();
   const naive = page.locator('.inspect').getByRole('button', { name: 'Naive design' });
@@ -314,7 +312,7 @@ test('compare mode: no button on a step with no message, and an open panel says 
   page,
 }) => {
   await open(page);
-  await compare(page);
+  await setCompare(page);
   await seek(page, 6);
   await expect(opener(page)).toHaveCount(0);
   await page.locator('[data-control="play"]').focus();
@@ -329,7 +327,7 @@ test('compare mode: no button on a step with no message, and an open panel says 
   await expect(panel(page)).toContainText('This step has no message to inspect.');
 
   // One design again: the step has its messages, and the button is back.
-  await compare(page);
+  await setCompare(page, false);
   await expect(opener(page)).toBeVisible();
   await expect(count(page)).toHaveText('Message 1 of 2');
 });
@@ -365,7 +363,7 @@ for (const mode of ['one design', 'compare'] as const) {
   for (const [width, height] of SIZES) {
     test(`the layout at ${String(width)} px, ${mode}`, async ({ page }) => {
       await open(page, { width, height });
-      if (mode === 'compare') await compare(page);
+      if (mode === 'compare') await setCompare(page);
       await seek(page, 5);
       await opener(page).click();
       await expect(title(page)).toBeFocused();
@@ -521,7 +519,7 @@ for (const [slug, marked] of Object.entries(PUBLISHED)) {
   }) => {
     await open(page, { path, reduce: true });
     for (const mode of ['one design', 'compare'] as const) {
-      if (mode === 'compare') await compare(page);
+      if (mode === 'compare') await setCompare(page);
       for (const [width, height] of SIZES) {
         await page.setViewportSize({ width, height });
         for (const [n] of steps) {

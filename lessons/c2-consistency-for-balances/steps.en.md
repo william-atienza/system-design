@@ -8,7 +8,7 @@ The first payment was correct. The balance came from a late replica, so the cust
 
 ## read-replica: The naive design: read from the replica
 
-The customer pays the rent, and the primary has 380.00 EUR. The replica has the copy. Then the app reads the balance, and the service reads the replica. The app shows 380.00 EUR.
+The replica is in a different zone (data centre) of the same region. The customer pays the rent, and the primary has 380.00 EUR. The replica has the copy. Then the app reads the balance, and the service reads the replica. The app shows 380.00 EUR.
 
 ## paid: The replica is late
 

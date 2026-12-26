@@ -88,7 +88,9 @@ export default defineConfig({
         output: {
           advancedChunks: {
             groups: [
-              { name: 'player', test: /src\/player\/mount\.ts$/ },
+              // With it, the short import helper of lib/plain-import.ts, which each hook with an
+              // `import()` uses. In a chunk of its own it is one more request for 48 B.
+              { name: 'player', test: /src\/player\/mount\.ts$|vite\/preload-helper\.js$/ },
               // Scripts, and the style sheets that the home page and the lesson page share. A cloud
               // page uses the General page as a component, so the two share each style sheet of the
               // page. In one chunk, the home page would get the card styles of the lesson page
