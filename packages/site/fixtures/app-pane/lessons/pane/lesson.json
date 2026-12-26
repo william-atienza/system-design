@@ -106,6 +106,17 @@
           "kind": "paragraph"
         }
       ],
+      "balance-no-age": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app shows a balance and does not say how old it is."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
       "compare": [
         {
           "children": [
@@ -161,6 +172,28 @@
           "kind": "paragraph"
         }
       ],
+      "old-balance": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app shows a balance that it read before, and the age of that balance."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
+      "present-balance": [
+        {
+          "children": [
+            {
+              "kind": "text",
+              "text": "The app shows the balance that the ledger gives now."
+            }
+          ],
+          "kind": "paragraph"
+        }
+      ],
       "reply-lost": [
         {
           "children": [
@@ -205,6 +238,16 @@
         "minor": "12000"
       },
       "name": "payment",
+      "scenario": "fixed-reply-lost"
+    },
+    {
+      "field": "amount",
+      "marker": "replayed",
+      "money": {
+        "currency": "EUR",
+        "minor": "12000"
+      },
+      "name": "balance",
       "scenario": "fixed-reply-lost"
     }
   ],
@@ -403,6 +446,43 @@
       "marker": "done",
       "part": "decide",
       "scenario": "fixed-reply-lost"
+    },
+    {
+      "app": {
+        "age_ms": 200,
+        "amounts": ["balance"],
+        "as_of": "charged",
+        "screen": "balance"
+      },
+      "card": "decision",
+      "id": "old-balance",
+      "marker": "done",
+      "part": "decide",
+      "scenario": "fixed-reply-lost"
+    },
+    {
+      "app": {
+        "age_ms": 0,
+        "amounts": ["balance"],
+        "as_of": "replayed",
+        "screen": "balance"
+      },
+      "card": "decision",
+      "id": "present-balance",
+      "marker": "done",
+      "part": "decide",
+      "scenario": "fixed-reply-lost"
+    },
+    {
+      "app": {
+        "amounts": ["balance"],
+        "screen": "balance"
+      },
+      "card": "decision",
+      "id": "balance-no-age",
+      "marker": "done",
+      "part": "decide",
+      "scenario": "fixed-reply-lost"
     }
   ],
   "supported_faults": ["drop", "delay", "duplicate"],
@@ -410,11 +490,14 @@
   "titles": {
     "en": {
       "audit": "What an auditor can check",
+      "balance-no-age": "The app shows no age",
       "compare": "Naive and keyed, side by side",
       "costs": "What a key costs",
       "decide": "Your decision",
       "first-attempt": "The app sends one payment",
       "key-found": "The key stops a second charge",
+      "old-balance": "The app shows a copy",
+      "present-balance": "The app shows the ledger",
       "reply-lost": "The reply is lost",
       "stakes": "A retry can charge twice",
       "when-not": "When you do not need a key"

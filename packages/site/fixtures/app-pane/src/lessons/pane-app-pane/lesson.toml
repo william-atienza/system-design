@@ -1,5 +1,5 @@
 # The fixture of the customer-app pane (P1-144): the toy lesson as schema 1.2 with an `app` view on
-# eight of its nine steps, covering every screen of the closed set, a carried view (compare) and a
+# ten of its twelve steps, covering the screens of the closed set but `done-both`, a carried view (compare) and a
 # step with no view yet (stakes). The site builds a page from it only for the pane's e2e spec
 # (packages/site/e2e/support/fixture-site.ts). Refresh the compiled copy beside it with
 # packages/site/fixtures/app-pane/README.md. `payment` is a money run value (#267); the statement
@@ -52,6 +52,15 @@ name = "payment"
 money = { minor = "12000", currency = "EUR" }
 scenario = "fixed-reply-lost"
 marker = "start"
+field = "amount"
+
+# The balance screen shows an amount of a later event. The model has no balance, so the amount of
+# the payment stands in for one: this fixture shows the form of the screen, and no banking fact.
+[[run_values]]
+name = "balance"
+money = { minor = "12000", currency = "EUR" }
+scenario = "fixed-reply-lost"
+marker = "replayed"
 field = "amount"
 
 [[invariants]]
@@ -153,6 +162,28 @@ part = "decide"
 card = "decision"
 marker = "done"
 app = { screen = "idle" }
+
+# The three forms of a balance: a copy with its age, a balance of this moment, and no age.
+[[steps]]
+id = "old-balance"
+part = "decide"
+card = "decision"
+marker = "done"
+app = { screen = "balance", amounts = ["balance"], as_of = "charged" }
+
+[[steps]]
+id = "present-balance"
+part = "decide"
+card = "decision"
+marker = "done"
+app = { screen = "balance", amounts = ["balance"], as_of = "replayed" }
+
+[[steps]]
+id = "balance-no-age"
+part = "decide"
+card = "decision"
+marker = "done"
+app = { screen = "balance", amounts = ["balance"] }
 
 # The "you will be able to" checklist (schema 1.1). Each item ticks when its step completes.
 # The ids are stable: stored progress keys on them. The texts are in steps.en.md.
