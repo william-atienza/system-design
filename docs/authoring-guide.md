@@ -346,7 +346,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
 | sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
 | balance authority  | the one system that decides if money is available                    | balance master, balance owner      |
-| inbox              | the table with one row for each event that a service posted          | dedup table, processed events      |
+| inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
 
 Add a word in the same pull request as the first text that uses it.

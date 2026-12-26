@@ -60,12 +60,12 @@ Decisions:
 | ------------------- | ----------------------- | ---------------------------------------------- | ------------------------------------------------ |
 | `no-inbox-quiet`    | stakes, naive           | `no-inbox`, `first-read`                       | 20.00, then 120.00 EUR. 1 message                |
 | `no-inbox-ack-lost` | break                   | `no-inbox`; ACK LOST                           | A second credit: 220.00 EUR. 2 messages          |
-| `inbox-ack-lost`    | fix, when-not to decide | `inbox`; ACK LOST                              | The key rejects the second copy: 120.00 EUR      |
+| `inbox-ack-lost`    | fix, when-not to decide | `inbox`; ACK LOST                              | The key rejects the second delivery: 120.00 EUR  |
 | `inbox-split-stop`  | alternatives            | `inbox-two-tx`; a stop after commit 1          | A row with no credit: 20.00 EUR                  |
-| `inbox-one-tx-stop` | Compare mode only       | `inbox`; a stop before the commit              | No row. The second copy posts: 120.00 EUR        |
+| `inbox-one-tx-stop` | Compare mode only       | `inbox`; a stop before the commit              | No row. The second delivery posts: 120.00 EUR    |
 | `inbox-late-replay` | trade-offs              | `inbox`, `keep-for` 300 ms, `replay-at` 700 ms | The row is removed. The replay posts: 220.00 EUR |
 
-ACK LOST is a `drop` of the first message on `wallet-to-broker`. A stop is a crash fault on `wallet` with `restart-after` 270 ms: the service starts again after the send of the second copy. So step 11 ends with the chip `CRASHED`. Each run has seed 42 and ends at 860 ms or before.
+ACK LOST is a `drop` of the first message on `wallet-to-broker`. A stop is a crash fault on `wallet` with `restart-after` 270 ms: the service starts again after the send of the second delivery. So step 11 ends with the chip `CRASHED`. Each run has seed 42 and ends at 860 ms or before.
 
 Compare mode puts `no-inbox-ack-lost` beside `inbox-ack-lost`: the two runs have the same events to 420 ms. At steps 11 to 13 it puts `inbox-one-tx-stop` at the left of `inbox-split-stop`, and each run is at its end.
 
@@ -111,6 +111,8 @@ A step that binds a marker that is already used is a still (ST-29). The phone co
 ## Known gaps
 
 - **375 px.** One window cannot hold the service, the ledger and the inbox: they are 468 px high, and the window has 410 px for them. At step 4 the window follows the messages, so the first credit is outside it. Step 2 shows that change.
+- **375 px, step 11.** The window ends on the inbox row, and the chip `CRASHED` is outside it. The service and the inbox are 468 px high, and the window has 410 px. The camera goes to the first of two changes (CAM-14). The rail to Notifications and the tags of the `EVT` need the space between the service and the ledger, so no place of the boxes corrects this. A correction needs a change of CAM-14, and the camera script is at its size limit (PERF-8).
+- **The key tag of a moving `ACK`** covers a part of the key in the broker row, for about 1 s, at steps 3, 6, 10, 12, 14 and 17. When the packet stops, the two are clear. On a horizontal rail the tags are always below the packet (MON-2). So the scene data cannot move the tag above the rail.
 - **A passing `READ`** goes behind the chip `DUPLICATE` at steps 10 and 12, for less than 0.2 s.
 - **`inbox-one-tx-stop` plays in Compare mode only.** The card `short` gives its result in one sentence.
 - **The phone** shows the balance that the ledger has at the end of the step. At steps 2, 4, 5, 7 to 9, 11 and 14 to 16 the app does not read it in that step: it reads at the end of the run.

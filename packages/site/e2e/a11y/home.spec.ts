@@ -450,8 +450,8 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['d1', 'Dual writes, the transactional outbox and CDC', 'd1-dual-writes-outbox-cdc'],
   ['d2', 'Queues and logs', 'd2-queues-and-logs'],
   ['d3', 'Saga for transfers', 'd3-saga-for-transfers'],
-  // No message of the event format model has an amount.
   ['d4', 'Inbox: the idempotent consumer', 'd4-inbox-idempotent-consumer', '100.00 EUR'],
+  // No message of the event format model has an amount.
   ['d7', 'Data formats: JSON, Protobuf and Avro', 'd7-data-formats', ''],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],

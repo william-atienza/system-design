@@ -34,7 +34,7 @@ The inbox is a table with one row for each event. The event ID is its unique key
 
 The service sends the message after the commit, with the event ID (lesson D1). Then the ACK is lost, as before.
 
-## second-copy: The second copy meets the inbox
+## second-copy: The inbox has the row of the second delivery
 
 The broker has no ACK, so it delivers `evt-41` again. The inbox has a row with this key.
 
@@ -48,7 +48,7 @@ Here the service commits the inbox row first. A second transaction posts the cre
 
 ## short: The customer does not get 100.00 EUR
 
-The broker delivers `evt-41` again. The service finds the inbox row, posts nothing and confirms. The balance stays 20.00 EUR. This breaks "Each confirmed deposit is in the ledger". With one transaction, the same stop leaves no inbox row: the second copy posts, and the balance is 120.00 EUR.
+The broker delivers `evt-41` again. The service finds the inbox row, posts nothing and confirms. The balance stays 20.00 EUR. This breaks "Each confirmed deposit is in the ledger". With one transaction, the same stop leaves no inbox row: the second delivery posts, and the balance is 120.00 EUR.
 
 ## options: 4 places for the duplicate check
 
@@ -57,11 +57,11 @@ The broker delivers `evt-41` again. The service finds the inbox row, posts nothi
 | Inbox row in the transaction    | Row and credit commit together | One more table         |
 | Unique reference on the posting | No second table (lesson B2)    | For postings only      |
 | Cache of seen IDs               | Fast                           | Not in the same commit |
-| "Exactly-once" in the broker    | No code                        | Covers the broker only |
+| "Exactly-once" in the broker    | No second table                | Covers the broker only |
 
 ## keep-time: The cost: the inbox grows
 
-The deposit posts one time: the balance is 120.00 EUR. The inbox gets one row for each event. So the table grows each day.
+The deposit posts one time: the balance is 120.00 EUR. The inbox gets one row for each event.
 
 ## row-removed: A job removes old rows
 
@@ -94,7 +94,7 @@ Indicative (verify with SME).
 
 ## sender: The inbox does not prove the sender
 
-An attacker can send a false deposit notice with a new ID (MF-45), and the inbox accepts it. Check the signature of each notice first. For the key, use the reference of the sender and the type of message. A return has the reference of its payment (verify with SME).
+An attacker can send a false deposit notice with a new ID (MF-45), and the inbox accepts it. Check the signature and the time of each notice first. If a sender can make 2 events for one deposit, its reference and the message type are the key. A return has the reference of its payment (verify with SME).
 
 ## audit: What an auditor can check
 
@@ -110,7 +110,7 @@ Your broker keeps events for 7 days, and a team can replay them. Keep the inbox 
 
 ## decide-message: Decide: where the message starts
 
-Customers get 2 messages for one deposit. Send the message before the commit, or after it with the event ID? After it. Before the commit, a message can go out for a credit that does not commit. With the event ID, the notifications service can reject a duplicate.
+Customers get 2 messages for one deposit. Send the message before the commit, or after it with the event ID? After it. Before the commit, a message can go out for a credit that does not commit. With the event ID, the notifications service can reject a duplicate. An outbox keeps the message if the service stops (lesson D1).
 
 ## decide-exactly-once: Decide: the broker has "exactly-once"
 
@@ -134,16 +134,16 @@ Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it
 ## Predict
 
 - ack-lost: The broker delivers evt-41 again, and the service has no inbox. What is the balance?
-  - one-credit: 120.00 EUR: the service ignores the second copy.
+  - one-credit: 120.00 EUR: the service ignores the second delivery.
   - second-credit: 220.00 EUR: the service posts a second credit.
-  - Reason: The service keeps no record of evt-41. For the service, the second copy is a new deposit.
-- second-copy: The inbox has a row for evt-41. What does the service do with the second copy?
+  - Reason: The service keeps no record of evt-41. For the service, the second delivery is a new deposit.
+- second-copy: The inbox has a row for evt-41. What does the service do with the second delivery?
   - posts-again: It posts the credit again.
   - confirms-only: It posts nothing and confirms the event.
   - stays-silent: It posts nothing and does not confirm.
   - Reason: The insert fails on the unique key, so nothing posts. With no ACK, the broker delivers the event again and again.
-- two-transactions: The service starts again, and the broker delivers the second copy. What is the balance?
+- two-transactions: The service starts again, and the broker delivers the event again. What is the balance?
   - twenty: 20.00 EUR: the service posts nothing.
   - one-twenty: 120.00 EUR: the service posts the credit.
   - two-twenty: 220.00 EUR: the service posts 2 credits.
-  - Reason: The inbox has the row of evt-41, so the second copy is a duplicate for the service.
+  - Reason: The inbox has the row of evt-41, so the second delivery is a duplicate for the service.

@@ -599,6 +599,8 @@ mod inbox {
         for (f, marker) in [
             (no_inbox_quiet(), "message-sent"),
             (no_inbox_ack_lost(), "message-again"),
+            (inbox_ack_lost(), "message-sent"),
+            (inbox_one_tx_stop(), "message-sent"),
             (inbox_late_replay(), "message-again"),
         ] {
             let events = f.run.trace.events();

@@ -4,7 +4,7 @@ Model id: `inbox`. Source: `crates/sim-models/src/inbox.rs` (P1-100, slice D4). 
 
 It reproduces MF-03 (a duplicate deposit notice is credited two times) and MF-05 (the customer gets a second message).
 
-**Review state:** the SME has not reviewed this page.
+**Review state:** an AI agent with the SME role reviewed the model in #435. No person has reviewed it.
 
 ## The model is simplified
 
@@ -54,7 +54,7 @@ Amounts are integer minor units. `opening` has the currency of `amount`. An `ope
 Each run has the seed 42.
 
 - The fault `ack-lost` is a `drop` on `wallet-to-broker` with `nth` 1.
-- The fault `stop` is a crash on `wallet` with `nth` 1 and `restart-after` 100 ms. The lesson uses 270 ms: the service then starts again at 410 ms, before the second copy arrives. No balance changes.
+- The fault `stop` is a crash on `wallet` with `nth` 1 and `restart-after` 100 ms. The lesson uses 270 ms: the service then starts again at 410 ms, before the second delivery arrives. No balance changes.
 
 | Run                 | Set                                                              | Fault                         | Balance at the end | Result                                      |
 | ------------------- | ---------------------------------------------------------------- | ----------------------------- | -----------------: | ------------------------------------------- |

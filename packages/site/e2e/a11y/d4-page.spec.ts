@@ -55,7 +55,7 @@ lessonPageTests({
     ['keep-time', 'the inbox that removes rows'],
     ['when-not', 'the fixed design'],
   ],
-  // The rows: each deposit is credited one time, and each confirmed deposit is in the ledger.
+  // The rows: no deposit is credited more than one time, and each confirmed deposit is in the ledger.
   rows: 'hh',
   violated: {
     created: 'vh',
@@ -69,7 +69,7 @@ lessonPageTests({
   discrepancy: ['created', 0, 'Violated · 200.00 EUR, expected 100.00 EUR (+100.00 EUR)'],
   compare: {
     naive: [['created', 'vh']],
-    // Each run is at its end from step 6 on. The same stop: with one transaction no row stays, so the second copy posts.
+    // Each run is at its end from step 6 on. The same stop: with one transaction no row stays, so the second delivery posts.
     first: ['Inbox with one transaction', 'hh'],
     alternatives: {
       'two-transactions': ['Inbox with 2 transactions', 'hv'],
@@ -142,14 +142,15 @@ lessonPageTests({
       question:
         'The broker delivers evt-41 again, and the service has no inbox. What is the balance?',
       answer: '220.00 EUR: the service posts a second credit.',
-      other: '120.00 EUR: the service ignores the second copy.',
+      other: '120.00 EUR: the service ignores the second delivery.',
       reason: 'The service keeps no record of evt-41.',
       options: 2,
     },
     {
       step: 8,
       reveal: 9,
-      question: 'The inbox has a row for evt-41. What does the service do with the second copy?',
+      question:
+        'The inbox has a row for evt-41. What does the service do with the second delivery?',
       answer: 'It posts nothing and confirms the event.',
       other: 'It posts the credit again.',
       reason: 'The insert fails on the unique key, so nothing posts.',
@@ -158,10 +159,11 @@ lessonPageTests({
       step: 10,
       reveal: 11,
       question:
-        'The service starts again, and the broker delivers the second copy. What is the balance?',
+        'The service starts again, and the broker delivers the event again. What is the balance?',
       answer: '20.00 EUR: the service posts nothing.',
       other: '120.00 EUR: the service posts the credit.',
-      reason: 'The inbox has the row of evt-41, so the second copy is a duplicate for the service.',
+      reason:
+        'The inbox has the row of evt-41, so the second delivery is a duplicate for the service.',
     },
   ],
   screens: [

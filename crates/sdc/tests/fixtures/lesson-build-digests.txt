@@ -216,7 +216,7 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # trace changed.
 # P1-110.D4 (batch 27) added the lesson D4: its `lesson.json` and six traces are the lines below.
 # A card of D2 names lesson D4 now, so the `lesson.json` line of D2 changed too. No other line changed.
-f9217c841054fb5d  34858 lessons/d4/lesson.json
+9ff279c1fc75b9a6  34978 lessons/d4/lesson.json
 0eea51825c04b2a0   5526 traces/d4/inbox-ack-lost.json
 b7534da41fc161ea   7192 traces/d4/inbox-late-replay.json
 fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json

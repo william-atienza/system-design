@@ -76,7 +76,7 @@ params = { design = "inbox" }
 faults = [{ id = "ack-lost", kind = "drop", target = "wallet-to-broker", params = { nth = { qty = "1", unit = "messages" } } }]
 
 # The alternative: 2 transactions. The service stops after the commit of the inbox row. It starts
-# again at 410 ms, after the send of the second copy and before its arrival. So the step
+# again at 410 ms, after the send of the second delivery and before its arrival. So the step
 # `two-transactions` ends with the chip CRASHED.
 [[scenarios]]
 id = "inbox-split-stop"
