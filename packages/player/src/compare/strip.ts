@@ -50,6 +50,14 @@ export function tally(t: Timeline, p: number): Tally {
   };
 }
 
+/**
+ * Whether the run has ended after its first `p` steps: no later step holds an event of it. Before
+ * that its numbers are of a part of the run, and they are not its result (CMP-13).
+ */
+export function hasEnded(t: Timeline, p: number): boolean {
+  return (t.steps[p - 1]?.end ?? 0) >= t.checked.trace.events.length;
+}
+
 /** B against A: "+2", "-60" (with U+2212, the minus sign) before the unit, or "Same". */
 function diff(a: number, b: number, unit: (n: number) => string): string {
   const d = b - a;

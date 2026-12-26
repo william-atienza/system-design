@@ -119,6 +119,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['b2-money-types-double-entry-ledger', 'double-entry-crash', 1, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
   ['b3-isolation-levels-and-balances', 'snapshot-pair', 2, '120.00 EUR'],
+  ['b5-holds-and-available-balance', 'hold-two-channels', 2, '120.00 EUR'],
   ['b7-decimals-and-rounding-in-ledgers', 'fee-lines-fixed', 4, '12.70 EUR'],
   ['c1-replication-and-rpo', 'sync-crash', 5, '120.00 EUR'],
   ['c2-consistency-for-balances', 'own-write-late', 4, '120.00 EUR'],
@@ -128,6 +129,7 @@ for (const [lesson, scenario, moves, amount] of [
   // No message of the event format lesson carries an amount, so its card shows none.
   ['d7-data-formats', 'avro-rename-checked', 4, ''],
   ['e1-circuit-breaker-bulkhead', 'breaker-bulkhead-slow', 5, '120.00 EUR'],
+  ['e5-stand-in-processing', 'stand-in-core-down', 4, '120.00 EUR'],
   ['g1-reconciliation', 'zero-tolerance-three-faults', 4, '119.50 EUR'],
   // "Forwarder" is too long for a column of three: the two cards show the forwarder and region A.
   ['g3-active-passive-disaster-recovery', 'slow-fenced', 2, '120.00 EUR'],
@@ -177,6 +179,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'b1',
     'b2',
     'b3',
+    'b5',
     'b7',
     'c1',
     'c2',
@@ -186,6 +189,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'd7',
     'e1',
     'e2',
+    'e5',
     'g1',
     'g3',
     'g4',

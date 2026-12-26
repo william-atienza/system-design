@@ -6,8 +6,8 @@
 # open. The model, parameter and marker names are those of the
 # circuit breaker model (P1-07, crates/sim-models/src/breaker.rs, `breaker::MARKERS`).
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
-# playing step has a stage. No step has an `app` view: the app has more than one payment at a
-# time, so no one screen is true. No lens notes: P1-145 has not run.
+# playing step has a stage. The app has more than one payment at a time, so the app view of a step
+# shows the payment that its card speaks about. No lens notes: P1-145 has not run.
 schema_version = "1.2"
 id = "e1"
 slug = "circuit-breaker-bulkhead"
@@ -155,6 +155,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "done", amounts = ["sent-good-day"] }
 
 # 2. Naive design, on a good day (shared-pool-quiet)
 [[steps]]
@@ -173,6 +174,7 @@ card = "failure"
 marker = "start"
 stage = "request"
 predict = { options = ["paid-on-time", "waits", "rejected"], answer = "waits", reveal = "wallet-waits" }
+app = { screen = "sending", amounts = ["sent-break"] }
 
 [[steps]]
 id = "wallet-waits"
@@ -194,6 +196,7 @@ part = "break"
 card = "failure"
 marker = "wallet-paid"
 stage = "reply"
+app = { screen = "unknown", amounts = ["sent-break"] }
 
 # 4. The fix (breaker-bulkhead-slow). `rejected-full` asks the question of the break again, and
 # `wallet-on-time` plays the answer. `breaker-open` ends when the app sends account payment 3, so
@@ -204,6 +207,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "rejected-full"
@@ -212,6 +216,7 @@ card = "mechanism"
 marker = "rejected-full"
 stage = "reply"
 predict = { options = ["paid-on-time", "waits", "rejected"], answer = "paid-on-time", reveal = "wallet-on-time" }
+app = { screen = "failed", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "wallet-on-time"
@@ -219,6 +224,7 @@ part = "fix"
 card = "mechanism"
 marker = "wallet-start"
 stage = "request"
+app = { screen = "done", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "breaker-open"
@@ -227,6 +233,7 @@ card = "mechanism"
 marker = "timeout"
 stage = "timeout"
 predict = { options = ["sends-it", "rejects-it", "holds-it"], answer = "rejects-it", reveal = "rejected-open" }
+app = { screen = "unknown", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "rejected-open"
@@ -234,6 +241,7 @@ part = "fix"
 card = "mechanism"
 marker = "rejected-open"
 stage = "reply"
+app = { screen = "failed", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "half-open"
@@ -241,6 +249,7 @@ part = "fix"
 card = "mechanism"
 marker = "half-open"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "probe"
@@ -248,6 +257,7 @@ part = "fix"
 card = "mechanism"
 marker = "probe"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-fix"] }
 
 # 5. Alternatives: stills of the fix. The k-th step pairs the fix with the k-th design in compare
 # mode.
@@ -308,6 +318,7 @@ id = "decide-no-reply"
 part = "decide"
 card = "decision"
 marker = "timeout"
+app = { screen = "unknown" }
 
 [[steps]]
 id = "decide-probe-count"
@@ -347,3 +358,26 @@ step = "when-not"
 [[outcomes]]
 id = "name-the-evidence"
 step = "records"
+
+# The amounts on the phone (PANE-6). All payments of a run have one amount, and the marker `start`
+# carries it.
+[[run_values]]
+name = "sent-good-day"
+money = { minor = "12000", currency = "EUR" }
+scenario = "shared-pool-quiet"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-break"
+money = { minor = "12000", currency = "EUR" }
+scenario = "shared-pool-slow"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-fix"
+money = { minor = "12000", currency = "EUR" }
+scenario = "breaker-bulkhead-slow"
+marker = "start"
+field = "amount"

@@ -418,14 +418,14 @@ test('one primary action, which opens the lesson that the hero plays', async ({ 
   );
 });
 
-test('no lesson is planned: the ten R1 lessons, B7, C1, C2, D2, D7, G3 and G4 are built', async ({
+test('no lesson is planned: the ten R1 lessons, B5, B7, C1, C2, D2, D7, E5, G3 and G4 are built', async ({
   page,
 }) => {
   await open(page);
   const planned = page.locator('.line-list [data-planned]');
   await expect(planned).toHaveCount(0);
   // prettier-ignore
-  const ids = ['a1', 'a2', 'b1', 'b2', 'b3', 'b7', 'c1', 'c2', 'd1', 'd2', 'd3', 'd7', 'e1', 'e2', 'g1', 'g3', 'g4'];
+  const ids = ['a1', 'a2', 'b1', 'b2', 'b3', 'b5', 'b7', 'c1', 'c2', 'd1', 'd2', 'd3', 'd7', 'e1', 'e2', 'e5', 'g1', 'g3', 'g4'];
   for (const id of ids) {
     await expect(page.locator(`[data-lesson="${id}"][data-planned]`)).toHaveCount(0);
   }
@@ -438,6 +438,7 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['b1', 'Idempotency keys', 'b1-idempotency-keys'],
   ['b2', 'Money types and the double-entry ledger', 'b2-money-types-double-entry-ledger'],
   ['b3', 'Isolation levels and balances', 'b3-isolation-levels-and-balances'],
+  ['b5', 'Holds, authorisations and available balance', 'b5-holds-and-available-balance'],
   [
     'b7',
     'Decimals and rounding in ledgers',
@@ -453,6 +454,7 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['d7', 'Data formats: JSON, Protobuf and Avro', 'd7-data-formats', ''],
   ['e1', 'Circuit breaker and bulkhead', 'e1-circuit-breaker-bulkhead'],
   ['e2', 'Rate limiting for open banking APIs', 'e2-rate-limiting-open-banking', ''],
+  ['e5', 'Stand-in processing', 'e5-stand-in-processing', '110.00 EUR'],
   ['g1', 'Reconciliation', 'g1-reconciliation'],
   ['g3', 'Active-passive disaster recovery', 'g3-active-passive-disaster-recovery'],
   ['g4', 'Active-active regions', 'g4-active-active-regions', '300.00 EUR'],

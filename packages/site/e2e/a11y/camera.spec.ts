@@ -13,6 +13,7 @@ const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B1 = '/en/lessons/b1-idempotency-keys/';
 const B2 = '/en/lessons/b2-money-types-double-entry-ledger/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
@@ -22,6 +23,7 @@ const D3 = '/en/lessons/d3-saga-for-transfers/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const E5 = '/en/lessons/e5-stand-in-processing/';
 const G1 = '/en/lessons/g1-reconciliation/';
 const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
 const G4 = '/en/lessons/g4-active-active-regions/';
@@ -54,6 +56,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
     'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
     'app', 'app',
+  ],
+  // The still `options` is null. The last run is `hold-late-capture`.
+  // prettier-ignore
+  [B5]: [
+    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'merchant', 'app',
+    'ledger', 'merchant', 'ledger', null, 'merchant', 'ledger', 'ledger', 'ledger',
   ],
   // prettier-ignore
   [B7]: [
@@ -102,6 +110,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [E2]: [
     'third-party', 'bank-app', 'bank-app', 'limits', 'third-party', 'bank-app', null, 'limits',
     'third-party', null, null, null, null, 'bank-app', 'third-party',
+  ],
+  // The still `options` is null. The last run is `stand-in-replay-first`.
+  // prettier-ignore
+  [E5]: [
+    'terminal', 'terminal', 'payments', 'payments', 'payments', 'stand-in', 'terminal', 'terminal',
+    'payments', 'payments', 'terminal', 'payments', 'payments', null, 'terminal', 'payments',
+    'terminal',
   ],
   // prettier-ignore
   [G1]: [

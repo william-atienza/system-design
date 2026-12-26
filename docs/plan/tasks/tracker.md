@@ -222,14 +222,14 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 |---|---|---|---|---|---|---|---|---|
 | P1-36 | Models for C1, C2, G3 and G4: replication, consistency and disaster recovery | M3a | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 8.9 | Under testing |
 | P1-38 | Models for C3, C4 and C5: partitioning and hot keys, caching rules, CQRS views | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.9 | Pending |
-| P1-39 | Models for A3 to A5 and B5: latency arithmetic, load balancing, CAP with balances, holds | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9 | Pending |
+| P1-39 | Models for A3 to A5 and B5: latency arithmetic, load balancing, CAP with balances, holds | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9 | In progress |
 | P1-40 | Models for G2, G5 and G6: tracing, expand-and-contract migration, progressive delivery | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9 | Pending |
 | P1-99 | Models for B6, C6 and D5: deduplication, event-sourced history, two-phase commit and TCC | M3a | Principal Software Engineer | Opus 5.5 | xhigh | 17.2 h | 8.9 | Pending |
 | P1-100 | Models for D2, D4 and D6: queues versus logs, inbox, batch cut-off | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.6 | In progress |
-| P1-101 | Models for E3, E4 and E5: backpressure, deadlines and hedging, stand-in processing | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.7 | Pending |
+| P1-101 | Models for E3, E4 and E5: backpressure, deadlines and hedging, stand-in processing | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 8.7 | In progress |
 | P1-108 | Models for F1 and F3 to F6: token vault, audit hash chain, key hierarchy, residency, request signing | M3a | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 8.2 | Pending |
 | P1-73 | Model and scenarios for B7: float drift, rounding and accrual drift | M3a | Product Engineer | Sonnet 5.5 | high | 7.5 h | 5 | Under testing |
-| P1-102 | Scripts for A3 to A5, B5 and B6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | Pending |
+| P1-102 | Scripts for A3 to A5, B5 and B6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
 | P1-103 | Scripts for C1 to C6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
 | P1-104 | Scripts for D2, D4 to D6 and E3 to E5 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.3 | In progress |
 | P1-105 | Scripts for G2 to G6 | M3a | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 8.4 | In progress |

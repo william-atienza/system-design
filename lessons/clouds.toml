@@ -618,6 +618,202 @@ gcp   = { claim = "same", setting = "numeric(12,2), or bigint for whole minor un
 id = "e1"
 treatment = "same"
 
+# ---------------------------------------------------------------------------------------------
+# E5 Stand-in processing: names only (P1-110.E5). The stand-in service is your code on each
+# cloud. The stand-in limits and the stand-in log use the job `stand-in-store`.
+#
+# Words of each source, read on 2026-12-26. The read tool gave a stored copy of each page:
+# - AWS Well-Architected, REL05-BP01 (copy of 2026-12-20): "Application components should
+#   continue to perform their core function even if dependencies become unavailable."; the
+#   pathways "need to be tested and should be significantly simpler than the primary pathway."
+# - Azure Well-Architected, self-preservation (copy of 2026-12-11): "This mode is a distinct
+#   workflow that's enabled in reaction to failed components."
+# - Google Cloud Well-Architected, testing for recovery (copy of 2026-12-19): "Test cascading
+#   failure impacts, such as how frontend systems behave when backend services are unavailable."
+# - Aurora, replication (copy of 2026-12-23): "if the primary instance fails, an Aurora Replica
+#   is promoted to the primary instance."; "There is a brief interruption during which read and
+#   write requests made to the primary instance fail with an exception."
+# - Azure SQL Database, reliability (copy of 2026-11-14): "There's no data loss expected during
+#   an availability zone failover."; requests in the faulty zone "are terminated and must be
+#   retried."; "The Basic and Standard service tiers don't support zone redundancy."
+# - Cloud SQL for PostgreSQL, high availability (copy of 2026-12-21): "replicated to disks in
+#   both zones before a transaction is reported as committed."; "any existing connections to the
+#   primary instance and read replicas are closed".
+# - PostgreSQL 17, transaction isolation (copy of 2026-12-24): "the would-be updater will wait
+#   for the first updating transaction to commit or roll back"; "The search condition of the
+#   command (the WHERE clause) is re-evaluated".
+# - Table hints, Transact-SQL (copy of 2026-12-26): UPDLOCK "Specifies that update locks are to be
+#   taken and held until the transaction completes." The page applies to Azure SQL Database.
+# - PostgreSQL 17, constraints (copy of 2026-12-25): a primary key "requires that the values be
+#   both unique and not null."
+# - Unique constraints, SQL Server (copy of 2026-12-25): "the Database Engine returns an error
+#   message that states the UNIQUE constraint was violated, and doesn't add the row to the
+#   table." The page applies to Azure SQL Database.
+# - DynamoDB, working with items (copy of 2026-12-13): "A conditional write succeeds only if the
+#   item attributes meet one or more expected conditions."; "With an atomic counter, the updates
+#   are not idempotent."
+# - Azure Cosmos DB, optimistic concurrency (copy of 2026-11-29): "the server rejects the
+#   operation"; with multi-region writes "data can be committed independently into secondary
+#   regions"; "the secondary region is rolled back".
+# - Firestore, transactions (copy of 2026-12-01): "either all of the operations succeed, or none
+#   of them are applied."; "In the case of a concurrent edit, Firestore runs the entire
+#   transaction again."; "A transaction can fail".
+# Inference, not a quotation: no cloud has a service that decides a card payment for a bank.
+# "Apart from core banking" is the design of the lesson, not a word of a provider.
+# The text of each `when` of the options is advice of the author.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "stand-in"
+cloud = "aws"
+own_code = true
+setting = "A service that you run. Make its path simpler than the usual path, and test it."
+source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in"
+cloud = "azure"
+own_code = true
+setting = "A service that you run. It is a different workflow, and it starts when a part fails."
+source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in"
+cloud = "gcp"
+own_code = true
+setting = "A service that you run. Test how it behaves when the backend service is not available."
+source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "aws"
+label = "Aurora PostgreSQL"
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+icon = "aws-aurora"
+setting = "A DB cluster apart from core banking. If its primary instance fails, a replica becomes the primary."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "azure"
+label = "Azure SQL Database"
+official = "Azure SQL Database"
+icon = "azure-sql-database"
+setting = "A database apart from core banking. The Basic and Standard tiers have no zone redundancy."
+source = "https://learn.microsoft.com/en-us/azure/reliability/reliability-sql-database"
+checked = "2026-12-26"
+
+[[services]]
+job = "stand-in-store"
+cloud = "gcp"
+label = "Cloud SQL"
+official = "Cloud SQL for PostgreSQL"
+setting = "An HA instance apart from core banking. A failover closes each connection to it."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "e5"
+treatment = "names-only"
+boxes = [
+  { actor = "stand-in", job = "stand-in" },
+  { actor = "limits", job = "stand-in-store" },
+  { actor = "log", job = "stand-in-store" },
+]
+
+[[lessons.behaviours]]
+name = "Core banking does not reply"
+runs = ["quiet", "refuse-all-core-down", "approve-all-core-down"]
+aws   = { claim = "same", setting = "The rule for a dependency that does not reply is your code. Test it.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "The rule for a failed part is your code. It starts a different workflow.", source = "https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The rule for a backend that is not available is your code. Test it.", source = "https://docs.cloud.google.com/architecture/framework/reliability/perform-testing-for-recovery-from-failures", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The limit check and its write"
+runs = ["stand-in-core-down"]
+aws   = { claim = "same", setting = "One UPDATE adds the amount only if the limit permits it. A second writer waits, then checks again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the limit row with the table hint UPDLOCK. Then check the limit and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "One UPDATE adds the amount only if the limit permits it. A second writer waits, then checks again.", source = "https://www.postgresql.org/docs/17/transaction-iso.html", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "One log row for each approval"
+runs = ["stand-in-live-first", "stand-in-replay-first"]
+aws   = { claim = "same", setting = "The payment key is the primary key of the log table: each value is unique.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "A UNIQUE constraint on the payment key: the database does not add a second row.", source = "https://learn.microsoft.com/en-us/sql/relational-databases/tables/unique-constraints-and-check-constraints?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "The payment key is the primary key of the log table: each value is unique.", source = "https://www.postgresql.org/docs/17/ddl-constraints.html", checked = "2026-12-26" }
+
+# ---------------------------------------------------------------------------------------------
+# Store of the stand-in limits and the stand-in log (E5). The words of each source are in the
+# comment above the services of E5 in this file.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "aws"
+lesson = true
+official = "Amazon Aurora PostgreSQL-Compatible Edition"
+pro = "If the primary instance fails, Aurora promotes a replica to be the primary instance."
+con = "During that change, read and write requests fail for a short time."
+when = "When the limit check is one SQL statement."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "aws"
+official = "Amazon DynamoDB"
+pro = "A conditional write changes an item only if the item agrees with your condition."
+con = "An update that only adds to a counter is not idempotent: a retry can add 2 times."
+when = "When your code reads the limits and the log only by key."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "azure"
+lesson = true
+official = "Azure SQL Database"
+pro = "With zone redundancy, the failure of a zone loses no data."
+con = "The requests in the failed zone stop, and your code must send them again."
+when = "When the limit check is one SQL statement."
+source = "https://learn.microsoft.com/en-us/azure/reliability/reliability-sql-database"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "azure"
+official = "Azure Cosmos DB"
+pro = "The server refuses a write if the item changed after your read."
+con = "With writes in many regions, a region can commit a write, and a conflict can undo it later."
+when = "When your code reads the limits and the log only by key."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/database-transactions-optimistic-concurrency"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "gcp"
+lesson = true
+official = "Cloud SQL for PostgreSQL"
+pro = "With high availability, a commit is in 2 zones before the client gets its reply."
+con = "A failover closes each connection, and your code must connect again."
+when = "When the limit check is one SQL statement."
+source = "https://docs.cloud.google.com/sql/docs/postgres/high-availability"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["stand-in-store"]
+cloud = "gcp"
+official = "Firestore"
+pro = "A transaction reads and writes the used amount: all of it succeeds, or nothing changes."
+con = "After a concurrent edit, Firestore runs the full transaction again, and a transaction can fail."
+when = "When your code reads the limits and the log only by key."
+source = "https://docs.cloud.google.com/firestore/native/docs/manage-data/transactions"
+checked = "2026-12-26"
+
 # =============================================================================================
 # Cloud rollout, part B: lessons D1, D2, D3, G3 and G4 (P1-315, P1-317, and D2 by the owner's
 # word of 2026-12-25).
@@ -1180,6 +1376,114 @@ text = "The scene has 2 regions. A multi-region Spanner configuration has a thir
 source = "https://docs.cloud.google.com/spanner/docs/instance-configurations"
 checked = "2026-12-25"
 
+# ---------------------------------------------------------------------------------------------
+# B5 Holds, authorisations and available balance: names only (P1-110.B5). The ledger uses the
+# job `records`. The sweeper is your code, and the scheduler service of each cloud starts it.
+# The authorisation service is your code on each cloud.
+#
+# Words of each source, read on 2026-12-26. The read tool gave a stored copy of each page:
+# - EventBridge Scheduler (copy of 2026-12-12): "create schedules using cron and rate expressions
+#   for recurring patterns"; "provides at-least-once event delivery to targets".
+# - Azure Functions timer trigger (copy of 2026-12-19): "A timer trigger lets you run a function
+#   on a schedule."; "only a single instance of a timer-triggered function is run across all
+#   instances"; "the timer trigger doesn't retry after a function fails".
+# - Cloud Scheduler (copy of 2026-12-17): "Each cron job created using Cloud Scheduler is sent
+#   (according to a specified schedule) to a target"; "designed to provide at-least-once delivery".
+# - PostgreSQL 17, explicit locking (copy of 2026-12-25): "FOR UPDATE causes the rows retrieved
+#   by the SELECT statement to be locked as though for update."
+# - Table hints, Transact-SQL (copy of 2026-12-25): UPDLOCK "Specifies that update locks are to be
+#   taken and held until the transaction completes." The page applies to Azure SQL Database.
+# - AWS playbook, transactions (copy of 2026-12-25): "Transactions are an all-or-nothing unit of
+#   work."
+# - Transactions, Transact-SQL (copy of 2026-12-25): "A transaction is a single unit of work."
+# - Cloud SQL for PostgreSQL, best practices (copy of 2026-12-19): "Keep transactions small and
+#   short."
+# - pg_cron on Aurora PostgreSQL (copy of 2026-12-18): "schedule maintenance commands within a
+#   PostgreSQL database"; "A pg_cron job fails if it runs out of background worker processes."
+# - Elastic jobs of Azure SQL Database (copy of 2026-12-25): "The jobs run Transact-SQL (T-SQL)
+#   queries"; "should be a new, empty Azure SQL Database"; "automatically retries the operations".
+# - Cloud SQL for PostgreSQL, extensions (copy of 2026-12-20). Paraphrase of the reply: pg_cron
+#   schedules PostgreSQL commands from the database; its jobs run as background workers.
+# Inference, not a quotation: no cloud has a service that decides a card authorisation for a bank.
+# The text of each `when` of the options is advice of the author.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "scheduler"
+cloud = "aws"
+label = "EventBridge"
+official = "Amazon EventBridge Scheduler"
+icon = "aws-eventbridge"
+setting = "A rate schedule starts your sweeper code. Delivery is at least once."
+source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "scheduler"
+cloud = "azure"
+label = "Azure Functions"
+official = "Azure Functions"
+icon = "azure-functions"
+setting = "A timer trigger starts your sweeper code. A failed run has no retry before the next time."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
+checked = "2026-12-26"
+
+[[services]]
+job = "scheduler"
+cloud = "gcp"
+label = "Cloud Scheduler"
+official = "Cloud Scheduler"
+setting = "A cron job calls your sweeper code. Delivery is at least once."
+source = "https://docs.cloud.google.com/scheduler/docs/overview"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "aws"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one transaction: all or nothing."
+source = "https://docs.aws.amazon.com/dms/latest/sql-server-to-aurora-postgresql-migration-playbook/chap-sql-server-aurora-pg.tsql.transactions.html"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "azure"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one transaction: one unit of work."
+source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17"
+checked = "2026-12-26"
+
+[[services]]
+job = "authorisation"
+cloud = "gcp"
+own_code = true
+setting = "A service that you run. It sends the check and the hold as one short transaction."
+source = "https://docs.cloud.google.com/sql/docs/postgres/best-practices"
+checked = "2026-12-26"
+
+[[lessons]]
+id = "b5"
+treatment = "names-only"
+boxes = [
+  { actor = "authorisation", job = "authorisation" },
+  { actor = "sweeper", job = "scheduler" },
+  { actor = "ledger", job = "records" },
+]
+
+[[lessons.behaviours]]
+name = "The check and its write: one transaction"
+runs = ["no-hold-quiet", "no-hold-two-channels", "hold-two-channels", "hold-amount-match", "hold-reference-match"]
+aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the holds and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "The sweeper runs on a timer"
+runs = ["hold-late-capture"]
+aws   = { claim = "same", setting = "Delivery is at least once. A second release of one hold must change nothing.", source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "One instance of the timer function runs at a time, also when the app has many instances.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled time. A second release must change nothing.", source = "https://docs.cloud.google.com/scheduler/docs/overview", checked = "2026-12-26" }
+
 # =============================================================================================
 # Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
 # rows with the same `jobs` and `cloud`. The first row, `lesson = true`, is the service on the box.
@@ -1707,6 +2011,73 @@ con = "This mode has no transactions, and it needs 3 Regions. One of them can be
 when = "When each write changes only one item."
 source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-global-table-design.html"
 checked = "2026-12-25"
+
+# ---------------------------------------------------------------------------------------------
+# Scheduler of the hold sweeper (B5). The words of each source are in the note of B5.
+# ---------------------------------------------------------------------------------------------
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "aws"
+lesson = true
+official = "Amazon EventBridge Scheduler"
+pro = "It starts your code at each time, outside the ledger database."
+con = "It can deliver one start 2 times, so a second release must change nothing."
+when = "When your team tests and deploys the sweeper as a service."
+source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "aws"
+official = "Aurora PostgreSQL, pg_cron extension"
+pro = "It runs an SQL command in the database, so you operate no sweeper service."
+con = "A job fails if the database has no free background worker process."
+when = "When the release is one SQL statement, and the database can run it."
+source = "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/PostgreSQL_pg_cron.html"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "azure"
+lesson = true
+official = "Azure Functions, timer trigger"
+pro = "One instance of the timer function runs at a time."
+con = "A failed run has no retry before the next scheduled time."
+when = "When your team tests and deploys the sweeper as a service."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "azure"
+official = "Azure SQL Database, elastic jobs"
+pro = "A job runs T-SQL on a schedule, and it runs again after a failure."
+con = "You need one more database for the job data."
+when = "When the release is one SQL statement, and the database can run it."
+source = "https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview?view=azuresql"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "gcp"
+lesson = true
+official = "Cloud Scheduler"
+pro = "It calls your code at each time, outside the ledger database."
+con = "It can call your code 2 times for one time, so a second release must change nothing."
+when = "When your team tests and deploys the sweeper as a service."
+source = "https://docs.cloud.google.com/scheduler/docs/overview"
+checked = "2026-12-26"
+
+[[options]]
+jobs = ["scheduler"]
+cloud = "gcp"
+official = "Cloud SQL for PostgreSQL, pg_cron extension"
+pro = "It runs an SQL command in the database, so you operate no sweeper service."
+con = "Its jobs use the background workers of the ledger database."
+when = "When the release is one SQL statement, and the database can run it."
+source = "https://docs.cloud.google.com/sql/docs/postgres/extensions"
+checked = "2026-12-26"
 
 # ---------------------------------------------------------------------------------------------
 # Where your code runs: the last group of each lesson. No box has this job.

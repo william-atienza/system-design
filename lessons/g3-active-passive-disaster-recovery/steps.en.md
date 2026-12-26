@@ -30,7 +30,7 @@ No reply comes for pay-2 in 200 ms. The forwarder reports this to the failover c
 
 ## two-primaries: Two primaries, and a wrong balance
 
-Region B posts pay-3. Then the late pay-2 arrives, and region A posts it. Each region shows 260.00 EUR. The correct balance is 140.00 EUR. This breaks "Each paid payment is in the primary": region B does not have pay-2. No request failed, so no error shows it.
+Region B posts pay-3. Then the late pay-2 arrives, and region A posts it. Each region shows 260.00 EUR. The correct balance is 140.00 EUR. This breaks "Each paid payment is in the primary": region B does not have pay-2. The app shows "Paid" for each payment. No request failed, so no error shows it.
 
 ## fence: The fix: a failover with a fence
 

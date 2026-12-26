@@ -55,7 +55,7 @@ export interface SceneOptions {
 /** Extra elements a staging frame adds (crossfade twins and packets that appear in the step). */
 export interface Extras {
   readonly packets?: readonly { packet: PacketState; id: string }[];
-  readonly chips?: ReadonlyMap<string, VNode>;
+  readonly chips?: ReadonlyMap<string, readonly VNode[]>;
   readonly rows?: readonly { readonly node: string; readonly row: VNode }[];
   /** The old rows of the crossfade twins, by store: tables size their columns over them too. */
   readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;
@@ -286,7 +286,8 @@ export function edgeBadgeSpots(
  * Attached to its packet (Design's ruling on #180): when the route's own resting packet (`packets`)
  * covers the nearest slots and the free slot found is more than ATTACH_DISTANCE from
  * the route's line, the badge sits on that packet's tag row instead: centred on the row, one
- * TAG_GAP after the last tag. It does so only where that spot is free by the same rules; else it
+ * TAG_GAP after the last tag, or just before the packet. It does so only where that spot is free by
+ * the same rules, or where the spot before the packet is on the rail itself and empty; else it
  * keeps the free slot. A route whose tags stack below its packet has no row and is unchanged.
  * Round 3: the search skips slots level with another packet's tag row (within one badge slot of it),
  * and a badge left on one moves to its own packet's row the same way.
@@ -300,7 +301,8 @@ export function orderBadges(
   const out: VNode[] = [];
   const seen = new Set<string>();
   const clear = ORDER_BADGE_OFFSET * ctx.sprite - 0.01;
-  const nodeBoxes = [...ctx.nodes.values()].map((n) => grow(nodeBox(n), clear));
+  const bare = [...ctx.nodes.values()].map(nodeBox);
+  const nodeBoxes = bare.map((b) => grow(b, clear));
   const taken: Box[] = [
     ...obstacles,
     ...packets.flatMap((p) => packetBoxes(ctx, p)).map((b) => grow(b, (TAG_GAP / 2) * ctx.sprite)),
@@ -445,7 +447,15 @@ export function orderBadges(
           width: wide,
           height: size,
         };
-        if (free(before)) box = before;
+        // The packet can rest past a bend, and `free` judges a place from the first segment and
+        // keeps it clear of each node. A place on the rail itself, just before the packet, needs
+        // only to be empty (D2 step 12).
+        const onRail = (b: Box): boolean =>
+          distanceToRoute(r.points, centre(b)) < 1 &&
+          ![...taken.filter((t) => !nodeBoxes.includes(t)), ...bare, ...lines].some((t) =>
+            overlaps(b, t),
+          );
+        if (free(before) || onRail(before)) box = before;
       }
     }
     box ??= slot(0, 0);
@@ -535,7 +545,7 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
   const reading = [...frame.spec.nodes].sort(
     (a, b) => (zoneOrder.get(a.zone) ?? 0) - (zoneOrder.get(b.zone) ?? 0) || a.x - b.x || a.y - b.y,
   );
-  const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id) ?? null));
+  const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id)));
   const rows = (extras.rows ?? []).map(({ node, row }) => {
     const spec = ctx.nodes.get(node);
     if (!spec) return null;

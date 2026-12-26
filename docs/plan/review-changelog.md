@@ -13,6 +13,16 @@
 - No new task starts until the owner says continue.
 - Counts are now 108 lessons, 149 live entries, 577 tasks (Phase 1: 327, Phase 4: 77; M3c: 69, M3d: 37, M5: 71) and 4,872 agent-hours (4,722.875 + 149.4375: Phase 1 117.1875, Phase 4 32.25). Effort split: 325 high, 196 medium. Models: 142 Fable 5.2, 162 Opus 5.5, 266 Sonnet 5.5.
 
+## 2026-12-26: Status of batch 26
+
+- Source: the merged pull requests #416 to #419, #421 to #423, #425, #427 (which carries #430) and #429; the plan of batch 26. Agents did all the reviews. No human expert has reviewed a lesson, so no task is Done.
+- In progress: P1-39, P1-101 and P1-102 (they were Pending). P0-41, P1-104, P1-106, P1-107 and P1-110 stay In progress. Lessons B5 and E5 are published: 8 of 29 lessons.
+- Under testing, with a new note: P0-24, P0-84, P1-24, P1-143, P1-144 and P1-258.
+- Two owner requests of 2026-12-25 are in #416 (the marks of an answer) and in #423 (the customer view in six more lessons).
+- `module-b5` is the second bundle of module B. The Solution Architect accepted it as an amendment of ADR-001.
+- Speed. #426, five plays for each row, is closed: its figures did not prove the gain. Slice 10: the full plays of B5, D2, E5, G3 and G4 have their first record at 1x, from six machines, and they gate now. Their baselines are 16.13 to 18.42 ms, so each is over the limit of 8 ms. No limit and no baseline went up. #250 stays open.
+- No estimate changes, and no task is new.
+
 ## 2026-12-26: The place of the primary and the replica in C1 and C2 (owner request)
 
 - Source: the owner's question of 2026-12-25, verbatim: "In Consistency for balances (and other lessons with replication), should services like the database show the region, etc?" The owner answered "yes, add it" to the offer.

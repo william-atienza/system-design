@@ -9,8 +9,10 @@ import { expect, test } from '../support/fixtures.ts';
 const A1 = '/en/lessons/a1-anatomy-of-a-payment-request/';
 const A2 = '/en/lessons/a2-timeouts-retries-unknown-outcome/';
 const B3 = '/en/lessons/b3-isolation-levels-and-balances/';
+const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const E5 = '/en/lessons/e5-stand-in-processing/';
 const CLOUDS = ['aws', 'azure', 'gcp'] as const;
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -26,6 +28,7 @@ const REGISTRY = {
   gcp: 'Pub/Sub schema',
 };
 const WORKFLOW = { aws: 'Step Functions', azure: 'Durable Functions', gcp: 'Workflows' };
+const SCHEDULER = { aws: 'EventBridge', azure: 'Azure Functions', gcp: 'Cloud Scheduler' };
 const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
 const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
 const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
@@ -40,6 +43,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'Kinesis Data Streams': 'aws-kinesis-data-streams',
   'Glue Schema Registry': 'aws-glue',
   'Step Functions': 'aws-step-functions',
+  EventBridge: 'aws-eventbridge',
   DynamoDB: 'aws-dynamodb',
   'Usage plans': 'aws-api-gateway',
   'API Management': 'azure-api-management',
@@ -48,11 +52,12 @@ const ICONS: Readonly<Record<string, string>> = {
   'Service Bus': 'azure-service-bus',
   'Event Hubs': 'azure-event-hubs',
   'Schema Registry': 'azure-event-hubs',
+  'Azure Functions': 'azure-functions',
   'Durable Functions': 'azure-functions',
   'Blob Storage': 'azure-blob-storage',
   'Azure Cosmos DB': 'azure-cosmos-db',
 };
-/** The groups of options of three lessons, by hand: the General names and the services, the one on the box first. */
+/** The groups of options of five lessons, by hand: the General names and the services, the one on the box first. */
 const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
   [
     `${E2}aws/`,
@@ -78,6 +83,14 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
       'Message broker': ['Pub/Sub', 'Cloud Tasks'],
     },
   ],
+  [
+    `${B5}azure/`,
+    {
+      'Account ledger': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
+      'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
+    },
+  ],
+  [`${E5}gcp/`, { 'Stand-in limits, Stand-in log': ['Cloud SQL for PostgreSQL', 'Firestore'] }],
 ];
 /** No service does the full job: the box keeps its General name, and line 2 says so. */
 const OWN = undefined;
@@ -131,6 +144,13 @@ const LESSONS = [
   {
     url: '/en/lessons/b2-money-types-double-entry-ledger/',
     boxes: { 'Wallet accounts': DATABASE },
+    sentence: undefined,
+  },
+  {
+    // The sweeper is not in the scene before the fix.
+    url: B5,
+    open: 'hold',
+    boxes: { Authorisation: OWN, 'Hold sweeper': SCHEDULER, 'Account ledger': DATABASE },
     sentence: undefined,
   },
   {
@@ -203,6 +223,11 @@ const LESSONS = [
         'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.',
       gcp: 'Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.',
     },
+  },
+  {
+    url: E5,
+    boxes: { 'Stand-in service': OWN, 'Stand-in limits': DATABASE, 'Stand-in log': DATABASE },
+    sentence: undefined,
   },
   {
     url: '/en/lessons/g1-reconciliation/',
@@ -653,6 +678,27 @@ test('wide text spacing at 320 px: the control does not make the page scroll sid
       const box = await link.boundingBox();
       expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
     }
+  }
+});
+
+test('wide text spacing at 320 px: no page of lesson C1 scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const cloud of ['', 'aws/', 'azure/', 'gcp/']) {
+    const url = `/en/lessons/c1-replication-and-rpo/${cloud}`;
+    await page.goto(url);
+    await ready(page);
+    // The values of WCAG 1.4.12, on each text of the page.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important } p { margin-block-end: 2em !important }',
+      );
+      document.adoptedStyleSheets = [sheet];
+    });
+    const past = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(past, url).toBe(0);
   }
 });
 

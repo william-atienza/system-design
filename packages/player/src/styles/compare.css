@@ -138,6 +138,32 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
   hyphens: none;
 }
 
+/* CMP-13: the mark of a run under its name. A half disc: a part of the run. A full disc: all of it.
+   The two marks take one line each, so the strip does not move when a run ends. */
+.ls-cmp-mark {
+  display: block;
+  font-size: var(--ls-text-12);
+  font-weight: var(--ls-weight-regular);
+  line-height: var(--ls-leading-12);
+  white-space: nowrap;
+}
+
+.ls-cmp-mark::before {
+  display: inline-block;
+  box-sizing: border-box;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-end: var(--ls-space-4);
+  content: '';
+  background: linear-gradient(to right, currentcolor 50%, transparent 50%);
+  border: var(--ls-stroke-line) solid;
+  border-radius: 50%;
+}
+
+.ls-cmp-mark[data-ended='true']::before {
+  background: linear-gradient(currentcolor, currentcolor);
+}
+
 /* Below 768 px both bars sit in the summary, away from their scenes: each shows its name. */
 .ls-cmp-summary > .ls-inv-bar::before {
   display: block;
@@ -160,17 +186,23 @@ sd-player[data-compare] > .ls-stage > :is(.ls-cmp-strip, .ls-transport) {
     overflow-wrap: anywhere;
     hyphens: auto;
   }
+
+  /* "Not ended" takes two lines there. "Ended" keeps the place of the second one. */
+  .ls-cmp-strip .ls-cmp-mark {
+    min-block-size: calc(2 * var(--ls-leading-12));
+    white-space: normal;
+  }
 }
 
 /*
  * CMP-2, side by side: the two sides share the rows of the stage card, so that the two bars have one
  * height and the two scenes start on one line. The stage card is not higher than the window and its
- * strip (165 px), less the space around it, and the row of the scenes takes what the selectors, the
+ * strip (181 px), less the space around it, and the row of the scenes takes what the selectors, the
  * bars and the deck leave. So the two scenes and the deck show together, with bars of any height.
  */
 sd-player[data-compare='wide'] > .ls-stage {
   grid-template-rows: auto auto minmax(0, 1fr);
-  max-block-size: max(100vh + 150px, 800px);
+  max-block-size: max(100vh + 166px, 816px);
 }
 
 /* Compare mode brings the stage card to the top of the window (mode.ts). */

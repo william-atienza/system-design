@@ -474,8 +474,8 @@ test('judge: without a baseline every frame row is absolute', () => {
   assert.ok(!rows[0].pass);
 });
 
-/** The full plays with a first record at 1x (ruling on #387). Any other full play is report only. */
-const GATED_FULL_PLAYS = [
+/** The full plays of the first record at 1x (ruling on #387): six attempts of one run. */
+const FIRST_FULL_PLAYS = [
   'a1-anatomy-of-a-payment-request-full',
   'a2-timeouts-retries-unknown-outcome-full',
   'b1-idempotency-keys-full',
@@ -492,15 +492,24 @@ const GATED_FULL_PLAYS = [
   'g1-reconciliation-full',
 ];
 
+/** The full plays of P0-41 slice 10: six machines of one run. */
+const SLICE_10_FULL_PLAYS = [
+  'b5-holds-and-available-balance-full',
+  'd2-queues-and-logs-full',
+  'e5-stand-in-processing-full',
+  'g3-active-passive-disaster-recovery-full',
+  'g4-active-active-regions-full',
+];
+
+/** Any other full play is report only at 1x. */
+const GATED_FULL_PLAYS = [...FIRST_FULL_PLAYS, ...SLICE_10_FULL_PLAYS];
+
 test('full plays: each published lesson has one, and only those with no baseline are report only', () => {
   const full = publishedLessons(join(root, 'lessons'))
     .filter((id) => id !== 'toy-request-response')
     .map((id) => `${id}${FULL_PLAY}`);
   assert.ok(full.length >= 16);
   for (const l of GATED_FULL_PLAYS) assert.ok(full.includes(l), `${l} is measured`);
-  // #398 changed the data of G3 and G4 after the six runs, so they have no record yet.
-  for (const l of ['g3-active-passive-disaster-recovery-full', 'g4-active-active-regions-full'])
-    assert.ok(full.includes(l) && !GATED_FULL_PLAYS.includes(l));
   const { frameWork1x, frameWork4x } = frameBaseline.rows;
   for (const l of full) {
     assert.equal(reportOnly(l, frameWork1x[l]), !GATED_FULL_PLAYS.includes(l), `${l} at 1x`);
@@ -585,10 +594,17 @@ test('the stored baseline: the ruling rows, from the named runs, limits untouche
     }
   }
   // The full plays at 1x are a first record: attempts 1 to 6 of one run, at one head.
-  for (const l of GATED_FULL_PLAYS)
+  for (const l of FIRST_FULL_PLAYS)
     assert.deepEqual(
       frameBaseline.rows.frameWork1x[l].runs.map((r) => [r.sha, r.run, r.attempt]),
       [1, 2, 3, 4, 5, 6].map((n) => ['b8d14b2', 51627735896, n]),
+    );
+  // Slice 10: six machines of one run, at one head.
+  for (const l of SLICE_10_FULL_PLAYS)
+    assert.ok(
+      frameBaseline.rows.frameWork1x[l].runs.every(
+        (r) => r.sha === 'c5e105d' && r.run === 51929218413 && r.attempt === 1,
+      ),
     );
   // #234 re-recorded downward at 4138774, run 48922979367 attempts 2 to 7.
   assert.ok(frameBaseline.runs.every((r) => r.sha === '4138774' && r.run === 48922979367));

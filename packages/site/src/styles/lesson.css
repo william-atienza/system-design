@@ -598,6 +598,14 @@
   align-items: center;
 }
 
+/* A name in the prose can be wider than a phone: "synchronous_standby_names" at 320 px with the text
+   spacing of WCAG 1.4.12. It then breaks, and the page does not scroll sideways. */
+.step-body > .prose,
+.step-body > .prose > p {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
 /* Step label of a lesson with stages (STG-1 to STG-5): plain text, no box. */
 .step-label,
 .card-type {

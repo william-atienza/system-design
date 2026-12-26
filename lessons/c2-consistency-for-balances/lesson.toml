@@ -17,7 +17,9 @@
 # column SEQ. An "old" balance is a balance that a later write replaced.
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
-# playing step has a stage. No app view and no lens notes, as D3.
+# playing step has a stage. No lens notes, as D3. No app view: the lesson is about
+# an old balance on the phone. No screen of the closed set shows a balance, and no marked event of the
+# goldens carries one as a run value.
 schema_version = "1.2"
 id = "c2"
 slug = "consistency-for-balances"

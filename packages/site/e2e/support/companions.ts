@@ -28,11 +28,15 @@ export const SCREEN_WORDS = {
   idle: 'Ready to pay.',
   sending: 'Sending',
   done: 'Paid',
-  unknown: 'Checking your payment.',
+  both: 'Both paid.',
+  unknown: 'Checking your payment',
   failed: 'Payment failed',
   none: 'No change on the customer’s screen yet.',
   statement: 'account activity: payment taken 120.00 EUR; payment taken 120.00 EUR.',
 } as const;
+
+/** The words of a statement that is not B1's, such as a statement with one line. */
+type Activity = `account activity: ${string}.`;
 
 export interface Companions {
   page: string;
@@ -44,7 +48,7 @@ export interface Companions {
    * unique-reference alternative, which plays another scenario. A lesson with no app view leaves
    * it out, and its page has no pane.
    */
-  screens?: readonly (keyof typeof SCREEN_WORDS)[];
+  screens?: readonly (keyof typeof SCREEN_WORDS | Activity)[];
   questions: readonly Question[];
   /**
    * The amounts of the pane's views, in the order the screens first appear. A lesson that leaves
@@ -198,12 +202,13 @@ export function companionTests(c: Companions): void {
     }
     await expect(pane).toBeVisible();
     expect(c.screens).toHaveLength(c.steps);
+    const words: Readonly<Record<string, string | undefined>> = SCREEN_WORDS;
     for (const [step, screen] of c.screens.entries()) {
       await seek(page, step + 1);
       const text = await page.evaluate(() =>
         (document.querySelector('.app-view[data-on]')?.textContent ?? '').trim(),
       );
-      expect(text, `step ${String(step + 1)}`).toContain(SCREEN_WORDS[screen]);
+      expect(text, `step ${String(step + 1)}`).toContain(words[screen] ?? screen);
     }
     // The amounts are money, as the player formats it (PANE-6).
     expect(await pane.locator('.app-amount').allTextContents()).toEqual(

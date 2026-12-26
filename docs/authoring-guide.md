@@ -327,6 +327,25 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | poison message     | an event that no worker can read                                     | bad message, toxic message         |
 | dead-letter store  | the place for an event that got the limit of deliveries              | dead-letter queue, DLQ             |
 | go past (an event) | a worker leaves an event and reads the next one                      | skip, drop                         |
+| stand-in service   | the service that decides a payment when core banking is down         | fallback, backup authoriser        |
+| stand-in limit     | the largest amount that the bank agrees to risk in stand-in          | floor limit, cap, threshold        |
+| used amount        | the sum of the stand-in approvals that count against a limit         | consumed, drawn, usage             |
+| stand-in log       | the store that has one row for each stand-in approval                | journal, queue, advice file        |
+| replay (the log)   | to send each row of the stand-in log to core banking, in order       | drain, flush, catch up             |
+| refuse (a payment) | the bank says no to a payment                                        | decline, deny, reject              |
+| live payment       | a payment that comes when core banking is up again                   | fresh payment, online payment      |
+| fail open          | with no reply from a dependency, a service permits the request       | fail unsafe, default allow         |
+| authorisation      | the question of a merchant: can the customer pay this amount         | pre-auth, approval request         |
+| approve            | the bank says yes to an authorisation                                | accept, grant                      |
+| hold (of money)    | money that the ledger keeps for an approved authorisation            | block, reserve, lien               |
+| capture            | the request that posts the final amount of an authorisation          | completion, clearing               |
+| ledger balance     | the sum of the postings of an account                                | book balance, current balance      |
+| available balance  | the ledger balance minus the holds                                   | free balance, spendable balance    |
+| reject a transfer  | the available balance is too low, so the ledger posts nothing        | refuse, decline                    |
+| release (a hold)   | to end a hold with no posting                                        | void, free, unblock                |
+| expiry time        | the time at which a hold ends if no capture came                     | time to live, TTL                  |
+| sweeper            | the service that releases each hold at its expiry time               | reaper, cleaner                    |
+| balance authority  | the one system that decides if money is available                    | balance master, balance owner      |
 
 Add a word in the same pull request as the first text that uses it.
 
@@ -473,7 +492,7 @@ Lesson schema 1.2 (P0-83) adds four optional companions to a step. They need `sc
 
 - **Stage.** Tag each step with where it is in the payment's life: `stage = "ledger-write"` reads "STEP 2 / 5 · LEDGER WRITE". Give every playing step a stage, or none (SDC104). A playing step is the first step to show its marker in its scenario; the steps after the run has ended, such as trade-offs and decide, usually show the last marker again and need no stage. Use the word that says what the step shows, not what the lesson is about: a lost reply is `reply`, its resend is `retry`.
 - **Predict.** Ask the reader to guess what happens next on the two or three steps where the lesson turns, at most three (SDC102). Write `options`, the `answer`, and the `reveal` step: a later step of the same scenario that plays the answer (SDC103). Ask the next question only after that step: one question is open at a time (SDC110). Put the question, the option texts and a `Reason:` in the `## Predict` section; the reason says why the answer is right and shows once it is revealed. Nothing is stored; a wrong guess costs nothing, so make the wrong options ones a reader would pick.
-- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. The run value holds the amount in `money` ([below](#values-the-run-decides)), and the phone shows it as "120.00 EUR". To show a double charge, use `statement` with one amount for each debit. Mark a line that is held and has not posted: `{ value = "held-amount", pending = true }` reads "Pending" in place of "Payment taken".
+- **App view.** Show what the customer sees: `app = { screen = "pending" }`. A screen has no text of its own. Any amount is a run value name (`amounts = ["charged-amount"]`), never a written amount, so the screen shows what the run decided. The run value holds the amount in `money` ([below](#values-the-run-decides)), and the phone shows it as "120.00 EUR". When a run has more than one payment, show the payment that the card speaks about. When the app got "paid" for 2 payments and the card speaks about both, use `done-both`: it reads "Both paid" and has no amount. To show a double charge, use `statement` with one amount for each debit. Mark a line that is held and has not posted: `{ value = "held-amount", pending = true }` reads "Pending" in place of "Payment taken".
 - **Lens.** Add notes for the attacker view (`attacker`), the regulated scope (`scope`) or the audit trail (`audit`). A step has at most one note of each kind, in the order attacker, scope, audit (SDC109). Scope and audit notes name a note that exists in `kb/controls/` in `control` (SDC105). Write defences and effects only, never a working technique, and "commonly mapped to" for any control. Put each note's text in the `## Lens` section; one note can sit on several steps under one id.
 
 The texts are plain text, like card titles: no emphasis, code, links or HTML (SDC106, SDC107). The `## Predict` and `## Lens` headings take nothing after them.

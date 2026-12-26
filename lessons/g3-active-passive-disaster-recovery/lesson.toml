@@ -36,6 +36,7 @@
 # `when-not` and `decide` show the end of the fix: the fix and the break have `service-back`, so
 # Compare mode has the two scenes at each of these steps, and at `build`. `retried` is before `back`
 # and has the same marker, `pay-retried`: so Compare mode plays the retry of the fix in the fix part.
+# The app view of a step shows the payment that its card speaks about: pay-2 in the break and the fix.
 schema_version = "1.2"
 id = "g3"
 slug = "active-passive-disaster-recovery"
@@ -186,6 +187,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "two-regions"
@@ -193,6 +195,7 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-good-day"] }
 
 [[steps]]
 id = "router-parts"
@@ -206,6 +209,7 @@ part = "break"
 card = "failure"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["payment-amount"] }
 
 [[steps]]
 id = "failover"
@@ -221,6 +225,7 @@ part = "break"
 card = "failure"
 marker = "service-back"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["payment-amount"] }
 
 [[steps]]
 id = "fence"
@@ -228,6 +233,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "fence-first"
@@ -257,6 +263,7 @@ part = "fix"
 card = "mechanism"
 marker = "pay-retried"
 stage = "retry"
+app = { screen = "done", amounts = ["sent-fix"] }
 
 [[steps]]
 id = "build"
@@ -270,6 +277,7 @@ part = "alternatives"
 card = "decision"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["sent-long-wait"] }
 
 [[steps]]
 id = "alt-no-failover"
@@ -277,6 +285,7 @@ part = "alternatives"
 card = "decision"
 marker = "posted"
 stage = "reply"
+app = { screen = "done", amounts = ["sent-long-wait"] }
 
 [[steps]]
 id = "alt-person"
@@ -290,6 +299,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "start"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["sent-region-back"] }
 
 [[steps]]
 id = "lost"
@@ -330,6 +340,7 @@ part = "compliance"
 card = "evidence"
 marker = "start"
 stage = "ledger-write"
+app = { screen = "sending", amounts = ["sent-test"] }
 
 [[steps]]
 id = "test-result"
@@ -337,6 +348,7 @@ part = "compliance"
 card = "evidence"
 marker = "router-timeout"
 stage = "timeout"
+app = { screen = "done", amounts = ["sent-test"] }
 
 [[steps]]
 id = "audit"
@@ -392,5 +404,42 @@ step = "test-result"
 name = "payment-amount"
 money = { minor = "12000", currency = "EUR" }
 scenario = "slow-unfenced"
+marker = "start"
+field = "amount"
+
+# The amounts on the phone (PANE-6). All payments of a run have one amount, and the marker `start`
+# carries it.
+[[run_values]]
+name = "sent-good-day"
+money = { minor = "12000", currency = "EUR" }
+scenario = "good"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-fix"
+money = { minor = "12000", currency = "EUR" }
+scenario = "slow-fenced"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-long-wait"
+money = { minor = "12000", currency = "EUR" }
+scenario = "long-wait-one"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-region-back"
+money = { minor = "12000", currency = "EUR" }
+scenario = "region-back"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "sent-test"
+money = { minor = "12000", currency = "EUR" }
+scenario = "long-wait"
 marker = "start"
 field = "amount"

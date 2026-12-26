@@ -123,10 +123,14 @@ for (const url of pages) {
     if (parts.length === 0) return;
     await page.getByRole('button', { name: 'Transcript' }).click();
     const list = page.locator('.ls-transcript-steps > li');
-    for (const { at, ask } of parts)
-      expect(squash(await list.nth(at).locator('.ls-transcript-card').innerText())).toBe(
-        `${ask} ${WHERE}`,
+    for (const { at, ask } of parts) {
+      const card = list.nth(at).locator('.ls-transcript-card');
+      expect(squash(await card.innerText())).toBe(`${ask} ${WHERE}`);
+      // The links have one name. The title of the step tells one from the next.
+      await expect(card.getByRole('link', { name: WHERE })).toHaveAccessibleDescription(
+        await page.locator('.step [data-step-title]').nth(at).innerText(),
       );
+    }
   });
 }
 

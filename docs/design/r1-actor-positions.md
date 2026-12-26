@@ -505,18 +505,59 @@ The [D7 scene](scenes/d7-data-formats.md) has the edges and the reason for each 
 
 D2 plays the queue and log model (P1-100). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
 
-| Actor id       | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
-| -------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
-| `payments`     | Payments service | `payments-service` | services | node               | 648, 64     | x 512 to 784, y 32 to 96    | D2      |
-| `worker-1`     | Worker 1         | `worker`           | data     | node               | 184, 264    | x 48 to 320, y 232 to 296   | D2      |
-| `broker`       | Message broker   | `message-broker`   | data     | table, 1 to 3 rows | 648, 264    | x 472 to 824, y 180 to 348  | D2      |
-| `worker-2`     | Worker 2         | `worker`           | data     | node               | 648, 600    | x 512 to 784, y 568 to 632  | D2      |
-| `ledger`       | Wallet ledger    | `ledger`           | data     | T-account, 4 lines | 248, 544    | x 72 to 424, y 448 to 640   | D2      |
-| `dead-letters` | Dead letters     | `database`         | data     | table, 1 row       | 840, 448    | x 664 to 1016, y 388 to 508 | D2      |
+| Actor id       | Name on the node | Icon               | Zone | Kind               | Centre x, y | Box at its tallest         | Used by |
+| -------------- | ---------------- | ------------------ | ---- | ------------------ | ----------- | -------------------------- | ------- |
+| `payments`     | Payments service | `payments-service` | data | node               | 200, 64     | x 64 to 336, y 32 to 96    | D2      |
+| `worker-1`     | Worker 1         | `worker`           | data | node               | 848, 280    | x 712 to 984, y 248 to 312 | D2      |
+| `broker`       | Message broker   | `message-broker`   | data | table, 1 to 3 rows | 200, 280    | x 24 to 376, y 196 to 364  | D2      |
+| `worker-2`     | Worker 2         | `worker`           | data | node               | 200, 544    | x 64 to 336, y 512 to 576  | D2      |
+| `ledger`       | Wallet ledger    | `ledger`           | data | T-account, 4 lines | 808, 128    | x 632 to 984, y 32 to 224  | D2      |
+| `dead-letters` | Dead letters     | `database`         | data | table, 1 row       | 712, 496    | x 536 to 888, y 436 to 556 | D2      |
 
-- **RP-73** The event path is one column at x 648. It has the shape of D1 (RP-30): Payments service, the broker, worker 2. Worker 1 is in the row of the broker, at its left. So each of the 3 pairs of rails is straight.
-- **RP-74** The left edge of the broker is at x 472. At 375 px the home window is 474 px wide: it then has worker 1 whole and no text of the broker table.
-- **RP-75** Dead letters is at the right of the column and below the broker. The bend of its rail is at y 372, between the broker with 3 rows (y 348) and worker 2. At x 840 the text of the store ends before x 997, the right edge of the window at 768 px, and the store is clear of the rail to worker 2.
+- **RP-73** The event path is one column at x 200: Payments service, the broker, worker 2. Worker 1 is in the row of the broker, at its right. So each of the 3 pairs of rails is straight. This place of Payments service is an exception to RP-1, as in RP-30.
+- **RP-74** Each box ends at x 984 or before. The window at 768 px is 997 px wide, so it has each box. At 375 px the home window is 474 by 403 px: it has Payments service and the full broker table.
+- **RP-75** Dead letters is below the row of the broker. The bend of its rail is at y 420, between the broker with 3 rows (y 364) and worker 2. At x 712 the tags of a packet on this rail end before x 997.
 - **RP-76** The broker has 3 rows at most, and the ledger has 4 lines at most. So a run has 3 payments with no reversal, or 1 payment and its reversal.
 
 The [D2 scene](scenes/d2-queues-and-logs.md) has the edges and the reason for each place.
+
+## Lessons on the holds model
+
+B5 plays the holds model (P1-39). It has six actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page.
+
+| Actor id        | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| --------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `ledger`        | Account ledger   | `ledger`           | data     | table, 3 or 4 rows | 200, 376    | x 24 to 376, y 280 to 472  | B5      |
+| `merchant`      | Merchant         | `merchant-device`  | external | node               | 200, 592    | x 64 to 336, y 560 to 624  | B5      |
+| `app`           | Mobile app       | `mobile-app`       | customer | node               | 784, 64     | x 648 to 920, y 32 to 96   | B5      |
+| `processor`     | Card processor   | `card-network`     | external | node               | 784, 592    | x 648 to 920, y 560 to 624 | B5      |
+| `authorisation` | Authorisation    | `payments-service` | data     | node               | 784, 376    | x 648 to 920, y 344 to 408 | B5      |
+| `sweeper`       | Hold sweeper     | `scheduler`        | data     | node               | 200, 176    | x 64 to 336, y 144 to 208  | B5      |
+
+- **RP-77** The scene has 2 columns: the sweeper, the ledger and the merchant at x 200, and the app, the authorisation service and the card processor at x 784. The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight.
+- **RP-78** The rail between the ledger and the authorisation service is 272 px long. So the 2 packets and their tags are apart.
+- **RP-79** The capture enters the bottom of the ledger, and the release of the sweeper enters its top. So their amount tags are in the window of a phone. The bend of the capture rail is between the ledger and the merchant.
+- **RP-80** The merchant is 216 px below the ledger. So at 375 px the window that has the full ledger has the full chip of the merchant (RSP-10).
+- **RP-81** The ledger has 4 rows at most: `ledger`, `held`, `available` and the hold `auth-1`. So a run has one authorisation.
+
+The [B5 scene](scenes/b5-holds-and-available-balance.md) has the edges and the reason for each place.
+
+## Lessons on the stand-in model
+
+E5 plays the stand-in model (P1-101). It has six actors. Each row here is new. RP-5 has one exception (RP-83). The places are measured on a local build of the page.
+
+| Actor id       | Name on the node    | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
+| -------------- | ------------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
+| `terminal`     | Card terminal       | `merchant-device`  | customer | node               | 200, 64     | x 64 to 336, y 32 to 96    | E5      |
+| `payments`     | Payments service    | `payments-service` | services | node               | 200, 200    | x 64 to 336, y 168 to 232  | E5      |
+| `core-banking` | Core banking ledger | `core-banking`     | data     | table, 1 row       | 200, 432    | x 24 to 376, y 372 to 492  | E5      |
+| `stand-in`     | Stand-in service    | `worker`           | data     | node               | 808, 432    | x 672 to 944, y 400 to 464 | E5      |
+| `log`          | Stand-in log        | `database`         | data     | table, 0 to 2 rows | 200, 576    | x 24 to 376, y 504 to 648  | E5      |
+| `limits`       | Stand-in limits     | `database`         | data     | table, 2 rows      | 784, 568    | x 608 to 960, y 496 to 640 | E5      |
+
+- **RP-82** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The terminal, the payments service and core banking are one column at x 200, and the stand-in service is in the row of core banking, at x 808. So at 375 px the window that follows it has the 2 rows of the limits whole. The pair of the payments service and the stand-in service has one bend (NEP-18 rule 3a), and each other pair is straight.
+- **RP-83** Core banking is in Data, not in External parties. This is an exception to RP-5. In E5 the bank operates each system but the terminal, and the stand-in service and its 2 stores are beside core banking. In External parties, core banking must be below the 2 stores. Then at 375 px, no window has the payments service and the balance.
+- **RP-84** The payments service is 72 px below the terminal, and core banking is 140 px below the payments service. So 2 packets on the first rail and 4 packets on the second rail cover no state chip.
+- **RP-85** The limits store names its columns: `limit` and `used`. The log has 2 rows at most. So a run has 2 stand-in approvals at most.
+
+The [E5 scene](scenes/e5-stand-in-processing.md) has the edges and the reason for each place.
