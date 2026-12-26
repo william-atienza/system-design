@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"inbox","scenario":"inbox-split-stop","seed":"42","params":{"design":"inbox-two-tx"},"faults":[{"id":"stop","kind":"crash-after-commit","target":"wallet","params":{"nth":{"qty":"1","unit":"commits"},"restart-after":{"qty":"100","unit":"milliseconds"}}}]}

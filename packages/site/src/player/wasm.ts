@@ -27,14 +27,15 @@ export interface ModuleRef {
 
 /**
  * The curriculum module of a lesson, which names its bundle (`tools/wasm/build.sh`): `toy` for
- * the toy lesson, `module-<letter>` for a lesson such as `b1`. Two lessons have a bundle for
- * themselves (ADR-001): B3 has `module-b3`, the isolation model (P1-04), and B5 has `module-b5`,
- * the holds model (P1-39).
+ * the toy lesson, `module-<letter>` for a lesson such as `b1`. Three lessons have a bundle for
+ * themselves (ADR-001): B3 has `module-b3`, the isolation model (P1-04), B5 has `module-b5`, the
+ * holds model (P1-39), and D4 has `module-d4`, the inbox model (P1-100).
  */
 export function moduleOf(lessonId: string): string {
   if (lessonId === 'toy') return 'toy';
   if (lessonId === 'b3') return 'module-b3';
   if (lessonId === 'b5') return 'module-b5';
+  if (lessonId === 'd4') return 'module-d4';
   const letter = /^([a-k])[1-9][0-9]*$/.exec(lessonId)?.[1];
   if (letter === undefined) throw new Error(`lesson ${lessonId} belongs to no simulation module`);
   return `module-${letter}`;
