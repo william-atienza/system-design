@@ -351,6 +351,8 @@ pub enum Msg {
     Event,
     /// The service's timer: its work on one delivery is ready to commit.
     WorkDone,
+    /// The credit of one delivery is committed. The message and the ACK come next.
+    Committed,
     /// The service processed the event.
     Ack,
     /// The message for the customer.
@@ -664,8 +666,9 @@ impl Inbox {
                 return Ok(());
             }
         }
-        Self::tell(state, ctx)?;
-        Self::ack(state, ctx)
+        // A new event at the same time. The engine checks the invariants after each event, so the
+        // trace has the result of the commit before the first message.
+        timer(ctx, WALLET, Duration::ZERO, Msg::Committed)
     }
 
     /// `true` if a crash fault struck at this commit point.
@@ -916,6 +919,10 @@ impl Model for Inbox {
             Msg::ReplayDue if state.deliveries > 0 => Self::deliver(state, ctx, "replayed"),
             Msg::Event => timer(ctx, WALLET, state.work, Msg::WorkDone),
             Msg::WorkDone => Self::process(state, ctx),
+            Msg::Committed => {
+                Self::tell(state, ctx)?;
+                Self::ack(state, ctx)
+            }
             Msg::Ack => {
                 state.acked = true;
                 Self::event_status(state, ctx, DONE)

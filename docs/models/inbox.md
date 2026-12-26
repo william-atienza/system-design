@@ -12,7 +12,7 @@ It reproduces MF-03 (a duplicate deposit notice is credited two times) and MF-05
 - The inbox and the ledger are in one database. In many banks, the ledger is in a different system. Then one transaction is not possible, and the ledger must refuse a second posting with the same reference.
 - The key is the id of the event, `evt-41`. The model does not show how a sender makes this id.
 - The model does not check who sent the event.
-- The message goes out after the commit. If the service stops between the two, no message goes out. Lesson D1 (the outbox) closes this gap.
+- The message goes out after the commit, at the same time. The trace has the result of each invariant between the commit and the message. If the service stops between the two, no message goes out. Lesson D1 (the outbox) closes this gap.
 - Notifications sends each message that it gets. It has no check for a duplicate.
 - The broker stops after 10 deliveries. It has no queue for a message that fails (lesson D2).
 - The times are short. The time that a row stays, 300 ms, is an example and not a rule.
@@ -54,7 +54,7 @@ Amounts are integer minor units. `opening` has the currency of `amount`. An `ope
 Each run has the seed 42.
 
 - The fault `ack-lost` is a `drop` on `wallet-to-broker` with `nth` 1.
-- The fault `stop` is a crash on `wallet` with `nth` 1 and `restart-after` 100 ms.
+- The fault `stop` is a crash on `wallet` with `nth` 1 and `restart-after` 100 ms. The lesson uses 270 ms: the service then starts again at 410 ms, before the second copy arrives. No balance changes.
 
 | Run                 | Set                                                              | Fault                         | Balance at the end | Result                                      |
 | ------------------- | ---------------------------------------------------------------- | ----------------------------- | -----------------: | ------------------------------------------- |

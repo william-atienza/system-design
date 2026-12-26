@@ -2,10 +2,10 @@
 # P1-110.D4; batch 27 lane D). It follows the B1 template (docs/authoring-guide.md, "Template
 # notes from B1") and the shape of D2.
 #
-# Status `draft`: the script, the scene and the cloud rows are written. The model `inbox`
-# (P1-100 slice D4) and the wiring come next. The names of the model, its parameters, faults,
-# markers and money fields are those of the contract that the author gave to the model builder.
-# Each amount on a card is in that contract: the wiring proves it against the golden traces.
+# Status `unreviewed`: the Fintech SME review is open. No person has read the lesson.
+# The names of the model, its parameters, faults, markers and money fields are those of
+# docs/models/inbox.md (P1-100 slice D4, crates/sim-models/src/inbox.rs). Each amount on a card is
+# in the golden trace of its run.
 # No step has a stage: the closed list has no stage for the delivery of an event (issue #307),
 # and a lesson uses stages on each playing step or on none (STG-6). No lens notes: the site has
 # no lens, so the attacker note is the card `sender`.
@@ -14,7 +14,7 @@ id = "d4"
 slug = "inbox-idempotent-consumer"
 title = "Inbox: the idempotent consumer"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 9
 difficulty = "intermediate"
 prerequisites = ["d1"]
@@ -36,9 +36,9 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "wallet", name = "Wallet service", icon = "payments-service", zone = "data", x = 168, y = 208 },
   { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 808, y = 208 },
-  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 408, columns = [{ table = "accounts", fields = ["balance", "credits"] }] },
-  { id = "inbox", name = "Inbox", icon = "database", zone = "data", x = 200, y = 544 },
-  { id = "notifications", name = "Notifications", icon = "worker", zone = "data", x = 808, y = 376 },
+  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 448, columns = [{ table = "accounts", fields = ["credits", "balance"] }] },
+  { id = "inbox", name = "Inbox", icon = "database", zone = "data", x = 200, y = 584 },
+  { id = "notifications", name = "Notifications", icon = "worker", zone = "data", x = 808, y = 416 },
 ]
 edges = [
   { id = "app-to-wallet", from = "app", to = "wallet", style = "sync" },
@@ -75,13 +75,15 @@ seed = "42"
 params = { design = "inbox" }
 faults = [{ id = "ack-lost", kind = "drop", target = "wallet-to-broker", params = { nth = { qty = "1", unit = "messages" } } }]
 
-# The alternative: 2 transactions. The service stops after the commit of the inbox row.
+# The alternative: 2 transactions. The service stops after the commit of the inbox row. It starts
+# again at 410 ms, after the send of the second copy and before its arrival. So the step
+# `two-transactions` ends with the chip CRASHED.
 [[scenarios]]
 id = "inbox-split-stop"
 model = "inbox"
 seed = "42"
 params = { design = "inbox-two-tx" }
-faults = [{ id = "stop", kind = "crash-after-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "100", unit = "milliseconds" } } }]
+faults = [{ id = "stop", kind = "crash-after-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "270", unit = "milliseconds" } } }]
 
 # The fix with the same stop: the one transaction does not commit, so no inbox row stays. No
 # part plays this run. Compare mode puts it beside the run with 2 transactions.
@@ -90,10 +92,10 @@ id = "inbox-one-tx-stop"
 model = "inbox"
 seed = "42"
 params = { design = "inbox" }
-faults = [{ id = "stop", kind = "crash-before-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "100", unit = "milliseconds" } } }]
+faults = [{ id = "stop", kind = "crash-before-commit", target = "wallet", params = { nth = { qty = "1", unit = "commits" }, restart-after = { qty = "270", unit = "milliseconds" } } }]
 
 # The limit of the fix: the inbox removes the row after 300 ms, and a replay delivers the event
-# at 700 ms (BK-34). This run is the first cut of the lane: without it, `late-replay` is a still.
+# at 700 ms (BK-34).
 [[scenarios]]
 id = "inbox-late-replay"
 model = "inbox"
@@ -125,13 +127,13 @@ scenario = "no-inbox-ack-lost"
 [parts.fix]
 scenario = "inbox-ack-lost"
 
-# The part plays the run with 2 transactions. Compare mode puts the run with one transaction
-# and the same stop beside it.
+# The part plays its second design, the run with 2 transactions. So compare mode puts the run with
+# one transaction and the same stop at its left (`defaultPair`).
 [parts.alternatives]
 scenario = "inbox-split-stop"
 designs = [
-  { id = "inbox-two-tx", scenario = "inbox-split-stop" },
   { id = "inbox-one-tx", scenario = "inbox-one-tx-stop" },
+  { id = "inbox-two-tx", scenario = "inbox-split-stop" },
 ]
 
 [parts.trade-offs]
@@ -183,20 +185,15 @@ card = "situation"
 marker = "message-sent"
 app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
 
-# 3. Break it (no-inbox-ack-lost): 0 to 160 ms, 400 to 420 ms, and 440 to 560 ms. The step
-# `created` opens at the row change from 120.00 to 220.00 EUR.
+# 3. Break it (no-inbox-ack-lost): 0 to 160 ms, 400 to 440 ms, and 440 to 560 ms. The step
+# `created` is short: the second delivery, then the row change from 120.00 to 220.00 EUR. The
+# invariant bar changes at the end of a step, so it turns red directly after the row change. The
+# messages come in the next step.
 [[steps]]
 id = "ack-lost"
 part = "break"
 card = "failure"
 marker = "delivered"
-app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
-
-[[steps]]
-id = "again"
-part = "break"
-card = "failure"
-marker = "redelivered"
 app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
 predict = { options = ["one-credit", "second-credit"], answer = "second-credit", reveal = "created" }
 
@@ -204,7 +201,14 @@ predict = { options = ["one-credit", "second-credit"], answer = "second-credit",
 id = "created"
 part = "break"
 card = "failure"
-marker = "credited-again"
+marker = "redelivered"
+app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "two-messages"
+part = "break"
+card = "failure"
+marker = "message-again"
 app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
 
 # 4. The fix (inbox-ack-lost): 0 to 140 ms, 140 to 160 ms, 400 to 420 ms, and 440 to 560 ms.
@@ -237,7 +241,7 @@ card = "mechanism"
 marker = "duplicate-found"
 app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
 
-# 5. Alternatives (inbox-split-stop): 0 to 240 ms, and 400 to 560 ms. `options` is a still.
+# 5. Alternatives (inbox-split-stop): 0 to 140 ms, and 400 to 560 ms. `options` is a still.
 [[steps]]
 id = "two-transactions"
 part = "alternatives"
@@ -259,19 +263,42 @@ part = "alternatives"
 card = "decision"
 marker = "redelivered"
 
-# 6. Trade-offs (inbox-late-replay): the full run, 0 to 860 ms. `costs` is a still.
+# 6. Trade-offs (inbox-late-replay): one delivery, 0 to 160 ms. The removal of the row, 440 ms: a
+# step with one change, so the window of a phone goes to the inbox (CAM-14). The replay, 700 to
+# 740 ms, which ends at 220.00 EUR. The messages, 740 to 860 ms. `costs` is a still.
+[[steps]]
+id = "keep-time"
+part = "trade-offs"
+card = "trade-off"
+marker = "delivered"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "row-removed"
+part = "trade-offs"
+card = "trade-off"
+marker = "row-removed"
+app = { screen = "balance", amounts = ["credited-balance"], as_of = "balance-read" }
+
 [[steps]]
 id = "late-replay"
 part = "trade-offs"
 card = "trade-off"
-marker = "delivered"
+marker = "replayed"
+app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
+
+[[steps]]
+id = "keep-longer"
+part = "trade-offs"
+card = "trade-off"
+marker = "message-again"
 app = { screen = "balance", amounts = ["doubled-balance"], as_of = "balance-read" }
 
 [[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "delivered"
+marker = "message-again"
 
 # 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
 [[steps]]
@@ -337,7 +364,7 @@ step = "options"
 
 [[outcomes]]
 id = "explain-keep-time"
-step = "late-replay"
+step = "keep-longer"
 
 [[outcomes]]
 id = "name-the-limits"

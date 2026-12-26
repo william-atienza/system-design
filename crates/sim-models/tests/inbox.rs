@@ -593,6 +593,31 @@ mod inbox {
         }
     }
 
+    /// The lesson ends a step between the credit and its message, and the page shows the result.
+    #[test]
+    fn the_result_of_a_credit_is_before_its_message() {
+        for (f, marker) in [
+            (no_inbox_quiet(), "message-sent"),
+            (no_inbox_ack_lost(), "message-again"),
+            (inbox_late_replay(), "message-again"),
+        ] {
+            let events = f.run.trace.events();
+            let send = events
+                .iter()
+                .position(|e| {
+                    e.annotations
+                        .marker
+                        .as_ref()
+                        .is_some_and(|m| m.as_str() == marker)
+                })
+                .unwrap();
+            assert!(
+                matches!(&events[send - 1].payload, Payload::Invariant(i) if i.id.as_str() == "credited-once"),
+                "{marker}"
+            );
+        }
+    }
+
     #[test]
     fn the_scene_budget_holds() {
         for f in six() {

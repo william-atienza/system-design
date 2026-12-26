@@ -18,13 +18,13 @@ The service sends 1 message for the customer. Then it confirms the event to the 
 
 The service posts the credit: 120.00 EUR. It sends the message and the ACK. The ACK does not arrive, so the broker cannot know of the posting.
 
-## again: The broker delivers evt-41 again
-
-After 300 ms with no ACK, the broker delivers `evt-41` again: the same deposit, with the same event ID. The service keeps no record of the events that it posted.
-
 ## created: 120.00 EUR becomes 220.00 EUR
 
-The service posts a second credit, and the balance is 220.00 EUR. No sender paid the second 100.00 EUR: the ledger created it. This breaks "Each deposit is credited one time" (MF-03). No error shows. The customer gets a second message (MF-05).
+After 300 ms with no ACK, the broker delivers `evt-41` again. The service keeps no record of the events that it posted, so it posts a second credit. The balance is 220.00 EUR. No sender paid the second 100.00 EUR: the ledger created it (MF-03).
+
+## two-messages: The customer sees 220.00 EUR
+
+The customer gets a second message for one deposit (MF-05). The app shows 220.00 EUR, and the customer can spend it. The broker gets its ACK, and no error shows.
 
 ## one-transaction: The fix: an inbox row in the same transaction
 
@@ -56,12 +56,24 @@ The broker delivers `evt-41` again. The service finds the inbox row, posts nothi
 | ------------------------------- | ------------------------------ | ---------------------- |
 | Inbox row in the transaction    | Row and credit commit together | One more table         |
 | Unique reference on the posting | No second table (lesson B2)    | For postings only      |
-| Cache of seen IDs               | Fast                           | Not in the transaction |
+| Cache of seen IDs               | Fast                           | Not in the same commit |
 | "Exactly-once" in the broker    | No code                        | Covers the broker only |
 
-## late-replay: The cost: the inbox removes old rows
+## keep-time: The cost: the inbox grows
 
-The inbox keeps a row for its keep time: here 300 ms. Then it removes the row of `evt-41`. Later, a replay of the log (lesson D2) delivers `evt-41` again. No row rejects it, so the balance is 220.00 EUR. Keep a row for as long as a sender or a replay can deliver its event again.
+The deposit posts one time: the balance is 120.00 EUR. The inbox gets one row for each event. So the table grows each day.
+
+## row-removed: A job removes old rows
+
+A job removes each row after its keep time: here 300 ms. The row of `evt-41` is removed, and the service has no record of the event now.
+
+## late-replay: A late replay: 220.00 EUR again
+
+Later, a replay of the log (lesson D2) delivers `evt-41` again. No row rejects it, so the service posts a second credit: 220.00 EUR.
+
+## keep-longer: The rule: keep the row longer than a replay
+
+The customer gets a second message, and the app shows 220.00 EUR. The inbox worked, but its keep time was too short. Keep a row for as long as a sender or a replay can deliver its event again.
 
 ## costs: What an inbox costs
 
@@ -121,7 +133,7 @@ Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it
 
 ## Predict
 
-- again: The broker delivers evt-41 again, and the service has no inbox. What is the balance?
+- ack-lost: The broker delivers evt-41 again, and the service has no inbox. What is the balance?
   - one-credit: 120.00 EUR: the service ignores the second copy.
   - second-credit: 220.00 EUR: the service posts a second credit.
   - Reason: The service keeps no record of evt-41. For the service, the second copy is a new deposit.
@@ -131,7 +143,7 @@ Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it
   - stays-silent: It posts nothing and does not confirm.
   - Reason: The insert fails on the unique key, so nothing posts. With no ACK, the broker delivers the event again and again.
 - two-transactions: The service starts again, and the broker delivers the second copy. What is the balance?
-  - twenty: 20.00 EUR
-  - one-twenty: 120.00 EUR
-  - two-twenty: 220.00 EUR
-  - Reason: The inbox has the row of evt-41, so the service posts nothing.
+  - twenty: 20.00 EUR: the service posts nothing.
+  - one-twenty: 120.00 EUR: the service posts the credit.
+  - two-twenty: 220.00 EUR: the service posts 2 credits.
+  - Reason: The inbox has the row of evt-41, so the second copy is a duplicate for the service.

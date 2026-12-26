@@ -20,6 +20,7 @@ const C2 = '/en/lessons/c2-consistency-for-balances/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D2 = '/en/lessons/d2-queues-and-logs/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
+const D4 = '/en/lessons/d4-inbox-idempotent-consumer/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
@@ -94,6 +95,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [D2]: [
     'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
     'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'worker-1', 'broker',
+  ],
+  // The stills `options` and `costs` are null. The last run is `inbox-late-replay`.
+  // prettier-ignore
+  [D4]: [
+    'app', 'ledger', 'app', 'notifications', 'ledger', 'app', 'ledger', 'notifications', 'wallet',
+    'app', 'inbox', 'app', null, 'broker', 'inbox', 'ledger', 'app', null,
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore
