@@ -244,3 +244,25 @@ void test('at the end of a step, each row and chip shows the value of the still 
         assert.ok(countElements(tree) >= countElements(sceneTree(frameAt(timeline, index + 1))));
       }
 });
+
+void test('a ledger that shows its postings never shows the old value of a row', () => {
+  const leg = (account: string, side: string): Event => ({
+    kind: 'post-entry',
+    actor: 'ledger',
+    payload: { entry: 'e-1', transfer: 't-1', account, side, amount: eur('12000') },
+  });
+  const events = [
+    insert('0'),
+    ...message('m1'),
+    update('0', '12000'),
+    leg('wallet', 'Dr'),
+    leg('merchant', 'Cr'),
+  ];
+  const t = run(events, 'full');
+  assert.equal(t.spec.nodes.find((n) => n.id === 'ledger')?.kind, 'ledger');
+  const rows: unknown[] = [];
+  walk(stageTree(transitionAt(t, 0), {}).tree, (n) => {
+    if (/row:/.test(attr(n, 'data-id') ?? '')) rows.push(attr(n, 'data-id'));
+  });
+  assert.deepEqual(rows, []);
+});
