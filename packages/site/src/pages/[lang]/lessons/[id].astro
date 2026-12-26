@@ -263,7 +263,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
                       ) : step.part === 'compliance' ? (
                         <ComplianceNote blocks={prose.body} last={lesson.steps[index + 1]?.part !== 'compliance'} />
                       ) : step.part === 'decide' ? (
-                        <Decide lang={lang} labelledby={`title-${step.id}`} blocks={prose.body} />
+                        <Decide lang={lang} step={step.id} labelledby={`title-${step.id}`} blocks={prose.body} />
                       ) : (
                         <div class="prose">
                           <Prose blocks={prose.body} />
@@ -307,11 +307,13 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
             </div>
             <ul class="outcome-list">
               {lesson.outcomes.map((o) => (
-                <li class="outcome" data-outcome={o.id}>
-                  <span class="outcome-box" aria-hidden="true">
-                    <Glyph name="tick" />
-                  </span>
-                  <span data-outcome-text>{o.text}</span>
+                <li>
+                  <div class="outcome" data-outcome={o.id}>
+                    <span class="outcome-box" aria-hidden="true">
+                      <Glyph name="tick" />
+                    </span>
+                    <span>{o.text}</span>
+                  </div>
                 </li>
               ))}
             </ul>

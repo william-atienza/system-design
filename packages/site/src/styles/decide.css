@@ -86,6 +86,12 @@
   padding-inline-start: calc(var(--part-pad) + var(--ls-size-tile) + var(--ls-space-12));
 }
 
+/* The link of the player's card moves the focus here. */
+.decide-answer:focus-visible {
+  outline: var(--ls-stroke-ring) solid var(--ls-color-focus-ring);
+  outline-offset: calc(-1 * var(--ls-stroke-ring));
+}
+
 /* The label is for paper. On the screen the control says it, so only assistive technology has it. */
 .decide-label {
   font-weight: var(--ls-weight-strong);

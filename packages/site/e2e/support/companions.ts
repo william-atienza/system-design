@@ -148,7 +148,7 @@ export function companionTests(c: Companions): void {
       await expect(el).not.toContainText(q.reason, { useInnerText: true });
       await playTo(page, q.reveal + 1);
       await expect(el).toHaveAttribute('data-state', 'revealed');
-      await expect(el.locator('[data-verdict]:visible')).toHaveText('You predicted this.');
+      await expect(el.locator('[data-verdict]:visible')).toHaveText('Your answer is correct!');
       await expect(el.locator('[data-what]')).toHaveText(`What happens: ${q.answer}`);
       await expect(el).toContainText(q.reason);
       await expect(el.getByRole('button')).toHaveText([`Replay step ${String(q.reveal + 1)}`]);

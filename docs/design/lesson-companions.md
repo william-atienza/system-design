@@ -164,7 +164,7 @@ In the examples of this section the predict step is step 4 and its reveal step i
 | Revealed | After an answer: the reveal step completes, or the learner seeks to the reveal step or past it | The prediction, then the verdict as a glyph and a sentence, then "What happens:" and the answer's text, then the reason, then a "Replay step 5" button | As the learner left it                                      |
 | Skipped  | The learner presses "Skip", or leaves the held step in any other way                           | "Question skipped.", then "What happens:" and the answer's text, then the reason                                                                       | Released. It goes back to what it was doing before the hold |
 
-- **PRD-6** The verdict must be a 16 px glyph and a sentence in the body type role, both in `--ls-color-ink`. A match is the tick and "You predicted this." A miss is the cross and "The system did something else." The glyph is decorative (`aria-hidden="true"`) and the sentence is the accessible text. The verdict must not use a state colour: a prediction is not a state of the money (**CARD-3**). It must not blame the learner, score the answer or use an alarm word (**CARD-4**).
+- **PRD-6** The verdict must be a 20 px glyph before a sentence in the body type role. The sentence is in `--ls-color-ink`. A match is a green tick (`--ls-color-committed`) and "Your answer is correct!" A miss is a red cross (`--ls-color-failed`) and "The system did something else." The glyph is decorative (`aria-hidden="true"`) and the sentence is the accessible text. The owner asked for the colours and the first sentence on 2026-12-25. The colour is never the only sign: the shape and the sentence say the same (**PAL-1**). The verdict must not blame the learner or use an alarm word (**CARD-4**).
 - **PRD-7** "Check" pressed with no option chosen must not change the state. It must show the hint "Choose an answer, or skip." under the group in the control type role and `--ls-color-muted`, tie the hint to the group with `aria-describedby`, and move focus to the first option. "Check" must not be disabled, so it stays reachable and says why it did nothing.
 - **PRD-8** A question must hold the player at most once in a page visit. When the learner comes back to a step where the question is in view (**PRD-25**), the card shows the state the question is in, Answered, Revealed or Skipped, and the player is not held.
 - **PRD-9** A change of state must be a crossfade of `--ls-motion-quick` on the card's content. The card must not slide, grow by animation, shake or flash. The reveal step, and every step between the question and it, must never be shown in any colour, mark or motion that depends on the learner's answer: the scene is the same for every learner.
@@ -376,7 +376,7 @@ English text for i18n. A lesson never holds these. The key names are for P1-142 
 | Predict status              | `A question waits. Play or Next skips it. Step {reveal} shows the answer.`                                                                         |
 | Predict, line on the deck   | A question waits. Play or Next skips it.                                                                                                           |
 | Predict result lines        | `Your prediction: {option}`; `Step {reveal} shows what happens.`; Question skipped.; `What happens: {answer}`                                      |
-| Predict verdicts            | You predicted this.; The system did something else.                                                                                                |
+| Predict verdicts            | Your answer is correct!; The system did something else.                                                                                            |
 | Predict, static prose       | `Question (answer in step {reveal}):`                                                                                                              |
 | Pane heading and tag        | Customer's app; Illustration                                                                                                                       |
 | Pane sentence               | What the customer sees at this step.                                                                                                               |
@@ -487,7 +487,7 @@ The Product and Team Lead answered these at the design gate (review of 3fb67c6 o
 4. **The twelfth stage** stays open (**STG-9**). The candidates are `publish` and `clear`.
 5. **Screens not in the set:** declined, refunded, and a strong-customer-authentication challenge ("Confirm it's you"). They wait for a lesson that needs them, such as B5 or D3.
 
-Still to check on the first captures of the building tasks: that the cross of a missed prediction (**PRD-6**) is not read as "the system failed"; that the 12 px hatch swatch of **LNS-1** reads as the scope hatch; and the order of the polite sentences at a step change, the player's first, then the pane's, then the predict card's.
+Still to check on the first captures of the building tasks: that the 12 px hatch swatch of **LNS-1** reads as the scope hatch; and the order of the polite sentences at a step change, the player's first, then the pane's, then the predict card's.
 
 ## Not in this task
 
