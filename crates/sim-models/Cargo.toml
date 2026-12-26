@@ -20,7 +20,8 @@ insta = { version = "=1.49.0", default-features = false }
 # the idempotency model, which builds the payment path in as well); `module-b3` is lesson B3 of that
 # module (the isolation model, which builds the ledger in as well); `module-b5` is lesson B5 (the
 # holds model, which builds the ledger in as well); `module-c` is curriculum
-# module C (data and consistency: the replication and consistency models); `module-d` is curriculum
+# module C (data and consistency: the replication, consistency and caching models, which build the
+# ledger in as well); `module-d` is curriculum
 # module D (messaging and workflow: the outbox and saga models, which build the ledger in as well);
 # `module-e` is curriculum module E (resilience: the rate limiter, circuit breaker and stand-in
 # models);
