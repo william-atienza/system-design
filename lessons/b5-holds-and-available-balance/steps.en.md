@@ -61,7 +61,7 @@ The ledger finds no hold of 118.40 EUR. It posts the capture, and the hold stays
 
 ## expiry: Each hold has an expiry time
 
-In this example, the time is 7 days after the authorisation. The card scheme and the merchant type set the real time. If the merchant cancels the authorisation, the ledger releases the hold immediately.
+In this example, the expiry time is 7 days after the authorisation. The card scheme and the merchant type set the real time. If the merchant cancels the authorisation, the ledger releases the hold immediately.
 
 ## swept: The sweeper releases the hold after 7 days
 
@@ -73,7 +73,7 @@ The app sends the transfer of 450.00 EUR. No hold exists, so the ledger posts it
 
 ## late-capture: The limit: a capture after the expiry
 
-The capture is now at the ledger. The ledger finds no open hold. The bank approved the payment, so the ledger must post it. The balance is −68.40 EUR. Usually the bank that issued the card has the risk (verify with SME). "Available balance is never negative" is a rule for the channels of the bank, not a guarantee.
+The capture is now at the ledger. The ledger finds no open hold. The bank approved the payment, so the ledger must post it. The balance is −68.40 EUR. Usually the bank that issued the card has the risk (verify with SME). But "Available balance is never negative" is a rule for the channels of the bank, not a guarantee.
 
 ## costs: What the fix costs
 
