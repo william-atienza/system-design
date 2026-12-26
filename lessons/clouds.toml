@@ -1352,8 +1352,8 @@ gcp   = { claim = "differs", sentence = "Pub/Sub: exactly-once delivery is for a
 name = "A replay after the inbox row is removed"
 runs = ["inbox-late-replay"]
 step = "key-rejects"
-aws   = { claim = "differs", sentence = "Amazon SQS: your code deletes a processed message. The queue cannot replay it. A late delivery is a new send.", setting = "A standard queue. Your code deletes a message after the commit.", source = "https://docs.aws.amazon.com/decision-guides/latest/application-integration-on-aws-how-to-choose/application-integration-on-aws-how-to-choose.html", checked = "2026-12-26" }
-azure = { claim = "differs", sentence = "Service Bus: a completed message leaves the queue. The queue cannot replay it. A late delivery is a new send.", setting = "A queue, received in peek-lock mode. Your code completes a message after the commit.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement", checked = "2026-12-26" }
+aws   = { claim = "differs", sentence = "Amazon SQS: your code deletes a processed message. The queue cannot replay it.", setting = "A standard queue. Your code deletes a message after the commit.", source = "https://docs.aws.amazon.com/decision-guides/latest/application-integration-on-aws-how-to-choose/application-integration-on-aws-how-to-choose.html", checked = "2026-12-26" }
+azure = { claim = "differs", sentence = "Service Bus: a completed message leaves the queue. The queue cannot replay it.", setting = "A queue, received in peek-lock mode. Your code completes a message after the commit.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-transfers-locks-settlement", checked = "2026-12-26" }
 gcp   = { claim = "same", setting = "A seek to a past time delivers acknowledged messages again. Set message retention on the topic.", source = "https://docs.cloud.google.com/pubsub/docs/replay-overview", checked = "2026-12-26" }
 
 [[lessons.behaviours]]
