@@ -8,7 +8,7 @@ The primary database had the payment. The replica did not, and the replica becam
 
 ## two-databases: The naive design: asynchronous replication
 
-The primary is the database that takes each write. It commits payment pay-1 and replies, and the app shows "Paid". The primary sends a copy to the replica, a second database, 150 ms after the commit. This is asynchronous replication: the reply does not wait for the replica.
+The primary is the database that takes each write. The replica is a copy of it in a different zone (data centre) of the same region. The primary commits pay-1 and replies, and the app shows "Paid". It sends the copy 150 ms after the commit. This is asynchronous replication: the reply does not wait for the replica.
 
 ## reply-first: The primary replies before the copy
 
