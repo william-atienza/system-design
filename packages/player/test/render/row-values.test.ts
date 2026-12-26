@@ -7,6 +7,8 @@ import { sceneTree } from '../../src/render/svg/scene.ts';
 import { countElements, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
 import type { MotionMode } from '../../src/scheduler/motion.ts';
+import { reduceSpecs } from '../../src/a11y/reduced-driver.ts';
+import type { MotionSpec, StepTransition } from '../../src/render/renderer.ts';
 import type { Trace } from '../../src/types/index.ts';
 import { cases, frameAt, transitionAt } from './cases.ts';
 
@@ -65,20 +67,40 @@ function run(events: readonly Event[], motion: MotionMode, split?: number): Time
   return buildTimeline({ trace, motion });
 }
 
-/** The opacity of an animation at a time of the step. Before and after it, its ends stay. */
-function opacityAt(
-  a: ReturnType<typeof motionKeyframes>[number] | undefined,
-  time: number,
-): number {
-  if (!a) return 1;
-  const at = Math.min(1, Math.max(0, (time - a.timing.delay) / a.timing.duration));
-  const frames = a.keyframes.map((k) => ({ at: k.offset ?? 0, value: k.opacity ?? 1 }));
-  const next = frames.findIndex((f) => f.at > at);
-  const to = next < 0 ? frames.at(-1) : frames[next];
-  const from = next <= 0 ? to : frames[next - 1];
-  if (!from || !to) return 1;
-  const part = to.at === from.at ? 1 : (at - from.at) / (to.at - from.at);
-  return from.value + (to.value - from.value) * part;
+/** The animations that the driver plays: in reduced motion, those of the reduced driver. */
+function played(tr: StepTransition): (Pick<MotionSpec, 'keyframes' | 'timing'> & { id: string })[] {
+  const { segments } = stageTree(tr, {});
+  return motionKeyframes(tr, {}, segments).flatMap((a) => {
+    const spec = { ...a, target: a as unknown as MotionSpec['target'] };
+    const list = tr.motion === 'reduce' ? reduceSpecs([spec]) : [spec];
+    return list.map(({ keyframes, timing }) => ({ id: a.id, keyframes, timing }));
+  });
+}
+
+/**
+ * The opacity of an element at a time of the step. An animation fills before and after itself. One
+ * with no start value starts at what the animation before it gives.
+ */
+function opacityAt(list: ReturnType<typeof played>, id: string, time: number): number {
+  let value = 1;
+  for (const { keyframes, timing } of list.filter((a) => a.id === id)) {
+    const count = keyframes.length;
+    const frames = keyframes.flatMap((k, n) =>
+      k.opacity === undefined
+        ? []
+        : [{ at: k.offset ?? (count > 1 ? n / (count - 1) : 1), value: k.opacity }],
+    );
+    if (frames.length === 0) continue;
+    if (frames[0]?.at !== 0) frames.unshift({ at: 0, value });
+    const at = Math.min(1, Math.max(0, (time - timing.delay) / timing.duration));
+    const next = frames.findIndex((f) => f.at > at);
+    const to = next < 0 ? frames.at(-1) : frames[next];
+    const from = next <= 0 ? to : frames[next - 1];
+    if (!from || !to) continue;
+    const part = to.at === from.at ? 1 : (at - from.at) / (to.at - from.at);
+    value = from.value + (to.value - from.value) * part;
+  }
+  return value;
 }
 
 interface Shown {
@@ -89,10 +111,8 @@ interface Shown {
 /** What a row or a chip shows in a step, in order, and when each value starts to show whole. */
 function shown(timeline: Timeline, index: number, id: string): Shown[] {
   const tr = transitionAt(timeline, index);
-  const { tree, segments } = stageTree(tr, {});
-  const animations = motionKeyframes(tr, {}, segments).filter((a) =>
-    a.keyframes.some((k) => k.opacity !== undefined),
-  );
+  const { tree } = stageTree(tr, {});
+  const animations = played(tr);
   const values: { id: string; text: string }[] = [];
   walk(tree, (n) => {
     const own = attr(n, 'data-id');
@@ -105,12 +125,7 @@ function shown(timeline: Timeline, index: number, id: string): Shown[] {
   });
   const out: Shown[] = [];
   for (let time = 0; time <= tr.step.duration; time += 10) {
-    const opacity = values.map((v) =>
-      opacityAt(
-        animations.find((a) => a.id === v.id),
-        time,
-      ),
-    );
+    const opacity = values.map((v) => opacityAt(animations, v.id, time));
     // Two values together are never more than one: a crossfade, and no flash.
     assert.ok(
       opacity.reduce((a, b) => a + b, 0) <= 1 + 1e-9,
@@ -132,6 +147,14 @@ for (const motion of ['full', 'reduce'] as const) {
     const seen = shown(t, 0, ROW);
     assert.deepEqual(texts(seen), ['0.00 EUR', '120.00 EUR']);
     assert.ok((seen[1]?.from ?? 0) > startOf(t, 0, 3), 'the last value waits for its event');
+    // The first value stays for all of the time between: the row is never away.
+    const tr = transitionAt(t, 0);
+    const animations = played(tr);
+    for (let time = 300; time <= tr.step.duration; time += 10)
+      assert.ok(
+        opacityAt(animations, `old:${ROW}`, time) + opacityAt(animations, ROW, time) > 0.99,
+        `the row at ${String(time)}`,
+      );
   });
 
   void test(`a row that changes more than once shows each value in order (${motion})`, () => {
@@ -205,23 +228,19 @@ void test('at the end of a step, each row and chip shows the value of the still 
     for (const { name, timeline } of cases(motion))
       for (const [index, step] of timeline.steps.entries()) {
         const tr = transitionAt(timeline, index);
-        const { tree, segments } = stageTree(tr, {});
-        const animations = motionKeyframes(tr, {}, segments);
+        const { tree } = stageTree(tr, {});
+        const animations = played(tr);
         const live = new Set<string>();
         walk(tree, (n) => {
           const id = attr(n, 'data-id');
           if (id !== undefined && /^(old:)*(row|chip):/.test(id)) live.add(id);
         });
-        for (const id of live) {
-          const own = animations.find(
-            (a) => a.id === id && a.keyframes.some((k) => k.opacity !== undefined),
-          );
+        for (const id of live)
           assert.equal(
-            opacityAt(own, step.duration),
+            opacityAt(animations, id, step.duration),
             id.startsWith('old:') ? 0 : 1,
             `${name} step ${String(index)} ${id}`,
           );
-        }
         assert.ok(countElements(tree) >= countElements(sceneTree(frameAt(timeline, index + 1))));
       }
 });
