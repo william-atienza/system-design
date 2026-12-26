@@ -97,8 +97,14 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     const m = after.messages.get(target.split(/[:#]/)[1] as string);
     const arrived = kind === 'absorb' && m?.ghost === false;
     /** Animate from the start of the event, which has come: the step's clock gives the time. */
-    const animate = (el: Element, frames: Keyframe[], more?: KeyframeAnimationOptions): void => {
-      add(el.animate(frames, { delay: start, duration, ...more }));
+    const animate = (
+      el: Element,
+      frames: Keyframe[],
+      more?: KeyframeAnimationOptions,
+    ): Animation => {
+      const animation = el.animate(frames, { delay: start, duration, ...more });
+      add(animation);
+      return animation;
     };
     /** Show and animate an element of the renderer when the event comes. */
     const enter = (id: string, frames: Keyframe[], more?: KeyframeAnimationOptions): void => {
@@ -128,15 +134,19 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
       if (fail || (arrived && !target.includes('#')))
         wait(start, () => {
           const { x, y } = fail ? r.mid : (r.points.at(-1) as Point);
+          const ring = make(root, 'circle', {
+            class: `ls-ring ls-role--${fail ? 'failed' : m.role}`,
+          });
           animate(
-            make(root, 'circle', { class: `ls-ring ls-role--${fail ? 'failed' : m.role}` }),
+            ring,
             [
               { transform: at(x, y, (k * RING_SIZE_FROM) / RING_SIZE_TO), opacity: 1 },
               { transform: at(x, y, k) },
             ],
             // It ends inside its step (MOT-18): one that starts late plays faster.
             { easing: EASING.arrive, duration: Math.min(MOTION.settle, step.duration - start) },
-          );
+            // It leaves when it ends: a step can have 16 (PERF-1).
+          ).onfinish = ring.remove.bind(ring);
         });
       const lit = elements.get(`lit:${m.edge}`);
       if (!from || !lit) return;

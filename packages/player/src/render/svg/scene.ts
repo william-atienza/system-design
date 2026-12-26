@@ -11,7 +11,7 @@ import {
   SCENE_WIDTH,
   SVG_ELEMENTS_MAX,
 } from '../../scheduler/motion.ts';
-import type { EdgeSpec, PacketState, Role, RowState } from '../../scene/types.ts';
+import type { EdgeSpec, NodeSpec, PacketState, Role, RowState } from '../../scene/types.ts';
 import type { Frame } from '../renderer.ts';
 import {
   EDGE_BADGE_SIZE,
@@ -546,14 +546,19 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
     (a, b) => (zoneOrder.get(a.zone) ?? 0) - (zoneOrder.get(b.zone) ?? 0) || a.x - b.x || a.y - b.y,
   );
   const nodes = reading.map((n) => drawNode(ctx, n, extras.chips?.get(n.id)));
-  const rows = (extras.rows ?? []).map(({ node, row }) => {
-    const spec = ctx.nodes.get(node);
-    if (!spec) return null;
-    const box = nodeBox(spec);
+  // The old rows of a store are in one group, so a step with many of them stays under PERF-1.
+  const old = extras.rows ?? [];
+  const rows = [...new Set(old.map((o) => o.node))].map((node) => {
+    const { x, y } = nodeBox(ctx.nodes.get(node) as NodeSpec);
     return h(
       'g',
-      { class: 'ls-node ls-node--twin', transform: `translate(${String(box.x)} ${String(box.y)})` },
-      h('g', { transform: spriteAt(ctx, 0, 0) }, row),
+      {
+        class: 'ls-node ls-node--twin',
+        transform: spriteAt(ctx, x, y),
+        // A screen reader finds each row once: the row of the step's end.
+        'aria-hidden': 'true',
+      },
+      ...old.map((o) => o.node === node && o.row),
     );
   });
   const tree = h(
