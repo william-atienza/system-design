@@ -34,7 +34,7 @@ The inbox is a table with one row for each event. The event ID is its unique key
 
 The service sends the message after the commit, with the event ID (lesson D1). Then the ACK is lost, as before.
 
-## second-copy: The inbox has the row of the second delivery
+## second-copy: The broker delivers the event again
 
 The broker has no ACK, so it delivers `evt-41` again. The inbox has a row with this key.
 
@@ -94,7 +94,7 @@ Indicative (verify with SME).
 
 ## sender: The inbox does not prove the sender
 
-An attacker can send a false deposit notice with a new ID (MF-45), and the inbox accepts it. Check the signature and the time of each notice first. If a sender can make 2 events for one deposit, its reference and the message type are the key. A return has the reference of its payment (verify with SME).
+An attacker can send a false deposit notice with a new ID (MF-45), and the inbox accepts it. Check the signature and the time of each notice first. If a sender can make 2 events for one deposit, the deposit reference and the message type are the key. A return has the reference of its payment (verify with SME).
 
 ## audit: What an auditor can check
 
