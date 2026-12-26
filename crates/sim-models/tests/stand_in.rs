@@ -235,8 +235,9 @@ mod stand_in {
             .collect()
     }
 
-    /// `(time, balance)` or `(time, account-used)`: each value of the row `key`, from the trace and
-    /// not from the state of the model. The last value at each time.
+    /// `(time, balance)` or `(time, used amount)`: each value of the row `key`, from the trace and
+    /// not from the state of the model. The last value at each time. A row of the limits has its
+    /// limit first, and then its used amount.
     fn amounts(f: &Finished<State>, key: &str) -> Vec<(u64, i128)> {
         let mut out: BTreeMap<u64, i128> = BTreeMap::new();
         for e in f.run.trace.events() {
@@ -294,7 +295,7 @@ mod stand_in {
             amounts(&f, "balance"),
             [(0, 20_000), (140, 8_000), (640, 4_000), (890, 1_000)]
         );
-        assert_eq!(amounts(&f, "account-used"), [(0, 0)]);
+        assert_eq!(amounts(&f, "account"), [(0, 0)]);
         assert_eq!(sends(&f, "decide") + sends(&f, "ping"), 0);
     }
 
@@ -342,10 +343,10 @@ mod stand_in {
             [(0, 20_000), (2_000, 8_000), (2_040, 5_000)]
         );
         assert_eq!(
-            amounts(&f, "account-used"),
+            amounts(&f, "account"),
             [(0, 0), (240, 12_000), (890, 15_000)]
         );
-        assert_eq!(amounts(&f, "account-used"), amounts(&f, "total-used"));
+        assert_eq!(amounts(&f, "account"), amounts(&f, "total"));
         assert_eq!(worst(&f, EXPOSURE_WITHIN_LIMIT), (15_000, 0));
         assert_eq!(checks(&f, APPROVALS_POSTED_ONCE), [(0, 0), (1, 0), (2, 0)]);
         assert_eq!(
@@ -410,6 +411,47 @@ mod stand_in {
         }
     }
 
+    /// The two legs of each entry: debit, credit and minor units.
+    fn entries(f: &Finished<State>) -> Vec<(&str, &str, i128)> {
+        f.state
+            .journal()
+            .chunks(2)
+            .map(|legs| {
+                assert_eq!((legs[0].side, legs[1].side), (Side::Dr, Side::Cr));
+                assert_eq!(legs[0].amount, legs[1].amount);
+                let (from, to) = (legs[0].account.as_str(), legs[1].account.as_str());
+                (from, to, legs[0].amount.minor())
+            })
+            .collect()
+    }
+
+    /// The bank owes the money of a payment to the card scheme, not to another account.
+    #[test]
+    fn a_payment_credits_the_card_scheme() {
+        const SCHEME: &str = "card-scheme";
+        let opening = ("settlement-bank", "customer", 20_000);
+        for (f, payments) in [
+            (quiet(), vec![12_000, 4_000, 3_000]),
+            (approve_all_core_down(), vec![12_000, 12_000, 4_000, 3_000]),
+            (stand_in_core_down(), vec![12_000, 3_000]),
+            (stand_in_live_first(), vec![20_000, 12_000, 3_000]),
+        ] {
+            let posted = payments.into_iter().map(|n| ("customer", SCHEME, n));
+            let expected: Vec<_> = std::iter::once(opening).chain(posted).collect();
+            assert_eq!(entries(&f), expected);
+        }
+        // A posting that core takes back goes the other way.
+        let f = run(NO_STAND_IN, &[], &[slow_core()]);
+        assert_eq!(
+            entries(&f),
+            [
+                opening,
+                ("customer", SCHEME, 12_000),
+                (SCHEME, "customer", 12_000)
+            ]
+        );
+    }
+
     // ---- The limits ------------------------------------------------------------------------
 
     /// The breach of the limit: faults `core-down` and `no-limit-check`, seed 42.
@@ -421,6 +463,16 @@ mod stand_in {
         assert_eq!(balance(&f), -11_000);
         // It still counts and logs, so each approval has a record.
         assert_eq!(log(&f).len(), 4);
+        assert_eq!(
+            amounts(&f, "account"),
+            [
+                (0, 0),
+                (240, 12_000),
+                (390, 24_000),
+                (640, 28_000),
+                (890, 31_000)
+            ]
+        );
     }
 
     /// Equal is enough: the account can use the last cent of the limit.
@@ -551,6 +603,76 @@ mod stand_in {
         assert_eq!(broken(&f), BTreeSet::new());
         assert_eq!(answers(&f), "-");
         assert_eq!(amounts(&f, "balance"), [(0, 20_000)]);
+    }
+
+    /// The first `posted` of `pay-1` is late. It arrives while the entry of `pay-4` is on its way,
+    /// and it does not end that entry.
+    #[test]
+    fn a_late_answer_does_not_end_the_next_entry() {
+        let late = fault(
+            "late-posted",
+            "delay",
+            "core-to-stand-in",
+            &[("nth", qty(1, "messages")), ("by", ms(110))],
+        );
+        let f = run(REPLAY_FIRST, &[], &[core_down(), late]);
+        assert_eq!(broken(&f), BTreeSet::new());
+        // `pay-1` is sent two times, and `pay-4` one time.
+        assert_eq!(sends(&f, "post"), 3);
+        assert_eq!(
+            amounts(&f, "balance"),
+            [(0, 20_000), (2_000, 8_000), (2_140, 5_000)]
+        );
+        assert!(at(&f, "replay-ended") > at(&f, "pay-4-posted"));
+        assert_eq!(log(&f)["pay-4"], "posted");
+    }
+
+    /// A payment arrives after a `ping` and before its answer. It does not wait: the stand-in
+    /// service decides, and it does not matter if core is back.
+    #[test]
+    fn a_payment_between_a_ping_and_its_answer_does_not_wait() {
+        // The `ping` of 920 ms gets no answer. That of 1,720 ms gets its answer at 1,760 ms.
+        for sent in [910, 1_710] {
+            let more = [
+                (PAYMENTS[3], eur(0)),
+                (LIVE, eur(3_000)),
+                (LIVE_AT, ms(sent)),
+            ];
+            let f = run(REPLAY_FIRST, &more, &[core_down()]);
+            assert_eq!(broken(&f), BTreeSet::new());
+            assert_eq!(answers(&f), "+--+", "{sent}");
+            let answered = u64::try_from(sent).unwrap() + 60;
+            assert_eq!(at(&f, "live-1-answered"), answered);
+            assert!(!markers(&f).contains(&"payment-waits"), "{sent}");
+            assert_eq!(log(&f)["live-1"], "posted");
+            assert_eq!(balance(&f), 5_000);
+        }
+    }
+
+    /// Core is back, and the stand-in service still decides a payment. The replay and the breaker
+    /// wait for that decision, so one replay has each approval.
+    #[test]
+    fn an_open_decision_holds_the_replay_and_the_breaker() {
+        let late = fault(
+            "late-decision",
+            "delay",
+            "stand-in-to-payments",
+            &[("nth", qty(4, "messages")), ("by", ms(1_000))],
+        );
+        let more = [
+            (PAYMENTS[3], eur(0)),
+            (LIVE, eur(3_000)),
+            (LIVE_AT, ms(1_710)),
+        ];
+        let f = run(REPLAY_FIRST, &more, &[core_down(), late]);
+        assert_eq!(broken(&f), BTreeSet::new());
+        assert_eq!(answers(&f), "+--+");
+        assert_eq!(at(&f, "core-back"), 1_760);
+        assert_eq!(at(&f, "live-1-answered"), 2_770);
+        assert!(at(&f, "replay-started") > 2_770);
+        assert!(at(&f, "circuit-closed") > at(&f, "live-1-posted"));
+        assert_eq!(sends(&f, "replay"), 1);
+        assert_eq!(balance(&f), 5_000);
     }
 
     /// Core goes down again during the replay: the entry is sent again, and posted one time.

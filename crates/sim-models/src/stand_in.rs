@@ -6,14 +6,16 @@
 //!
 //! One customer has one debit account with `opening`. The card terminal sends `payment-1` to
 //! `payment-4` (`pay-1` to `pay-4`), the first at `first-at` and then one each `gap`. It sends
-//! `live` (`live-1`) at `live-at`. An amount of zero is no payment.
+//! `live` (`live-1`) at `live-at`. An amount of zero is no payment. The idempotency keys are `p1`
+//! to `p4` and `live`: a key tag shows the last four characters of a key, so it shows each key
+//! whole. A request has the key, and an answer does not.
 //!
 //! **The good day:** the payments service sends a `debit` to core banking. Core compares the
 //! amount with the balance, and posts the debit or refuses it.
 //!
 //! **Core is down:** the payments service has the circuit breaker of lesson E1
-//! ([`crate::breaker::Breaker`]). One call with no answer after `call-timeout` opens it. The
-//! breaker of E1 uses a payment as its probe. Here the probe is a `ping`, sent `open-for` after
+//! ([`crate::breaker::Breaker`]). One call with no answer after `call-timeout` opens it (in
+//! E1, the default is two). The breaker of E1 uses a payment as its probe. Here the probe is a `ping`, sent `open-for` after
 //! the breaker opens, because core must not get a payment before it has the approvals.
 //!
 //! The `design` parameter says what occurs to a payment that core cannot decide:
@@ -33,13 +35,14 @@
 //! fail with core.
 //!
 //! The stand-in service does not know the balance. So the largest loss for one account is
-//! `account-limit`. The used amount does not go down when core posts an approval: a second outage
+//! `account-limit`, for each period. The used amount does not go down when core posts an approval: a second outage
 //! has only the rest of the limit. A bank sets the used amount back to zero for each new period,
 //! for example each day. A run shows one period.
 //!
 //! **The replay:** `replay-after` after core is back, it sends each entry of the log to core, in
 //! order, one at a time, with the idempotency key of the payment (lesson B1). Core posts it one
-//! time, also when the balance is too low: the approval binds the bank. An entry with no answer after `call-timeout` is sent again.
+//! time, also when the balance is too low: the approval binds the bank. An entry with no answer
+//! after `call-timeout` is sent again.
 //!
 //! # A refused payment with an unknown outcome
 //!
@@ -91,8 +94,7 @@
 //! - `terminal`: `idle`, then `refused-1` to `refused-5`: the number of refused payments.
 //! - `payments`: the state of the breaker, `closed`, `open` or `half-open`. While `policy-bypass`
 //!   acts on `payments`, the word is `bypassed`, and the model shows no state of the breaker.
-//! - `limits`: the rows `account-limit` and `total-limit` (`limit`), and `account-used` and
-//!   `total-used` (`used`).
+//! - `limits`: the rows `account` and `total`. Each has its `limit` and its `used` amount.
 //! - `approvals`: one row for each approval. Its `status` is `pending`, then `posted`. A store
 //!   shows four rows. If the live payment is a fifth approval, it is in the log with no row.
 //! - `account`: the row `balance` (`posted`). Its amount is the sum of the journal.
@@ -133,8 +135,9 @@
 //! # Invariants
 //!
 //! - `exposure-within-limit` ("Stand-in exposure never exceeds the agreed limit"): `measured` is
-//!   the money that is approved without core in this period. `expected` is the same, or the limit if that is less. The limit is `account-limit`, or what the other accounts leave
-//!   of `total-limit` if that is less.
+//!   the money that is approved without core in this period. `expected` is the same, or the limit
+//!   if that is less. The limit is `account-limit`, or what the other accounts leave of
+//!   `total-limit` if that is less.
 //! - `approvals-posted-once` ("Each stand-in approval is posted one time"): `measured` is the
 //!   number of postings of these approvals. `expected` is the number of approvals that have one
 //!   posting or more, or that the sender believes to be posted.
@@ -156,7 +159,7 @@
 //! | `probe-failed` | the breaker opens again after a `ping` with no answer |
 //! | `core-back` | a `marker` event on `payments`: core answers a `ping` |
 //! | `circuit-closed` | the breaker closes again |
-//! | `limit-taken` | the first change of `account-used` |
+//! | `limit-taken` | the first change of the used amount of the account |
 //! | `approval-logged` | the first row of the log |
 //! | `limit-reached` | the first refusal of the stand-in service |
 //! | `limit-broken` | a `marker` event on the actor that approves: the exposure is above the limit |
@@ -310,8 +313,10 @@ const EDGES: [(&str, &str, &str); 8] = [
 const STATUS: &str = "status";
 const AMOUNT: &str = "amount";
 const BALANCE_ROW: &str = "balance";
-const ACCOUNT_USED_ROW: &str = "account-used";
-const TOTAL_USED_ROW: &str = "total-used";
+const ACCOUNT_ROW: &str = "account";
+const TOTAL_ROW: &str = "total";
+const LIMIT: &str = "limit";
+const USED: &str = "used";
 
 const CUSTOMER: &str = "customer";
 const SETTLEMENT_BANK: &str = "settlement-bank";
@@ -483,6 +488,7 @@ enum Approval {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Payment {
     reference: Text,
+    idempotency_key: Text,
     amount: Money,
     stage: Stage,
     /// A call to core timed out, so core can still post this payment.
@@ -502,7 +508,7 @@ pub struct Payment {
 }
 
 impl Payment {
-    /// The reference (`pay-1`, `live-1`). It is the idempotency key too.
+    /// The reference: `pay-1`, `live-1`.
     #[must_use]
     pub fn reference(&self) -> &str {
         self.reference.as_str()
@@ -750,8 +756,8 @@ fn smaller(a: Money, b: Money) -> Result<Money, Error> {
     })
 }
 
-fn amount_cell(amount: Money) -> [(&'static str, Value); 1] {
-    [(AMOUNT, Value::Money(amount.to_wire()))]
+const fn cell(name: &'static str, amount: Money) -> [(&'static str, Value); 1] {
+    [(name, Value::Money(amount.to_wire()))]
 }
 
 /// A row with a status and an amount.
@@ -802,13 +808,19 @@ impl StandIn {
             }
         };
         let mut payments = Vec::new();
-        for (name, reference) in PAYMENTS
+        for (name, (reference, key)) in PAYMENTS
             .into_iter()
-            .zip(["pay-1", "pay-2", "pay-3", "pay-4"])
-            .chain([(LIVE, "live-1")])
+            .zip([
+                ("pay-1", "p1"),
+                ("pay-2", "p2"),
+                ("pay-3", "p3"),
+                ("pay-4", "p4"),
+            ])
+            .chain([(LIVE, ("live-1", "live"))])
         {
             payments.push(Payment {
                 reference: Text::new(reference)?,
+                idempotency_key: Text::new(key)?,
                 amount: amount(name)?,
                 stage: Stage::New,
                 unknown: false,
@@ -863,7 +875,19 @@ impl StandIn {
         Ok(Message::new(EdgeId::new(edge)?, Slug::new(op)?, data).latency(state.latency))
     }
 
-    /// A message about payment `i`: its reference, its idempotency key and its amount.
+    /// A request about payment `i`: its reference, its idempotency key and its amount.
+    fn request(
+        state: &State,
+        i: usize,
+        edge: &str,
+        op: &str,
+        data: Msg,
+    ) -> Result<Message<Msg>, Error> {
+        let key = state.payment(i)?.idempotency_key.clone();
+        Ok(Self::about(state, i, edge, op, data)?.key(key))
+    }
+
+    /// A message about payment `i`: its reference and its amount. An answer has no key.
     fn about(
         state: &State,
         i: usize,
@@ -874,7 +898,6 @@ impl StandIn {
         let payment = state.payment(i)?;
         Ok(Self::signal(state, edge, op, data)?
             .reference(payment.reference.clone())
-            .key(payment.reference.clone())
             .amount(payment.amount))
     }
 
@@ -894,7 +917,7 @@ impl StandIn {
         match data {
             Msg::Due(i) => {
                 let note = Self::marker_of(state, ctx, i, "sent")?;
-                let pay = Self::about(state, i, TERMINAL_TO_PAYMENTS, "pay", Msg::Pay(i))?;
+                let pay = Self::request(state, i, TERMINAL_TO_PAYMENTS, "pay", Msg::Pay(i))?;
                 ctx.send(pay.on_send(note)).map(|_| ())
             }
             Msg::Answer(i, approved) if state.payment(i)?.received.is_none() => {
@@ -956,7 +979,7 @@ impl StandIn {
 
     /// Asks core to decide payment `i` and to post it.
     fn call(state: &mut State, ctx: &mut Ctx<Msg>, i: usize) -> Result<(), Error> {
-        let debit = Self::about(state, i, PAYMENTS_TO_CORE, "debit", Msg::Debit(i))?;
+        let debit = Self::request(state, i, PAYMENTS_TO_CORE, "debit", Msg::Debit(i))?;
         let msg = ctx.send(debit)?;
         let wait = state.call_timeout;
         let timer = timer(ctx, PAYMENTS_SERVICE, wait, Msg::CallTimeout(i))?;
@@ -990,7 +1013,7 @@ impl StandIn {
             return Self::answer(state, ctx, i, false);
         }
         state.payment_mut(i)?.stage = Stage::Asking;
-        let ask = Self::about(state, i, PAYMENTS_TO_STAND_IN, "decide", Msg::Decide(i))?;
+        let ask = Self::request(state, i, PAYMENTS_TO_STAND_IN, "decide", Msg::Decide(i))?;
         ctx.send(ask).map(|_| ())
     }
 
@@ -1132,7 +1155,7 @@ impl StandIn {
             ("reverse", Msg::Reverse(i), "reverse-sent")
         };
         let note = ctx.marker(marker)?;
-        let message = Self::about(state, i, edge, op, data)?;
+        let message = Self::request(state, i, edge, op, data)?;
         let msg = ctx.send(message.attempt(attempt).on_send(note))?;
         let timer = timer(ctx, at, state.call_timeout, Msg::AckTimeout(sender))?;
         state.courier(sender).in_flight = Some((msg, timer));
@@ -1228,8 +1251,10 @@ impl StandIn {
             ctx.marker("limit-reached")?
         };
         let data = Msg::StandInDecision(i, approved);
-        let answer = Self::about(state, i, STAND_IN_TO_PAYMENTS, word(approved), data)?;
-        ctx.send(answer.on_send(note)).map(|_| ())
+        // The `decide` has the amount. The answer has only the reference.
+        let answer = Self::signal(state, STAND_IN_TO_PAYMENTS, word(approved), data)?;
+        ctx.send(answer.reference(reference).on_send(note))
+            .map(|_| ())
     }
 
     /// Core has approval `i`, and the log shows it.
@@ -1260,10 +1285,10 @@ impl StandIn {
         note.concurrent = Some(group.clone());
         let (used, total) = (state.limits.used, state.limits.total_used()?);
         let table = &mut state.limits_table;
-        table.update(ctx, ACCOUNT_USED_ROW, &amount_cell(used), note)?;
+        table.update(ctx, ACCOUNT_ROW, &cell(USED, used), note)?;
         let note = Annotations::concurrent(group);
         table
-            .update(ctx, TOTAL_USED_ROW, &amount_cell(total), note)
+            .update(ctx, TOTAL_ROW, &cell(USED, total), note)
             .map(|_| ())
     }
 
@@ -1347,7 +1372,7 @@ impl StandIn {
     }
 
     fn show_balance(state: &mut State, ctx: &mut Ctx<Msg>, note: Annotations) -> Result<(), Error> {
-        let balance = amount_cell(state.balance()?);
+        let balance = cell(AMOUNT, state.balance()?);
         state
             .account_table
             .update(ctx, BALANCE_ROW, &balance, note)
@@ -1428,13 +1453,13 @@ impl Model for StandIn {
             .insert(ctx, BALANCE_ROW, balance, Annotations::NONE)?;
         if state.design != Design::NoStandIn {
             let limits = state.limits;
-            for (key, status, amount) in [
-                ("account-limit", "limit", limits.account),
-                (ACCOUNT_USED_ROW, "used", limits.used),
-                ("total-limit", "limit", limits.total),
-                (TOTAL_USED_ROW, "used", limits.total_used()?),
+            for (key, limit, used) in [
+                (ACCOUNT_ROW, limits.account, limits.used),
+                (TOTAL_ROW, limits.total, limits.total_used()?),
             ] {
-                let cells = row(status, amount)?;
+                let mut cells = Fields::new();
+                cells.insert(Slug::new(LIMIT)?, Value::Money(limit.to_wire()))?;
+                cells.insert(Slug::new(USED)?, Value::Money(used.to_wire()))?;
                 let note = Annotations::NONE;
                 state.limits_table.insert(ctx, key, cells, note)?;
             }
