@@ -662,7 +662,7 @@ pub fn json_schema() -> Value {
                 &["options", "answer", "reveal"],
             ),
             "appScreen": {
-                "description": "A screen of the customer-app pane (schema 1.2), from a closed set (P1-141, issue #259); its words are fixed per screen in the site's i18n. statement shows one to three amounts, every other screen none or one (a rule of Lesson::validate).",
+                "description": "A screen of the customer-app pane (schema 1.2), from a closed set (P1-141, issue #259); its words are fixed per screen in the site's i18n. statement shows one to three amounts, done-both none, every other screen none or one (a rule of Lesson::validate).",
                 "enum": names(&AppScreen::ALL),
             },
             "appView": object(

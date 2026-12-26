@@ -181,6 +181,7 @@
   "app.screen.sending": "Sending",
   "app.screen.pending": "Pending",
   "app.screen.done": "Paid",
+  "app.screen.done-both": "Both paid",
   "app.screen.failed": "Payment failed",
   "app.screen.unknown": "Checking your payment",
   "app.screen.statement": "Account activity",

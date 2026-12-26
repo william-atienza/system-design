@@ -1,5 +1,5 @@
 // The E1 Circuit breaker and bulkhead page in real Chromium (P1-18.E1). support/lesson-page.ts says
-// what it checks. The lesson has no app view: the app has more than one payment at a time.
+// what it checks.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'shared-pool-quiet';
@@ -76,6 +76,23 @@ lessonPageTests({
     },
   ],
   axe: ['deadline-missed', 'breaker-open', 'decide-probe-count'],
+  // The app has more than one payment: each screen is of the payment that the card speaks about.
+  screens: [
+    'done',
+    'done',
+    'sending',
+    'sending',
+    'sending',
+    'unknown',
+    'sending',
+    'failed',
+    'done',
+    'unknown',
+    'failed',
+    'sending',
+    ...Array<'done'>(11).fill('done'),
+  ],
+  amounts: ['120.00 EUR', '120.00 EUR', '120.00 EUR', '120.00 EUR'],
   questions: [
     {
       step: 2,

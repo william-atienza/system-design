@@ -1,6 +1,6 @@
 // The G4 Active-active regions page in real Chromium (P1-110.G4). support/lesson-page.ts says what it
-// checks. The lesson has no app view. The model has no run for the two alternatives, so their steps
-// are stills of the fix, and compare mode has the naive and the fixed design only.
+// checks. The model has no run for the two alternatives, so their steps are stills of
+// the fix, and compare mode has the naive and the fixed design only.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'good';
@@ -107,6 +107,23 @@ lessonPageTests({
     },
   ],
   axe: ['overdrawn', 'agree', 'unknown', 'decide-read'],
+  // `second-debit` shows "Both paid" while the account is below zero.
+  screens: [
+    'sending',
+    'done',
+    'sending',
+    'both',
+    'both',
+    'sending',
+    ...Array<'failed'>(4).fill('failed'),
+    'sending',
+    'done',
+    'sending',
+    'unknown',
+    'unknown',
+    ...Array<'failed'>(5).fill('failed'),
+  ],
+  amounts: ['300.00 EUR', '300.00 EUR', '300.00 EUR', '200.00 EUR', '200.00 EUR', '200.00 EUR'],
   questions: [
     {
       step: 2,

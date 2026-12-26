@@ -28,6 +28,7 @@ export const SCREEN_WORDS = {
   idle: 'Ready to pay.',
   sending: 'Sending',
   done: 'Paid',
+  both: 'Both paid.',
   unknown: 'Checking your payment.',
   failed: 'Payment failed',
   none: 'No change on the customer’s screen yet.',
