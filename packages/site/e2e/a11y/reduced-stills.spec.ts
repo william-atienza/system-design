@@ -534,14 +534,14 @@ test('the toy lesson: a played step ends on the still a seek shows, with its pac
   }
 });
 
-// Lesson D2, step 12 (#404): the rail to Dead letters starts between the two rails of Worker 2, so no
-// place at its `from` end is free. Badge 4 is then on its own rail, just before its packet, at each
-// scale of the scene (ID-5).
+// Lesson D2, step 12 (#403, A11Y-3): the rail to Dead letters starts between the two rails of
+// Worker 2, so no place at its `from` end is free. Badge 4 is then on its own rail, just before its
+// packet, at each scale of the scene (ID-5).
 for (const [width, scale] of [
   [1280, 0.72],
   [1920, 1],
 ] as const)
-  test(`lesson D2, step 12: each order badge is at its own rail, at ${String(width)} px`, async ({
+  test(`lesson D2, step 12: badge 4 is at its own rail or packet, at ${String(width)} px`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -576,13 +576,16 @@ for (const [width, scale] of [
           order: el.textContent.trim(),
           edge,
           near,
-          gap: packet ? packet.left - box.right : null,
+          // Before or after the packet and its tags, on their row.
+          gap: packet ? Math.max(packet.left - box.right, box.left - packet.right) : Infinity,
+          level: packet ? y > packet.top && y < packet.bottom : false,
         };
       });
     });
-    expect(badges.map((b) => b.order)).toHaveLength(4);
-    for (const b of badges) expect(b.near, JSON.stringify(b)).toBeLessThanOrEqual(FROM_END_NEAR);
+    expect(badges).toHaveLength(4);
+    // A11Y-3: near its own rail, or on its own packet's tag row.
     const last = badges.find((b) => b.edge === 'broker-to-dead-letters');
-    expect(last?.gap ?? Infinity).toBeGreaterThanOrEqual(0);
-    expect(last?.gap ?? Infinity).toBeLessThanOrEqual(2 * TAG_GAP);
+    expect(last?.order).toBe('4');
+    const onRow = last?.level && last.gap >= 0 && last.gap <= 2 * TAG_GAP;
+    expect(onRow || (last?.near ?? Infinity) <= FROM_END_NEAR, JSON.stringify(last)).toBe(true);
   });

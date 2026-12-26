@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"stand-in","scenario":"stand-in-core-down","seed":"42","params":{"design":"stand-in-replay-first"},"faults":[{"id":"core-down","kind":"dependency-down","target":"core-banking","params":{"at":{"qty":"50","unit":"milliseconds"},"for":{"qty":"1500","unit":"milliseconds"}}}]}
