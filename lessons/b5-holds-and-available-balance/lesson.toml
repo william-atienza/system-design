@@ -27,7 +27,7 @@ supported_faults = ["delay"]
 # ledger` is below: the postings. The capture enters its bottom. The right column has the app, the
 # authorisation service and the card processor. So each of the 4 pairs of rails is straight. The
 # sweeper is between the columns, in the row of the holds that it releases. Each box is in the
-# window at 768 px (x 24 to x 920).
+# window at 768 px (x 24 to x 928).
 # Zones (ST-10): the merchant and the card processor are external parties. The authorisation
 # service and the sweeper are in Data, in the rows of the 2 tables. The lesson teaches no zone
 # boundary.
@@ -35,13 +35,13 @@ supported_faults = ["delay"]
 # (CAM-14).
 [scene]
 actors = [
-  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 200, y = 440 },
-  { id = "holds", name = "Holds and balances", icon = "database", zone = "data", x = 200, y = 240 },
+  { id = "ledger", name = "Account ledger", icon = "ledger", zone = "data", x = 208, y = 440 },
+  { id = "holds", name = "Holds and balances", icon = "database", zone = "data", x = 208, y = 240 },
   { id = "merchant", name = "Merchant", icon = "merchant-device", zone = "external", x = 160, y = 616 },
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 784, y = 64 },
-  { id = "processor", name = "Card processor", icon = "card-network", zone = "external", x = 784, y = 616 },
-  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "data", x = 784, y = 440 },
-  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "data", x = 616, y = 240 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 792, y = 64 },
+  { id = "processor", name = "Card processor", icon = "card-network", zone = "external", x = 792, y = 616 },
+  { id = "authorisation", name = "Authorisation", icon = "payments-service", zone = "data", x = 792, y = 440 },
+  { id = "sweeper", name = "Hold sweeper", icon = "scheduler", zone = "data", x = 624, y = 240 },
 ]
 edges = [
   { id = "merchant-to-processor", from = "merchant", to = "processor", style = "sync" },

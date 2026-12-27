@@ -195,9 +195,9 @@ fff09364e7e72ff4   6140 traces/d2/queue-good.json
 # traces and in the scenes.
 # P1-110.B5 added the lesson B5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-c0b2ffac22166782  34260 lessons/b5/lesson.json
+d7c48c86f41de5bc  34260 lessons/b5/lesson.json
 c11f3ee9ea56187d   8174 traces/b5/hold-amount-match.json
-2df7e7966fc567ee  12404 traces/b5/hold-late-capture.json
+addfddba37f6aae3  12360 traces/b5/hold-late-capture.json
 f65ac129f3d68dfa   8605 traces/b5/hold-reference-match.json
 8dfb53154b30066d  10080 traces/b5/hold-two-channels.json
 dac38c4b0c9fda1e   6703 traces/b5/no-hold-quiet.json

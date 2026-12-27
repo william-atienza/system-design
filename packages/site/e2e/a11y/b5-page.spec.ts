@@ -168,7 +168,7 @@ lessonPageTests({
     {
       step: 'swept',
       count: 9,
-      newest: 'Hold sweeper → Holds and balances RELEASE 120.00 EUR 20 ms',
+      newest: 'Hold sweeper → Holds and balances RELEASE 20 ms',
       meters: ['2 880 ms', '0.00 EUR'],
     },
   ],
@@ -251,7 +251,7 @@ test('at 375 px the changed records are in the window, reduce', async ({ page })
         ...document.querySelectorAll(`.ls-scene [data-id="node:${id}"] text`),
       ];
       const texts = p === 15 ? of('holds') : [...of('ledger'), ...of('holds').slice(-6)];
-      // The amount tags of the capture and the release are whole too.
+      // The slip of the release, and that of the capture with its amount tag, are whole too.
       const tags = [...document.querySelectorAll('.ls-scene .ls-packet')]
         .filter((e) => /CAPTURE|RELEASE/.test(e.textContent))
         .filter((e) => {

@@ -97,6 +97,7 @@
 //! | `authorisation-to-app` | `authorisation` | `app` | `done`, `refused` |
 //! | `sweeper-to-holds` | `sweeper` | `holds` | `release`; only in `hold-reference` |
 //!
+//! A `release` of the sweeper has the reference of the hold and no amount: the hold record has it.
 //! The sweeper reads the holds in place, so the reading has no edge. The ledger writes the holds in
 //! its own database transaction, so there is no edge between `ledger` and `holds`.
 //!
@@ -1082,7 +1083,7 @@ impl AccountHolds {
         }
         let note = ctx.marker("sweep-started")?;
         let to = (SWEEPER_TO_HOLDS, "release", AUTH_REF);
-        Self::send(state, ctx, to, Some(state.authorised), Msg::Expire, note)?;
+        Self::send(state, ctx, to, None, Msg::Expire, note)?;
         timer(ctx, SWEEPER, state.sweep_every()?, Msg::SweepDue)
     }
 }

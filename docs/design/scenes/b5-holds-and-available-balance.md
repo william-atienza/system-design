@@ -15,25 +15,27 @@ Sources:
 
 | Actor id        | Name on the node   | Icon               | Zone     | Kind   | Centre x, y |
 | --------------- | ------------------ | ------------------ | -------- | ------ | ----------- |
-| `ledger`        | Account ledger     | `ledger`           | data     | ledger | 200, 440    |
-| `holds`         | Holds and balances | `database`         | data     | store  | 200, 240    |
+| `ledger`        | Account ledger     | `ledger`           | data     | ledger | 208, 440    |
+| `holds`         | Holds and balances | `database`         | data     | store  | 208, 240    |
 | `merchant`      | Merchant           | `merchant-device`  | external | node   | 160, 616    |
-| `app`           | Mobile app         | `mobile-app`       | customer | node   | 784, 64     |
-| `processor`     | Card processor     | `card-network`     | external | node   | 784, 616    |
-| `authorisation` | Authorisation      | `payments-service` | data     | node   | 784, 440    |
-| `sweeper`       | Hold sweeper       | `scheduler`        | data     | node   | 616, 240    |
+| `app`           | Mobile app         | `mobile-app`       | customer | node   | 792, 64     |
+| `processor`     | Card processor     | `card-network`     | external | node   | 792, 616    |
+| `authorisation` | Authorisation      | `payments-service` | data     | node   | 792, 440    |
+| `sweeper`       | Hold sweeper       | `scheduler`        | data     | node   | 624, 240    |
 
 - At the left are the 2 tables of the ledger database, one above the other as in G1. `Holds and balances` has the 3 calculated figures and the hold. `Account ledger` has the postings.
-- At the right, x 784, are the app, the authorisation service and the card processor.
+- At the right, x 792, are the app, the authorisation service and the card processor.
 - The ledger and the authorisation service are one row, and the merchant and the card processor are one row. So each of the 4 pairs of rails is straight (SDC092).
 - The capture has no reply. Its rail goes from the card processor to the bottom of the ledger.
 - The sweeper is in the row of the holds that it releases, between the 2 columns.
+- The release has the reference of the hold and no amount. The amount is in the hold record. An amount tag there is wider than the space that a phone has beside the table.
+- The space between the ledger and the merchant is 48 px. In reduced motion the capture rests nearer the ledger, clear of the chip `CAPTURE SENT` (A11Y-33).
 - The 2 tables have no rail between them: the ledger writes the 2 in one transaction (ST-17).
 - `Holds and balances` has 3 rows in a run with no hold, and 4 rows in the other runs. `Account ledger` has 4 lines. With 4 rows, 8 px are between the 2 boxes. The Data zone has no more height: the zones above and below it must be 48 px away (SDC091).
 - The ledger and the holds are the first actors. The camera of a phone reads the actors in order (CAM-14).
 - The window of a phone is 404 px high, and the 2 tables are 392 px high. With the space around them they do not fit. So the window has the full ledger and the last rows of the table above it. These are `available`, and `auth-1` if there is a hold. At `swept` it has the full table of the holds.
 - `transfer-passes` starts when the capture leaves the card processor (`capture-forwarded`). So `capture-late` ends at the card processor, and the window of a phone has a full box there, also in Compare mode.
-- The amount tag beside the card processor ends before the label of the zone "External parties" at scale 0.72 (x 784, not more).
+- The amount tag beside the card processor ends before the label of the zone "External parties" at scale 0.72 (x 792, not more).
 - Each box ends before x 997, the right edge of the window at 768 px.
 - The sweeper is only in the runs of the design `hold-reference`. The other runs do not draw it.
 - `Holds and balances` shows the key, `status` and `amount` (K-7). It names no columns. Named columns give each of its 2 tables a header line, and there is no height for a second one.
@@ -98,8 +100,6 @@ The phone shows what the app tells the customer (PANE-7). At steps 4 to 6 it sho
 
 ## Known gaps
 
-- In reduced motion, the capture at rest is over the top half of the chip `CAPTURE SENT` at steps 3, 12 and 16. The space between the ledger and the merchant is 48 px, and there is no more. The slip says the same thing. In full motion the capture is gone when the ledger has it, and the chip is whole.
-- In reduced motion, at step 15, the slip and the amount tag of the release are over the right border of the table. All its text can be read.
 - In full motion, the slip of a transfer goes over the right end of the sweeper box, on its way down.
 - At 375 px with reduced motion, the window cuts the row `balance` at steps 2, 4, 7, 8, 10 to 12, 14, 16 and 17. It cuts the row `held` too at steps 2, 4, 8, 10, 11 and 14. The row `available` is in the window, and the card gives each amount.
 - At 375 px, steps 6 and 9 end at the app, which is the last receiver. The ledger does not change in step 9. In step 6 it changes to 50.00 EUR: the window shows this before it goes to the app, and the first invariant and the card give the amount. Step 5 ends at the card processor.

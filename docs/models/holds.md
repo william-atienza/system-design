@@ -19,6 +19,7 @@ It reproduces MF-12 (double spend across channels) and MF-24 (orphaned hold).
 - The model does not show the later settlement with the card scheme and the other bank.
 - One day is 400 ms. The hold time of 7 days is an example. The scheme, the merchant type and the kind of authorisation set the real time.
 - Only the sweeper tries again. The capture has no answer.
+- The release of the sweeper has the reference of the hold and no amount. The hold record has the amount.
 
 ## The records
 
