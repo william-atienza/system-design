@@ -35,6 +35,14 @@
 //! The ledger works on [`LEDGER_WORKERS`] requests at one time. Each request takes `ledger-work`,
 //! and the others wait in line. So many reads make a payment late (lesson A2).
 //!
+//! The `gateway` parameter puts an API gateway before the payments service, in place of the looks,
+//! the rent and the herd. It stops the copies of one payment with an idempotency key: see
+//! [`gateway`]. These runs have no balance cache and no standing order.
+//!
+//! - **`none`** (default): no gateway.
+//! - **`key-cache`**: a cache of keys stops the copies, and the ledger has a unique reference.
+//! - **`key-cache-only`**: as `key-cache`, but the ledger has no unique reference.
+//!
 //! # Simplifications
 //!
 //! The reads of a herd start in the payments service: the requests of the other customers, the
@@ -60,6 +68,7 @@
 //! | --- | --- | --- | --- |
 //! | `variant` | choice | `ledger-check` | `cache-check`, `ledger-check` |
 //! | `herd` | choice | `none` | `none`, `same-expiry`, `spread-expiry` |
+//! | `gateway` | choice | `none` | `none`, `key-cache`, `key-cache-only`; with one, `herd` is not used |
 //! | `cache-start` | choice | `filled` | `empty`, `filled`; a herd is always filled |
 //! | `opening` | money | 500.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
@@ -94,6 +103,8 @@
 //! - `ledger-reads-bounded` ("The ledger gets 4 reads or fewer at one time"): `measured` is the
 //!   largest number of reads at one time: the service started them and has no answer.
 //!   `expected` is at most 4.
+//! - `posted-once` ("The ledger posts the payment 1 time or fewer"), only with a gateway:
+//!   `measured` is the number of postings of the payment; `expected` is at most 1.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -110,6 +121,8 @@ use sim_core::{
     Text, Time,
 };
 
+pub mod gateway;
+
 use crate::ledger::{AccountSpec, AccountType, Chart, Ledger, Leg};
 
 /// The model's id.
@@ -119,6 +132,8 @@ pub const ID: &str = "balance-caching";
 pub const VARIANT: &str = "variant";
 /// `none`, `same-expiry` or `spread-expiry`.
 pub const HERD: &str = "herd";
+/// `none`, `key-cache` or `key-cache-only`.
+pub const GATEWAY: &str = "gateway";
 /// `empty` or `filled`.
 pub const CACHE_START: &str = "cache-start";
 /// The balance of each wallet at the start.
@@ -162,6 +177,8 @@ pub const NO_CACHED_DECISION: &str = "no-cached-decision";
 pub const BALANCE_NOT_NEGATIVE: &str = "balance-not-negative";
 /// The id of the "The ledger gets 4 reads or fewer at one time" invariant.
 pub const LEDGER_READS_BOUNDED: &str = "ledger-reads-bounded";
+/// The id of the "The ledger posts the payment 1 time or fewer" invariant.
+pub const POSTED_ONCE: &str = "posted-once";
 
 /// How many requests the ledger works on at one time, and the bound on its reads.
 pub const LEDGER_WORKERS: usize = 4;
@@ -201,6 +218,13 @@ pub const MARKERS: &[&str] = &[
     "old-served",
     "old-shown",
     "answer-late",
+    "key-sent",
+    "copy-sent",
+    "key-posted",
+    "reply-stored",
+    "key-lost",
+    "second-refused",
+    "copies-sent",
 ];
 
 const APP: &str = "app";
@@ -296,6 +320,13 @@ const PARAMS: &[ParamSpec] = &[
         name: HERD,
         kind: ParamKind::Choice {
             options: &["none", "same-expiry", "spread-expiry"],
+            default: "none",
+        },
+    },
+    ParamSpec {
+        name: GATEWAY,
+        kind: ParamKind::Choice {
+            options: &["none", "key-cache", "key-cache-only"],
             default: "none",
         },
     },
@@ -480,6 +511,8 @@ pub enum Msg {
     Balance(Ask),
     /// The app gets the answer of the payment.
     Paid(bool),
+    /// A step of a run with a gateway.
+    Gate(gateway::Step),
 }
 
 /// Everything the actors know.
@@ -530,9 +563,17 @@ pub struct State {
     rent_done: bool,
     /// Debit decisions from a cached balance.
     cached_decisions: u32,
+    /// The gateway and its keys, in a run that has them.
+    gate: Option<gateway::Gate>,
 }
 
 impl State {
+    /// The gateway and its keys, in a run that has them.
+    #[must_use]
+    pub const fn gate(&self) -> Option<&gateway::Gate> {
+        self.gate.as_ref()
+    }
+
     /// The design this run used.
     #[must_use]
     pub const fn variant(&self) -> Variant {
@@ -641,6 +682,10 @@ fn count(params: &Params, name: &str) -> Result<u8, Error> {
     u8::try_from(params.quantity(name)?).map_err(|_| Error::AmountOverflow)
 }
 
+fn has_gateway(params: &Params) -> Result<bool, Error> {
+    Ok(params.choice(GATEWAY)? != "none")
+}
+
 /// The fields of a cache row.
 fn cache_row(status: &str, value: Cached) -> Result<[(&'static str, Value); 3], Error> {
     Ok([
@@ -731,7 +776,11 @@ impl BalanceCaching {
         if !rent.is_zero() {
             opening.checked_sub(rent)?;
         }
-        let herd = params.choice(HERD)?;
+        let herd = if has_gateway(params)? {
+            "none"
+        } else {
+            params.choice(HERD)?
+        };
         let keys = if herd == "none" {
             1
         } else {
@@ -782,6 +831,10 @@ impl BalanceCaching {
             debit: None,
             rent_done: false,
             cached_decisions: 0,
+            gate: match params.choice(GATEWAY)? {
+                "none" => None,
+                design => Some(gateway::Gate::new(design == "key-cache")?),
+            },
         };
         // In a herd, the cache rows come first: a narrow window shows the table that changes first.
         if state.is_herd() {
@@ -796,7 +849,8 @@ impl BalanceCaching {
             };
             insert_row(&mut state.ledger_table, ctx, &key_name(place), &row, note)?;
         }
-        if !state.is_herd() && params.choice(CACHE_START)? == "filled" {
+        let filled = params.choice(CACHE_START)? == "filled";
+        if state.gate.is_none() && !state.is_herd() && filled {
             Self::warm(params, &mut state, ctx)?;
         }
         Ok(state)
@@ -1376,7 +1430,16 @@ impl Model for BalanceCaching {
         FAULTS
     }
 
-    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
+    fn actors(&self, params: &Params) -> Result<Vec<Actor>, Error> {
+        if has_gateway(params)? {
+            return Ok(vec![
+                actor(APP, "client")?,
+                actor(gateway::GATE, "service")?,
+                actor(gateway::KEYS, "store")?,
+                actor(SERVICE, "service")?,
+                actor(LEDGER, "store")?,
+            ]);
+        }
         Ok(vec![
             actor(APP, "client")?,
             actor(SERVICE, "service")?,
@@ -1386,15 +1449,20 @@ impl Model for BalanceCaching {
         ])
     }
 
-    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
-        EDGES
+    fn edges(&self, params: &Params) -> Result<Vec<Edge>, Error> {
+        let edges = if has_gateway(params)? {
+            &gateway::EDGES
+        } else {
+            &EDGES
+        };
+        edges
             .iter()
             .map(|(id, from, to)| edge(id, from, to))
             .collect()
     }
 
-    fn invariants(&self, _: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
-        Ok(vec![
+    fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
+        let mut all: Vec<Box<dyn Invariant<State>>> = vec![
             Box::new(NoCachedDecision {
                 id: Slug::new(NO_CACHED_DECISION)?,
                 unit: Slug::new("decisions")?,
@@ -1406,11 +1474,22 @@ impl Model for BalanceCaching {
                 id: Slug::new(LEDGER_READS_BOUNDED)?,
                 unit: Slug::new("reads")?,
             }),
-        ])
+        ];
+        if has_gateway(params)? {
+            all.push(Box::new(gateway::PostedOnce {
+                id: Slug::new(POSTED_ONCE)?,
+                unit: Slug::new("postings")?,
+            }));
+        }
+        Ok(all)
     }
 
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let state = Self::state(params, ctx)?;
+        if state.gate.is_some() {
+            gateway::start(&state, ctx)?;
+            return Ok(state);
+        }
         let app = ActorId::new(APP)?;
         let filled = params.choice(CACHE_START)? == "filled";
         if state.is_herd() {
@@ -1480,6 +1559,14 @@ impl Model for BalanceCaching {
                 Ok(())
             }
             Msg::Paid(paid) => Self::app_paid(state, ctx, paid),
+            Msg::Gate(step) => {
+                let Some(mut gate) = state.gate.take() else {
+                    return Ok(());
+                };
+                let done = gateway::handle(state, &mut gate, step, ctx);
+                state.gate = Some(gate);
+                done
+            }
         }
     }
 }

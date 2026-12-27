@@ -64,6 +64,13 @@ struct Run {
     fields: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
     /// Every `op` the run sends.
     ops: BTreeSet<String>,
+    /// The actors and the edges of the run. The player draws no other box and no other rail.
+    parts: BTreeSet<String>,
+}
+
+/// Whether the player draws the actor or the edge `id` in `run`. With no run, it is not known.
+fn is_drawn(run: Option<&Run>, id: &lesson_schema::Slug) -> bool {
+    run.is_none_or(|r| r.parts.contains(id.as_str()))
 }
 
 /// An axis-aligned box: left, top, right, bottom.
@@ -139,11 +146,19 @@ fn rows_run(scenario: &str, trace: &Json) -> Run {
             rows.entry(text("id").to_owned()).or_default();
         }
     }
+    let parts = ["actors", "edges"]
+        .iter()
+        .filter_map(|list| trace.get(*list).and_then(Json::as_array))
+        .flatten()
+        .filter_map(|part| part.get("id").and_then(Json::as_str))
+        .map(str::to_owned)
+        .collect();
     Run {
         scenario: scenario.to_owned(),
         rows,
         fields,
         ops,
+        parts,
     }
 }
 
@@ -254,6 +269,17 @@ pub(super) fn check(
         }
     }
 
+    // A box or a rail that no run has is a mistake of the author. So each run checks it.
+    let ids = actors.iter().map(|a| a.id.as_str());
+    let unused: Vec<String> = ids
+        .chain(edges.iter().map(|e| e.id.as_str()))
+        .filter(|id| !runs.iter().any(|r| r.parts.contains(*id)))
+        .map(str::to_owned)
+        .collect();
+    for run in &mut runs {
+        run.parts.extend(unused.iter().cloned());
+    }
+
     names(toml_rel, &at, actors, out);
     // The rows of a scenario that cannot run are not known, and `sdc build` reports the scenario.
     if runs.len() == lesson.scenarios.as_slice().len() {
@@ -273,8 +299,8 @@ pub(super) fn check(
         let name = view.map_or("(no run)", |r| r.scenario.as_str());
         let boxes: Vec<Rect> = actors.iter().map(|a| rect(a, view)).collect();
         margins(actors, &boxes, view, name, &mut found);
-        zone_gaps(actors, &boxes, name, &mut found);
-        routes(actors, edges, &boxes, name, &mut found);
+        zone_gaps(actors, &boxes, view, name, &mut found);
+        routes(actors, edges, &boxes, view, name, &mut found);
     }
     for ((code, path, message), scenarios) in found.0 {
         let who = match scenarios.as_slice() {
@@ -479,7 +505,8 @@ fn pairs(
 
 /// ID-2, ST-4, ST-9: the box stays inside the margins; stated as the centre range.
 fn margins(actors: &[Actor], boxes: &[Rect], view: Option<&Run>, name: &str, found: &mut Findings) {
-    for (n, (a, b)) in actors.iter().zip(boxes).enumerate() {
+    let all = actors.iter().zip(boxes).enumerate();
+    for (n, (a, b)) in all.filter(|(_, (a, _))| is_drawn(view, &a.id)) {
         let (wide, high) = size(a, view);
         let (cx, cy) = (int(a.x.get()), int(a.y.get()));
         let kind = if wide == STORE_WIDTH {
@@ -532,12 +559,13 @@ fn margins(actors: &[Actor], boxes: &[Rect], view: Option<&Run>, name: &str, fou
 }
 
 /// ID-10: every box of a later zone is 48 px or more below every box of an earlier zone.
-fn zone_gaps(actors: &[Actor], boxes: &[Rect], name: &str, f: &mut Findings) {
-    for (n, (a, bb)) in actors.iter().zip(boxes).enumerate() {
+fn zone_gaps(actors: &[Actor], boxes: &[Rect], view: Option<&Run>, name: &str, f: &mut Findings) {
+    let all = actors.iter().zip(boxes).enumerate();
+    for (n, (a, bb)) in all.filter(|(_, (a, _))| is_drawn(view, &a.id)) {
         let worst = actors
             .iter()
             .zip(boxes)
-            .filter(|(o, _)| zone_rank(o.zone) < zone_rank(a.zone))
+            .filter(|(o, _)| is_drawn(view, &o.id) && zone_rank(o.zone) < zone_rank(a.zone))
             .map(|(o, ob)| (bb.t.saturating_sub(ob.b), o, ob))
             .min_by_key(|(gap, _, _)| *gap);
         if let Some((gap, o, ob)) = worst
@@ -757,23 +785,33 @@ fn routes(
     actors: &[Actor],
     edges: &[lesson_schema::Edge],
     boxes: &[Rect],
+    view: Option<&Run>,
     name: &str,
     f: &mut Findings,
 ) {
     let index = |id: &lesson_schema::Slug| actors.iter().position(|a| a.id == *id);
-    let drawn: Vec<(usize, Vec<Segment>)> = edges
+    // CMP-4: the player gives a rail its place among the rails of the run, so a rail of a different
+    // run moves no rail here and takes no port.
+    let (places, own): (Vec<usize>, Vec<lesson_schema::Edge>) = edges
         .iter()
         .enumerate()
-        .filter_map(|(j, e)| {
+        .filter(|(_, e)| [&e.id, &e.from, &e.to].iter().all(|id| is_drawn(view, id)))
+        .map(|(j, e)| (j, e.clone()))
+        .unzip();
+    let drawn: Vec<(usize, Vec<Segment>)> = places
+        .iter()
+        .zip(&own)
+        .enumerate()
+        .filter_map(|(k, (j, e))| {
             let (fi, ti) = (index(&e.from)?, index(&e.to)?);
             if fi == ti {
                 return None;
             }
             let (fc, tc) = (centre(actors.get(fi)?), centre(actors.get(ti)?));
-            let shift = shift_of(edges, j, e);
-            let busy = is_busy(actors, edges, e);
+            let shift = shift_of(&own, k, e);
+            let busy = is_busy(actors, &own, e);
             Some((
-                j,
+                *j,
                 route(boxes.get(fi)?, boxes.get(ti)?, fc, tc, shift, busy),
             ))
         })
@@ -793,7 +831,7 @@ fn routes(
             );
         }
         for (k, (o, ob)) in actors.iter().zip(boxes).enumerate() {
-            if segs.iter().any(|s| crosses(s, ob)) {
+            if is_drawn(view, &o.id) && segs.iter().any(|s| crosses(s, ob)) {
                 f.add(
                     Code::EdgeThroughNode,
                     &format!("scene.edges[{j}].id"),
@@ -832,6 +870,7 @@ mod tests {
             rows: BTreeMap::new(),
             fields: BTreeMap::new(),
             ops: ops.iter().map(|o| (*o).to_owned()).collect(),
+            parts: BTreeSet::new(),
         };
         // `bal` and `balance` both give BALANCE; the second run adds `ok`.
         let runs = [run("b", &["bal", "ok"]), run("a", &["balance", "pay"])];
@@ -866,6 +905,82 @@ mod tests {
         );
         let rows: Vec<(&str, usize)> = run.rows.iter().map(|(a, n)| (a.as_str(), *n)).collect();
         assert_eq!(rows, [("books", 0), ("outbox", 0), ("worker", 1)]);
+    }
+
+    #[test]
+    fn a_box_and_a_rail_that_a_run_does_not_have_are_not_checked() {
+        let actor = |id: &str, x: u16, y: u16| -> Actor {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "name": id, "icon": "database", "zone": "data", "x": x, "y": y,
+            }))
+            .unwrap()
+        };
+        // `middle` is on the rail from `top` to `low`.
+        let actors = [
+            actor("top", 200, 64),
+            actor("middle", 200, 240),
+            actor("low", 200, 480),
+        ];
+        let edges = [serde_json::from_value(serde_json::json!({
+            "id": "top-to-low", "from": "top", "to": "low", "style": "sync",
+        }))
+        .unwrap()];
+        let problems = |ids: &[&str], rails: &[&str]| {
+            let list = |ids: &[&str]| -> Vec<Json> {
+                ids.iter()
+                    .map(|id| serde_json::json!({ "id": id }))
+                    .collect()
+            };
+            let trace = serde_json::json!({ "actors": list(ids), "edges": list(rails) });
+            let run = rows_run("a", &trace);
+            let boxes: Vec<Rect> = actors.iter().map(|a| rect(a, Some(&run))).collect();
+            let mut found = Findings::default();
+            routes(&actors, &edges, &boxes, Some(&run), "a", &mut found);
+            found.0.len()
+        };
+        assert_eq!(problems(&["top", "middle", "low"], &["top-to-low"]), 1);
+        assert_eq!(problems(&["top", "low"], &["top-to-low"]), 0);
+        assert_eq!(problems(&["top", "middle", "low"], &[]), 0);
+    }
+
+    /// The pair rail of a different run gives no pair offset.
+    #[test]
+    fn a_rail_of_a_different_run_moves_no_rail() {
+        let actor = |id: &str, x: u16, y: u16| -> Actor {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "name": id, "icon": "database", "zone": "data", "x": x, "y": y,
+            }))
+            .unwrap()
+        };
+        let edge = |id: &str, from: &str, to: &str| -> lesson_schema::Edge {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "from": from, "to": to, "style": "sync",
+            }))
+            .unwrap()
+        };
+        // The right side of `beside` is at x 200, the centre of the rail. Only an offset enters it.
+        let actors = [
+            actor("top", 200, 64),
+            actor("beside", 64, 240),
+            actor("low", 200, 480),
+        ];
+        let edges = [edge("down", "top", "low"), edge("up", "low", "top")];
+        let problems = |rails: &[&str]| {
+            let list = |ids: &[&str]| -> Vec<Json> {
+                ids.iter()
+                    .map(|id| serde_json::json!({ "id": id }))
+                    .collect()
+            };
+            let ids = list(&["top", "beside", "low"]);
+            let trace = serde_json::json!({ "actors": ids, "edges": list(rails) });
+            let run = rows_run("a", &trace);
+            let boxes: Vec<Rect> = actors.iter().map(|a| rect(a, Some(&run))).collect();
+            let mut found = Findings::default();
+            routes(&actors, &edges, &boxes, Some(&run), "a", &mut found);
+            found.0.len()
+        };
+        assert_eq!(problems(&["down", "up"]), 1);
+        assert_eq!(problems(&["down"]), 0);
     }
 
     #[test]

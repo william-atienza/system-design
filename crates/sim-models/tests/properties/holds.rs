@@ -13,7 +13,7 @@ use crate::common::{
 
 const AVAILABLE: &str = "available-not-negative";
 const HOLDS: &str = "holds-closed";
-const LEDGER: &str = "ledger-matches-postings";
+const LEDGER: &str = "debits-equal-credits";
 
 fn amounts(rng: &mut Rng) -> Params {
     let authorised = pick(rng, 100, 50_000);

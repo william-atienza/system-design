@@ -23,9 +23,9 @@ mod caching {
     use sim_core::trace::{Amount, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
     use sim_core::{Currency, Error, FaultKind, Money, Slug, Text};
     use sim_models::caching::{
-        AMOUNT, BALANCE_NOT_NEGATIVE, BalanceCaching, CACHE_START, HERD, HERD_PAY_AFTER, KEYS,
-        LEDGER_READS_BOUNDED, LEDGER_WORK, MARKERS, NO_CACHED_DECISION, OPENING, RENT, SPREAD,
-        State, VARIANT,
+        AMOUNT, BALANCE_NOT_NEGATIVE, BalanceCaching, CACHE_START, GATEWAY, HERD, HERD_PAY_AFTER,
+        KEYS, LEDGER_READS_BOUNDED, LEDGER_WORK, MARKERS, NO_CACHED_DECISION, OPENING, POSTED_ONCE,
+        RENT, SPREAD, State, VARIANT, gateway::COPIES,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -88,7 +88,7 @@ mod caching {
         try_run(SEED, params, &[]).unwrap()
     }
 
-    // ---- The five runs of the lesson ----
+    // ---- The six runs of the lesson ----
 
     fn cache_quiet() -> Finished<State> {
         run(&[
@@ -114,13 +114,18 @@ mod caching {
         run(&[(HERD, word("spread-expiry")), (LEDGER_WORK, ms(200))])
     }
 
-    fn all() -> [Finished<State>; 5] {
+    fn gateway_key_cache() -> Finished<State> {
+        run(&[(GATEWAY, word("key-cache"))])
+    }
+
+    fn all() -> [Finished<State>; 6] {
         [
             cache_quiet(),
             cache_debit_old(),
             ledger_debit_old(),
             herd_same_expiry(),
             herd_spread_expiry(),
+            gateway_key_cache(),
         ]
     }
 
@@ -413,6 +418,61 @@ mod caching {
         }
     }
 
+    // ---- The gateway ----
+
+    /// 6 requests with one key. 2 reach the service: the first, and the one after the cache lost
+    /// the key. The ledger posts 1 time.
+    #[test]
+    fn the_gateway_stops_each_copy_that_the_cache_knows() {
+        let f = gateway_key_cache();
+        assert!(broken(&f).is_empty());
+        let gate = f.state.gate().unwrap();
+        assert_eq!((gate.reached(), gate.stopped()), (2, 1 + COPIES));
+        assert_eq!(gate.posted(), 1);
+        assert_eq!(balance(&f), 38_000);
+        assert_eq!(f.state.app_state(), "done");
+        // One question to the key cache for each request.
+        let requests = [0, 60, 270, 290, 310, 410];
+        assert_eq!(sends(&f, "set-if-absent"), requests.map(|t| t + 10));
+        // The first copy comes while the payment is in progress.
+        assert_eq!(sends(&f, "conflict"), [90]);
+        assert_eq!(at(&f, "key-posted"), Some(200));
+        // The later copies get the stored reply. No debit goes to the ledger for them.
+        assert_eq!(sends(&f, "debit"), [40, 450]);
+        assert_eq!(sends(&f, "exists"), [610]);
+        assert_eq!(states(&f, "gateway").last().unwrap(), "stopped-4");
+        assert_eq!(states(&f, "payments"), ["requests-1", "requests-2"]);
+    }
+
+    /// With no unique reference in the ledger, a lost key is a second debit.
+    #[test]
+    fn a_key_cache_alone_does_not_prevent_a_second_debit() {
+        let f = run(&[(GATEWAY, word("key-cache-only"))]);
+        assert_eq!(broken(&f), BTreeSet::from([POSTED_ONCE]));
+        assert_eq!(f.state.gate().unwrap().posted(), 2);
+        assert_eq!(balance(&f), 26_000);
+    }
+
+    /// A refusal is a reply too: the copies get it, and nothing is posted.
+    #[test]
+    fn the_copies_of_a_refused_payment_get_the_refusal() {
+        let f = run(&[(GATEWAY, word("key-cache")), (OPENING, euro(5_000))]);
+        assert!(broken(&f).is_empty());
+        assert_eq!(f.state.app_state(), "failed");
+        assert_eq!(f.state.gate().unwrap().posted(), 0);
+        assert_eq!(balance(&f), 5_000);
+        assert_eq!(sends(&f, "paid"), Vec::<u64>::new());
+    }
+
+    #[test]
+    fn a_key_cache_that_is_down_leaves_the_payment_unknown() {
+        let down = fault("down", "dependency-down", "keys", &[("at", ms(1))]);
+        let f = try_run(SEED, &[(GATEWAY, word("key-cache"))], &[down]).unwrap();
+        assert_eq!(f.state.app_state(), "unknown");
+        assert_eq!(f.state.gate().unwrap().reached(), 0);
+        assert_eq!(balance(&f), 50_000);
+    }
+
     // ---- The faults ----
 
     /// MF-31 with a named fault: the delete of the key is lost, and the next look shows the old
@@ -555,6 +615,12 @@ mod caching {
         let trace = cache_quiet().run.trace;
         assert_eq!(trace.actors().len(), 5);
         assert_eq!(trace.edges().len(), 7);
+        // A run with a gateway has no rail from the app to the service.
+        let trace = gateway_key_cache().run.trace;
+        assert_eq!(trace.actors().len(), 5);
+        assert_eq!(trace.edges().len(), 7);
+        let direct = |e: &sim_core::trace::Edge| e.id.as_str() == "app-to-payments";
+        assert!(!trace.edges().iter().any(direct));
     }
 
     #[test]
@@ -614,5 +680,10 @@ mod caching {
     #[test]
     fn snapshot_herd_spread_expiry() {
         insta::assert_snapshot!(render(&herd_spread_expiry()));
+    }
+
+    #[test]
+    fn snapshot_gateway_key_cache() {
+        insta::assert_snapshot!(render(&gateway_key_cache()));
     }
 }

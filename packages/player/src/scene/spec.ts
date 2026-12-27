@@ -202,8 +202,12 @@ function fromLesson(lesson: Lesson, checked: CheckedTrace, use: Usage): SceneSpe
       columns: a.columns,
     };
   });
-  const shift = shifts(lessonEdges);
-  const edges: EdgeSpec[] = lessonEdges.map(({ id, from, to, style }) => ({
+  // CMP-4: a rail that this run does not have is not drawn. In C4, a run with the gateway has no
+  // rail from the app to the service.
+  const traceEdges = new Set(checked.trace.edges.map((e) => e.id));
+  const own = lessonEdges.filter((e) => traceEdges.has(e.id));
+  const shift = shifts(own);
+  const edges: EdgeSpec[] = own.map(({ id, from, to, style }) => ({
     id,
     from,
     to,

@@ -10,11 +10,37 @@
 //! `transfer-after` the customer sends `transfer` from the app (`tr-1`). Zero is no transfer.
 //!
 //! The account ledger is the one **balance authority**: each check and its write are one database
-//! transaction there. It keeps three values apart:
+//! transaction there. Its database has two kinds of records:
 //!
-//! - **ledger balance**: the sum of the postings. An authorisation does not change it.
+//! - **Entries**: a posting is two entries that balance, Dr = Cr. The ledger only adds entries. It
+//!   changes and removes none. A correction is a new posting.
+//! - **Holds**: a record with a reference, an amount and a status. A hold is not a posting. Its
+//!   status changes, and money moves only at the capture.
+//!
+//! Three figures are calculated from these records, and no posting writes to them:
+//!
+//! - **balance**: the sum of the entries of the customer account, credits minus debits. An
+//!   authorisation does not change it.
 //! - **held**: the sum of the holds with the status `held`.
-//! - **available**: the ledger balance minus held. It is calculated, not stored.
+//! - **available**: the balance minus held.
+//!
+//! # The accounts
+//!
+//! The bank is the issuing bank (the bank of the cardholder). A deposit of a customer is a
+//! liability of the bank, so a debit makes it smaller.
+//!
+//! | Account | Type | Posting |
+//! | --- | --- | --- |
+//! | `customer` | liability | Cr for the opening deposit, Dr for a capture or a transfer |
+//! | `cards` | liability | The clearing account for cards. Cr for a capture: the bank must pay the scheme |
+//! | `transfers` | liability | The clearing account for transfers. Cr: the bank must pay the other bank |
+//! | `bank-cash` | asset | The money of the bank at the central bank. Dr for the opening deposit |
+//!
+//! The ids are short, because an account name on the scene has 9 characters at most.
+//!
+//! The opening balance is a posting too (`e1`, transfer `opening`): the customer paid in this money
+//! before the story starts. The model does not show the later settlement with the scheme and the
+//! other bank.
 //!
 //! The `design` parameter picks how the authorisation keeps its promise:
 //!
@@ -40,7 +66,8 @@
 //!
 //! One capture for one authorisation: no part capture, no increase of the authorisation. One debit
 //! account, with no overdraft. One currency. One balance authority: often the card processor has a
-//! balance too. A hold is a row and not a posting; some core systems write a memo entry. Time is
+//! balance too. Some core systems write a memo entry for a hold. The model sums all the entries for
+//! each balance; a real ledger also keeps a snapshot, which it can calculate again. Time is
 //! short: the defaults show one day as 400 ms, so `hold-for` is 7 days, as an example. The scheme
 //! and the merchant type set the real time. No sender tries again, except the sweeper. The capture
 //! has no answer.
@@ -53,7 +80,8 @@
 //! | `merchant` | `client` | The hotel: authorises, then captures or reverses |
 //! | `processor` | `external` | The card processor: passes the messages on |
 //! | `authorisation` | `service` | The authorisation service of the bank |
-//! | `ledger` | `store` | The account ledger, table `account` |
+//! | `ledger` | `ledger` | The account ledger: the entries |
+//! | `holds` | `store` | Tables `holds` and `balances`, in the database of the ledger |
 //! | `sweeper` | `service` | The hold sweeper; only in `hold-reference` |
 //!
 //! | Edge | From | To | Carries |
@@ -67,22 +95,23 @@
 //! | `processor-to-ledger` | `processor` | `ledger` | `capture` |
 //! | `app-to-authorisation` | `app` | `authorisation` | `transfer` |
 //! | `authorisation-to-app` | `authorisation` | `app` | `done`, `refused` |
-//! | `sweeper-to-ledger` | `sweeper` | `ledger` | `release`; only in `hold-reference` |
+//! | `sweeper-to-holds` | `sweeper` | `holds` | `release`; only in `hold-reference` |
 //!
-//! The sweeper reads the holds in place, so the reading has no edge.
+//! A `release` of the sweeper has the reference of the hold and no amount: the hold record has it.
+//! The sweeper reads the holds in place, so the reading has no edge. The ledger writes the holds in
+//! its own database transaction, so there is no edge between `ledger` and `holds`.
 //!
 //! # State words and the table
 //!
 //! - `app`: `idle`, `waiting`, then `done` or `rejected`.
 //! - `merchant`: `idle`, `waiting`, `authorised` or `declined`, then `capture-sent` or `reversed`.
-//! - `account`: each row has a `status` and an `amount`. The rows `ledger` (`posted`), `held`
-//!   (`held`) and `available` (`free`) are the three balances. The row `auth-1` is the hold. Its
-//!   `status` is `held`, then `captured`, `released` (a reversal) or `expired` (the sweeper). Its
-//!   `amount` stays the authorised amount.
+//! - `holds`: the row `auth-1` is the hold. Its `status` is `held`, then `captured`, `released` (a
+//!   reversal) or `expired` (the sweeper). Its `amount` stays the authorised amount.
+//! - `balances`: the rows `balance`, `held` and `available`, each with the `status` `calculated`.
+//!   This table is a view: the model calculates it after each transaction and never reads it.
 //!
-//! The rows of one transaction are one `concurrent` group. The journal has two legs for each
-//! posting and uses the check of the ledger component (P1-03). It is not in the trace: a node with
-//! `post-entry` events shows its postings and not its rows.
+//! The entries of one posting are one `concurrent` group, and the rows of one transaction are one
+//! group. A transaction with a posting has the entries first.
 //!
 //! # Parameters
 //!
@@ -120,26 +149,27 @@
 //!   is what must be held now: the hold, until its payment ends or its time is over. A hold is late
 //!   one period of the sweeper after its expiry time. The period is `capture-after`, or two
 //!   times `latency` if that is longer.
-//! - `ledger-matches-postings` ("The ledger balance equals the sum of the postings"): `measured` is
-//!   the balance that the table shows, `expected` is the sum of the journal lines.
+//! - `debits-equal-credits` ("Sum of debits equals sum of credits", built in): `measured` is the sum
+//!   of the debits and `expected` is the sum of the credits. A handler writes one posting at most,
+//!   so this checks each posting.
 //!
 //! # Markers
 //!
 //! | Marker | On |
 //! | --- | --- |
 //! | `authorise-sent` | the authorisation leaves the merchant |
-//! | `balance-read` | `no-hold`: the answer with the balance leaves the ledger |
+//! | `balance-read` | the answer of the ledger leaves: the balance, or the result of the hold |
 //! | `hold-written` | the row of the hold |
 //! | `approved` | the merchant, when it changes to `authorised` |
 //! | `declined` | the merchant, when it changes to `declined` |
 //! | `capture-sent` | the capture leaves the merchant |
 //! | `capture-forwarded` | the capture leaves the processor |
 //! | `transfer-sent` | the transfer leaves the app |
-//! | `transfer-posted` | the first row of the transfer |
+//! | `transfer-posted` | the first entry of the transfer |
 //! | `transfer-refused` | the refusal leaves the ledger |
 //! | `transfer-answered` | the app, when it gets the answer |
 //! | `hold-not-found` | a `marker` event on `ledger`: a capture finds no open hold |
-//! | `capture-posted` | the `ledger` row, when the capture is posted: the first row of its transaction |
+//! | `capture-posted` | the first entry of the capture: the first event of its transaction |
 //! | `hold-captured` | the row of the hold, when it changes to `captured`: the last row |
 //! | `overdrawn` | a `marker` event on `ledger`: available is below zero |
 //! | `reversal-sent` | the reversal leaves the merchant |
@@ -154,10 +184,12 @@ use alloc::format;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use sim_core::invariant::Posting;
+use sim_core::invariant::builtin::DebitsEqualCredits;
 use sim_core::model::{
     Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Side, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
     ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Money, Next, Outcome, Slug, Text,
 };
@@ -192,9 +224,6 @@ pub const LATENCY: &str = "latency";
 pub const AVAILABLE_NOT_NEGATIVE: &str = "available-not-negative";
 /// The id of the "Each hold is captured, released or expired" invariant.
 pub const HOLDS_CLOSED: &str = "holds-closed";
-/// The id of the "The ledger balance equals the sum of the postings" invariant.
-pub const LEDGER_MATCHES_POSTINGS: &str = "ledger-matches-postings";
-
 /// Every marker the model records, each at most once per run.
 pub const MARKERS: &[&str] = &[
     "authorise-sent",
@@ -225,15 +254,18 @@ const MERCHANT: &str = "merchant";
 const PROCESSOR: &str = "processor";
 const AUTHORISATION: &str = "authorisation";
 const LEDGER: &str = "ledger";
+/// The holds and the calculated figures. They are in the database of the ledger.
+const HOLDS: &str = "holds";
 const SWEEPER: &str = "sweeper";
 
 /// Each actor and its kind.
-const ACTORS: [(&str, &str); 6] = [
+const ACTORS: [(&str, &str); 7] = [
     (APP, "client"),
     (MERCHANT, "client"),
     (PROCESSOR, "external"),
     (AUTHORISATION, "service"),
-    (LEDGER, "store"),
+    (LEDGER, "ledger"),
+    (HOLDS, "store"),
     (SWEEPER, "service"),
 ];
 
@@ -246,7 +278,7 @@ const LEDGER_TO_AUTHORISATION: &str = "ledger-to-authorisation";
 const PROCESSOR_TO_LEDGER: &str = "processor-to-ledger";
 const APP_TO_AUTHORISATION: &str = "app-to-authorisation";
 const AUTHORISATION_TO_APP: &str = "authorisation-to-app";
-const SWEEPER_TO_LEDGER: &str = "sweeper-to-ledger";
+const SWEEPER_TO_HOLDS: &str = "sweeper-to-holds";
 
 /// Each edge, from and to.
 const EDGES: [(&str, &str, &str); 10] = [
@@ -259,36 +291,41 @@ const EDGES: [(&str, &str, &str); 10] = [
     (PROCESSOR_TO_LEDGER, PROCESSOR, LEDGER),
     (APP_TO_AUTHORISATION, APP, AUTHORISATION),
     (AUTHORISATION_TO_APP, AUTHORISATION, APP),
-    (SWEEPER_TO_LEDGER, SWEEPER, LEDGER),
+    (SWEEPER_TO_HOLDS, SWEEPER, HOLDS),
 ];
 
 /// The reference of the authorisation, and the key of its hold.
 const AUTH_REF: &str = "auth-1";
 const TRANSFER_REF: &str = "tr-1";
 
-/// The rows of the table `account` that show a balance.
-const LEDGER_ROW: &str = "ledger";
+/// The rows of the view `balances`, and the word that each has as its status.
+const BALANCE_ROW: &str = "balance";
 const HELD_ROW: &str = "held";
 const AVAILABLE_ROW: &str = "available";
+const CALCULATED: &str = "calculated";
 const STATUS: &str = "status";
 const AMOUNT: &str = "amount";
 
+/// The deposit of the customer: what the bank owes to the customer.
 const CUSTOMER: &str = "customer";
-const SETTLEMENT_BANK: &str = "settlement-bank";
-/// What the bank owes to the card scheme for the merchant.
-const CARD_SCHEME: &str = "card-scheme";
-/// What the bank owes to the bank of the payee.
-const OUTGOING: &str = "outgoing-transfers";
+/// The money of the bank at the central bank.
+const CASH: &str = "bank-cash";
+/// Card settlement (clearing): what the bank owes to the card scheme for the captures.
+const CARDS: &str = "cards";
+/// Transfers clearing: what the bank owes to the banks of the payees.
+const TRANSFERS: &str = "transfers";
+/// The transfer of the opening posting, as in lesson B2.
+const OPENING_REF: &str = "opening";
 
 /// The chart of accounts.
 const CHART: &[AccountSpec] = &[
     AccountSpec {
-        id: SETTLEMENT_BANK,
+        id: CASH,
         kind: AccountType::Asset,
     },
     owed(CUSTOMER),
-    owed(CARD_SCHEME),
-    owed(OUTGOING),
+    owed(CARDS),
+    owed(TRANSFERS),
 ];
 
 const fn owed(id: &'static str) -> AccountSpec {
@@ -402,6 +439,8 @@ pub enum Msg {
     Balance(Money),
     /// The authorisation service asks for a hold.
     Hold,
+    /// The transaction of the hold has ended: the ledger answers. `true` is a hold.
+    HoldAnswer(bool),
     /// The answer to the merchant: approved or not.
     Decision(bool),
     /// The merchant's timer: capture or reverse.
@@ -438,13 +477,12 @@ pub struct State {
     latency: Duration,
     app: Status,
     merchant: Status,
-    /// The table of the ledger, with what the scene shows.
-    account: Table,
-    /// Checks each posting set. The lines are in `journal`.
+    /// The entries. They are only added.
     books: Ledger,
-    journal: Vec<Leg>,
-    /// The balance that the ledger keeps for the customer.
-    ledger_balance: Money,
+    /// The records of the holds.
+    holds: Table,
+    /// The view of the three calculated figures. Nothing reads it.
+    balances: Table,
     hold: Option<HoldStatus>,
     /// The hold must be closed: its payment ended, or its time is over.
     hold_must_end: bool,
@@ -459,10 +497,15 @@ pub struct State {
 }
 
 impl State {
-    /// The balance that the ledger keeps: money that is posted.
-    #[must_use]
-    pub const fn ledger_balance(&self) -> Money {
-        self.ledger_balance
+    /// The balance of the customer: the sum of the entries of the account.
+    ///
+    /// # Errors
+    /// [`Error::AmountOverflow`].
+    pub fn ledger_balance(&self) -> Result<Money, Error> {
+        Ok(self
+            .books
+            .balance(CUSTOMER)?
+            .unwrap_or_else(|| Money::zero(self.authorised.currency())))
     }
 
     /// The sum of the open holds.
@@ -474,37 +517,18 @@ impl State {
         }
     }
 
-    /// The ledger balance minus held.
+    /// The balance minus held.
     ///
     /// # Errors
     /// [`Error::AmountOverflow`].
     pub fn available(&self) -> Result<Money, Error> {
-        self.ledger_balance.checked_sub(self.held())
+        self.ledger_balance()?.checked_sub(self.held())
     }
 
-    /// The balance of `account` from the journal lines: credits minus debits.
-    ///
-    /// # Errors
-    /// [`Error::AmountOverflow`].
-    pub fn posted(&self, account: &str) -> Result<Money, Error> {
-        let mut sum = Money::zero(self.ledger_balance.currency());
-        for leg in self
-            .journal
-            .iter()
-            .filter(|l| l.account.as_str() == account)
-        {
-            sum = match leg.side {
-                Side::Cr => sum.checked_add(leg.amount)?,
-                Side::Dr => sum.checked_sub(leg.amount)?,
-            };
-        }
-        Ok(sum)
-    }
-
-    /// Every journal line, in posting order.
+    /// The account ledger, with each entry in posting order.
     #[must_use]
-    pub fn journal(&self) -> &[Leg] {
-        &self.journal
+    pub const fn ledger(&self) -> &Ledger {
+        &self.books
     }
 
     /// The time between two releases of the sweeper for one hold: `capture-after`, and never less
@@ -519,11 +543,11 @@ impl State {
     pub const fn hold(&self) -> Option<HoldStatus> {
         self.hold
     }
+}
 
-    /// The table `account`.
-    #[must_use]
-    pub const fn account(&self) -> &Table {
-        &self.account
+impl sim_core::invariant::Ledger for State {
+    fn postings(&self) -> &[Posting] {
+        self.books.postings()
     }
 }
 
@@ -566,19 +590,6 @@ impl Invariant<State> for HoldsClosed {
     }
 }
 
-/// "The ledger balance equals the sum of the postings".
-struct LedgerMatchesPostings(Slug);
-
-impl Invariant<State> for LedgerMatchesPostings {
-    fn id(&self) -> &Slug {
-        &self.0
-    }
-
-    fn check(&self, state: &State) -> Result<Outcome, Error> {
-        Outcome::new(state.ledger_balance, state.posted(CUSTOMER)?)
-    }
-}
-
 fn amount_cell(amount: Money) -> Value {
     Value::Money(amount.to_wire())
 }
@@ -588,7 +599,7 @@ fn timer(ctx: &mut Ctx<Msg>, actor: &str, after: Duration, data: Msg) -> Result<
     ctx.set_timer(ActorId::new(actor)?, after, data).map(|_| ())
 }
 
-/// A row of the table `account`.
+/// A row of the table `holds` or `balances`.
 fn row(status: &str, amount: Money) -> Result<Fields, Error> {
     let mut row = Fields::new();
     row.insert(Slug::new(STATUS)?, Value::Text(Text::new(status)?))?;
@@ -641,10 +652,9 @@ impl AccountHolds {
             latency: params.duration(LATENCY)?,
             app: Status::new(ActorId::new(APP)?, "idle")?,
             merchant: Status::new(ActorId::new(MERCHANT)?, "idle")?,
-            account: Table::new(ActorId::new(LEDGER)?, "account")?,
             books: Ledger::new(ActorId::new(LEDGER)?, Chart::new(CHART, currency)?),
-            journal: Vec::new(),
-            ledger_balance: Money::zero(currency),
+            holds: Table::new(ActorId::new(HOLDS)?, "holds")?,
+            balances: Table::new(ActorId::new(HOLDS)?, "balances")?,
             hold: None,
             hold_must_end: false,
             hold_answer: None,
@@ -676,9 +686,14 @@ impl AccountHolds {
 
     // ---- The ledger ----
 
-    /// Posts one entry: Dr `from`, Cr `to`. The row of the ledger balance changes in
-    /// [`Self::show`].
-    fn post(state: &mut State, from: &str, to: &str, amount: Money) -> Result<(), Error> {
+    /// Adds one posting for `reference`: Dr `from`, Cr `to`. `note` is on the first entry.
+    fn post(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        (reference, from, to): (&str, &str, &str),
+        amount: Money,
+        note: Annotations,
+    ) -> Result<(), Error> {
         let legs = [Leg::debit(from, amount)?, Leg::credit(to, amount)?];
         // One positive amount, both accounts in the chart and in its currency, so it always
         // balances.
@@ -686,44 +701,32 @@ impl AccountHolds {
             .books
             .check(&legs)
             .map_err(|_| Error::AmountOverflow)?;
-        state.journal.extend_from_slice(balanced.legs());
-        state.ledger_balance = if from == CUSTOMER {
-            state.ledger_balance.checked_sub(amount)?
-        } else {
-            state.ledger_balance.checked_add(amount)?
-        };
-        Ok(())
+        state
+            .books
+            .commit(ctx, reference, balanced, note)
+            .map(|_| ())
     }
 
-    /// Writes the three balance rows of one transaction, and says if the account is overdrawn.
-    /// `note` is on the first row that changes.
-    fn show(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        group: &Slug,
-        note: Annotations,
-    ) -> Result<(), Error> {
-        Self::balances(state, ctx, group, note)?;
+    /// Shows the three figures after one transaction, and says if the account is overdrawn.
+    fn show(state: &mut State, ctx: &mut Ctx<Msg>, group: &Slug) -> Result<(), Error> {
+        Self::balances(state, ctx, group)?;
         Self::warn(state, ctx)
     }
 
-    fn balances(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        group: &Slug,
-        note: Annotations,
-    ) -> Result<(), Error> {
-        let mut note = note;
-        for (key, amount) in [
-            (LEDGER_ROW, state.ledger_balance),
+    /// The three figures, each calculated now.
+    fn figures(state: &State) -> Result<[(&'static str, Money); 3], Error> {
+        Ok([
+            (BALANCE_ROW, state.ledger_balance()?),
             (HELD_ROW, state.held()),
             (AVAILABLE_ROW, state.available()?),
-        ] {
+        ])
+    }
+
+    fn balances(state: &mut State, ctx: &mut Ctx<Msg>, group: &Slug) -> Result<(), Error> {
+        for (key, amount) in Self::figures(state)? {
             let cells = [(AMOUNT, amount_cell(amount))];
-            let annotations = grouped(note.clone(), group);
-            if state.account.update(ctx, key, &cells, annotations)? {
-                note = Annotations::NONE;
-            }
+            let note = grouped(Annotations::NONE, group);
+            state.balances.update(ctx, key, &cells, note)?;
         }
         Ok(())
     }
@@ -752,13 +755,11 @@ impl AccountHolds {
         state.hold = Some(to);
         let note = grouped(ctx.marker(marker)?, group);
         let cells = [(STATUS, Value::Text(Text::new(to.word())?))];
-        state
-            .account
-            .update(ctx, AUTH_REF, &cells, note)
-            .map(|_| ())
+        state.holds.update(ctx, AUTH_REF, &cells, note).map(|_| ())
     }
 
-    /// The check and the hold are one transaction.
+    /// The check of the available balance and the hold are one transaction, so a second channel
+    /// cannot use the same money between them.
     fn hold(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         let approved = if let Some(answer) = state.hold_answer {
             answer
@@ -773,19 +774,19 @@ impl AccountHolds {
             }
             approved
         };
+        timer(ctx, LEDGER, Duration::ZERO, Msg::HoldAnswer(approved))
+    }
+
+    /// Answers after the transaction, so the checks of the invariants come before the answer.
+    fn answer_hold(state: &State, ctx: &mut Ctx<Msg>, approved: bool) -> Result<(), Error> {
         let (op, amount) = if approved {
             ("held", Some(state.authorised))
         } else {
             ("refused", None)
         };
-        Self::send(
-            state,
-            ctx,
-            (LEDGER_TO_AUTHORISATION, op, AUTH_REF),
-            amount,
-            Msg::Decision(approved),
-            Annotations::NONE,
-        )
+        let note = ctx.marker("balance-read")?;
+        let to = (LEDGER_TO_AUTHORISATION, op, AUTH_REF);
+        Self::send(state, ctx, to, amount, Msg::Decision(approved), note)
     }
 
     fn write_hold(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
@@ -793,8 +794,8 @@ impl AccountHolds {
         state.hold = Some(HoldStatus::Held);
         let cells = row(HoldStatus::Held.word(), state.authorised)?;
         let note = grouped(ctx.marker("hold-written")?, &group);
-        state.account.insert(ctx, AUTH_REF, cells, note)?;
-        Self::show(state, ctx, &group, Annotations::NONE)?;
+        state.holds.insert(ctx, AUTH_REF, cells, note)?;
+        Self::show(state, ctx, &group)?;
         if state.design == Design::MatchReference {
             timer(ctx, SWEEPER, state.hold_for, Msg::SweepDue)?;
         }
@@ -828,11 +829,12 @@ impl AccountHolds {
         } else if state.design != Design::NoHold {
             ctx.record_marker(Some(ActorId::new(LEDGER)?), "hold-not-found")?;
         }
-        Self::post(state, CUSTOMER, CARD_SCHEME, state.captured)?;
-        // The balances come first. A step that starts at `capture-posted` then has the full
+        // The entries come first. A step that starts at `capture-posted` then has the full
         // transaction, and the step before it has none of it.
         let note = ctx.marker("capture-posted")?;
-        Self::balances(state, ctx, &group, note)?;
+        let to = (AUTH_REF, CUSTOMER, CARDS);
+        Self::post(state, ctx, to, state.captured, note)?;
+        Self::balances(state, ctx, &group)?;
         if is_match {
             Self::close(state, ctx, &group, HoldStatus::Captured, "hold-captured")?;
         }
@@ -853,7 +855,7 @@ impl AccountHolds {
         }
         let group = Self::transaction(state)?;
         Self::close(state, ctx, &group, to, marker)?;
-        Self::show(state, ctx, &group, Annotations::NONE)
+        Self::show(state, ctx, &group)
     }
 
     fn reversal(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
@@ -877,9 +879,10 @@ impl AccountHolds {
             state.transfer_answer = Some(posted);
             if posted {
                 let group = Self::transaction(state)?;
-                Self::post(state, CUSTOMER, OUTGOING, state.transfer)?;
                 let note = ctx.marker("transfer-posted")?;
-                Self::show(state, ctx, &group, note)?;
+                let to = (TRANSFER_REF, CUSTOMER, TRANSFERS);
+                Self::post(state, ctx, to, state.transfer, note)?;
+                Self::show(state, ctx, &group)?;
             }
             posted
         };
@@ -908,6 +911,7 @@ impl AccountHolds {
                 Self::send(state, ctx, to, Some(available), answer, note)
             }
             Msg::Hold => Self::hold(state, ctx),
+            Msg::HoldAnswer(approved) => Self::answer_hold(state, ctx, approved),
             Msg::Capture => Self::capture(state, ctx),
             Msg::Reverse => Self::reversal(state, ctx),
             Msg::Expire => Self::release(state, ctx, HoldStatus::Expired, "hold-expired"),
@@ -1081,8 +1085,8 @@ impl AccountHolds {
             return Ok(());
         }
         let note = ctx.marker("sweep-started")?;
-        let to = (SWEEPER_TO_LEDGER, "release", AUTH_REF);
-        Self::send(state, ctx, to, Some(state.authorised), Msg::Expire, note)?;
+        let to = (SWEEPER_TO_HOLDS, "release", AUTH_REF);
+        Self::send(state, ctx, to, None, Msg::Expire, note)?;
         timer(ctx, SWEEPER, state.sweep_every()?, Msg::SweepDue)
     }
 }
@@ -1127,11 +1131,11 @@ impl Model for AccountHolds {
         Ok(edges)
     }
 
-    fn invariants(&self, _: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
+    fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
         Ok(vec![
             Box::new(AvailableNotNegative(Slug::new(AVAILABLE_NOT_NEGATIVE)?)),
             Box::new(HoldsClosed(Slug::new(HOLDS_CLOSED)?)),
-            Box::new(LedgerMatchesPostings(Slug::new(LEDGER_MATCHES_POSTINGS)?)),
+            Box::new(DebitsEqualCredits::new(params.money(OPENING)?.currency())?),
         ])
     }
 
@@ -1139,15 +1143,12 @@ impl Model for AccountHolds {
         let mut state = Self::state(params)?;
         let opening = params.money(OPENING)?;
         if !opening.is_zero() {
-            Self::post(&mut state, SETTLEMENT_BANK, CUSTOMER, opening)?;
+            let to = (OPENING_REF, CASH, CUSTOMER);
+            Self::post(&mut state, ctx, to, opening, Annotations::NONE)?;
         }
-        for (key, status, amount) in [
-            (LEDGER_ROW, "posted", state.ledger_balance),
-            (HELD_ROW, "held", state.held()),
-            (AVAILABLE_ROW, "free", state.available()?),
-        ] {
-            let cells = row(status, amount)?;
-            state.account.insert(ctx, key, cells, Annotations::NONE)?;
+        for (key, amount) in Self::figures(&state)? {
+            let cells = row(CALCULATED, amount)?;
+            state.balances.insert(ctx, key, cells, Annotations::NONE)?;
         }
         let note = ctx.marker("authorise-sent")?;
         let to = (MERCHANT_TO_PROCESSOR, "authorise", AUTH_REF);
@@ -1172,7 +1173,7 @@ impl Model for AccountHolds {
             MERCHANT => Self::at_merchant(state, ctx, data),
             PROCESSOR => Self::at_processor(state, ctx, data),
             AUTHORISATION => Self::at_authorisation(state, ctx, data),
-            LEDGER => Self::at_ledger(state, ctx, data),
+            LEDGER | HOLDS => Self::at_ledger(state, ctx, data),
             _ => Self::sweep(state, ctx),
         }
     }

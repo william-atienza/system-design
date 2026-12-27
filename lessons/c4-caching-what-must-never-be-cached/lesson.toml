@@ -23,7 +23,7 @@ slug = "caching-what-must-never-be-cached"
 title = "Caching, and what must never be cached"
 kind = "design"
 status = "unreviewed"
-duration_minutes = 11
+duration_minutes = 13
 difficulty = "intermediate"
 prerequisites = ["a2", "b3"]
 mitigates = []
@@ -41,8 +41,10 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 240 },
   { id = "cache", name = "Balance cache", icon = "cache", zone = "services", x = 784, y = 240 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480, columns = [{ table = "postings", fields = ["status", "amount"] }] },
   { id = "standing-orders", name = "Standing orders", icon = "scheduler", zone = "data", x = 784, y = 480 },
+  { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 680, y = 240 },
+  { id = "keys", name = "Key cache", icon = "cache", zone = "data", x = 680, y = 480, columns = [{ table = "keys", fields = ["status", "reply"] }] },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
@@ -52,6 +54,11 @@ edges = [
   { id = "payments-to-ledger", from = "payments", to = "ledger", style = "sync" },
   { id = "ledger-to-payments", from = "ledger", to = "payments", style = "sync" },
   { id = "orders-to-ledger", from = "standing-orders", to = "ledger", style = "sync" },
+  { id = "app-to-gateway", from = "app", to = "gateway", style = "sync" },
+  { id = "gateway-to-app", from = "gateway", to = "app", style = "sync" },
+  { id = "gateway-to-keys", from = "gateway", to = "keys", style = "sync" },
+  { id = "gateway-to-payments", from = "gateway", to = "payments", style = "sync" },
+  { id = "payments-to-gateway", from = "payments", to = "gateway", style = "sync" },
 ]
 
 # One story: the wallet has 500.00 EUR, the rent is 450.00 EUR, and the customer pays 120.00 EUR.
@@ -97,6 +104,15 @@ model = "balance-caching"
 seed = "9"
 params = { herd = "spread-expiry", ledger-work = { qty = "200", unit = "milliseconds" } }
 
+# The gateway stops the copies of one payment with a cache of idempotency keys (request of the owner,
+# 2026-12-27). The run has no balance cache, no standing order and no rail from the app to the
+# service: the API gateway and the key cache have the places of the first two.
+[[scenarios]]
+id = "gateway-key-cache"
+model = "balance-caching"
+seed = "42"
+params = { gateway = "key-cache" }
+
 # 2 of the 3 invariants of the model (INV-2). With 3 rows, the controls are below the edge of a
 # window of 1280 x 800 px. The third, "No debit decision uses a cached balance", is a rule of the
 # design: the cards teach it. It is also violated on the good day, before a card can explain it.
@@ -133,7 +149,9 @@ designs = [
 [parts.trade-offs]
 scenario = "herd-spread-expiry"
 
+# The part plays the gateway, and ends with the list of the cases.
 [parts.when-not]
+scenario = "gateway-key-cache"
 
 [parts.compliance]
 controls = ["ledger-reconciliation"]
@@ -141,8 +159,7 @@ controls = ["ledger-reconciliation"]
 # The final questions. Each decide step has one question.
 [parts.decide]
 questions = [
-  { id = "salary", options = ["cache", "ledger"], answer = "ledger" },
-  { id = "values", options = ["list-and-balance", "limit-and-result", "all-four"], answer = "list-and-balance" },
+  { id = "values", options = ["list-and-balance", "limit-and-key", "all-four"], answer = "list-and-balance" },
   { id = "hot-key", options = ["random-part", "one-fill", "no-expiry"], answer = "one-fill" },
   { id = "cache-down", options = ["balance-reads", "payments"], answer = "payments" },
 ]
@@ -280,7 +297,7 @@ marker = "herd-pay"
 stage = "timeout"
 app = { screen = "unknown", amounts = ["payment"] }
 
-# 6. Trade-offs (herd-spread-expiry): the 2 rules. `options` and `costs` are stills.
+# 6. Trade-offs (herd-spread-expiry): the 2 rules. `options` is a still.
 [[steps]]
 id = "spread"
 part = "trade-offs"
@@ -311,18 +328,59 @@ part = "trade-offs"
 card = "trade-off"
 marker = "herd-pay"
 
+# 7. When not to use (gateway-key-cache): the cache of keys is a filter, and the ledger decides. The
+# steps `other-customers` and `when-not` are stills. The steps of parts 8 and 9 show the last frame of the fix.
 [[steps]]
-id = "costs"
-part = "trade-offs"
-card = "trade-off"
-marker = "herd-pay"
+id = "first-key"
+part = "when-not"
+card = "mechanism"
+marker = "key-sent"
+stage = "request"
+app = { screen = "sending", amounts = ["payment"] }
 
-# 7. When not to use. The steps of parts 7 to 9 show the last frame of the fix.
+[[steps]]
+id = "copy-refused"
+part = "when-not"
+card = "mechanism"
+marker = "copy-sent"
+stage = "retry"
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "reply-stored"
+part = "when-not"
+card = "mechanism"
+marker = "key-posted"
+stage = "ledger-write"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "many-copies"
+part = "when-not"
+card = "mechanism"
+marker = "copies-sent"
+stage = "retry"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "key-lost"
+part = "when-not"
+card = "failure"
+marker = "key-lost"
+stage = "ledger-write"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "other-customers"
+part = "when-not"
+card = "decision"
+marker = "key-lost"
+
 [[steps]]
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "last-look"
+marker = "key-lost"
 
 # 8. Compliance notes.
 [[steps]]
@@ -332,12 +390,6 @@ card = "evidence"
 marker = "last-look"
 
 # 9. Decide.
-[[steps]]
-id = "decide-salary"
-part = "decide"
-card = "decision"
-marker = "last-look"
-
 [[steps]]
 id = "decide-values"
 part = "decide"
@@ -372,6 +424,10 @@ step = "true-balance"
 [[outcomes]]
 id = "explain-herd"
 step = "late"
+
+[[outcomes]]
+id = "stop-copies"
+step = "key-lost"
 
 [[outcomes]]
 id = "select-cached-values"

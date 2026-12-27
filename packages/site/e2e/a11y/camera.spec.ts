@@ -63,8 +63,8 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
   [B5]: [
-    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'merchant', 'app',
-    'ledger', 'merchant', 'ledger', null, 'merchant', 'ledger', 'ledger', 'ledger',
+    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'holds', 'app',
+    'ledger', 'merchant', 'ledger', null, 'merchant', 'holds', 'ledger', 'ledger',
   ],
   // prettier-ignore
   [B7]: [
@@ -82,11 +82,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
     null, 'app',
   ],
-  // The stills `options` and `costs` are null. The last run is `herd-spread-expiry`.
+  // The stills `options` and `other-customers` are null. The last run is `gateway-key-cache`.
   // prettier-ignore
   [C4]: [
     'app', 'ledger', 'app', 'app', 'app', 'app', 'app', 'payments', 'app', 'app', 'app', 'cache',
-    'ledger', 'app', 'cache', 'app', 'app', null, null,
+    'ledger', 'app', 'cache', 'app', 'app', null, 'ledger',
+    'gateway', 'app', 'gateway', 'app', null,
   ],
   // prettier-ignore
   [D1]: [

@@ -1,6 +1,7 @@
 //! Caching (P1-38): in `ledger-check`, under every declared fault, the wallet never goes below
 //! zero and no decision uses a cached balance. In `cache-check`, the rent and then a payment
-//! leave the wallet below zero. A herd with one expiry time passes the bound on the reads.
+//! leave the wallet below zero. A herd with one expiry time passes the bound on the reads. With a
+//! gateway, the ledger posts a payment 1 time or fewer, if it has a unique reference.
 
 use sim_core::Rng;
 use sim_models::caching::BalanceCaching;
@@ -10,6 +11,7 @@ use crate::common::{Params, assert_breaks, assert_refuses_bad_params, eur, ms, p
 const NO_CACHED_DECISION: &str = "no-cached-decision";
 const BALANCE_NOT_NEGATIVE: &str = "balance-not-negative";
 const LEDGER_READS_BOUNDED: &str = "ledger-reads-bounded";
+const POSTED_ONCE: &str = "posted-once";
 
 fn timing(rng: &mut Rng, variant: &str, herd: &str) -> Params {
     vec![
@@ -57,6 +59,23 @@ fn a_herd_with_one_expiry_time_passes_the_bound() {
         ]
     };
     assert_breaks(&BalanceCaching, params, &[], LEDGER_READS_BOUNDED);
+}
+
+#[test]
+fn a_unique_reference_posts_once_and_a_key_cache_alone_does_not() {
+    let params = |design: &'static str| {
+        move |rng: &mut Rng| {
+            let mut all = timing(rng, "ledger-check", "none");
+            all.push(("gateway", word(design)));
+            all
+        }
+    };
+    sweep(&BalanceCaching, params("key-cache"), |seed, run, faults| {
+        let what = format!("gateway seed {seed} {faults:?}");
+        crate::common::assert_holds(run, &[POSTED_ONCE, BALANCE_NOT_NEGATIVE], &what);
+    });
+    let enough = |_: &mut Rng| vec![("gateway", word("key-cache-only"))];
+    assert_breaks(&BalanceCaching, enough, &[], POSTED_ONCE);
 }
 
 #[test]

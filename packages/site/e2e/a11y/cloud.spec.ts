@@ -90,14 +90,14 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
   [
     `${B5}azure/`,
     {
-      'Account ledger': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
+      'Account ledger, Holds and balances': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
       'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
     },
   ],
   [
     `${C4}gcp/`,
     {
-      'Balance cache': ['Memorystore for Valkey', 'Memorystore for Redis Cluster'],
+      'Balance cache, Key cache': ['Memorystore for Valkey', 'Memorystore for Redis Cluster'],
       'Wallet ledger': ['Cloud SQL for PostgreSQL', 'Spanner'],
       'Standing orders': ['Cloud Scheduler', 'Cloud SQL for PostgreSQL, pg_cron extension'],
     },
@@ -112,6 +112,11 @@ const NEAREST: Readonly<Record<string, Partial<Record<string, readonly [string, 
     aws: ['Route 53', 'aws-route-53'],
     azure: ['Traffic Manager', 'azure-traffic-manager'],
     gcp: ['Load Balancing'],
+  },
+  'API gateway': {
+    aws: ['API Gateway', 'aws-api-gateway'],
+    azure: ['API Management', 'azure-api-management'],
+    gcp: ['Apigee'],
   },
   'Failover controller': { aws: ['ARC', 'aws-application-recovery-controller'] },
 };
@@ -162,7 +167,12 @@ const LESSONS = [
     // The sweeper is not in the scene before the fix.
     url: B5,
     open: 'hold',
-    boxes: { Authorisation: OWN, 'Hold sweeper': SCHEDULER, 'Account ledger': DATABASE },
+    boxes: {
+      Authorisation: OWN,
+      'Hold sweeper': SCHEDULER,
+      'Account ledger': DATABASE,
+      'Holds and balances': DATABASE,
+    },
     sentence: undefined,
   },
   {
@@ -195,6 +205,11 @@ const LESSONS = [
   {
     url: C4,
     boxes: { 'Balance cache': CACHE, 'Wallet ledger': DATABASE, 'Standing orders': SCHEDULER },
+    // The run of the gateway has other boxes.
+    later: {
+      open: 'first-key',
+      boxes: { 'API gateway': OWN, 'Key cache': CACHE, 'Wallet ledger': DATABASE },
+    },
     sentence: undefined,
   },
   {
@@ -412,10 +427,21 @@ for (const lesson of LESSONS)
       // Some boxes are not in the scene before the fix, so the page opens at the step `open`, or at
       // the step of the sentence.
       const step = 'open' in lesson ? lesson.open : lesson.sentence?.step;
-      await page.goto(step === undefined ? url : `${url}#at-step-${step}`);
-      await ready(page);
+      const later = 'later' in lesson ? [lesson.later] : [];
+      const views = [{ open: step, boxes: lesson.boxes }, ...later];
       const scene = page.locator('.ls-scene');
-      for (const [job, service] of Object.entries(lesson.boxes)) {
+      const boxes = views.flatMap((view) =>
+        Object.entries(view.boxes).map(([job, service], n) => ({ view, job, service, n })),
+      );
+      for (const { view, job, service, n } of boxes) {
+        if (n === 0) {
+          await page.goto(view.open === undefined ? url : `${url}#at-step-${view.open}`);
+          if (view !== views[0]) await page.reload();
+          await ready(page);
+          // The other boxes keep the General name and have one line.
+          const jobs = scene.locator('.ls-node__name + .ls-node__name');
+          await expect(jobs).toHaveCount(Object.keys(view.boxes).length);
+        }
         const own = service === OWN;
         const top = own ? job : service[cloud];
         const near = own ? NEAREST[job]?.[cloud] : undefined;
@@ -433,10 +459,6 @@ for (const lesson of LESSONS)
         await expect(icons.first()).toHaveAttribute('href', icon);
         if (near?.[1]) await expect(icons.last()).toHaveAttribute('href', `#ls-logo-${near[1]}`);
       }
-      // The other boxes keep the General name and have one line.
-      const jobs = await scene.locator('.ls-node__name + .ls-node__name').count();
-      expect(jobs).toBe(Object.keys(lesson.boxes).length);
-
       // Each icon of the page is a file that the site serves and the browser can draw.
       const widths = await page.evaluate(() =>
         Promise.all(
@@ -452,7 +474,7 @@ for (const lesson of LESSONS)
       expect(Math.min(80, ...widths)).toBe(80);
 
       // The words "Your code" have an explanation before the scene, only on a page that needs it.
-      const owns = Object.values(lesson.boxes).includes(OWN);
+      const owns = boxes.some(({ service }) => service === OWN);
       await expect(page.locator('.lesson-meta').getByText('Your team builds it.')).toHaveCount(
         owns ? 1 : 0,
       );

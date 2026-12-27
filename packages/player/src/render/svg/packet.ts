@@ -164,7 +164,7 @@ function crowds(a: readonly Box[], b: readonly Box[], gap: number): boolean {
  * A11Y-33: the packets at rest at their `to` end, each given a place that no packet already shown
  * shares (`fixed`: the packets the state keeps, such as a dropped one at its midpoint, then the
  * resting packets before it). A packet takes the first place, nearest its clear spot at the end,
- * that keeps TAG_GAP from them all and is off the chips of its two nodes, toward the node first
+ * that keeps TAG_GAP from them all and is off the chip of each node, toward the node first
  * and then back along the route. If none does, it takes the first that keeps TAG_GAP, and so it
  * covers a chip; if none does, the first that touches no packet. Only when a route is too short
  * for that, the packet takes the place nearest the node where it covers no packet, even over the
@@ -217,8 +217,7 @@ export function stackResting(
       over.push(-most);
       const all = [...tries, ...over];
       const at = (rest: number) => boxes({ ...packet, rest });
-      const edge = ctx.spec.edges.find((e) => e.id === packet.edge);
-      const chip = [...chipBox(ctx, edge?.from), ...chipBox(ctx, edge?.to), ...texts];
+      const chip = [...ctx.spec.nodes.flatMap((n) => chipBox(ctx, n.id)), ...texts];
       const rest =
         (texts.length ? all : tries).find(
           (t) => !crowds(at(t), taken, gap) && !crowds(at(t), chip, 0),

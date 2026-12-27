@@ -72,28 +72,43 @@ The customer pays 120.00 EUR. No request waits in line, so the ledger posts the 
 
 ## options: 4 ways to show a balance
 
-| Design                       | Pro                    | Con                                |
-| ---------------------------- | ---------------------- | ---------------------------------- |
-| Cache with an expiry time    | Few ledger reads       | Old until it expires               |
-| Delete the key at each write | New after each write   | One writer does not know the cache |
-| Fill from ledger events      | Writers need no change | Late events (lesson D1)            |
-| No cache: read a replica     | One store less         | A late replica (lesson C2)         |
-
-## costs: What the cache for display costs
-
 Indicative (verify with SME).
 
-| Dimension  | Cache for display                            |
-| ---------- | -------------------------------------------- |
-| Risk       | A shown balance can be old                   |
-| Load       | An empty cache sends each read to the ledger |
-| Operations | One more store, with customer data           |
+| Design                    | Pro and con                                   |
+| ------------------------- | --------------------------------------------- |
+| Expiry time               | Few ledger reads, but old until it expires    |
+| Delete the key at a write | New, but one writer does not know the cache   |
+| Fill from ledger events   | Writers do not change, but events can be late |
+| Read a replica            | One store less, but it can be late            |
 
-Client retries make the same load (lesson E2).
+## first-key: The gateway checks the idempotency key
+
+The gateway has an interceptor: code that runs before each request. It writes the idempotency key to the key cache, only if the key is absent. This check and write is one step. The key is absent, so the payment goes on. An example is `HandlerInterceptor` in Spring MVC. In Spring Cloud Gateway, it is a filter.
+
+## copy-refused: The gateway refuses the second tap
+
+The customer taps again, and the app sends the same key. The status is "in progress", so the gateway refuses the copy (HTTP 409). The service and the ledger do not see it. The gateway must refuse the same key with a different amount (lesson B1).
+
+## reply-stored: The gateway stores the reply
+
+The ledger posts the payment, with the key as its unique reference. The gateway stores "paid" and the reply. The reply must stay longer than the app can retry. A crash can leave a key "in progress". Its short expiry time permits a new try.
+
+## many-copies: Later copies get the stored reply
+
+The app sends 3 more copies after timeouts (lesson A2). The gateway finds "paid" and gives the stored reply. This is better than a refusal: the customer learns the result. Of 5 requests, only 1 reached the service.
+
+## key-lost: The cache loses the key, and the ledger decides
+
+The cache restarts and loses the key. The next copy goes through. The ledger has the reference, so it refuses the second debit. The customer gets "paid", and the gateway writes the key again. The cache is the fast filter. The ledger database is the guarantee.
+
+## other-customers: A key does not stop the reads of different customers
+
+The gateway stops many copies of one request. Different customers send different requests, so each one goes on. Many customers who read at the same time can still make a herd. For them, use the 2 rules: a random part in each expiry time, and one fill.
 
 ## when-not: When not to use a cached value
 
 - A decision about money, such as a debit or a limit check: ask the ledger.
+- The only record of an idempotency key: the cache can lose it.
 - A ledger that replies to each read in time: a cache only adds old values.
 - A balance with holds: many banks show an available balance from the authorisation system (lesson B5).
 
@@ -101,13 +116,9 @@ Client retries make the same load (lesson E2).
 
 A test with an old cached value shows that no debit decision reads the cache. An old shown balance can be a conduct problem (verify with SME). The cache holds customer data, so the data rules apply. This is commonly mapped to controls for access and retention (verify with SME).
 
-## decide-salary: Decide: the salary arrived
+## decide-values: Decide: which values a cache can hold alone
 
-A salary of 1 000.00 EUR posts. The cache has 50.00 EUR, and the customer pays 120.00 EUR. Which read decides: the cache or the ledger? The ledger, in one conditional write.
-
-## decide-values: Decide: which values a cache can hold
-
-A branch list, a shown balance, a used daily limit, an idempotency result. Which can a cache hold? The branch list, and the shown balance with its age. The other 2 decide money: keep them in the ledger database.
+A branch list, a shown balance, a used daily limit, an idempotency key. For which is the cache sufficient? The branch list, and the shown balance with its age. The other 2 decide money. The cache can hold a copy of the key as a fast filter. The record in the ledger database decides.
 
 ## decide-hot-key: Decide: one hot key expires
 
@@ -121,6 +132,7 @@ Each read goes to the ledger. Which go first: balance reads or payments? Payment
 
 - herd-same-expiry: one expiry time for all keys
 - herd-spread-expiry: random expiry times and one fill
+- gateway-key-cache: a gateway with a cache of keys
 
 ## Outcomes
 
@@ -128,7 +140,8 @@ Each read goes to the ledger. Which go first: balance reads or payments? Payment
 - apply-conditional-debit: Decide a debit with one conditional write in the ledger.
 - show-age: Show a cached balance with its age.
 - explain-herd: Explain how keys with one expiry time send many reads to the ledger together.
-- select-cached-values: Select the values that a cache must never hold.
+- stop-copies: Stop the copies of a payment at a gateway, and prevent a second debit in the ledger.
+- select-cached-values: Select the values for which a cache is sufficient.
 
 ## Predict
 

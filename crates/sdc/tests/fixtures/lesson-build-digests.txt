@@ -196,13 +196,13 @@ fff09364e7e72ff4   6140 traces/d2/queue-good.json
 # traces and in the scenes.
 # P1-110.B5 added the lesson B5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-0e272a10d36bcffc  33026 lessons/b5/lesson.json
-d41b617dcb95d43e   7330 traces/b5/hold-amount-match.json
-4469c0c9c6252dd0  11161 traces/b5/hold-late-capture.json
-ffdf01a7c218e935   7766 traces/b5/hold-reference-match.json
-d76b09a072f0009a   9241 traces/b5/hold-two-channels.json
-e85e8922461261fe   5856 traces/b5/no-hold-quiet.json
-b22386d18ee2d252   8361 traces/b5/no-hold-two-channels.json
+638dc49bd4dd8014  34514 lessons/b5/lesson.json
+1fc9a38a34616bde   8198 traces/b5/hold-amount-match.json
+1563c3043344e854  12384 traces/b5/hold-late-capture.json
+bfa4f874c502a155   8629 traces/b5/hold-reference-match.json
+956c6387be668fa4  10104 traces/b5/hold-two-channels.json
+dac38c4b0c9fda1e   6703 traces/b5/no-hold-quiet.json
+a255e29071aafc70   9611 traces/b5/no-hold-two-channels.json
 # P1-144 updated the `lesson.json` lines of B3, C1, D3, E1, G3 and G4: the app views and their amounts,
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no
@@ -218,9 +218,12 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # trace changed.
 # P1-110.C4 added the lesson C4: its `lesson.json` and five traces are the lines below, and no
 # other line changed.
-00dc3ae271283580  31384 lessons/c4/lesson.json
+# P1-103.C4 added the idempotency gateway to C4: one new trace, `gateway-key-cache`, and new steps and
+# cards in its `lesson.json`. The five older traces of C4 and every other line are the same.
+d116c352d89f6389  35227 lessons/c4/lesson.json
 3bbcc99338264655   9108 traces/c4/cache-debit-old.json
 355e5218a707859b   9002 traces/c4/cache-quiet.json
+ee21db3f9874daa9  12165 traces/c4/gateway-key-cache.json
 1f57b2e07bb0b357  10104 traces/c4/herd-same-expiry.json
 5f38714556605b91   8585 traces/c4/herd-spread-expiry.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json

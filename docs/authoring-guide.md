@@ -352,6 +352,9 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | hot key            | a key that many requests read at one time                            | popular key, hotspot               |
 | herd               | many requests that reach the ledger together, because keys expire    | stampede, avalanche                |
 | in line            | a request waits at the ledger, because the ledger does other work    | queued, backlog                    |
+| interceptor        | code of the gateway that runs before each request                    | middleware, hook                   |
+| key cache          | the cache that holds the idempotency keys and the stored replies     | dedupe cache                       |
+| copy               | a request that comes again with the same idempotency key             | repeat                             |
 | inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
 

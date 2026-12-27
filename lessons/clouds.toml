@@ -1575,14 +1575,15 @@ boxes = [
   { actor = "authorisation", job = "authorisation" },
   { actor = "sweeper", job = "scheduler" },
   { actor = "ledger", job = "records" },
+  { actor = "holds", job = "records" },
 ]
 
 [[lessons.behaviours]]
 name = "The check and its write: one transaction"
 runs = ["no-hold-quiet", "no-hold-two-channels", "hold-two-channels", "hold-amount-match", "hold-reference-match"]
-aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
-azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the holds and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
-gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the entries and the holds, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the entries and the holds, and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the entries and the holds, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
 
 [[lessons.behaviours]]
 name = "The sweeper runs on a timer"
@@ -1644,7 +1645,49 @@ gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled tim
 # Inference, not a quotation: the Google Cloud settings on the random part and the single fill.
 # The text of each `when` of the options is advice of the author.
 # The job `scheduler` is for B5 and for C4, so its settings and its options say "job", not "sweeper".
+#
+# The gateway and the key cache of C4 (pages read on 2026-12-27, as stored copies):
+# - API Gateway, cache settings for REST APIs (copy of 2026-12-26): "only GET methods have caching
+#   enabled by default"; "Caching is best-effort."
+# - Powertools for AWS Lambda (Python), Redis persistence, the code of the page: "set(name=...,
+#   value=encoded_item, ex=ttl, nx=True)"; "The nx parameter, if True, sets the value only if the key
+#   does not exist."
+# - API Management, caching overview (copy of 2026-11-22): cache-lookup-value "Retrieve a specific
+#   value from the cache"; cache-store-value "Store a specific value in the cache". 2 policies.
+# - Azure Architecture Center, Idempotent Consumer (copy of 2026-12-01): "Avoid check-then-set races
+#   in caches"; "Use an atomic conditional write, such as an insert that fails on conflict or a
+#   set-if-absent operation, to make claiming the key a single atomic step."
+# - Memorystore for Valkey, supported commands (copy of 2026-12-16): the list has SET and SETNX.
+# Not found on a page that was read: whether an Apigee policy can write a key only if it is absent.
+# So the Apigee row says only that your code does the check. The gateway is "Your code" on each cloud.
 # ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "key-gateway"
+cloud = "aws"
+own_code = true
+nearest = { label = "API Gateway", official = "Amazon API Gateway", icon = "aws-api-gateway" }
+setting = "API Gateway caches replies as best effort, and only for GET by default. Your code checks the key."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+checked = "2026-12-27"
+
+[[services]]
+job = "key-gateway"
+cloud = "azure"
+own_code = true
+nearest = { label = "API Management", official = "Azure API Management", icon = "azure-api-management" }
+setting = "Its cache policies look up a value and store a value in 2 steps. Your code checks the key in one step."
+source = "https://learn.microsoft.com/en-us/azure/api-management/caching-overview"
+checked = "2026-12-27"
+
+[[services]]
+job = "key-gateway"
+cloud = "gcp"
+own_code = true
+nearest = { label = "Apigee", official = "Apigee" }
+setting = "Apigee can send the request on, with a timeout that you set. Your code checks the key."
+source = "https://docs.cloud.google.com/apigee/docs/api-platform/reference/endpoint-properties-reference"
+checked = "2026-12-27"
 
 [[services]]
 job = "cache"
@@ -1680,6 +1723,8 @@ id = "c4"
 treatment = "names-only"
 boxes = [
   { actor = "cache", job = "cache" },
+  { actor = "gateway", job = "key-gateway" },
+  { actor = "keys", job = "cache" },
   { actor = "ledger", job = "records" },
   { actor = "standing-orders", job = "scheduler" },
 ]
@@ -1704,6 +1749,13 @@ runs = ["herd-same-expiry", "herd-spread-expiry"]
 aws   = { claim = "same", setting = "The same expiry time for each key is the cause. Your code adds a random part to each one.", source = "https://docs.aws.amazon.com/pt_br/whitepapers/latest/scale-performance-elasticache/caching-design-patterns.html", checked = "2026-12-26" }
 azure = { claim = "same", setting = "Your code adds a small random part to each expiry time, and limits the fills of one key at one time.", source = "https://learn.microsoft.com/en-us/azure/architecture/databases/architecture/cache-aside-azure-managed-redis-postgresql", checked = "2026-12-26" }
 gcp   = { claim = "same", setting = "The random part and the single fill are your code. EXPIRE sets the expiry time of a key.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/general-best-practices", checked = "2026-12-26" }
+
+[[lessons.behaviours]]
+name = "A key is written only if it is absent"
+runs = ["gateway-key-cache"]
+aws   = { claim = "same", setting = "Your code: one SET command with NX and an expiry time. NX writes only if the key does not exist.", source = "https://docs.aws.amazon.com/powertools/python/stage/api/utilities/idempotency/persistence/redis.html", checked = "2026-12-27" }
+azure = { claim = "same", setting = "Your code: one set-if-absent operation. A check and then a write in 2 steps lets 2 copies pass.", source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/idempotent-consumer", checked = "2026-12-27" }
+gcp   = { claim = "same", setting = "Your code: SETNX, or SET with NX. Memorystore for Valkey supports the 2 commands.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/supported-commands", checked = "2026-12-27" }
 
 [[lessons.notes]]
 cloud = "aws"

@@ -13,6 +13,7 @@ const BREAK = 'cache-debit-old';
 const FIX = 'ledger-debit-old';
 const HERD = 'herd-same-expiry';
 const SPREAD = 'herd-spread-expiry';
+const GATE = 'gateway-key-cache';
 
 const OLD = 'old500.00 EUR';
 const CACHED = 'cached500.00 EUR';
@@ -40,10 +41,14 @@ lessonPageTests({
     ['one-fill', SPREAD, 'Reply'],
     ['in-time', SPREAD, 'Ledger write'],
     ['options', SPREAD, null],
-    ['costs', SPREAD, null],
-    ['when-not', FIX, null],
+    ['first-key', GATE, 'Request'],
+    ['copy-refused', GATE, 'Retry'],
+    ['reply-stored', GATE, 'Ledger write'],
+    ['many-copies', GATE, 'Retry'],
+    ['key-lost', GATE, 'Ledger write'],
+    ['other-customers', GATE, null],
+    ['when-not', GATE, null],
     ['audit', FIX, null],
-    ['decide-salary', FIX, null],
     ['decide-values', FIX, null],
     ['decide-hot-key', FIX, null],
     ['decide-cache-down', FIX, null],
@@ -53,7 +58,8 @@ lessonPageTests({
     ['display-only', 'the fixed design'],
     ['restart', 'one expiry time for all keys'],
     ['spread', 'random expiry times and one fill'],
-    ['when-not', 'the fixed design'],
+    ['first-key', 'a gateway with a cache of keys'],
+    ['audit', 'the fixed design'],
   ],
   // The rows: the balance of the wallet, and the reads at the ledger at one time.
   rows: 'hh',
@@ -64,7 +70,7 @@ lessonPageTests({
     // The herd is at the right, and the two rules are at the left.
     first: ['Random expiry times and one fill', 'hh'],
     alternatives: { restart: [SAME, 'hh'], herd: [SAME, 'hv'], late: [SAME, 'hv'] },
-    // The break has no good day and no herd.
+    // The break has no good day, no herd and no gateway.
     missing: [
       'stakes',
       'check',
@@ -74,7 +80,13 @@ lessonPageTests({
       'one-fill',
       'in-time',
       'options',
-      'costs',
+      'first-key',
+      'copy-refused',
+      'reply-stored',
+      'many-copies',
+      'key-lost',
+      'other-customers',
+      'when-not',
     ],
   },
   scene: [
@@ -105,6 +117,18 @@ lessonPageTests({
     },
     { step: 'in-time', node: 'ledger', shows: ['wallet-a380.00 EUR'], not: ['IN LINE'] },
     { step: 'in-time', node: 'app', shows: ['DONE'] },
+    // The gateway: the status of the key, the requests that go on, and the copies that stop.
+    { step: 'first-key', node: 'keys', shows: ['in progressnone'] },
+    { step: 'first-key', node: 'payments', shows: ['REQUESTS 1'] },
+    { step: 'copy-refused', node: 'gateway', shows: ['STOPPED 1'] },
+    { step: 'copy-refused', node: 'payments', shows: ['REQUESTS 1'] },
+    { step: 'reply-stored', node: 'keys', shows: ['paid200 paid'] },
+    { step: 'reply-stored', node: 'ledger', shows: ['wallet-a380.00 EUR', 'posted120.00 EUR'] },
+    { step: 'many-copies', node: 'gateway', shows: ['STOPPED 4'] },
+    { step: 'many-copies', node: 'payments', shows: ['REQUESTS 1'] },
+    { step: 'key-lost', node: 'keys', shows: ['RESTARTED', 'paid200 paid'] },
+    { step: 'key-lost', node: 'payments', shows: ['REQUESTS 2'] },
+    { step: 'key-lost', node: 'ledger', shows: ['wallet-a380.00 EUR'], not: ['260.00'] },
   ],
   hops: [
     {
@@ -131,8 +155,20 @@ lessonPageTests({
       newest: 'Payments service → Mobile app PAID 120.00 EUR 10 ms',
       meters: ['505 ms', '0'],
     },
+    {
+      step: 'copy-refused',
+      count: 7,
+      newest: 'API gateway → Mobile app CONFLICT 10 ms',
+      meters: ['100 ms', '0'],
+    },
+    {
+      step: 'key-lost',
+      count: 28,
+      newest: 'API gateway → Mobile app PAID 120.00 EUR 10 ms',
+      meters: ['640 ms', '0'],
+    },
   ],
-  axe: ['below-zero', 'true-balance', 'herd', 'late', 'decide-cache-down'],
+  axe: ['below-zero', 'true-balance', 'herd', 'late', 'first-key', 'key-lost', 'decide-cache-down'],
   questions: [
     {
       step: 4,
@@ -182,8 +218,14 @@ lessonPageTests({
     'Balance, 500.00 EUR, updated 200 ms ago.',
     'done',
     'done',
+    'sending',
+    'sending',
     'done',
-    ...Array<'Balance, 50.00 EUR, updated now.'>(6).fill('Balance, 50.00 EUR, updated now.'),
+    'done',
+    'done',
+    'done',
+    'done',
+    ...Array<'Balance, 50.00 EUR, updated now.'>(4).fill('Balance, 50.00 EUR, updated now.'),
   ],
   // Each screen of the page, in the order in which it first appears.
   // prettier-ignore
@@ -203,7 +245,7 @@ async function open(page: Page, width: number, height: number, motion: 'reduce' 
 
 test('at 768 px no box or packet is cut, reduce', async ({ page }) => {
   await open(page, 768, 1024, 'reduce');
-  for (let position = 1; position <= 25; position++) {
+  for (let position = 1; position <= 29; position++) {
     const cut = await page.evaluate((p) => {
       (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(p);
       const frame = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
@@ -294,4 +336,23 @@ test('the alert and "What changed" name only the invariants on the page', async 
   const steps = page.locator('.ls-transcript-steps');
   await expect(steps).toContainText(`${label}: violated.`);
   await expect(steps).not.toContainText(/no cached decision/i);
+});
+
+// A run with the gateway has no rail from the app to the service, and no balance cache. The other
+// runs have no gateway.
+test('each run draws its own boxes and rails only', async ({ page }) => {
+  await open(page, 1280, 812, 'reduce');
+  const parts = (position: number) =>
+    page.evaluate((p) => {
+      (document.querySelector('sd-player') as unknown as SdPlayerElement).seek(p);
+      const ids = [...document.querySelectorAll('.ls-scene [data-id]')].map((e) =>
+        String(e.getAttribute('data-id')),
+      );
+      return ids.filter((id) => /(^|:)(app-to-|gateway$|keys$|cache$|standing-orders$)/.test(id));
+    }, position);
+  const [direct, gateway] = [await parts(1), await parts(19)];
+  expect(direct.some((id) => id.endsWith('app-to-payments'))).toBe(true);
+  expect(direct.some((id) => /gateway|keys/.test(id))).toBe(false);
+  expect(gateway.some((id) => id.endsWith('app-to-gateway'))).toBe(true);
+  expect(gateway.some((id) => /app-to-payments|cache$|standing-orders/.test(id))).toBe(false);
 });
