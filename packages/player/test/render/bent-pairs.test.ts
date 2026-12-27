@@ -1,4 +1,4 @@
-// A pair of rails with one bend (P1-256, NEP-18 rule 3a): the route, the packets on it, the badges
+// A pair of rails with one bend (P1-256 and P1-14, NEP-18 rules 3a and 3c): the route, the packets on it, the badges
 // and the camera. crates/sdc has the same route, and its test reads the same table.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,8 +58,10 @@ void test('each route of the table that sdc checks has the same points (NEP-18)'
   }
 });
 
-/** The upper node and the lower one: wide, tall, and each way. */
-const LAYOUTS: readonly (readonly [Place, Place])[] = [
+/** The upper node, the lower one, and whether another pair is on the top of the lower one. */
+type Layout = readonly [upper: Place, lower: Place, busy?: boolean];
+/** Wide, tall, and each way. */
+const LAYOUTS: readonly Layout[] = [
   [
     [200, 184],
     [816, 368, 2],
@@ -78,6 +80,13 @@ const LAYOUTS: readonly (readonly [Place, Place])[] = [
   ],
 ];
 
+/** Rule 3c: into the right side of the lower node, and into its left side. */
+const SIDES: readonly Layout[] = [
+  [[784, 64], [200, 264], true],
+  [[200, 64], [784, 264], true],
+];
+const WIDE = [...LAYOUTS.slice(0, 2), ...SIDES];
+
 const near = (p: Point, points: readonly Point[]): number =>
   Math.min(
     ...points.slice(1).map((b, i) => {
@@ -89,25 +98,33 @@ const near = (p: Point, points: readonly Point[]): number =>
   );
 
 void test('the two directions of a bent pair are 16 px apart at every place', () => {
-  for (const [upper, lower] of LAYOUTS)
+  for (const [upper, lower, busy] of [...LAYOUTS, ...SIDES])
     for (const shift of [-1, 1] as const) {
-      const there = route(node(upper), node(lower), shift);
-      const back = route(node(lower), node(upper), shift === 1 ? -1 : 1);
+      const there = route(node(upper), node(lower), shift, busy);
+      const back = route(node(lower), node(upper), shift === 1 ? -1 : 1, busy);
+      assert.equal(there.points.length, 3);
       for (let s = 0; s <= there.length; s += 4)
         assert.ok(near(along(there.points, s).p, back.points) >= 16);
     }
 });
 
 /** B1's example run, with the pair of the app and the API between `upper` and `lower`. */
-function bent([upper, lower]: (typeof LAYOUTS)[number], motion: MotionMode): Timeline {
+function bent([upper, lower, busy]: Layout, motion: MotionMode): Timeline {
   const base = lesson('b1-lesson.json');
   const at: Record<string, Place> = { client: upper, api: lower };
+  // The other pair of rule 3c: a node in line above the lower one.
+  if (busy) at['ledger'] = [lower[0], 64];
   const actors = base.scene.actors.map((a) => ({
     ...a,
     x: at[a.id]?.[0] ?? a.x,
     y: at[a.id]?.[1] ?? a.y,
   }));
-  const l = { ...base, scene: { ...base.scene, actors } } as unknown as Lesson;
+  const pair = [
+    { id: 'other-to-api', from: 'ledger', to: 'api', style: 'sync' },
+    { id: 'api-to-other', from: 'api', to: 'ledger', style: 'sync' },
+  ];
+  const edges = [...(base.scene.edges ?? []), ...(busy ? pair : [])];
+  const l = { ...base, scene: { ...base.scene, actors, edges } } as unknown as Lesson;
   return buildTimeline({ trace: example('idempotent-retry.json'), lesson: l, motion });
 }
 
@@ -118,7 +135,7 @@ const matrix = (text: unknown): Point => {
 
 void test('a packet stays on its rail, and has a frame at the bend (NEP-27)', () => {
   let turns = 0;
-  for (const layout of LAYOUTS) {
+  for (const layout of [...LAYOUTS, ...SIDES]) {
     const t = bent(layout, 'full');
     t.steps.forEach((step, i) => {
       const tr = transitionAt(t, i);
@@ -150,7 +167,7 @@ const overlap = (a: Box, b: Box): boolean =>
 
 void test('a packet at rest at the end of a bent rail covers no node, and its tags neither (A11Y-33)', () => {
   let seen = 0;
-  for (const layout of LAYOUTS.slice(0, 2)) {
+  for (const layout of WIDE) {
     const t = bent(layout, 'reduce');
     for (const scale of [0.72, 1])
       t.steps.forEach((step, i) => {
@@ -173,7 +190,7 @@ void test('a packet at rest at the end of a bent rail covers no node, and its ta
 void test('packets in a row at the middle of a bent rail keep their tags apart (MOT-15)', () => {
   let seen = 0;
   // The middle of these two is on the side part, where a row of tags lies along the rail.
-  for (const layout of LAYOUTS.slice(0, 2)) {
+  for (const layout of WIDE) {
     const t = bent(layout, 'reduce');
     t.steps.forEach((step, i) => {
       const { state } = frameAt(t, i + 1);
@@ -202,7 +219,7 @@ after(() => {
 
 void test('a latency badge is on the outer side of its rail, off the other one (NEP-34)', () => {
   let seen = 0;
-  for (const layout of LAYOUTS) {
+  for (const layout of [...LAYOUTS, ...SIDES]) {
     const t = bent(layout, 'full');
     t.steps.forEach((step, i) => {
       const ctx = makeContext(t.spec, frameAt(t, i + 1).state, 'full', step, 'ls-', 1);
@@ -223,7 +240,7 @@ void test('a latency badge is on the outer side of its rail, off the other one (
 
 void test('a window follows a packet around the bend (CAM-14)', () => {
   const f: Window = { size: [375 / 0.72, (375 * 17) / 20 / 0.72], world: [1200, 675], scale: 0.72 };
-  for (const layout of LAYOUTS.slice(0, 2)) {
+  for (const layout of WIDE) {
     const t = bent(layout, 'full');
     const stub = { stepCount: t.steps.length, timelineAt: () => t } as unknown as Player;
     let from: Area = [

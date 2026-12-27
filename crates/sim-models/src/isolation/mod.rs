@@ -9,8 +9,9 @@
 //!
 //! # The model
 //!
-//! Two withdrawals, `w-1` and `w-2`, each run as one database transaction (`tx-1` and `tx-2`).
-//! With `update` = `read-then-write` a transaction has three atomic steps:
+//! One customer uses two channels. The mobile app sends withdrawal `w-1` and online banking sends
+//! `w-2`. The payments service runs each withdrawal as one database transaction and sends the
+//! result to the channel that asked. With `update` = `read-then-write` a transaction has three atomic steps:
 //!
 //! 1. **Read** the balance.
 //! 2. **Write** the new balance of its wallet, which is the balance that it read minus its
@@ -26,16 +27,19 @@
 //! - **`two-wallets`.** One customer has `wallet-1` with `opening` and `wallet-2` with
 //!   `opening-2`. The rule of the bank is a combined limit: one wallet can go below zero, but the
 //!   sum of the two cannot. Each transaction reads both rows in one statement and checks the sum.
-//!   Then `tx-1` writes `wallet-1` and `tx-2` writes `wallet-2`. If both read before one commits,
+//!   Then `w-1` writes `wallet-1` and `w-2` writes `wallet-2`. If both read before one commits,
 //!   each check is correct and the sum can still go below zero: a write skew. No row is written
 //!   two times, and the balances agree with the ledger.
 //!
 //! # Schedule
 //!
-//! With no fault, `tx-2` starts after `tx-1` ends, so every behaviour is correct. The
-//! `concurrent-pair` fault on `accounts` makes the steps interleave. The seed of the run picks
+//! The app sends `w-1` at 0 ms. With no fault, online banking sends `w-2` when the app has its
+//! reply, so one transaction ends before the other starts and every behaviour is correct. The
+//! `concurrent-pair` fault on `accounts` makes online banking send `w-2` when the fault starts.
+//! The steps of the pair wait until the service has the two requests, and then they interleave in
+//! the order of the schedule. The seed of the run picks
 //! one of the 20 schedules (6 with `conditional`), or the fault's `schedule` names one, such as
-//! `abbaab`. Lane `a` is `tx-1`. This is the P0-57 hook, so the race explorer (P0-59) can run
+//! `abbaab`. Lane `a` is `w-1`. This is the P0-57 hook, so the race explorer (P0-59) can run
 //! every schedule. Set the fault's `at` to 0. If the pair starts later, its steps continue the
 //! transactions that already run, and a transaction that is complete ignores them.
 //!
@@ -75,27 +79,37 @@
 //!
 //! | Actor | Kind | Role |
 //! | --- | --- | --- |
-//! | `app` | `client` | Receives the result of each withdrawal |
-//! | `tx-1`, `tx-2` | `service` | The two transactions |
+//! | `app` | `client` | The mobile app: sends `w-1` and gets its result |
+//! | `online-banking` | `client` | The browser: sends `w-2` and gets its result |
+//! | `payments` | `service` | Runs the two transactions, with their state in the table `withdrawals` |
 //! | `accounts` | `store` | The tables `accounts` (the wallets) and `transactions` |
 //! | `ledger` | `store` | The journal (P1-03) |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
-//! | `tx-1-to-app` | `tx-1` | `app` | `done`, `rejected`, `failed` |
-//! | `tx-2-to-app` | `tx-2` | `app` | `done`, `rejected`, `failed` |
+//! | `app-to-payments` | `app` | `payments` | `withdraw` |
+//! | `payments-to-app` | `payments` | `app` | `done`, `rejected`, `failed` |
+//! | `online-banking-to-payments` | `online-banking` | `payments` | `withdraw` |
+//! | `payments-to-online-banking` | `payments` | `online-banking` | `done`, `rejected`, `failed` |
+//!
+//! The service writes the two stores in place: a statement is not a message.
 //!
 //! # State words and rows
 //!
-//! - A transaction: `idle`, `processing`, `blocked` (waits for a lock), `aborted`, `retrying`,
-//!   and at the end `committed`, `rejected` (the balance is too low) or `failed` (it aborted
-//!   `max-attempts` times). Only `committed` moves money.
+//! - `app` and `online-banking`: `idle`, `waiting` (for the reply), then the reply: `done`,
+//!   `rejected` or `failed`. A channel does not wait for a lock. Its transaction does.
+//! - `withdrawals`, a table of `payments` with the rows `w-1` and `w-2`: `state` is the state of the
+//!   transaction. It is `processing`, `blocked` (waits for a lock), `aborted`, `retrying`, and at
+//!   the end `committed`, `rejected` (the balance is too low) or `failed` (it aborted `max-attempts`
+//!   times). Only `committed` moves money. The other fields are `attempt`, and `error` (`deadlock`,
+//!   `write-conflict` or `serialization-failure`) from an abort to the retry.
+//! - `accounts` is `processing` from the start of the fault until both
+//!   channels have their replies.
 //! - `accounts`, row `wallet`, or rows `wallet-1` and `wallet-2`: `balance` and `version` (`v1`,
 //!   `v2`, ...). The number is the number of the commit, so a wallet can go from `v1` to `v3`.
 //! - `transactions`, rows `w-1` and `w-2`: `read` (the balance that it checks; with two wallets,
-//!   the sum), `version` (the newest version that it read), `write` (the new balance of its
-//!   wallet, not committed), `attempt`, and `error` (`deadlock`, `write-conflict` or
-//!   `serialization-failure`) from an abort to the retry.
+//!   the sum), `version` (the newest version that it read) and `write` (the new balance of its
+//!   wallet, not committed). The row starts with the first read.
 //!
 //! # Parameters
 //!
@@ -142,20 +156,21 @@
 //! | Marker | On |
 //! | --- | --- |
 //! | `opening` | the `row-insert` of the first wallet |
+//! | `first-request`, `second-request` | the `send` of the first and the second withdrawal |
 //! | `first-read`, `second-read` | the row of the first and the second transaction that reads |
 //! | `first-write` | the first new balance, not committed |
-//! | `lock-wait` | the first change to `blocked` |
-//! | `lock-granted` | the first change from `blocked` to `processing` |
-//! | `deadlock` | the first change to `aborted` because of a deadlock |
-//! | `write-conflict` | the first change to `aborted` because of a newer version |
-//! | `serialization-failure` | the first change to `aborted` because of dangerous dependencies |
-//! | `retry` | the first change to `retrying` |
+//! | `lock-wait` | the first `state` `blocked` of a transaction |
+//! | `lock-granted` | the first `state` that goes from `blocked` to `processing` |
+//! | `deadlock` | the first `state` `aborted` of a transaction because of a deadlock |
+//! | `write-conflict` | the first `state` `aborted` of a transaction because of a newer version |
+//! | `serialization-failure` | the first `state` `aborted` of a transaction because of dangerous dependencies |
+//! | `retry` | the first `state` `retrying` of a transaction |
 //! | `first-commit`, `second-commit` | the `row-update` of the wallet |
 //! | `lost-update` | a `marker` event on `accounts`: the balance first differs from the ledger |
 //! | `write-skew` | a `marker` event on `accounts`: the combined balance is first below zero |
-//! | `rejected` | the first change to `rejected` |
-//! | `failed` | the first change to `failed` |
-//! | `done` | a `marker` event on `app`: it has the result of both withdrawals |
+//! | `rejected` | the first `state` `rejected` of a transaction |
+//! | `failed` | the first `state` `failed` of a transaction |
+//! | `done` | a `marker` event with no actor: each channel has its result |
 
 pub mod dependencies;
 pub mod locks;
@@ -210,7 +225,7 @@ pub const MAX_ATTEMPTS: &str = "max-attempts";
 pub const STEP_GAP: &str = "step-gap";
 /// Time from an abort to the retry.
 pub const RETRY_AFTER: &str = "retry-after";
-/// One-way latency from a transaction to the app.
+/// One-way latency between a channel and the payments service.
 pub const LATENCY: &str = "latency";
 
 /// The id of the "The wallet balance equals its ledger balance" invariant.
@@ -221,6 +236,8 @@ pub const COMBINED_NOT_NEGATIVE: &str = "combined-balance-not-negative";
 /// Every marker the model records, each at most once per run.
 pub const MARKERS: &[&str] = &[
     "opening",
+    "first-request",
+    "second-request",
     "first-read",
     "second-read",
     "first-write",
@@ -239,18 +256,38 @@ pub const MARKERS: &[&str] = &[
     "done",
 ];
 
-const APP: &str = "app";
+const PAYMENTS: &str = "payments";
 const ACCOUNTS: &str = "accounts";
 const LEDGER: &str = "ledger";
-/// Each transaction's actor, edge to the app and withdrawal reference.
-const TXS: [(&str, &str, &str); 2] = [
-    ("tx-1", "tx-1-to-app", "w-1"),
-    ("tx-2", "tx-2-to-app", "w-2"),
+
+/// A channel of the customer, and the withdrawal that it sends.
+#[derive(Clone, Copy)]
+struct Channel {
+    actor: &'static str,
+    request: &'static str,
+    reply: &'static str,
+    /// The withdrawal, which is also the row of its transaction.
+    reference: &'static str,
+}
+
+const CHANNELS: [Channel; 2] = [
+    Channel {
+        actor: "app",
+        request: "app-to-payments",
+        reply: "payments-to-app",
+        reference: "w-1",
+    },
+    Channel {
+        actor: "online-banking",
+        request: "online-banking-to-payments",
+        reply: "payments-to-online-banking",
+        reference: "w-2",
+    },
 ];
 
 /// The rows of `one-wallet`: both transactions read and write this one.
 const ONE_WALLET: &[Row] = &["wallet"];
-/// The rows of `two-wallets`: both transactions read both. `tx-1` writes the first and `tx-2`
+/// The rows of `two-wallets`: both transactions read both. `w-1` writes the first and `w-2`
 /// writes the second.
 const TWO_WALLETS: &[Row] = &["wallet-1", "wallet-2"];
 const SETTLEMENT_BANK: &str = "bank";
@@ -439,21 +476,32 @@ fn ops(params: &Params) -> Result<&'static [Op], Error> {
 /// What travels on messages and timers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Msg {
+    /// Timer: the channel of the transaction sends its withdrawal.
+    Send(TxId),
     /// Timer: the transaction does the next step it is due.
     Continue(TxId),
+    /// Timer: the transaction does a step of the schedule that waited for the requests.
+    Scheduled(TxId),
     /// Timer: the transaction starts again after an abort.
     Retry(TxId),
-    /// The result of a withdrawal, on its way to the app.
+    /// A withdrawal, on its way to the payments service.
+    Request(TxId),
+    /// The result of a withdrawal, on its way to its channel.
     Result(TxId),
 }
 
-/// One of the two transactions.
+/// One of the two withdrawals: its channel and its transaction.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tx {
     amount: Money,
     /// The wallet it writes.
     row: Row,
-    chip: Status,
+    /// The state of its channel.
+    channel: Status,
+    /// `true` once its channel sent the request.
+    sent: bool,
+    /// `true` once the payments service has the request.
+    arrived: bool,
     phase: Phase,
     attempt: u32,
     /// The next step, as a place in the list of steps.
@@ -520,11 +568,16 @@ pub struct State {
     dependencies: Dependencies,
     accounts: Table,
     transactions: Table,
+    withdrawals: Table,
+    /// The state that the fault gives the database.
+    database: Status,
     ledger: Ledger,
     starts: u32,
     first_reader: Option<TxId>,
     /// `true` once a `concurrent-pair` fault sets the schedule.
     paired: bool,
+    /// Steps of the schedule that came before the service had both requests, in order.
+    early: Vec<TxId>,
 }
 
 impl State {
@@ -534,7 +587,7 @@ impl State {
         self.isolation
     }
 
-    /// The two transactions, `tx-1` first.
+    /// The two transactions, that of `w-1` first.
     #[must_use]
     pub fn txs(&self) -> &[Tx] {
         &self.txs
@@ -625,8 +678,8 @@ fn stamp(version: u32) -> Result<Value, Error> {
     word(&format!("v{version}"))
 }
 
-fn names(i: TxId) -> Result<(&'static str, &'static str, &'static str), Error> {
-    TXS.get(i).copied().ok_or(Error::UnknownRow)
+fn channel(i: TxId) -> Result<Channel, Error> {
+    CHANNELS.get(i).copied().ok_or(Error::UnknownRow)
 }
 
 /// The number alone: with a unit, the row's name says "attempt 1 attempt".
@@ -648,6 +701,15 @@ fn isolation_of(params: &Params) -> Result<Isolation, Error> {
     })
 }
 
+/// What the service replies to a channel, and what the channel then shows.
+const fn reply_word(phase: Phase) -> &'static str {
+    match phase {
+        Phase::Rejected => "rejected",
+        Phase::Failed => "failed",
+        _ => "done",
+    }
+}
+
 impl BalanceIsolation {
     /// The state before anything happens, from the parameters.
     fn state(params: &Params) -> Result<State, Error> {
@@ -656,7 +718,7 @@ impl BalanceIsolation {
         let mut txs = Vec::new();
         // `cycle`: with one wallet, both transactions write it.
         let own = rows.iter().cycle();
-        for (((name, _, _), amount), row) in TXS.into_iter().zip([AMOUNT_1, AMOUNT_2]).zip(own) {
+        for ((from, amount), row) in CHANNELS.into_iter().zip([AMOUNT_1, AMOUNT_2]).zip(own) {
             let amount = params.money(amount)?;
             if amount.currency() != currency {
                 return Err(Error::CurrencyMismatch);
@@ -664,7 +726,9 @@ impl BalanceIsolation {
             txs.push(Tx {
                 amount,
                 row,
-                chip: Status::new(id(name)?, "idle")?,
+                channel: Status::new(id(from.actor)?, "idle")?,
+                sent: false,
+                arrived: false,
                 phase: Phase::Idle,
                 attempt: 1,
                 next: 0,
@@ -693,10 +757,13 @@ impl BalanceIsolation {
             dependencies: Dependencies::default(),
             accounts: Table::new(id(ACCOUNTS)?, "accounts")?,
             transactions: Table::new(id(ACCOUNTS)?, "transactions")?,
+            withdrawals: Table::new(id(PAYMENTS)?, "withdrawals")?,
+            database: Status::new(id(ACCOUNTS)?, "processing")?,
             ledger: Ledger::new(id(LEDGER)?, Chart::new(CHART, currency)?),
             starts: 0,
             first_reader: None,
             paired: false,
+            early: Vec::new(),
         })
     }
 
@@ -742,32 +809,67 @@ impl BalanceIsolation {
             .map(|_| ())
     }
 
-    /// Makes transaction `i` do all its steps on its own, the first one after `after`.
-    fn start_alone(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        i: TxId,
-        after: Duration,
-    ) -> Result<(), Error> {
-        let owed = state.ops.len();
-        let timer = ctx.set_timer(id(names(i)?.0)?, after, Msg::Continue(i))?;
+    /// The channel of withdrawal `i` sends it, once, and waits for the reply.
+    fn send(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        let latency = state.latency;
         let tx = state.tx_mut(i)?;
-        tx.owed = owed;
-        tx.timer = Some(timer);
+        if tx.sent {
+            return Ok(());
+        }
+        let from = channel(i)?;
+        let marker = ctx.marker(if i == 0 {
+            "first-request"
+        } else {
+            "second-request"
+        })?;
+        let request = Message::new(
+            EdgeId::new(from.request)?,
+            Slug::new("withdraw")?,
+            Msg::Request(i),
+        )
+        .latency(latency)
+        .reference(Text::new(from.reference)?)
+        .amount(tx.amount)
+        .on_send(marker);
+        ctx.send(request)?;
+        tx.sent = true;
+        tx.channel.set(ctx, "waiting", Annotations::NONE)?;
         Ok(())
+    }
+
+    /// The payments service has withdrawal `i`. With a pair, the schedule starts when it has both.
+    fn arrived(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        state.tx_mut(i)?.arrived = true;
+        if !state.paired {
+            return Self::alone(state, ctx, i);
+        }
+        if state.txs.iter().all(|t| t.arrived) {
+            // One timer for each step, so that the invariants are checked after each one.
+            for step in core::mem::take(&mut state.early) {
+                ctx.set_timer(id(PAYMENTS)?, Duration::ZERO, Msg::Scheduled(step))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Transaction `i` does all its steps on its own, the first one now.
+    fn alone(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        let owed = state.ops.len();
+        state.tx_mut(i)?.owed = owed;
+        Self::continued(state, ctx, i)
     }
 
     /// The schedule gives transaction `i` one step.
     fn scheduled(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
         if !state.paired {
             state.paired = true;
-            // The schedule replaces the start that setup planned.
-            for tx in state.txs.iter_mut().filter(|t| t.phase == Phase::Idle) {
-                tx.owed = 0;
-                if let Some(timer) = tx.timer.take() {
-                    ctx.cancel_timer(timer)?;
-                }
+            for other in 0..state.txs.len() {
+                Self::send(state, ctx, other)?;
             }
+        }
+        if state.txs.iter().any(|t| !t.arrived) {
+            state.early.push(i);
+            return Ok(());
         }
         let tx = state.tx_mut(i)?;
         match tx.phase {
@@ -798,30 +900,31 @@ impl BalanceIsolation {
         let gap = state.step_gap;
         let tx = state.tx_mut(i)?;
         if tx.phase == Phase::Active && tx.owed > 0 && tx.timer.is_none() {
-            tx.timer = Some(ctx.set_timer(id(names(i)?.0)?, gap, Msg::Continue(i))?);
+            tx.timer = Some(ctx.set_timer(id(PAYMENTS)?, gap, Msg::Continue(i))?);
         }
         Ok(())
     }
 
     /// Transaction `i` starts again after an abort.
     fn retry(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
-        let owed = state.ops.len();
         let marker = ctx.marker("retry")?;
         let tx = state.tx_mut(i)?;
         tx.attempt = tx.attempt.checked_add(1).ok_or(Error::CounterOverflow)?;
-        tx.owed = owed;
         tx.phase = Phase::Idle;
-        tx.chip.set(ctx, "retrying", marker)?;
         // A new attempt has no error yet, so the next abort shows its own.
-        let fields = [("attempt", attempts(tx)?), ("error", Value::Null)];
-        Self::note(state, ctx, i, &fields, Annotations::NONE)?;
-        Self::continued(state, ctx, i)
+        let fields = [
+            ("state", word("retrying")?),
+            ("attempt", attempts(tx)?),
+            ("error", Value::Null),
+        ];
+        Self::mark(state, ctx, i, &fields, marker)?;
+        Self::alone(state, ctx, i)
     }
 
     /// Transaction `i` does its next step.
     fn step(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
         if state.tx(i)?.phase == Phase::Idle {
-            Self::begin(state, ctx, i)?;
+            Self::begin(state, i)?;
         }
         let tx = state.tx(i)?;
         let Some(op) = state.ops.get(tx.next).copied() else {
@@ -855,16 +958,13 @@ impl BalanceIsolation {
     }
 
     /// The transaction starts: it gets its place in the order of starts, and its snapshot.
-    fn begin(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+    fn begin(state: &mut State, i: TxId) -> Result<(), Error> {
         state.starts = state.starts.checked_add(1).ok_or(Error::CounterOverflow)?;
         let (started, snapshot) = (state.starts, state.versions.snapshot());
         let tx = state.tx_mut(i)?;
         tx.started = started;
         tx.snapshot = snapshot;
         tx.phase = Phase::Active;
-        if tx.chip.is("idle") {
-            tx.chip.set(ctx, "processing", Annotations::NONE)?;
-        }
         state.dependencies.begin(i, snapshot);
         Ok(())
     }
@@ -872,9 +972,8 @@ impl BalanceIsolation {
     /// Transaction `i` waits for a lock. If that makes a deadlock, the victim aborts.
     fn wait(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
         let marker = ctx.marker("lock-wait")?;
-        let tx = state.tx_mut(i)?;
-        tx.phase = Phase::Blocked;
-        tx.chip.set(ctx, "blocked", marker)?;
+        state.tx_mut(i)?.phase = Phase::Blocked;
+        Self::mark(state, ctx, i, &[("state", word("blocked")?)], marker)?;
         let cycle = state.locks.deadlock(i);
         let victim = cycle
             .into_iter()
@@ -912,9 +1011,8 @@ impl BalanceIsolation {
         }
         if state.tx(i)?.phase == Phase::Blocked {
             let marker = ctx.marker("lock-granted")?;
-            let tx = state.tx_mut(i)?;
-            tx.phase = Phase::Active;
-            tx.chip.set(ctx, "processing", marker)?;
+            state.tx_mut(i)?.phase = Phase::Active;
+            Self::mark(state, ctx, i, &[("state", word("processing")?)], marker)?;
         }
         if op != Op::Write {
             Self::read(state, ctx, i)?;
@@ -936,7 +1034,7 @@ impl BalanceIsolation {
         }
         let tx = state.tx_mut(i)?;
         tx.next = tx.next.checked_add(1).ok_or(Error::CounterOverflow)?;
-        Ok(())
+        Self::record(state, ctx, i)
     }
 
     /// Transaction `i` reads every wallet in one statement, all at one moment: at its snapshot,
@@ -970,6 +1068,34 @@ impl BalanceIsolation {
         Self::note(state, ctx, i, &fields, marker)
     }
 
+    /// The payments service records that transaction `i` started, once. It does so after the first
+    /// read of the transaction, or before the first change of its state.
+    fn record(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
+        let key = channel(i)?.reference;
+        if state.withdrawals.get(key).is_some() {
+            return Ok(());
+        }
+        let mut row = Fields::new();
+        row.insert(Slug::new("attempt")?, attempts(state.tx(i)?)?)?;
+        row.insert(Slug::new("state")?, word("processing")?)?;
+        state.withdrawals.insert(ctx, key, row, Annotations::NONE)
+    }
+
+    /// Changes the state of transaction `i` in the table of the payments service.
+    fn mark(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        i: TxId,
+        fields: &[(&str, Value)],
+        annotations: Annotations,
+    ) -> Result<(), Error> {
+        Self::record(state, ctx, i)?;
+        state
+            .withdrawals
+            .update(ctx, channel(i)?.reference, fields, annotations)
+            .map(|_| ())
+    }
+
     /// Changes the row of transaction `i` in `transactions`, or inserts it.
     fn note(
         state: &mut State,
@@ -978,7 +1104,7 @@ impl BalanceIsolation {
         fields: &[(&str, Value)],
         annotations: Annotations,
     ) -> Result<(), Error> {
-        let (_, _, key) = names(i)?;
+        let key = channel(i)?.reference;
         if state.transactions.get(key).is_some() {
             state
                 .transactions
@@ -986,7 +1112,6 @@ impl BalanceIsolation {
                 .map(|_| ())
         } else {
             let mut row = Fields::new();
-            row.insert(Slug::new("attempt")?, attempts(state.tx(i)?)?)?;
             for (name, value) in fields {
                 row.insert(Slug::new(name)?, value.clone())?;
             }
@@ -1000,7 +1125,6 @@ impl BalanceIsolation {
         if state.isolation == Isolation::SerializableSnapshot && state.dependencies.dangerous(i) {
             return Self::abort(state, ctx, i, AbortReason::SerializationFailure);
         }
-        let (_, _, reference) = names(i)?;
         let tx = state.tx(i)?;
         let (row, amount, new) = (tx.row, tx.amount, tx.write.ok_or(Error::UnknownRow)?);
         let second = state.txs.iter().any(|t| t.phase == Phase::Committed);
@@ -1024,7 +1148,7 @@ impl BalanceIsolation {
             Leg::debit(row, amount)?,
             Leg::credit(SETTLEMENT_BANK, amount)?,
         ];
-        Self::post(state, ctx, reference, &legs)?;
+        Self::post(state, ctx, channel(i)?.reference, &legs)?;
         if state.balance()? != state.ledger_balance()? {
             ctx.record_marker(Some(id(ACCOUNTS)?), "lost-update")?;
         }
@@ -1049,14 +1173,11 @@ impl BalanceIsolation {
     ) -> Result<(), Error> {
         state.dependencies.forget(i);
         let marker = ctx.marker(reason.as_str())?;
-        state.tx_mut(i)?.chip.set(ctx, "aborted", marker)?;
-        Self::note(
-            state,
-            ctx,
-            i,
-            &[("error", word(reason.as_str())?)],
-            Annotations::NONE,
-        )?;
+        let fields = [
+            ("state", word("aborted")?),
+            ("error", word(reason.as_str())?),
+        ];
+        Self::mark(state, ctx, i, &fields, marker)?;
         let (max, after) = (state.max_attempts, state.retry_after);
         let tx = state.tx_mut(i)?;
         tx.next = 0;
@@ -1069,11 +1190,11 @@ impl BalanceIsolation {
             return Self::end(state, ctx, i, Phase::Failed, marker);
         }
         tx.phase = Phase::BackingOff;
-        ctx.set_timer(id(names(i)?.0)?, after, Msg::Retry(i))?;
+        ctx.set_timer(id(PAYMENTS)?, after, Msg::Retry(i))?;
         Self::release(state, ctx, i)
     }
 
-    /// Transaction `i` ends. It tells the app, and its locks are released.
+    /// Transaction `i` ends. The service replies to its channel, and its locks are released.
     fn end(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
@@ -1081,38 +1202,48 @@ impl BalanceIsolation {
         phase: Phase,
         annotations: Annotations,
     ) -> Result<(), Error> {
-        let (word, op) = match phase {
-            Phase::Rejected => ("rejected", "rejected"),
-            Phase::Failed => ("failed", "failed"),
-            _ => ("committed", "done"),
+        let ended = match phase {
+            Phase::Rejected => "rejected",
+            Phase::Failed => "failed",
+            _ => "committed",
         };
-        let (_, edge, reference) = names(i)?;
+        Self::mark(state, ctx, i, &[("state", word(ended)?)], annotations)?;
         let latency = state.latency;
+        let to = channel(i)?;
         let tx = state.tx_mut(i)?;
         tx.phase = phase;
         tx.owed = 0;
-        tx.chip.set(ctx, word, annotations)?;
         ctx.send(
-            Message::new(EdgeId::new(edge)?, Slug::new(op)?, Msg::Result(i))
-                .latency(latency)
-                .reference(Text::new(reference)?)
-                .amount(tx.amount),
+            Message::new(
+                EdgeId::new(to.reply)?,
+                Slug::new(reply_word(phase))?,
+                Msg::Result(i),
+            )
+            .latency(latency)
+            .reference(Text::new(to.reference)?)
+            .amount(tx.amount),
         )?;
-        Self::release(state, ctx, i)?;
-        // With no fault, the transactions run one after the other.
-        let gap = state.step_gap;
-        let waiting = state.txs.iter().position(|t| t.phase == Phase::Idle);
-        match waiting {
-            Some(next) if !state.paired => Self::start_alone(state, ctx, next, gap),
-            _ => Ok(()),
-        }
+        Self::release(state, ctx, i)
     }
 
-    /// The app has the result of withdrawal `i`.
+    /// The channel of withdrawal `i` has the result.
     fn reported(state: &mut State, ctx: &mut Ctx<Msg>, i: TxId) -> Result<(), Error> {
         state.tx_mut(i)?.reported = true;
-        if state.txs.iter().all(|t| t.reported) {
-            ctx.record_marker(Some(id(APP)?), "done")?;
+        let all = state.txs.iter().all(|t| t.reported);
+        // The fault gave the database the state `processing`. It ends when no channel waits, just
+        // before the last channel shows its result: a phone then ends on the final balances.
+        if all && state.paired {
+            state.database.set(ctx, "idle", Annotations::NONE)?;
+        }
+        let tx = state.tx_mut(i)?;
+        let told = reply_word(tx.phase);
+        tx.channel.set(ctx, told, Annotations::NONE)?;
+        // With no fault, the customer uses the other channel after this reply.
+        for other in 0..state.txs.len() {
+            Self::send(state, ctx, other)?;
+        }
+        if all {
+            ctx.record_marker(None, "done")?;
         }
         Ok(())
     }
@@ -1142,7 +1273,7 @@ impl Model for BalanceIsolation {
         let steps = u8::try_from(ops(params)?.len()).map_err(|_| Error::InvalidPair)?;
         let lane = |i| -> Result<LaneSpec, Error> {
             Ok(LaneSpec {
-                reference: Text::new(names(i)?.2)?,
+                reference: Text::new(channel(i)?.reference)?,
                 steps,
             })
         };
@@ -1150,19 +1281,23 @@ impl Model for BalanceIsolation {
     }
 
     fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
-        let mut actors = vec![actor(APP, "client")?];
-        for (name, _, _) in TXS {
-            actors.push(actor(name, "service")?);
+        let mut actors = Vec::new();
+        for from in CHANNELS {
+            actors.push(actor(from.actor, "client")?);
         }
+        actors.push(actor(PAYMENTS, "service")?);
         actors.push(actor(ACCOUNTS, "store")?);
         actors.push(actor(LEDGER, "store")?);
         Ok(actors)
     }
 
     fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
-        TXS.into_iter()
-            .map(|(name, to_app, _)| edge(to_app, name, APP))
-            .collect()
+        let mut edges = Vec::new();
+        for c in CHANNELS {
+            edges.push(edge(c.request, c.actor, PAYMENTS)?);
+            edges.push(edge(c.reply, PAYMENTS, c.actor)?);
+        }
+        Ok(edges)
     }
 
     fn invariants(&self, params: &Params) -> Result<Vec<Box<dyn Invariant<State>>>, Error> {
@@ -1181,8 +1316,8 @@ impl Model for BalanceIsolation {
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let mut state = Self::state(params)?;
         Self::open(&mut state, ctx, params)?;
-        let gap = state.step_gap;
-        Self::start_alone(&mut state, ctx, 0, gap)?;
+        // A timer, so that the invariants are checked for the opening balances on their own.
+        ctx.set_timer(id(CHANNELS[0].actor)?, Duration::ZERO, Msg::Send(0))?;
         Ok(state)
     }
 
@@ -1196,13 +1331,16 @@ impl Model for BalanceIsolation {
                 Self::scheduled(state, ctx, i)
             }
             Next::Woke(t) => match t.data {
+                Msg::Send(i) => Self::send(state, ctx, i),
                 Msg::Continue(i) => Self::continued(state, ctx, i),
+                Msg::Scheduled(i) => Self::scheduled(state, ctx, i),
                 Msg::Retry(i) => Self::retry(state, ctx, i),
-                Msg::Result(_) => Ok(()),
+                Msg::Request(_) | Msg::Result(_) => Ok(()),
             },
             Next::Delivered(d) => match d.data {
+                Msg::Request(i) => Self::arrived(state, ctx, i),
                 Msg::Result(i) => Self::reported(state, ctx, i),
-                Msg::Continue(_) | Msg::Retry(_) => Ok(()),
+                Msg::Send(_) | Msg::Continue(_) | Msg::Scheduled(_) | Msg::Retry(_) => Ok(()),
             },
             // No message is injected and there is no rail, so nothing else comes due.
             _ => Ok(()),

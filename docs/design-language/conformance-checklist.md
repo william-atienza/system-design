@@ -54,7 +54,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | B4  | Amounts use tabular numerals and align on the decimal point in columns                                            | TYP-5                 | Inspect |
 | B5  | Amounts are written as number, space, ISO 4217 code, with the right decimals and group separator                  | TYP-10 to TYP-13      | Test    |
 | B6  | No currency symbol, no comma in an amount, no parentheses for a negative                                          | TYP-10, TYP-12, PAL-4 | Test    |
-| B7  | The 21 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor`            | ICO-1, ICO-5          | Test    |
+| B7  | The 22 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor`            | ICO-1, ICO-5          | Test    |
 | B8  | Every icon is recognisable at 16 px and distinct from the others in greyscale                                     | ICO-2                 | Inspect |
 | B9  | No icon uses a brand shape or a currency symbol, and no icon takes a state colour                                 | ICO-3, ICO-4          | Inspect |
 

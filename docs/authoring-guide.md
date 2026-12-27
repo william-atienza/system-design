@@ -194,16 +194,15 @@ Each part is a box in the lesson scene. Do not make a separate view of the insid
 
 Of the 17 published lessons, only one box has four times "yes": the payment router of G3 and G4.
 
-| Box group                                                                  | First "no"                     |
-| -------------------------------------------------------------------------- | ------------------------------ |
-| Payment router (G3, G4)                                                    | None                           |
-| Mobile app; the store boxes, such as Outbox; Circuit breaker and its pools | 2                              |
-| API gateway, Open banking API, Message broker, Schema registry             | 1                              |
-| Core banking ledger, Payment processor, Third-party provider               | 1                              |
-| Payments, Transfers and Fee services; Payments API                         | 2: their stores are boxes      |
-| Primary and Replica (zone A, B), Region A, B                               | 3: C1, H6                      |
-| Reconciler, Relay, Notifications                                           | 3: G1, K2, D4                  |
-| Withdrawal w-1, Withdrawal w-2                                             | A transaction, not a component |
+| Box group                                                                                  | First "no"                |
+| ------------------------------------------------------------------------------------------ | ------------------------- |
+| Payment router (G3, G4)                                                                    | None                      |
+| Mobile app, Online banking; the store boxes, such as Outbox; Circuit breaker and its pools | 2                         |
+| API gateway, Open banking API, Message broker, Schema registry                             | 1                         |
+| Core banking ledger, Payment processor, Third-party provider                               | 1                         |
+| Payments, Transfers and Fee services; Payments API                                         | 2: their stores are boxes |
+| Primary and Replica (zone A, B), Region A, B                                               | 3: C1, H6                 |
+| Reconciler, Relay, Notifications                                                           | 3: G1, K2, D4             |
 
 ### The lesson summary rule
 

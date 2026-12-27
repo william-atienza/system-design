@@ -67,37 +67,46 @@ These are choices of the model. A database can do them in another way.
 - **The two locking behaviours** give the same events now, because the model has no predicate read. Slice 3 adds it.
 - **The conditional update** is one statement that reads, checks and writes. It prevents the lost update with every behaviour. With `read-committed` and `snapshot` it does not lock the other wallet, so it does not prevent the write skew (verify with SME).
 
+## Channels
+
+One customer uses two channels at the same time. `app` sends `w-1` and `online-banking` sends `w-2`. Both go to one `payments` service, which runs one transaction for each on `accounts` and `ledger`. Each channel gets the result of its own withdrawal only.
+
+- A channel is `waiting` from its request to its reply. A transaction is `blocked` when it waits for a lock. These are two different waits.
+- The table `withdrawals` of the service has the state, the attempt and the last error of each transaction. The table `transactions` of the database has what each transaction read and wrote.
+- With `concurrent-pair`, both channels send at `at`. The schedule starts when the service has both requests.
+- The channels add no isolation rule. The tests of the matrix check the same balances and the same aborts as before.
+
 ## Scenario: lost update
 
 `workload` is `one-wallet`. Two withdrawals, 120.00 EUR (`w-1`) and 80.00 EUR (`w-2`), from a wallet with 500.00 EUR. The fault is `concurrent-pair` on `accounts` with `at` 0 ms and `schedule` `ababab`: both read, both write, both commit. The correct balance is 300.00 EUR.
 
-| `isolation`               | Final balance | Events | What `tx-2` does                         |
+| `isolation`               | Final balance | Events | What `w-2` does                          |
 | ------------------------- | ------------: | -----: | ---------------------------------------- |
-| `read-committed`          |    420.00 EUR |     33 | waits, then replaces the result of `w-1` |
-| `repeatable-read-locking` |    300.00 EUR |     38 | deadlock, abort, retry                   |
-| `snapshot`                |    300.00 EUR |     36 | waits, write conflict, abort, retry      |
-| `serializable-locking`    |    300.00 EUR |     38 | deadlock, abort, retry                   |
-| `serializable-snapshot`   |    300.00 EUR |     36 | waits, write conflict, abort, retry      |
+| `read-committed`          |    420.00 EUR |     42 | waits, then replaces the result of `w-1` |
+| `repeatable-read-locking` |    300.00 EUR |     45 | deadlock, abort, retry                   |
+| `snapshot`                |    300.00 EUR |     43 | waits, write conflict, abort, retry      |
+| `serializable-locking`    |    300.00 EUR |     45 | deadlock, abort, retry                   |
+| `serializable-snapshot`   |    300.00 EUR |     43 | waits, write conflict, abort, retry      |
 
 ## Scenario: write skew on row reads
 
 `workload` is `two-wallets`. One customer has `wallet-1` with 300.00 EUR and `wallet-2` with 200.00 EUR. The bank has a combined limit: one wallet can go below zero, but the sum cannot. `w-1` takes 300.00 EUR from `wallet-1`, and `w-2` takes 300.00 EUR from `wallet-2`. Each transaction reads both rows and checks the sum of 500.00 EUR. The sum pays for one withdrawal. The fault is the same.
 
-| `isolation`               | `wallet-1` | `wallet-2` |    Combined | Events | What `tx-2` does                            |
+| `isolation`               | `wallet-1` | `wallet-2` |    Combined | Events | What `w-2` does                             |
 | ------------------------- | ---------: | ---------: | ----------: | -----: | ------------------------------------------- |
-| `read-committed`          |       0.00 |    -100.00 | -100.00 EUR |     36 | commits                                     |
-| `repeatable-read-locking` |       0.00 |     200.00 |  200.00 EUR |     36 | deadlock, abort, retry, reject              |
-| `snapshot`                |       0.00 |    -100.00 | -100.00 EUR |     36 | commits                                     |
-| `serializable-locking`    |       0.00 |     200.00 |  200.00 EUR |     36 | deadlock, abort, retry, reject              |
-| `serializable-snapshot`   |       0.00 |     200.00 |  200.00 EUR |     34 | the commit is refused, abort, retry, reject |
+| `read-committed`          |       0.00 |    -100.00 | -100.00 EUR |     45 | commits                                     |
+| `repeatable-read-locking` |       0.00 |     200.00 |  200.00 EUR |     43 | deadlock, abort, retry, reject              |
+| `snapshot`                |       0.00 |    -100.00 | -100.00 EUR |     45 | commits                                     |
+| `serializable-locking`    |       0.00 |     200.00 |  200.00 EUR |     43 | deadlock, abort, retry, reject              |
+| `serializable-snapshot`   |       0.00 |     200.00 |  200.00 EUR |     41 | the commit is refused, abort, retry, reject |
 
 No row is written two times, so `snapshot` finds no write conflict. The balances agree with the ledger, and the debits equal the credits. Only the invariant `combined-balance-not-negative` shows the overdraft.
 
 ## Schedules
 
-Each scenario has 20 schedules. With `read-committed`, 18 of them lose an update. With `read-committed` or `snapshot`, 18 of them give a write skew. The other two run one transaction after the other. With no `schedule`, the seed selects one. With no fault, `tx-2` starts after `tx-1` ends, and every behaviour is correct.
+Each scenario has 20 schedules. With `read-committed`, 18 of them lose an update. With `read-committed` or `snapshot`, 18 of them give a write skew. The other two run one transaction after the other. With no `schedule`, the seed selects one. With no fault, Online banking sends `w-2` when Mobile app has the result of `w-1`, and every behaviour is correct.
 
-The steps of the schedule all occur at one simulated time. The player shows them in order.
+The steps of the schedule all occur at one simulated time, 20 ms after the requests. The player shows them in order.
 
 ## Markers
 
@@ -106,6 +115,8 @@ A run records each marker at most once. `isolation::MARKERS` lists them.
 | Marker                  | Meaning                                                           | Where it occurs                              |
 | ----------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
 | `opening`               | The first wallet gets its opening balance                         | all runs                                     |
+| `first-request`         | Mobile app sends `w-1`                                            | all runs                                     |
+| `second-request`        | Online banking sends `w-2`                                        | all runs                                     |
 | `first-read`            | The first transaction reads the balance                           | all runs                                     |
 | `second-read`           | The other transaction reads the balance                           | all runs in which both read                  |
 | `first-write`           | The first new balance, not committed                              | all runs that write                          |
@@ -121,7 +132,7 @@ A run records each marker at most once. `isolation::MARKERS` lists them.
 | `write-skew`            | The combined balance is first below zero                          | `read-committed` and `snapshot`, two wallets |
 | `rejected`              | The balance is too low for a withdrawal                           | an amount above the balance                  |
 | `failed`                | A transaction aborted on its last attempt                         | `max-attempts` 1                             |
-| `done`                  | The app has both results                                          | all runs                                     |
+| `done`                  | Each channel has its result                                       | all runs                                     |
 
 ## Sources
 
