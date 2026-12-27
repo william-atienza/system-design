@@ -100,11 +100,15 @@ export function tableGroups(
 /** The space from the text of a named last column to the table's right edge, in px. */
 const END_PAD = 8;
 
+/** A cell writes milliseconds as `ms`, as the invariant bar does (K-27). The row's name has the word. */
+const shortText = (v: CellValue): string =>
+  v.type === 'quantity' ? cellText(v).replace(/ milliseconds?$/, ' ms') : cellText(v);
+
 /** A row's text in a column: its field, and the field after a `+` beside it (`500.00 EUR v1`). */
 function columnText(row: RowState, column: string): { value: CellValue | undefined; text: string } {
   const values = column.split('+').map((f) => row.fields.find(([g]) => g === f));
   const text = values.flatMap((c) =>
-    c ? [c[1].type === 'money' && isHold(c[0]) ? holdText(c[1]) : cellText(c[1])] : [],
+    c ? [c[1].type === 'money' && isHold(c[0]) ? holdText(c[1]) : shortText(c[1])] : [],
   );
   return { value: values[0]?.[1], text: text.join(' ') };
 }

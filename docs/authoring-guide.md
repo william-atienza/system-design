@@ -165,7 +165,15 @@ A scene with a primary and a replica shows where each one is, in the names of th
 
 Keep a 24 px margin between every box and the edge of the scene, and the whole box inside 675 high. That puts node centres at x from 160 to 1040 and store centres at x from 200 to 1000. For y, a node centre runs from 64 to 616 on the grid. A store with n rows (at most 4) has its centre between 32 + (96 + 24n) / 2 and 651 - (96 + 24n) / 2. The first zone label reaches y 22 at scale 0.72, so the first box needs 10 px below it. The toy lesson sits inside these ranges (client and service at x 168, store at x 1000), so it is safe to copy.
 
-A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. The columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
+A store table shows at most 3 columns and 4 rows. Older rows fold into a "+n" count, so design the steps to need four rows or fewer. For a database table of the bank, the columns are the key, `status` and the first amount. An actor can name the two columns of each table ([`columns`](lesson-format.md#table-columns)).
+
+**A table shows only what its store keeps.**
+
+- A database table of the bank, or the state of our own service: you design its columns, and `status` is permitted.
+- A product that you do not design (a cache, a queue, a log, a registry, the limits of a gateway): each column is a field that the documentation of the product names. This must be true in the General view and in each cloud view. Write the URL in the model document.
+- A word that only describes the picture (cached, lost, done, rejected) is not a field. Show it on the rail, on the chip of the box, or in the card.
+- Do not show a row that the product does not keep, or a list that is not a table of the product. Put a list in the box of the service that knows it (B3).
+- In a product box with two fields or more, name the `columns`: the default puts `status` first. `columns` hides a field only in the picture. So a field that is false must not be in the row.
 
 The other fields and their limits are in [`docs/lesson-format.md`](lesson-format.md).
 

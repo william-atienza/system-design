@@ -394,14 +394,14 @@ An actor of the scene that holds rows can name the two columns after the key, fo
 
 ```toml
 [[scene.actors]]
-id = "accounts"
-name = "Wallet database"
-icon = "database"
-zone = "data"
+id = "payments"
+name = "Payments service"
+icon = "payments-service"
+zone = "services"
 x = 200
-y = 304
+y = 296
 columns = [
-  { table = "accounts", fields = ["balance", "version"] },
+  { table = "withdrawals", fields = ["state", "attempt"] },
   { table = "transactions", fields = ["read+version", "write"] },
 ]
 ```
@@ -412,6 +412,7 @@ columns = [
 - A column is one row field, or two with `+` between them. One cell then shows both: `500.00 EUR v1`. The heading is the first field.
 - A run must give each field to a row of that table. If not, `sdc check` reports SDC096. If a scenario cannot run, its rows are not known, and there is no SDC096: `sdc build` reports the scenario.
 - A table that `columns` does not name keeps the first choice (K-7), under its own header.
+- A cell writes `milliseconds` as `ms`.
 - An amount is never cut. The accessible name of a row, "What changed" and the transcript keep every field.
 
 `sdc build` copies the names to `lesson.json`.
