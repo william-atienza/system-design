@@ -718,6 +718,8 @@ built from strings and compared with <code>compareTo</code>.</li>
 Outbox, Process Manager. Name one only where it removes a risk.</li>
 <li>The idempotency lab stores key, request hash and response in the
 same transaction as the posting.</li>
+<li>Keep the key store of the idempotency lab behind one interface. The
+idempotency check lab (P4-96) uses it again.</li>
 <li>The outbox lab writes the event in the business transaction. The
 relay publishes at least once; consumers deduplicate.</li>
 <li>A money path never swallows an error and never retries without an
@@ -779,6 +781,8 @@ event-log export.</li>
 <ul>
 <li>Same money rules as Java. No <code>!!</code>. Null handling on money
 fields is explicit.</li>
+<li>Keep the key store of the idempotency lab behind one interface. The
+idempotency check lab (P4-96) uses it again.</li>
 <li>Coroutines never hold a database lock or transaction across a
 suspension point.</li>
 <li>Use sealed types for the transfer and saga states, so
@@ -2887,6 +2891,311 @@ updated.</label></li>
 <li><strong>Escalate if:</strong> a defect is in the module of P1-341
 and not in the lab: <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p4-96--idempotency-check-lab-in-a-spring-boot-service">P4-96 ·
+Idempotency check lab in a Spring Boot service</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 14.1</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-05, P4-14, P4-17,
+P1-38, P1-103</li>
+<li><strong>Goal:</strong> A reader can read, run and test the
+idempotency key check of lesson C4 in a Spring Boot service. The lab has
+an interceptor, then a filter, with a cache and the database
+constraint.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/idempotency-gateway-setup.md</code> (the record
+in the cache, parts 1, 2, 4, 5 and 6, "If the cache is down"); the owner
+request of 2026-12-26 under "Owner decisions"; lessons C4 and B1; the
+idempotency labs (P4-05, P4-14); the lab template (P4-02).</li>
+<li><strong>Scope:</strong> In:
+<code>labs/idempotency-check/java/</code> and
+<code>labs/idempotency-check/kotlin/</code>, each with its
+<code>lab.toml</code>. Out: the gateway (P4-97); the instruction text
+(P4-98); Rust, Go and TypeScript; a second key store in the database; a
+managed gateway. Two sub-issues: <code>P4-96.java</code>, then
+<code>P4-96.kotlin</code>.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The cache port (<code>claim</code>, <code>read</code>,
+<code>complete</code>, <code>release</code>), its in-memory fake with a
+fake clock, and its adapter.</li>
+<li>Variant 1: a <code>HandlerInterceptor</code> with its registration,
+for the header, the claim, 409 and the stored reply.</li>
+<li>The 2 failing tests that show the limits of the interceptor: it
+cannot make the fingerprint, and it cannot store the reply.</li>
+<li>Variant 2, the fix: one servlet filter with the claim, 400, 409,
+422, the fingerprint and the stored reply.</li>
+<li>The 10 tests of part 4 of the design record, each with a failing
+first run on the naive variant.</li>
+<li><code>lab.toml</code> with the lessons C4 and B1 and the markers of
+each step. <code>PATTERNS.md</code>.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The claim is one command: set if absent, with an expiry time. A read
+and then a write is the naive variant.</li>
+<li>The change to <code>done</code> and the release compare the token of
+the request, in one step.</li>
+<li>Use the key store and the unique constraint of the idempotency lab.
+Do not write a second store.</li>
+<li>The check fails open when the cache does not answer, with a
+time-out, a circuit breaker and a meter. State the reason in
+<code>PATTERNS.md</code>.</li>
+<li>The client id in the entry name comes from the authenticated
+identity. Authentication runs before the check.</li>
+<li>Validate the key, limit the body and the stored reply, and store no
+card data.</li>
+<li>Spring Boot, the cache client and the cache image each come through
+a dependency issue. The default cache is Valkey.</li>
+<li>Read the official page for each item that the design record marks
+"not verified". Put the page and the date in
+<code>PATTERNS.md</code>.</li>
+<li>Unit tests use the fake and the fake clock. One container test for
+each cache case uses an expiry time in milliseconds.</li>
+<li>Kotlin has the same behaviour and the same event log as Java.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=java DESIGN=idempotency-check</code>
+and the same for <code>LANG=kotlin</code> pass.</li>
+<li>The <code>BUG=1</code> run fails on the bug tests only.</li>
+<li><code>cargo run -p sdc -- parity labs/idempotency-check/&lt;language&gt;</code>
+passes against the gateway runs of C4.</li>
+<li><code>cargo run -p sdc -- check</code>: each marker of
+<code>lab.toml</code> has lines that exist.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged, one pull request for each
+language, Java first.</label></li>
+<li><label><input type="checkbox" />Peer review by the Principal
+Software Engineer approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval for lockfiles.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the lab template has no place for a
+web framework: <code>needs:arch</code>. A fact of the design record is
+wrong in the official documentation: <code>needs:lead</code>, and keep
+the text of the documentation.</li>
+<li><strong>Open questions:</strong> The parity rule compares service
+event logs. This spec assumes that the check writes one event for each
+claim, refusal and stored reply.</li>
+</ul>
+<h4 id="p4-97--idempotency-gateway-lab-on-spring-cloud-gateway">P4-97 ·
+Idempotency gateway lab on Spring Cloud Gateway</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java, Kotlin) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 14.4</li>
+<li><strong>Depends on:</strong> P4-96</li>
+<li><strong>Goal:</strong> A reader can read, run and test the same
+check in a gateway that the team runs.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/idempotency-gateway-setup.md</code> (part 3,
+"Managed gateways"); the lab of P4-96 (the cache port and the tests);
+lesson C4; "Cloud code for infrastructure parts" (the API gateway
+part).</li>
+<li><strong>Scope:</strong> In:
+<code>labs/idempotency-gateway/java/</code> and
+<code>labs/idempotency-gateway/kotlin/</code>, each with its
+<code>lab.toml</code>. Out: a managed gateway; OpenTofu code; rate
+limits and authorisers (P4-80, P4-81); a second cache port. Two
+sub-issues: <code>P4-97.java</code>, then
+<code>P4-97.kotlin</code>.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A gateway filter factory with the claim, 400, 409, 422 and the
+stored reply, and a route configuration for the payment routes
+only.</li>
+<li>The reactive adapter of the cache port of P4-96.</li>
+<li>The tests of part 4 again, through the gateway, with a stub payment
+service that counts its calls.</li>
+<li>A test that fails when the gateway and the service both do the
+claim.</li>
+<li><code>lab.toml</code> with lesson C4. <code>PATTERNS.md</code> with
+the rule "one place for the check".</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Use the WebFlux server of Spring Cloud Gateway. The filter never
+blocks.</li>
+<li>The logic before <code>chain.filter</code> does the claim. The logic
+after it writes <code>done</code>, or it releases the entry.</li>
+<li>Set a size limit before the filter keeps a response body.</li>
+<li>The service behind the gateway has no interceptor and no filter for
+the check. It keeps the unique constraint.</li>
+<li>Spring Cloud Gateway comes through a dependency issue.</li>
+<li>Read the official page for each item that the design record marks
+"not verified".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=java DESIGN=idempotency-gateway</code>
+and the same for <code>LANG=kotlin</code> pass.</li>
+<li>The <code>BUG=1</code> run fails on the bug tests only.</li>
+<li>The stub service counts one call for 2 requests with one key at the
+same moment.</li>
+<li><code>cargo run -p sdc -- check</code>: each marker of
+<code>lab.toml</code> has lines that exist.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Merged, one pull request for each
+language, Java first.</label></li>
+<li><label><input type="checkbox" />Peer review by the Platform Engineer
+approved.</label></li>
+<li><label><input type="checkbox" />QA gate and product-security gate
+passed; two-key approval for lockfiles.</label></li>
+<li><label><input type="checkbox" />Secure coding checklist of P4-17
+completed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> the filter cannot keep a response body
+with no blocking call: <code>needs:arch</code>, with 2 options.</li>
+</ul>
+<h4 id="p4-98--setup-instruction-for-the-idempotency-check">P4-98 ·
+Setup instruction for the idempotency check</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Technical
+Writer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
+high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
+same); planned finish day 14.7</li>
+<li><strong>Depends on:</strong> P4-96, P4-97, P4-78</li>
+<li><strong>Goal:</strong> A learner can set up the interceptor, the
+filter and the gateway step by step. The learner knows what a managed
+gateway cannot do.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/idempotency-gateway-setup.md</code> (the full
+outline); the labs of P4-96 and P4-97; <code>docs/labs/cloud.md</code>
+(P4-78); <code>docs/authoring-guide.md</code> (Simplified Technical
+English); the owner request of 2026-12-26.</li>
+<li><strong>Scope:</strong> In:
+<code>docs/labs/idempotency-check.md</code>, its page on the site, and
+the links from C4 and B1. Out: lab code; a change to a lesson step;
+cloud code; an instruction for Rust, Go or TypeScript.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The instruction in 6 parts: interceptor, filter, gateway, tests, the
+unique constraint, security and limits.</li>
+<li>Each step with the file and the lines of the lab that do it.</li>
+<li>The section "If the cache is down", with the decision and its
+reason.</li>
+<li>The managed gateway table for AWS, Azure and Google Cloud. Each cell
+has the page of the provider and the date of reading.</li>
+<li>One link from lesson C4 and one from lesson B1 to the page.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Write no step that the lab does not do. Copy no code into the page:
+show lines from the lab.</li>
+<li>Read each provider page again. Write "not verified" in a cell that
+has no source.</li>
+<li>Say plainly: the cache is a fast filter, and the database constraint
+is the guarantee.</li>
+<li>Say in one sentence why the key is in the header and not in the
+body.</li>
+<li>Name the status codes with the draft of the IETF and its version. It
+is a draft.</li>
+<li>The text is Simplified Technical English. Sentences have 20 words at
+most.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>vale docs/labs &amp;&amp; lychee --offline docs/labs</code>
+report no error.</li>
+<li><code>pnpm --filter site build &amp;&amp; pnpm csp:check</code>
+pass.</li>
+<li>Manual: a person who follows the steps on a clean copy gets a green
+test run.</li>
+<li>Manual: each cell of the managed gateway table has a source and a
+date, or "not verified".</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Page merged and linked from C4 and
+B1.</label></li>
+<li><label><input type="checkbox" />Technical Writer key held by the
+Product and Team Lead, because the Technical Writer is the
+author.</label></li>
+<li><label><input type="checkbox" />Peer review by the Platform Engineer
+approved for the gateway facts.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a provider page shows a managed
+gateway that does the atomic check: <code>needs:lead</code>, because the
+table and lesson C4 change.</li>
+</ul>
+<h4
+id="p4-99--expert-and-security-review-of-the-idempotency-check-labs">P4-99
+· Expert and security review of the idempotency check labs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 15.1</li>
+<li><strong>Depends on:</strong> P4-96, P4-97, P4-98</li>
+<li><strong>Goal:</strong> The 2 labs are correct in each order of
+steps, safe, and equal to their instruction.</li>
+<li><strong>Context:</strong> the labs of P4-96 and P4-97; the
+instruction of P4-98; the review checklist of the first labs (P4-08);
+the design record ("The record in the cache", part 6).</li>
+<li><strong>Scope:</strong> In: review of the 2 labs in the 2 languages
+and of the instruction; fixes; new tests for each defect. Out: new
+parts; the idempotency labs (P4-08, P4-09); the cloud labs (P4-83).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review note for each lab and language, in the pull request.</li>
+<li>Tests for: 3 copies at the same moment; a request that ends after
+its entry expired; a cache that starts again during a payment; a key of
+a different client.</li>
+<li>A list of each difference between the instruction and the labs, with
+the fix.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Find each order of steps that gives 2 debits. None must exist with
+the constraint.</li>
+<li>Find each order of steps that refuses a client for ever. None must
+exist.</li>
+<li>Check that no entry has no expiry time, and that no stored reply has
+card data.</li>
+<li>Check that the client id never comes from a header that the client
+sets.</li>
+<li>Check that no test depends on real time, apart from the container
+tests with an expiry time in milliseconds.</li>
+<li>The Application Security Engineer holds the product-security
+gate.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The lab CI matrix: pass, with the new tests.</li>
+<li>The parity checker: no difference.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Review notes and fixes
+merged.</label></li>
+<li><label><input type="checkbox" />Product-security gate passed by the
+Application Security Engineer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> a defect is in the model of P1-38 or
+in lesson C4 and not in the lab: <code>needs:lead</code>.</li>
+</ul>
 <h4 id="p4-15--labs-for-the-remaining-r1-designs">P4-15 · Labs for the
 remaining R1 designs</h4>
 <ul>
@@ -4979,6 +5288,9 @@ page, the version or date, and the exact limit.</li>
 codes, retention modes and link lifetime. Cover also gateway limit
 accuracy, timeout limits, the dedup window and dead-letter
 retention.</li>
+<li>Record that the idempotency key check does not pass the demand test:
+no setting of a managed gateway decides it. Link to
+<code>docs/labs/idempotency-check.md</code> (P4-98).</li>
 <li>State where the two clouds differ. Do not hide a difference to keep
 the files parallel.</li>
 <li>The audit store and the capture store are two stores. A retention
@@ -5221,6 +5533,9 @@ it in <code>PATTERNS.md</code> as a remaining risk.</li>
 on each route. Also a minimum TLS version and a stated timeout.</li>
 <li>Gateway: say in a comment that the provider calls these limits
 approximate. The money limit stays in the service.</li>
+<li>Gateway: say in a comment that the gateway does not do the
+idempotency key check. That check is code of the team (P4-96,
+P4-97).</li>
 <li>Queue: a dead-letter queue with a delivery limit. Its retention is
 longer than the source retention. Equal values fail the plan test.</li>
 <li>Queue: a standard queue keeps the first enqueue time in the
@@ -5315,6 +5630,9 @@ tear-down list what stays, and for how long.</li>
 <li>Gateway: a rate limit and a quota for each client key. Also a token
 check on each operation, a minimum TLS version and a stated
 timeout.</li>
+<li>Gateway: say in a comment that the cache policies do the read and
+the write as 2 steps. The idempotency key check is code of the team
+(P4-96, P4-97).</li>
 <li>Queue: a minimum TLS version and the customer-managed key. If the
 key needs a paid tier, escalate.</li>
 <li>Queue: a delivery limit, dead-lettering when a message expires, and
