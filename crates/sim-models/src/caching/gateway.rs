@@ -9,9 +9,13 @@
 //! - **`paid`** or **`refused`**: the gateway gives the stored reply.
 //!
 //! The run has one payment and its copies: the first request, a second tap while the payment is in
-//! progress, [`COPIES`] copies after the reply, and one copy after the cache lost the key. The ledger keeps the key as the unique reference of the posting. So it refuses the
-//! second debit when the cache lost the key, and gives the first result (`exists`). In
-//! `key-cache-only` the ledger has no unique reference: the customer pays two times.
+//! progress, [`COPIES`] copies after the reply, and one copy after the cache lost the key. The ledger
+//! keeps the key as the unique reference of the posting. So it refuses the second debit when the
+//! cache lost the key, and gives the first result (`exists`). In `key-cache-only` the ledger has no
+//! unique reference: the customer pays two times.
+//!
+//! The gateway counts a stopped copy when the copy has its reply. The gateway writes a lost key
+//! again. So the key cache keeps the state `restarted`, which shows that it lost a key.
 //!
 //! The run does not show the reply of the key cache. It takes one `latency`, as each message. The
 //! run has no expiry of a key and no request with a different amount.
@@ -24,7 +28,7 @@ use sim_core::trace::{Annotations, Value};
 use sim_core::{ActorId, Duration, EdgeId, Error, Invariant, Money, MsgId, Outcome, Slug, Text};
 
 use super::{
-    APP, BALANCE, BalanceCaching, LEDGER, LEDGER_TO_PAYMENTS, Msg, PAYMENTS_TO_LEDGER, SERVICE,
+    AMOUNT, APP, BalanceCaching, LEDGER, LEDGER_TO_PAYMENTS, Msg, PAYMENTS_TO_LEDGER, SERVICE,
     STATUS, State, insert_row,
 };
 
@@ -101,6 +105,8 @@ pub enum Step {
     Reply(bool),
     /// The gateway refuses a copy.
     Conflict,
+    /// The gateway's timer: a stopped copy has its reply.
+    Stopped,
 }
 
 /// What the gateway, the key cache and the ledger know.
@@ -110,6 +116,7 @@ pub struct Gate {
     unique: bool,
     entry: Option<Entry>,
     table: Table,
+    cache: Status,
     /// The result that the ledger has for the key.
     result: Option<bool>,
     postings: Table,
@@ -128,6 +135,7 @@ impl Gate {
             unique,
             entry: None,
             table: Table::new(ActorId::new(KEYS)?, "keys")?,
+            cache: Status::new(ActorId::new(KEYS)?, "running")?,
             result: None,
             postings: Table::new(ActorId::new(LEDGER)?, "postings")?,
             posted: 0,
@@ -256,11 +264,7 @@ pub(super) fn handle(
             }
             Ok(())
         }
-        Step::LoseDue => {
-            gate.entry = None;
-            let note = ctx.marker("key-lost")?;
-            show(gate, ctx, ("lost", "none"), note)
-        }
+        Step::LoseDue => lose(gate, ctx),
         Step::Request(n) => {
             let route = (GATEWAY_TO_KEYS, "set-if-absent");
             send(state, ctx, route, n, None, Step::SetIfAbsent(n), plain).map(|_| ())
@@ -279,16 +283,19 @@ pub(super) fn handle(
             send(state, ctx, route, n, amount, Step::Forward(n), plain).map(|_| ())
         }
         Step::Found(n, Some(entry)) => {
-            gate.stopped = gate.stopped.saturating_add(1);
-            let word = format!("stopped-{}", gate.stopped);
-            gate.gateway.set(ctx, &word, Annotations::NONE)?;
             match entry {
                 Entry::InProgress => {
                     let route = (GATEWAY_TO_APP, "conflict");
-                    send(state, ctx, route, n, None, Step::Conflict, plain).map(|_| ())
+                    send(state, ctx, route, n, None, Step::Conflict, plain)?;
                 }
-                Entry::Reply(paid) => reply(state, ctx, n, paid),
+                Entry::Reply(paid) => reply(state, ctx, n, paid)?,
             }
+            wait(ctx, GATE, state.latency, Step::Stopped)
+        }
+        Step::Stopped => {
+            gate.stopped = gate.stopped.saturating_add(1);
+            let word = format!("stopped-{}", gate.stopped);
+            gate.gateway.set(ctx, &word, plain).map(|_| ())
         }
         Step::Store(paid) => {
             gate.entry = Some(Entry::Reply(paid));
@@ -348,6 +355,19 @@ fn reply(state: &State, ctx: &mut Ctx<Msg>, n: u8, paid: bool) -> Result<(), Err
     .map(|_| ())
 }
 
+/// The key cache restarts, and the key is lost.
+fn lose(gate: &mut Gate, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+    gate.entry = None;
+    // The restart and the lost key show at the same time.
+    let together = Annotations::concurrent(Slug::new("restart")?);
+    let note = Annotations {
+        marker: ctx.marker("key-lost")?.marker,
+        ..together.clone()
+    };
+    show(gate, ctx, ("lost", "none"), note)?;
+    gate.cache.set(ctx, "restarted", together).map(|_| ())
+}
+
 /// Shows the row of the key: its status and its stored reply.
 fn show(
     gate: &mut Gate,
@@ -379,7 +399,7 @@ fn debit(state: &mut State, gate: &mut Gate, ctx: &mut Ctx<Msg>, n: u8) -> Resul
                 };
                 let row = [
                     (STATUS, text("posted")?),
-                    (BALANCE, Value::Money(state.amount.to_wire())),
+                    (AMOUNT, Value::Money(state.amount.to_wire())),
                 ];
                 // The table shows the first rows only.
                 if gate.postings.len() < 3 {

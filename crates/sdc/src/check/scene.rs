@@ -757,20 +757,28 @@ fn routes(
     f: &mut Findings,
 ) {
     let index = |id: &lesson_schema::Slug| actors.iter().position(|a| a.id == *id);
-    let drawn: Vec<(usize, Vec<Segment>)> = edges
+    // CMP-4: the player gives a rail its place among the rails of the run, so a rail of a different
+    // run moves no rail here and takes no port.
+    let (places, own): (Vec<usize>, Vec<lesson_schema::Edge>) = edges
         .iter()
         .enumerate()
         .filter(|(_, e)| [&e.id, &e.from, &e.to].iter().all(|id| is_drawn(view, id)))
-        .filter_map(|(j, e)| {
+        .map(|(j, e)| (j, e.clone()))
+        .unzip();
+    let drawn: Vec<(usize, Vec<Segment>)> = places
+        .iter()
+        .zip(&own)
+        .enumerate()
+        .filter_map(|(k, (j, e))| {
             let (fi, ti) = (index(&e.from)?, index(&e.to)?);
             if fi == ti {
                 return None;
             }
             let (fc, tc) = (centre(actors.get(fi)?), centre(actors.get(ti)?));
-            let shift = shift_of(edges, j, e);
-            let busy = is_busy(actors, edges, e);
+            let shift = shift_of(&own, k, e);
+            let busy = is_busy(actors, &own, e);
             Some((
-                j,
+                *j,
                 route(boxes.get(fi)?, boxes.get(ti)?, fc, tc, shift, busy),
             ))
         })
@@ -900,6 +908,46 @@ mod tests {
         assert_eq!(problems(&["top", "middle", "low"], &["top-to-low"]), 1);
         assert_eq!(problems(&["top", "low"], &["top-to-low"]), 0);
         assert_eq!(problems(&["top", "middle", "low"], &[]), 0);
+    }
+
+    /// The pair rail of a different run gives no pair offset.
+    #[test]
+    fn a_rail_of_a_different_run_moves_no_rail() {
+        let actor = |id: &str, x: u16, y: u16| -> Actor {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "name": id, "icon": "database", "zone": "data", "x": x, "y": y,
+            }))
+            .unwrap()
+        };
+        let edge = |id: &str, from: &str, to: &str| -> lesson_schema::Edge {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "from": from, "to": to, "style": "sync",
+            }))
+            .unwrap()
+        };
+        // The right side of `beside` is at x 200, the centre of the rail. Only an offset enters it.
+        let actors = [
+            actor("top", 200, 64),
+            actor("beside", 64, 240),
+            actor("low", 200, 480),
+        ];
+        let edges = [edge("down", "top", "low"), edge("up", "low", "top")];
+        let problems = |rails: &[&str]| {
+            let list = |ids: &[&str]| -> Vec<Json> {
+                ids.iter()
+                    .map(|id| serde_json::json!({ "id": id }))
+                    .collect()
+            };
+            let ids = list(&["top", "beside", "low"]);
+            let trace = serde_json::json!({ "actors": ids, "edges": list(rails) });
+            let run = rows_run("a", &trace);
+            let boxes: Vec<Rect> = actors.iter().map(|a| rect(a, Some(&run))).collect();
+            let mut found = Findings::default();
+            routes(&actors, &edges, &boxes, Some(&run), "a", &mut found);
+            found.0.len()
+        };
+        assert_eq!(problems(&["down", "up"]), 1);
+        assert_eq!(problems(&["down"]), 0);
     }
 
     #[test]

@@ -126,6 +126,7 @@ lessonPageTests({
     { step: 'reply-stored', node: 'ledger', shows: ['wallet-a380.00 EUR', 'posted120.00 EUR'] },
     { step: 'many-copies', node: 'gateway', shows: ['STOPPED 4'] },
     { step: 'many-copies', node: 'payments', shows: ['REQUESTS 1'] },
+    { step: 'key-lost', node: 'keys', shows: ['RESTARTED', 'paid200 paid'] },
     { step: 'key-lost', node: 'payments', shows: ['REQUESTS 2'] },
     { step: 'key-lost', node: 'ledger', shows: ['wallet-a380.00 EUR'], not: ['260.00'] },
   ],

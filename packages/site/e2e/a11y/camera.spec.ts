@@ -86,7 +86,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [C4]: [
     'app', 'ledger', 'app', 'app', 'app', 'app', 'app', 'payments', 'app', 'app', 'app', 'cache',
     'ledger', 'app', 'cache', 'app', 'app', null, 'ledger',
-    'app', 'app', 'app', 'app', null,
+    'gateway', 'app', 'gateway', 'app', null,
   ],
   // prettier-ignore
   [D1]: [

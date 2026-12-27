@@ -182,13 +182,13 @@ The parameter `gateway` puts an API gateway before the payments service. It is `
 With a gateway, the run has no looks, no rent, no herd, no balance cache and no standing order.
 The parameters `variant`, `herd`, `rent` and `cache-start` have no effect.
 
-| Actor      | Kind      | Role                                                                        |
-| ---------- | --------- | --------------------------------------------------------------------------- |
-| `app`      | `client`  | Mobile app of the customer                                                  |
-| `gateway`  | `service` | API gateway. Its chip counts the copies that it stopped: `stopped-1` and up |
-| `keys`     | `store`   | Key cache, table `keys`: `status`, `reply`                                  |
-| `payments` | `service` | Payments service. Its chip counts the requests that reached it              |
-| `ledger`   | `store`   | Wallet ledger: table `wallets`, and table `postings` with the key           |
+| Actor      | Kind      | Role                                                                             |
+| ---------- | --------- | -------------------------------------------------------------------------------- |
+| `app`      | `client`  | Mobile app of the customer                                                       |
+| `gateway`  | `service` | API gateway. Its chip counts the stopped copies, after each reply                |
+| `keys`     | `store`   | Key cache, table `keys`: `status`, `reply`. Its chip is `restarted` after a loss |
+| `payments` | `service` | Payments service. Its chip counts the requests that reached it                   |
+| `ledger`   | `store`   | Wallet ledger: table `wallets`, and table `postings`: `status`, `amount`         |
 
 Edges: `app-to-gateway` (`pay`), `gateway-to-app` (`conflict`, `paid`, `no`), `gateway-to-keys`
 (`set-if-absent`, `set`), `gateway-to-payments` (`pay`), `payments-to-gateway` (`paid`, `no`),
@@ -212,21 +212,21 @@ both find the key absent. Then the gateway does one of these:
 
 ### `gateway-key-cache`
 
-| ms            | Event                                                                            | Marker             |
-| ------------- | -------------------------------------------------------------------------------- | ------------------ |
-| 0             | app sends `pay` 120.00 with the key `k-41`; chip `waiting`                       | **key-sent**       |
-| 10            | gateway sends `set-if-absent`; 20 key row `in progress`                          |                    |
-| 30            | gateway sends `pay`; 40 payments sends `debit`, chip `requests-1`                |                    |
-| 60            | app sends the same `pay`; 70 `set-if-absent`: the key is there                   | **copy-sent**      |
-| 90            | gateway sends `conflict`, chip `stopped-1`                                       |                    |
-| 200           | ledger 500.00 → 380.00, and the row `k-41` `posted` 120.00                       | **key-posted**     |
-| 220           | gateway sends `set`, then `paid`; 230 key row `paid`, app chip `done`            | **reply-stored**   |
-| 270, 290, 310 | app sends 3 copies. Each one gets `paid` from the stored reply. Chip `stopped-4` | **copies-sent**    |
-| 380           | the key cache restarts: key row `lost`                                           | **key-lost**       |
-| 410           | app sends the last copy; 430 key row `in progress`; 440 gateway sends `pay`      |                    |
-| 450           | payments sends `debit`, chip `requests-2`                                        |                    |
-| 610           | the ledger has the reference: it sends `exists`. The balance stays 380.00        | **second-refused** |
-| 630           | gateway sends `set`, then `paid`; 640 key row `paid`, and the app gets the reply |                    |
+| ms            | Event                                                                                   | Marker             |
+| ------------- | --------------------------------------------------------------------------------------- | ------------------ |
+| 0             | app sends `pay` 120.00 with the key `k-41`; chip `waiting`                              | **key-sent**       |
+| 10            | gateway sends `set-if-absent`; 20 key row `in progress`                                 |                    |
+| 30            | gateway sends `pay`; 40 payments sends `debit`, chip `requests-1`                       |                    |
+| 60            | app sends the same `pay`; 70 `set-if-absent`: the key is there                          | **copy-sent**      |
+| 90            | gateway sends `conflict`; 100 the app has it, and the gateway chip is `stopped-1`       |                    |
+| 200           | ledger 500.00 → 380.00, and the row `k-41`: `posted`, amount 120.00                     | **key-posted**     |
+| 220           | gateway sends `set`, then `paid`; 230 key row `paid`, app chip `done`                   | **reply-stored**   |
+| 270, 290, 310 | app sends 3 copies. Each one gets `paid` from the stored reply. Chip `stopped-4` at 350 | **copies-sent**    |
+| 380           | the key cache restarts: key row `lost`, and chip `restarted` to the end                 | **key-lost**       |
+| 410           | app sends the last copy; 430 key row `in progress`; 440 gateway sends `pay`             |                    |
+| 450           | payments sends `debit`, chip `requests-2`                                               |                    |
+| 610           | the ledger has the reference: it sends `exists`. The balance stays 380.00               | **second-refused** |
+| 630           | gateway sends `set`, then `paid`; 640 key row `paid`, and the app gets the reply        |                    |
 
 6 requests come. 2 reach the service, and 1 is posted.
 

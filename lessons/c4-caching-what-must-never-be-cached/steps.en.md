@@ -87,23 +87,23 @@ The gateway has an interceptor: code that runs before each request. It writes th
 
 ## copy-refused: The gateway refuses the second tap
 
-The customer taps again, and the app sends the same key. The status is "in progress", so the gateway refuses the copy (HTTP 409). The service and the ledger do not see it. The gateway must also refuse the same key with a different amount (lesson B1).
+The customer taps again, and the app sends the same key. The status is "in progress", so the gateway refuses the copy (HTTP 409). The service and the ledger do not see it. The gateway must refuse the same key with a different amount (lesson B1).
 
 ## reply-stored: The gateway stores the reply
 
-The ledger posts the payment, with the key as its unique reference. The gateway changes the status to "paid" and stores the reply. The key must stay in the cache longer than the app can retry.
+The ledger posts the payment, with the key as its unique reference. The gateway stores "paid" and the reply. The reply must stay longer than the app can retry. A crash can leave a key "in progress". Its short expiry time permits a new try.
 
 ## many-copies: Later copies get the stored reply
 
-The app sends 3 more copies, for example after timeouts (lesson E2). The gateway finds "paid" and gives the stored reply. This is better than a refusal: the customer learns the result. Of 5 requests, only 1 reached the service.
+The app sends 3 more copies after timeouts (lesson A2). The gateway finds "paid" and gives the stored reply. This is better than a refusal: the customer learns the result. Of 5 requests, only 1 reached the service.
 
 ## key-lost: The cache loses the key, and the ledger decides
 
-The cache restarts, and the key is lost. The next copy goes through. The ledger has its reference already, so it refuses the second debit. The balance stays 380.00 EUR. The cache is the fast filter. The ledger database is the guarantee.
+The cache restarts and loses the key. The next copy goes through. The ledger has the reference, so it refuses the second debit. The customer gets "paid", and the gateway writes the key again. The cache is the fast filter. The ledger database is the guarantee.
 
 ## other-customers: A key does not stop the reads of different customers
 
-The gateway stops many copies of one request, so they do not reach the ledger. Different customers send different requests, so the gateway lets each one go on. Many customers who read at the same time can still make a herd. For them, use the 2 rules: a random part in each expiry time, and one fill.
+The gateway stops many copies of one request. Different customers send different requests, so each one goes on. Many customers who read at the same time can still make a herd. For them, use the 2 rules: a random part in each expiry time, and one fill.
 
 ## when-not: When not to use a cached value
 

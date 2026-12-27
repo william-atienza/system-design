@@ -41,7 +41,7 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 240 },
   { id = "cache", name = "Balance cache", icon = "cache", zone = "services", x = 784, y = 240 },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480 },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480, columns = [{ table = "postings", fields = ["status", "amount"] }] },
   { id = "standing-orders", name = "Standing orders", icon = "scheduler", zone = "data", x = 784, y = 480 },
   { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 680, y = 240 },
   { id = "keys", name = "Key cache", icon = "cache", zone = "data", x = 680, y = 480, columns = [{ table = "keys", fields = ["status", "reply"] }] },
