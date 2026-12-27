@@ -17,9 +17,13 @@
 # column SEQ. An "old" balance is a balance that a later write replaced.
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Each
-# playing step has a stage. No lens notes, as D3. No app view: the lesson is about
-# an old balance on the phone. No screen of the closed set shows a balance, and no marked event of the
-# goldens carries one as a run value.
+# playing step has a stage. No lens notes, as D3.
+#
+# The app views (P1-144): the phone shows what the app has at the end of each step. A step with no
+# view keeps the last view of its run. Each amount is the `amount` of a message with a marker
+# (docs/models/consistency.md). A balance from the replica has the age of the copy: `copied` is the
+# write of the rent on the replica, and `opened` is its first row. A balance from the primary is
+# "Updated now". After `primary-down` the app has no balance, so it still shows "Paid".
 schema_version = "1.2"
 id = "c2"
 slug = "consistency-for-balances"
@@ -157,6 +161,7 @@ part = "stakes"
 card = "situation"
 marker = "start"
 stage = "request"
+app = { screen = "sending", amounts = ["payment"] }
 
 [[steps]]
 id = "read-replica"
@@ -164,6 +169,7 @@ part = "naive"
 card = "situation"
 marker = "posted"
 stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-copy"], as_of = "copied" }
 
 [[steps]]
 id = "paid"
@@ -172,6 +178,7 @@ card = "failure"
 marker = "start"
 stage = "ledger-write"
 predict = { options = ["new", "old", "none"], answer = "old", reveal = "old-balance" }
+app = { screen = "done", amounts = ["payment"] }
 
 [[steps]]
 id = "old-balance"
@@ -179,6 +186,7 @@ part = "break"
 card = "failure"
 marker = "looked"
 stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-old"], as_of = "opened" }
 
 [[steps]]
 id = "pays-again"
@@ -187,6 +195,7 @@ card = "failure"
 marker = "paid-again"
 stage = "request"
 predict = { options = ["stops", "posts", "rejects"], answer = "posts", reveal = "double" }
+app = { screen = "sending", amounts = ["payment"] }
 
 [[steps]]
 id = "double"
@@ -194,6 +203,7 @@ part = "break"
 card = "failure"
 marker = "paid-twice"
 stage = "ledger-write"
+app = { screen = "done-both" }
 
 [[steps]]
 id = "late-or-wrong"
@@ -201,6 +211,7 @@ part = "break"
 card = "failure"
 marker = "copied"
 stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-late"], as_of = "copied" }
 
 [[steps]]
 id = "same-payment"
@@ -208,6 +219,7 @@ part = "fix"
 card = "mechanism"
 marker = "start"
 stage = "ledger-write"
+app = { screen = "done", amounts = ["payment"] }
 
 [[steps]]
 id = "asks-version"
@@ -223,6 +235,7 @@ part = "fix"
 card = "mechanism"
 marker = "replica-late"
 stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-own"], as_of = "first-balance" }
 
 [[steps]]
 id = "alt-primary"
@@ -230,6 +243,7 @@ part = "alternatives"
 card = "decision"
 marker = "looked"
 stage = "inquiry"
+app = { screen = "balance", amounts = ["shown-primary"], as_of = "first-balance" }
 
 [[steps]]
 id = "alt-fixed-replica"
@@ -243,6 +257,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "looked"
 stage = "timeout"
+app = { screen = "done", amounts = ["payment"] }
 
 [[steps]]
 id = "costs"
@@ -279,6 +294,50 @@ id = "decide-two-devices"
 part = "decide"
 card = "decision"
 marker = "replica-late"
+
+# The amounts of the app views. `sdc check` proves each amount against a golden trace.
+
+[[run_values]]
+name = "payment"
+money = { minor = "12000", currency = "EUR" }
+scenario = "replica-good"
+marker = "paid"
+field = "amount"
+
+[[run_values]]
+name = "shown-copy"
+money = { minor = "38000", currency = "EUR" }
+scenario = "replica-good"
+marker = "first-balance"
+field = "amount"
+
+[[run_values]]
+name = "shown-old"
+money = { minor = "50000", currency = "EUR" }
+scenario = "replica-late"
+marker = "first-balance"
+field = "amount"
+
+[[run_values]]
+name = "shown-late"
+money = { minor = "38000", currency = "EUR" }
+scenario = "replica-late"
+marker = "second-balance"
+field = "amount"
+
+[[run_values]]
+name = "shown-own"
+money = { minor = "38000", currency = "EUR" }
+scenario = "own-write-late"
+marker = "first-balance"
+field = "amount"
+
+[[run_values]]
+name = "shown-primary"
+money = { minor = "38000", currency = "EUR" }
+scenario = "primary-late"
+marker = "first-balance"
+field = "amount"
 
 # The "you will be able to" checklist. Ids are stable once published.
 [[outcomes]]

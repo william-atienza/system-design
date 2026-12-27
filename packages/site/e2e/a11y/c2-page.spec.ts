@@ -1,6 +1,6 @@
 // The C2 Consistency for balances page in real Chromium (P1-103.C2). support/lesson-page.ts says
-// what it checks. The lesson has no app view. The scene has one replica, so the second
-// alternative has the naive design at the right.
+// what it checks. The scene has one replica, so the second alternative has the naive design at the
+// right.
 import { lessonPageTests } from '../support/lesson-page.ts';
 
 const GOOD = 'replica-good';
@@ -130,5 +130,27 @@ lessonPageTests({
       other: 'It gives the old balance.',
       reason: 'The primary has each payment, so no wait is necessary.',
     },
+  ],
+  screens: [
+    'sending',
+    'Balance, 380.00 EUR, updated 180 ms ago.',
+    'done',
+    'Balance, 500.00 EUR, updated 240 ms ago.',
+    'sending',
+    'both',
+    'Balance, 380.00 EUR, updated 60 ms ago.',
+    'done',
+    'done',
+    'Balance, 380.00 EUR, updated now.',
+    'Balance, 380.00 EUR, updated now.',
+    'Balance, 380.00 EUR, updated now.',
+    'done',
+    'done',
+    ...Array<'Balance, 380.00 EUR, updated now.'>(5).fill('Balance, 380.00 EUR, updated now.'),
+  ],
+  // Each screen of the page, in the order in which it first appears.
+  // prettier-ignore
+  amounts: [
+    '120.00 EUR', '380.00 EUR', '120.00 EUR', '500.00 EUR', '380.00 EUR', '380.00 EUR',
   ],
 });
