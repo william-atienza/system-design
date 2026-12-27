@@ -35,9 +35,9 @@ What the plan adds to that core:
 | Design Lab challenges | 7 (DL1 to DL7) |
 | Phases | 6 (Phase 0 to Phase 5) |
 | Milestones | 7 (M0 to M6); M3 ships in six parts, M3a to M3f |
-| Tasks | 577 |
+| Tasks | 581 |
 | Owner decisions | 18, of which 7 are decided |
-| Estimated effort | 4,872 agent-hours, including 25% contingency |
+| Estimated effort | 4,903 agent-hours, including 25% contingency |
 | Estimated time to complete | About 22 days with 8 agents in parallel around the clock; about 9 to 10 weeks if agents run 8 hours a day |
 
 | Phase | Tasks |
@@ -46,11 +46,11 @@ What the plan adds to that core:
 | Phase 1: general system design | 327 |
 | Phase 2: design to technology fit | 46 |
 | Phase 3: technology to design fit | 19 |
-| Phase 4: best-practice sample code | 77 |
+| Phase 4: best-practice sample code | 81 |
 | Phase 5: Design Lab | 19 |
-| **Total** | **577** |
+| **Total** | **581** |
 
-Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,872.3125 hours), so rows may not add exactly.
+Rows are rounded to the nearest hour; every total in this plan is the rounded exact sum (4,903.4375 hours), so rows may not add exactly.
 
 | Phase | Estimated agent-hours |
 |---|---|
@@ -58,11 +58,11 @@ Rows are rounded to the nearest hour; every total in this plan is the rounded ex
 | Phase 1: general system design | 2,906 |
 | Phase 2: design to technology fit | 345 |
 | Phase 3: technology to design fit | 140 |
-| Phase 4: best-practice sample code | 672 |
+| Phase 4: best-practice sample code | 703 |
 | Phase 5: Design Lab | 193 |
-| **Total** | **4,872** |
+| **Total** | **4,903** |
 
-Effort split: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Every task starts in status Pending.
+Effort split: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Every task starts in status Pending.
 
 ### Identifier scheme
 
@@ -145,6 +145,8 @@ Recorded in ADR-011 (`docs/adr/ADR-011-python-for-ai-lessons.md`) and ADR-012 (`
 **Kubernetes lesson, the words of the owner.** Verbatim, from the project chat on 2026-12-25: "do we have lesson for kubernetes? I think most payment services are using it", then "add it". The coordinator proposed the 4 subjects: health checks, safe updates, scaling, and a pod that stops in the middle of a payment. The Fable lead decided the ID, the place, the scene, the catalogue entries and the tasks under delegation. No decision number is new. The design record is [`docs/plan/research/kubernetes-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/kubernetes-lesson.md). No G8 task starts before the owner says continue.
 
 **Credit risk rating lessons, the words of the owner.** Verbatim, from the project chat on 2026-12-26: "together with fraud detection design, create a lesson for credit risk rating. this will be a very good accompanying lesson for loan system design", then "should use AI to determine the credit risk rating model to help fintechs/banks". The loan system design lesson is N4. The Fable lead decided under delegation: 2 lessons (N5 and N6), the places, the scenes, the catalogue entries and the tasks. No decision number is new. N6 is an AI lesson, so it has Python (ADR-011, line of 2026-12-26). The design records are [`docs/plan/research/credit-risk-rating-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/credit-risk-rating-lesson.md) and [`docs/plan/research/ai-credit-rating-lesson.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/ai-credit-rating-lesson.md). No N5 or N6 task starts before the owner says continue.
+
+**Idempotency check in a gateway, the words of the owner.** Verbatim, from the project chat on 2026-12-26, about lesson C4: "for C4, I think the best way to show preventing a duplicate transaction and solving thundering herd using cache is to have an api gateway that will check the transaction of idempotency key via interceptor (can be Spring Boot interceptor class) and using the idempotency key from the header/payload, it will check the cache if present and of the status. the gateway/interceptor should reject if the idempotency key is already in the cache and if the status is in progress/processing/processed/paid/etc... and proceed if not in the cache yet. Later on, there should be instruction on how to setup interceptor and gateway". The lesson change is a slice of P1-103. The setup instruction is P4-96 to P4-99. The Fable lead decided the details under delegation: a key that is done gets the stored reply, the database constraint is the guarantee, and the labs are in Java and Kotlin. No decision number is new. The design record is [`docs/plan/research/idempotency-gateway-setup.md`](https://github.com/william-atienza/system-design/blob/main/docs/plan/research/idempotency-gateway-setup.md). No task of the instruction starts before the owner says continue.
 
 **Decision 3, adopted 2026-12-01.** The recommended default is adopted: open-source and cloud products are named, and core-banking vendors appear only as "core banking system".
 Basis: the owner's standing delegation rule of 2026-12-01 (recorded below, "Owner delegation rule"). It is applied ahead of M2 because P2-02 (PR #55) and the Phase 2 fit notes depend on it now.
@@ -484,7 +486,7 @@ One reference domain, "a small transfer service", is used in every lab.
 | 4a Harness | Lab template for the five languages, reference domain, shared test fixtures, CI matrix with containerised dependencies. |
 | 4b First labs | Idempotency, ledger, outbox and saga in Java, Kotlin, Rust, Go and TypeScript; the race lab. |
 | 4c Code viewer | In-app viewer where an animation step highlights the code lines that implement it; the in-browser runner. |
-| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, credit decision, credit model, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
+| 4d Expansion | Transfer, decimal, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, credit decision, credit model, idempotency check, fitness-function, modernisation and financial-crime labs; the benchmark; then remaining R1 designs. |
 
 Each lab contains a failing test that reproduces the money bug, the fix, and the named pattern. Patterns include Repository, Unit of Work, State, Strategy, Decorator for resilience, Outbox, Process Manager and Specification. A pattern is used only where it removes a real risk. Every lab that moves money exports a statement and reconciles it, mirroring G1.
 
@@ -507,6 +509,8 @@ Mobile client labs use Swift for iOS, added at the owner's request on 2026-12-01
 The AI lessons of module Q use Python, added at the owner's request on 2026-12-21 (ADR-011). Lesson N6 of module N is also an AI lesson (owner request of 2026-12-26). Python is only model training and evaluation code. "The five lab languages" keeps its meaning. No Python runs in the browser or in the site build.
 
 Four infrastructure parts have cloud code for AWS and Azure, added at the owner's request on 2026-12-22 (ADR-015). The infrastructure code is OpenTofu configuration. It is a format, not a lab language. The SDK code is in the five lab languages, for the object store only. "The five lab languages" keeps its meaning.
+
+The idempotency check labs (P4-96, P4-97) use Spring Boot and Spring Cloud Gateway, added at the owner's request on 2026-12-26. They are in Java and Kotlin only, because Spring Boot is a framework of those 2 languages. The setup instruction (P4-98) explains them step by step. The idempotency labs of the five lab languages (4b) stay as they are.
 
 ### Cloud code for infrastructure parts
 
@@ -568,6 +572,8 @@ Compute, managed databases, managed Kafka, workflow services, networks, identity
 | CS-14 | Text shows defences and effects only, under the content-safety rule of S4. |
 
 **Fit lenses.** P2-63 applies the ADR-006 gate to `amazon-s3`, `azure-blob-storage` and `amazon-api-gateway`. P2-64 writes their notes and the fit notes for the R1 designs. P4-16 links the reviewed labs as evidence.
+
+**The idempotency key check is not cloud code.** Lesson C4 has an API gateway that checks the idempotency key in a cache (owner request of 2026-12-26). No setting of a managed gateway decides this check, so statement 2 of the demand test is false. The check is code of the team: a filter in the service, or a filter in a gateway that the team runs. The labs are P4-96 and P4-97, and the setup instruction is P4-98. The gateway modules of P4-80 and P4-81 say this in a comment. ADR-015 does not change.
 
 Tasks are in "Epics and tasks per phase": P2-63 in E2.1, P2-64 in E2.3, P4-84 in E4.4, and P4-78 to P4-83 in E4.6.
 
@@ -1422,9 +1428,9 @@ How to read the tables:
 | Phase 1: general system design | 9 | 14 | 327 |
 | Phase 2: design to technology fit | 6 | 8 | 46 |
 | Phase 3: technology to design fit | 5 | 5 | 19 |
-| Phase 4: best-practice sample code | 4 | 7 | 77 |
+| Phase 4: best-practice sample code | 4 | 7 | 81 |
 | Phase 5: Design Lab | 4 | 4 | 19 |
-| **Total** | **34** | **47** | **577** |
+| **Total** | **34** | **47** | **581** |
 
 | Milestone | Tasks |
 |---|---|
@@ -1438,13 +1444,13 @@ How to read the tables:
 | M3e | 14 |
 | M3f | 60 |
 | M4 | 61 |
-| M5 | 71 |
+| M5 | 75 |
 | After M5 | 6 |
 | M6 | 17 |
 | M1 to M6 | 1 |
-| **Total** | **577** |
+| **Total** | **581** |
 
-Effort: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Models: 142 Fable 5.2, 162 Opus 5.5, 266 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
+Effort: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Models: 142 Fable 5.2, 163 Opus 5.5, 269 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The three `max` tasks are P0-05, P0-10 and P1-04.
 
 ### Phase 0: foundation
 
@@ -2253,6 +2259,10 @@ The cheat-sheet generator of P1-42 builds a sheet per module from lesson data. I
 | P4-93 | Expert review of the credit decision lab: correct in each order of steps, correct money, and idiom. | Principal Software Engineer | Opus 5.5 | high | P4-92 | M5 | 8.6 h | Pending |
 | P4-94 | Python credit model lab: failing tests for MF-148, MF-89 and MF-150, then the fix. The exported tables must match the committed hash. | Lab Engineer (Python) | Sonnet 5.5 | high | P4-64, P4-70, P1-341 | M5 | 7.5 h | Pending |
 | P4-95 | Expert review of the credit model lab: correct integers, a correct data set rule, content safety, no new dependency, and idiom. | Principal Software Engineer | Opus 5.5 | high | P4-94 | M5 | 8.6 h | Pending |
+| P4-96 | Idempotency check lab in a Spring Boot service, Java first, then Kotlin: an interceptor, then a filter, with an atomic claim in a cache, the stored reply and the database constraint; failing tests first; parity with the gateway runs of C4. | Lab Engineer (Java, Kotlin) | Sonnet 5.5 | high | P4-02, P4-03, P4-05, P4-14, P4-17, P1-38, P1-103 | M5 | 7.5 h | Pending |
+| P4-97 | Idempotency gateway lab on Spring Cloud Gateway, Java first, then Kotlin: a gateway filter factory with the same check, the payment routes only, and a test for one place of the check. | Lab Engineer (Java, Kotlin) | Sonnet 5.5 | high | P4-96 | M5 | 7.5 h | Pending |
+| P4-98 | Setup instruction for the idempotency check, `docs/labs/idempotency-check.md`: interceptor, filter, gateway, tests, the unique constraint, security, and a table of what the managed gateways of AWS, Azure and Google Cloud can do; links from C4 and B1. | Technical Writer | Sonnet 5.5 | high | P4-96, P4-97, P4-78 | M5 | 7.5 h | Pending |
+| P4-99 | Expert and security review of the idempotency check labs and their instruction: correct in each order of steps, no entry that blocks for ever, key scope, no card data, and idiom. | Principal Software Engineer | Opus 5.5 | high | P4-96, P4-97, P4-98 | M5 | 8.6 h | Pending |
 | P4-15 | Labs for the remaining R1 designs in the five lab languages, one sub-issue per language. | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | P4-08 | After M5 | 37.5 h | Pending |
 | P4-16 | Link labs into the knowledge graph as evidence for fit notes; re-run the Graphify audit. | Knowledge Curator | Haiku 5.5 | low | P4-15, P4-83, P2-64, P0-38 | After M5 | 0.9 h | Pending |
 | P4-60 | Swift lab template, toolchain pin, a Linux CI cell and a security scan job with SBOM for the mobile client labs; platform services behind protocols. | Platform Engineer | Sonnet 5.5 | high | P4-02, P4-03, P4-19 | After M5 | 7.5 h | Pending |
@@ -4307,7 +4317,7 @@ Principles:
 | Accessibility treated as late polish | Expensive rework | Accessibility layer is in Phase 0; gate applies from the first lesson |
 | Translations break layouts | Clipped labels and cards | Text limits in the compiler, 30% expansion test with pseudo-localisation (P0-80) |
 | Agent reviewers agree on a wrong claim | Author, reviewer and verifier share blind spots; errors ship as "verified" | Cross-model verification, primary sources required, "AI-verified, not professional advice" note on every page, and a public "report an error" link that opens an issue |
-| The plan is large: 577 tasks and 108 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
+| The plan is large: 581 tasks and 108 lessons | Later milestones slip or thin out | M3 split into six gated parts; Release 1 fixed at ten lessons; leads re-rank after each milestone |
 | A bad deploy or service-worker release reaches users | Broken or stale site for offline users | Rollback runbook and kill switch (P0-78), rehearsed before M2 |
 | Agents merge weak work by reviewing each other | Quality drifts unseen | Separate bot accounts, gate holders that never author, two-key approval on sensitive paths, merge queue |
 | Core banking product details differ by bank and country | Module N reads as wrong to some teams | Generic postings against a published chart of accounts; local rules flagged "(verify with SME)"; SME Verifier gate (P1-137) |
@@ -4380,7 +4390,7 @@ Tasks split into sub-issues multiply by the number of sub-issues (for example P1
 
 | Measure | Estimate |
 |---|---|
-| Total effort | 4,872 agent-hours |
+| Total effort | 4,903 agent-hours |
 | Critical path (unlimited agents) | About 14 days: P0-04, the core engine chain (P0-10 to P0-22), the R1 lesson template and wiring (P1-11 to P1-35), the core module wiring (P1-108 to P1-110), then the module Q scripts, scenes, connection and reviews (P1-171 to P1-211) |
 | 4 agents in parallel, around the clock | About 40 days |
 | **8 agents in parallel, around the clock (plan baseline)** | **About 22 days** |
@@ -4408,12 +4418,12 @@ Days are elapsed time from the start of M0 on the plan baseline (8 agents in par
 | M3e Sanctions and monitoring | 14 | Q13 to Q16 of module Q. | Q13 to Q16 and 122 catalogue entries live. Content-safety review and Red-Team co-sign recorded. | 140 h; days 16.4 to 21 |
 | M3f Identity checks and deepfake defence | 60 | Q17 to Q25 of module Q. | All 108 lessons and 149 catalogue entries live. Threshold tables reproduce. Content-safety review and Red-Team co-sign recorded. | 388 h; days 16.4 to 22.5 |
 | M4 Fit lenses | 61 | Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists, comparator, decision record export, decision toolkit, cited runtime profiles. Notes and fit notes for the object stores and the added gateway. | Every shipped fit edge has evidence and a reviewer. All "native" and "avoid" ratings independently reviewed. Wizard and toolkit pass the accessibility gate. Scorecard target of 8 met. | 442 h; days 0 to 21.2 |
-| M5 Code labs | 71 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, credit decision, credit model, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. Cloud labs keep the safety rules CS-1 to CS-14. | 603 h; days 4.5 to 22.4 |
+| M5 Code labs | 75 | Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript; race, transfer, decimal, scheduler, loan, front-end, secure-coding, infrastructure, cloud, payment router, reconciliation run, pod lifecycle, credit decision, credit model, idempotency check, fitness and modernisation labs; code viewer with step linking; in-browser runner; benchmark. | All labs green in CI. Bug tests fail without the fix. Parity checks pass. Expert and security reviews signed. Runner sandbox tests pass. Cloud labs keep the safety rules CS-1 to CS-14. | 635 h; days 4.5 to 22.4 |
 | M6 Design Lab | 17 | Phase 5: sandbox, seven challenges, sharing and export. | All lab budgets pass in CI. Every reference solution passes and every naive design fails. Existing golden traces are unchanged. Accessibility, security and SME gates are signed. | 158 h; days 12.1 to 19.3 |
 
 If M3f is released before M3e, the M3f gate has 104 lessons and 138 entries. The M3e gate then has "All 108 lessons and 149 catalogue entries live".
 
-Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 577 tasks and 4,872 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
+Seven tasks sit outside that table. P4-15, P4-16 and the mobile client labs (P4-60 to P4-63) continue lab expansion after M5 and gate nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total). The six expansion tasks add 68 h. That makes 581 tasks and 4,903 agent-hours. The mobile client labs run from day 15.6 to about day 16.8; module Q tasks start on day 16, after the other milestones, and the 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is a checklist for the owner and is not counted.
 
 Sequencing notes:
 

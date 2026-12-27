@@ -1,5 +1,19 @@
 # Changelog: merged.md to full-plan.md
 
+## 2026-12-27: Setup instruction for the idempotency check in an interceptor and a gateway (owner request)
+
+- Source: the owner message of 2026-12-26 (23:05 UTC) about lesson C4, quoted under "Owner decisions"; `docs/plan/research/idempotency-gateway-setup.md` (the design record). The Fable lead decided the details under delegation.
+- The owner asked for an API gateway in C4 that checks the idempotency key in a cache, and for an instruction on how to set up the interceptor and the gateway. The lesson change is a slice of P1-103. This entry is the plan of the instruction.
+- New tasks (4, all Pending, M5): P4-96 (the check in a Spring Boot service), P4-97 (the check in Spring Cloud Gateway), P4-98 (the setup instruction) and P4-99 (expert and security review). All IDs were unused. No existing ID changes.
+- The labs are in Java and Kotlin only. They use the key store of the idempotency labs again (P4-05, P4-14). They are not a second idempotency lab.
+- Rulings: a key that is done gets the stored reply, as the draft of the IETF says. The cache is a fast filter, and the unique constraint in the database is the guarantee. The check fails open when the cache is down.
+- ADR-015 does not change. The check does not pass the demand test, because no setting of a managed gateway decides it. P4-78, P4-80 and P4-81 get one line each.
+- P1-103 gets one line: the cache of C4 can hold a copy of the key as a filter, and the ledger database decides.
+- Status notes of 2026-12-27, with no change of status: P1-103 (the gateway in C4), P1-14 (a new scene in B3), P1-39 (the account ledger of B5) and P1-151 (full words on the packets, #443). Each is a change on request of the owner.
+- Some product facts are not verified. The design record lists them, and the tasks read the official pages again.
+- No estimate of an existing task changes, and no planned day of an existing task moves. No new task starts until the owner says continue.
+- Counts are now 581 tasks (Phase 4: 81; M5: 75) and 4,903 agent-hours (4,872.3125 + 31.125). Effort split: 329 high. Models: 163 Opus 5.5, 269 Sonnet 5.5.
+
 ## 2026-12-26: Status of batch 27
 
 - Source: the merged pull requests #432 to #439 and #442, #441 (C2 phone view) and the plan of batch 27. Agents did all the reviews. No person has reviewed a lesson, so no task is Done.

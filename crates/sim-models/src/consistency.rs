@@ -114,6 +114,7 @@
 //!
 //! | Marker | On |
 //! | --- | --- |
+//! | `opened` | the first row on the replica, with the opening balance |
 //! | `start` | the app's first `pay` |
 //! | `posted` | the first payment on the primary |
 //! | `paid` | the first `paid` that the payments service sends |
@@ -121,6 +122,8 @@
 //! | `looked` | the app's first `read` |
 //! | `replica-late` | the first `late` from the replica |
 //! | `primary-asked` | the first `get` to the primary after the replica gave no balance |
+//! | `first-balance` | the `bal` of the first look, with the balance that the app gets |
+//! | `second-balance` | the `bal` of the second look, with the balance that the app gets |
 //! | `old-balance` | a scene `marker` when the app shows a balance without the customer's payment |
 //! | `new-balance` | a scene `marker` when the app shows a balance with the customer's payment |
 //! | `paid-again` | the app's `pay` for the second payment |
@@ -173,6 +176,7 @@ pub const OWN_PAYMENT_SEEN: &str = "own-payment-seen";
 
 /// Every marker the model records, each at most once per run.
 pub const MARKERS: &[&str] = &[
+    "opened",
     "start",
     "posted",
     "paid",
@@ -180,6 +184,8 @@ pub const MARKERS: &[&str] = &[
     "looked",
     "replica-late",
     "primary-asked",
+    "first-balance",
+    "second-balance",
     "old-balance",
     "new-balance",
     "paid-again",
@@ -540,7 +546,12 @@ impl BalanceConsistency {
             for (field, value) in wallet(opening, 1)? {
                 row.insert(Slug::new(field)?, value)?;
             }
-            table.insert(ctx, WALLET, row, Annotations::NONE)?;
+            let marker = if name == REPLICA {
+                ctx.marker("opened")?
+            } else {
+                Annotations::NONE
+            };
+            table.insert(ctx, WALLET, row, marker)?;
             tables.push(table);
         }
         let (Some(replica), Some(primary)) = (tables.pop(), tables.pop()) else {
@@ -825,7 +836,13 @@ impl BalanceConsistency {
             to_app: true,
         };
         let answer = Self::message(state, ("bal", PAYMENTS_TO_APP), Ask::Look(look), data)?;
-        ctx.send(answer.amount(state.balance(version)?)).map(|_| ())
+        let marker = ctx.marker(if look == 1 {
+            "first-balance"
+        } else {
+            "second-balance"
+        })?;
+        ctx.send(answer.amount(state.balance(version)?).on_send(marker))
+            .map(|_| ())
     }
 
     // ---- The databases ----
