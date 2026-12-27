@@ -17,7 +17,7 @@ import {
 } from './generated/lesson-v1.ts';
 
 void test('the fixed lists match the plan', () => {
-  assert.equal(ICONS.length, 21);
+  assert.equal(ICONS.length, 22);
   assert.equal(CARD_TYPES.length, 6);
   assert.equal(PART_NAMES.length, 9);
   assert.deepEqual(PART_NAMES.slice(0, 4), ['stakes', 'naive', 'break', 'fix']);

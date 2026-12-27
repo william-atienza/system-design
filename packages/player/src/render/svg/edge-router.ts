@@ -38,13 +38,14 @@ export function nodeBox(node: NodeSpec): Box {
 }
 
 /**
- * Which sides a route uses. The one bend of a pair (rule 3a) is `vertical`: it ends at the top of a
- * node. The one bend of a side entry (rule 3b) is `horizontal`: it ends at the side of a store.
+ * Which sides a route uses, for the tags of its packets. The one bend of a pair (rules 3a and 3c) is
+ * `vertical`: the tags are in a row along the long part, off the other rail. The one bend of a side
+ * entry (rule 3b) is `horizontal`: it ends at the side of a store.
  */
 export type RouteAxis = 'vertical' | 'horizontal';
 
 export interface Route {
-  /** Polyline: the from port, the bends (none, two, or one for rules 3a and 3b), the to port. */
+  /** Polyline: the from port, the bends (none, two, or one for rules 3a to 3c), the to port. */
   readonly points: readonly Point[];
   readonly axis: RouteAxis;
   /** The corner radius (NEP-18 rule 4). */
@@ -151,8 +152,9 @@ export function routePath(r: Pick<Route, 'points' | 'radius'>, length: number): 
  * top of the lower one. The first edge goes around the second, so the two are 16 px apart all along.
  * Without EDGE_BEND_ROOM beside the upper node it keeps two bends, and `sdc check` refuses the scene.
  *
- * `busy` is true when a pair uses the top port of `to`. A single edge from above then goes down and
- * enters the facing side of the store, under its top (rule 3b).
+ * `busy` is true when another pair uses the top port of the lower node. A single edge from above then
+ * goes down and enters the facing side of the store, under its top (rule 3b). A pair goes from the
+ * bottom of the upper node to the middle of the facing side (rule 3c).
  */
 export function route(
   from: NodeSpec,
@@ -184,6 +186,15 @@ export function route(
       axis = 'horizontal';
       const y = b.y + EDGE_ENTRY;
       points = [p0, { x: p0.x, y }, { x: dx > 0 ? b.x : b.x + b.width, y }];
+    } else if (shift && busy && Math.abs(dx) >= (dy > 0 ? b : a).width / 2 + EDGE_BEND_ROOM) {
+      const [upper, lower, box] = dy > 0 ? [p0, to, b] : [p3, from, a];
+      // Where the lower node is: 1 to the right of the upper one, -1 to the left.
+      const way = Math.sign(dy * dx);
+      const corner = { x: upper.x, y: lower.y - off * way };
+      const end = { x: lower.x - (way * box.width) / 2, y: corner.y };
+      points = [upper, corner, end];
+      if (dy < 0) points.reverse();
+      if (dist(corner, end) > dist(upper, corner)) side = -shift * way;
     } else if (shift && Math.abs(dx) >= (dy > 0 ? a : b).width / 2 + EDGE_BEND_ROOM) {
       const [upper, lower, top] = dy > 0 ? [from, p3, a] : [to, p0, b];
       // Where the lower node is: 1 to the right of the upper one, -1 to the left.

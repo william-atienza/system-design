@@ -53,17 +53,18 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'ledger', 'transfers', 'ledger', 'app', 'ledger', null, null, 'ledger', 'transfers',
     'ledger', null, 'transfers', 'ledger', null, 'transfers', 'app', 'app',
   ],
+  // The stills `alt-serializable` and `costs` are null.
   // prettier-ignore
   [B3]: [
-    'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
-    'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
-    'app', 'app',
+    'accounts', 'app', 'online-banking', 'accounts', 'accounts', 'payments', 'accounts',
+    'accounts', 'accounts', 'app', 'accounts', 'accounts', 'payments', 'accounts', null,
+    'accounts', 'accounts', 'accounts', 'accounts', null, 'app', 'accounts',
   ],
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
   [B5]: [
-    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'merchant', 'app',
-    'ledger', 'merchant', 'ledger', null, 'merchant', 'ledger', 'ledger', 'ledger',
+    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'holds', 'app',
+    'ledger', 'merchant', 'ledger', null, 'merchant', 'holds', 'ledger', 'ledger',
   ],
   // prettier-ignore
   [B7]: [
@@ -305,7 +306,7 @@ for (const url of Object.keys(ENDS))
 test('B3 at 375 px: two messages at rest are whole, reduce (RSP-10)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, B3, 375);
-  for (const at of [3, 7, 14, 19]) {
+  for (const at of [3, 4, 7, 8, 14, 19]) {
     await seek(page, at);
     const found = await cut(page, '.ls-packet__shape, .ls-packet .ls-tag');
     expect(found.seen, `step ${String(at)}`).toBe(4);

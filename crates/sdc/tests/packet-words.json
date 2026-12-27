@@ -71,6 +71,7 @@
     "total": "TOTAL",
     "transfer": "TRANSFER",
     "void": "VOID",
+    "withdraw": "WITHDRAW",
     "yes": "YES"
   }
 }

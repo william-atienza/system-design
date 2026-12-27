@@ -47,10 +47,14 @@ export function makeContext(
       const from = nodes.get(e.from);
       const to = nodes.get(e.to);
       if (!from || !to) continue;
-      // NEP-18 rule 3b: a pair from above ends at the top port of the same box.
+      // NEP-18 rules 3b and 3c: another pair, from above, ends at the top port of the lower box.
+      const [upper, lower] = to.y > from.y ? [from, to] : [to, from];
       const busy = spec.edges.some(
         (o) =>
-          o.shift && o.to === e.to && to.y - (nodes.get(o.from)?.y ?? to.y) >= EDGE_VERTICAL_MIN,
+          o.shift &&
+          o.to === lower.id &&
+          o.from !== upper.id &&
+          lower.y - (nodes.get(o.from)?.y ?? lower.y) >= EDGE_VERTICAL_MIN,
       );
       routes.set(e.id, route(from, to, e.shift, busy));
     }

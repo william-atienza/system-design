@@ -1,5 +1,5 @@
 // Builds the one SVG sprite of the Ledger Sheet icon family (P0-07; ICO-1 to ICO-7, PERF-4):
-// the 21 actor icons, the state cue glyphs and the static money marks. `manifest.json` lists the
+// the 22 actor icons, the state cue glyphs and the static money marks. `manifest.json` lists the
 // symbols in sprite order; `src/<id>.svg` holds the artwork of each. The output is a pure function
 // of those files, so two builds give the same bytes.
 //

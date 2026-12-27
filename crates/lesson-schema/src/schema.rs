@@ -585,7 +585,7 @@ pub fn json_schema() -> Value {
                 }),
                 &["id", "model", "seed"],
             ),
-            "icon": { "description": "One of the 21 actor icons.", "enum": names(&Icon::ALL) },
+            "icon": { "description": "One of the 22 actor icons.", "enum": names(&Icon::ALL) },
             "zone": {
                 "description": "A trust zone.",
                 "enum": names(&[Zone::Customer, Zone::Edge, Zone::Services, Zone::Data, Zone::External]),
@@ -1697,7 +1697,7 @@ mod tests {
     #[test]
     fn enums_match_serde_names() {
         let s = json_schema();
-        assert_eq!(s["$defs"]["icon"]["enum"].as_array().unwrap().len(), 21);
+        assert_eq!(s["$defs"]["icon"]["enum"].as_array().unwrap().len(), 22);
         assert_eq!(s["$defs"]["faultKind"]["enum"][4], "crash-before-commit");
         assert_eq!(s["$defs"]["partName"]["enum"][5], "trade-offs");
         assert_eq!(

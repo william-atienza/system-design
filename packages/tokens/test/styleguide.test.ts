@@ -75,7 +75,7 @@ void test('every specimen of the checklist exists, once', () => {
   for (const id of specimens) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, `bad id ${id}`);
 });
 
-void test('the 21 actor icons and the glyphs each have a specimen row', () => {
+void test('the 22 actor icons and the glyphs each have a specimen row', () => {
   for (const { id } of readManifest()) {
     const slug = id.replace(/^actor-/, 'icon-');
     assert.ok(specimens.includes(slug), `no specimen for ${id}`);

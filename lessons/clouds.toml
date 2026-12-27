@@ -1575,14 +1575,15 @@ boxes = [
   { actor = "authorisation", job = "authorisation" },
   { actor = "sweeper", job = "scheduler" },
   { actor = "ledger", job = "records" },
+  { actor = "holds", job = "records" },
 ]
 
 [[lessons.behaviours]]
 name = "The check and its write: one transaction"
 runs = ["no-hold-quiet", "no-hold-two-channels", "hold-two-channels", "hold-amount-match", "hold-reference-match"]
-aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
-azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the holds and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
-gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the holds and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+aws   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the entries and the holds, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
+azure = { claim = "same", setting = "Lock the account row with the table hint UPDLOCK. Then sum the entries and the holds, and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2026-12-26" }
+gcp   = { claim = "same", setting = "Lock the account row with SELECT ... FOR UPDATE. Then sum the entries and the holds, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2026-12-26" }
 
 [[lessons.behaviours]]
 name = "The sweeper runs on a timer"

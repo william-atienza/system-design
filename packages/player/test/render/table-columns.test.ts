@@ -22,6 +22,8 @@ const B3_COLUMNS: Columns = [
   { table: 'accounts', fields: ['balance', 'version'] },
   { table: 'transactions', fields: ['read+version', 'write'] },
 ];
+/** The table of the payments service of B3. */
+const B3_SERVICE: Columns = [{ table: 'withdrawals', fields: ['state', 'attempt'] }];
 const G1_COLUMNS: Columns = [{ table: 'breaks', fields: ['status', 'discrepancy'] }];
 const BIG = '9007199254740993000';
 const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
@@ -113,6 +115,7 @@ void test('B3: each table has its own header, and READ shows the version that wa
 void test('B3 and G1: no run cuts a text or drops a column, at any step and scale', () => {
   for (const [folder, actor, columns] of [
     [B3, 'accounts', B3_COLUMNS],
+    [B3, 'payments', B3_SERVICE],
     [G1, 'breaks', G1_COLUMNS],
   ] as const) {
     const files = readdirSync(new URL(`${folder}/golden/`, LESSONS)).filter((f) =>
@@ -149,7 +152,7 @@ void test('B3 and G1: no run cuts a text or drops a column, at any step and scal
 void test('a table that the scene does not name keeps the default columns', () => {
   const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS.slice(0, 1));
   const { head } = table(last(t), 'accounts', 1);
-  assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'ATTEMPT']);
+  assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'VERSION']);
 });
 
 void test('without named columns the table is as before', () => {
@@ -160,11 +163,20 @@ void test('without named columns the table is as before', () => {
 });
 
 void test('the old row of a crossfade has the columns of the live row', () => {
-  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS);
+  for (const [actor, columns] of [
+    ['accounts', B3_COLUMNS],
+    ['payments', B3_SERVICE],
+  ] as const)
+    crossfades(actor, run(B3, 'read-committed-pair', actor, columns));
+});
+
+function crossfades(actor: string, t: Timeline): void {
   let twins = 0;
   for (let p = 1; p < t.frames.length - 1; p++) {
     const { tree } = stageTree(transitionAt(t, p), { scale: SCENE_SCALE_MIN });
-    for (const old of nodes(tree, (n) => (attr(n, 'data-id') ?? '').startsWith('old:'))) {
+    for (const old of nodes(tree, (n) =>
+      (attr(n, 'data-id') ?? '').startsWith(`old:row:${actor}/`),
+    )) {
       const id = (attr(old, 'data-id') ?? '').slice(4);
       const live = nodes(tree, (n) => attr(n, 'data-id') === id)[0];
       assert.ok(live);
@@ -174,7 +186,7 @@ void test('the old row of a crossfade has the columns of the live row', () => {
     }
   }
   assert.ok(twins > 0);
-});
+}
 
 void test('a held amount in a named column keeps its brackets, and a dropped amount its name', () => {
   const { trace } = faulted();

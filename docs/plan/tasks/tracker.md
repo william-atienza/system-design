@@ -689,6 +689,10 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-93 | Expert review of the credit decision lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 14.5 | Pending |
 | P4-94 | Python credit model lab | M5 | Lab Engineer (Python) | Sonnet 5.5 | high | 7.5 h | 19.9 | Pending |
 | P4-95 | Expert review of the credit model lab | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 20.3 | Pending |
+| P4-96 | Idempotency check lab in a Spring Boot service | M5 | Lab Engineer (Java, Kotlin) | Sonnet 5.5 | high | 7.5 h | 14.1 | Pending |
+| P4-97 | Idempotency gateway lab on Spring Cloud Gateway | M5 | Lab Engineer (Java, Kotlin) | Sonnet 5.5 | high | 7.5 h | 14.4 | Pending |
+| P4-98 | Setup instruction for the idempotency check | M5 | Technical Writer | Sonnet 5.5 | high | 7.5 h | 14.7 | Pending |
+| P4-99 | Expert and security review of the idempotency check labs | M5 | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 15.1 | Pending |
 | P4-15 | Labs for the remaining R1 designs | After M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 37.5 h | 15.5 | Pending |
 | P4-16 | Link labs into the knowledge graph | After M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 15.5 | Pending |
 | P4-60 | Swift lab template, toolchain pin and CI cell | After M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 15.9 | Pending |

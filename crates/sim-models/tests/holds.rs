@@ -20,12 +20,14 @@ mod holds {
     use std::time::Instant;
 
     use sim_core::model::{self, Finished, Request};
-    use sim_core::trace::{Amount, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
+    use sim_core::trace::{
+        Amount, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Side, Value,
+    };
     use sim_core::{Currency, Error, Money, Slug, Text};
     use sim_models::holds::{
         AUTHORISED, AVAILABLE_NOT_NEGATIVE, AccountHolds, CAPTURE_AFTER, CAPTURED, DESIGN, ENDING,
-        HOLD_FOR, HOLDS_CLOSED, HoldStatus, LATENCY, LEDGER_MATCHES_POSTINGS, MARKERS, OPENING,
-        State, TRANSFER, TRANSFER_AFTER,
+        HOLD_FOR, HOLDS_CLOSED, HoldStatus, LATENCY, MARKERS, OPENING, State, TRANSFER,
+        TRANSFER_AFTER,
     };
 
     /// The seed of each run of the lesson.
@@ -192,10 +194,10 @@ mod holds {
             .collect()
     }
 
-    /// Ledger, held and available, in minor units.
+    /// Balance, held and available, in minor units.
     fn balances(f: &Finished<State>) -> (i128, i128, i128) {
         (
-            f.state.ledger_balance().minor(),
+            f.state.ledger_balance().unwrap().minor(),
             f.state.held().minor(),
             f.state.available().unwrap().minor(),
         )
@@ -236,7 +238,7 @@ mod holds {
             let at = |k: &str| amounts.get(k).copied().unwrap_or_default();
             let line = (
                 e.t.as_millis(),
-                at("ledger"),
+                at("balance"),
                 at("held"),
                 at("available"),
                 status.clone(),
@@ -247,6 +249,34 @@ mod holds {
             out.push(line);
         }
         out
+    }
+
+    /// The entries of the trace: `(posting, transfer, account, side, minor units)`.
+    fn entries(f: &Finished<State>) -> Vec<(String, String, String, Side, i128)> {
+        f.run
+            .trace
+            .events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::PostEntry(p) => Some((
+                    p.entry.as_str().to_owned(),
+                    p.transfer.as_str().to_owned(),
+                    p.account.as_str().to_owned(),
+                    p.side,
+                    p.amount.minor,
+                )),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The balance of a liability account from the entries of the trace: credits minus debits.
+    fn owed(f: &Finished<State>, account: &str) -> i128 {
+        entries(f)
+            .iter()
+            .filter(|e| e.2 == account)
+            .map(|e| if e.3 == Side::Cr { e.4 } else { -e.4 })
+            .sum()
     }
 
     fn line(
@@ -320,9 +350,9 @@ mod holds {
                 line(560, 38_160, 12_000, 26_160, "held"),
             ]
         );
-        // The customer is short of 120.00 EUR, and the ledger balance is right.
+        // The customer is short of 120.00 EUR, and the balance is right.
         assert_eq!(last(&f, HOLDS_CLOSED), (12_000, 12_000));
-        assert_eq!(last(&f, LEDGER_MATCHES_POSTINGS), (38_160, 0));
+        assert_eq!(last(&f, "debits-equal-credits"), (61_840, 0));
     }
 
     #[test]
@@ -357,36 +387,82 @@ mod holds {
         assert!(markers(&f).contains(&"hold-not-found"));
     }
 
-    /// The table of the scene is the state of the model, and each entry has two legs.
-    #[test]
-    fn the_rows_and_the_journal_agree_in_each_run() {
-        for f in [
+    fn lesson_runs() -> [Finished<State>; 6] {
+        [
             no_hold_quiet(),
             no_hold_two_channels(),
             hold_two_channels(),
             hold_amount_match(),
             hold_reference_match(),
             hold_late_capture(),
-        ] {
-            for (_, ledger, held, available, _) in table(&f) {
-                assert_eq!(available, ledger - held);
+        ]
+    }
+
+    /// The figures of the scene come from the records: the entries and the hold.
+    #[test]
+    fn the_figures_are_calculated_from_the_records_in_each_run() {
+        for f in lesson_runs() {
+            for (_, balance, held, available, status) in table(&f) {
+                assert_eq!(available, balance - held);
+                assert_eq!(held, if status == "held" { 12_000 } else { 0 });
             }
             let end = table(&f).pop().unwrap();
             assert_eq!((end.1, end.2, end.3), balances(&f));
-            assert_eq!(f.state.posted("customer").unwrap().minor(), end.1);
-            assert_eq!(f.state.journal().len() % 2, 0);
-            let all: i128 = [
-                "customer",
-                "settlement-bank",
-                "card-scheme",
-                "outgoing-transfers",
-            ]
-            .iter()
-            .map(|a| f.state.posted(a).unwrap().minor())
-            .sum();
-            assert_eq!(all, 0);
+            assert_eq!(owed(&f, "customer"), end.1);
             assert_eq!(markers(&f).last(), Some(&"done"));
         }
+    }
+
+    /// Each posting is Dr, then Cr, with one amount. The ledger only adds entries: the trace has
+    /// no other event that writes to it, and no posting has the number of an earlier one.
+    #[test]
+    fn each_posting_balances_and_none_changes() {
+        for f in lesson_runs() {
+            let all = entries(&f);
+            for (n, two) in all.chunks(2).enumerate() {
+                assert_eq!(two[0].0, format!("e{}", n + 1));
+                assert_eq!(two[0].0, two[1].0);
+                assert_eq!((two[0].3, two[1].3), (Side::Dr, Side::Cr));
+                assert_eq!(two[0].4, two[1].4);
+            }
+            assert_eq!(f.state.ledger().lines().len(), all.len());
+            for e in f.run.trace.events() {
+                let row = matches!(e.payload, Payload::RowInsert(_) | Payload::RowUpdate(_));
+                assert!(!row || e.actor.as_ref().unwrap().as_str() == "holds");
+            }
+        }
+    }
+
+    /// The accounts and the sides. A debit makes the deposit of the customer smaller.
+    #[test]
+    fn each_movement_has_its_two_accounts() {
+        let entry = |n: &str, of: &str, account: &str, side, minor| {
+            (n.to_owned(), of.to_owned(), account.to_owned(), side, minor)
+        };
+        assert_eq!(
+            entries(&no_hold_two_channels()),
+            [
+                entry("e1", "opening", "bank-cash", Side::Dr, 50_000),
+                entry("e1", "opening", "customer", Side::Cr, 50_000),
+                entry("e2", "tr-1", "customer", Side::Dr, 45_000),
+                entry("e2", "tr-1", "transfers", Side::Cr, 45_000),
+                entry("e3", "auth-1", "customer", Side::Dr, 11_840),
+                entry("e3", "auth-1", "cards", Side::Cr, 11_840),
+            ]
+        );
+    }
+
+    /// A hold and its end are not postings: money moves only at the capture.
+    #[test]
+    fn a_hold_posts_nothing() {
+        for ending in ["capture", "reversal"] {
+            let f = run("hold-reference", &[(ENDING, word(ending))], &[lost_end()]);
+            assert_eq!(f.state.hold(), Some(HoldStatus::Expired));
+            assert_eq!(entries(&f).len(), 2);
+        }
+        let f = run("hold-reference", &[(ENDING, word("reversal"))], &[]);
+        assert_eq!(f.state.hold(), Some(HoldStatus::Released));
+        assert_eq!(entries(&f).len(), 2);
     }
 
     // ---- Why the runs give this result -------------------------------------------------------
@@ -423,8 +499,8 @@ mod holds {
     #[test]
     fn a_capture_credits_the_card_scheme() {
         let f = hold_reference_match();
-        assert_eq!(f.state.posted("card-scheme").unwrap().minor(), 11_840);
-        assert_eq!(f.state.posted("outgoing-transfers").unwrap().minor(), 0);
+        assert_eq!(owed(&f, "cards"), 11_840);
+        assert_eq!(owed(&f, "transfers"), 0);
     }
 
     /// MF-24, fault `lost-end`, seed 42: nothing tells the bank that the payment is over.
@@ -461,7 +537,7 @@ mod holds {
 
     #[test]
     fn a_lost_release_is_sent_again() {
-        let lost = fault("lost", "drop", "sweeper-to-ledger", &[]);
+        let lost = fault("lost", "drop", "sweeper-to-holds", &[]);
         let f = run("hold-reference", &[], &[lost_end(), lost]);
         assert_eq!(f.state.hold(), Some(HoldStatus::Expired));
         assert_eq!(balances(&f), (50_000, 0, 50_000));
@@ -556,7 +632,7 @@ mod holds {
         ] {
             let f = run(design, &[], &[]);
             let trace = &f.run.trace;
-            assert_eq!(trace.actors().len(), if has { 6 } else { 5 });
+            assert_eq!(trace.actors().len(), if has { 7 } else { 6 });
             assert_eq!(
                 trace.edges().iter().any(|e| e.from.as_str() == "sweeper"),
                 has

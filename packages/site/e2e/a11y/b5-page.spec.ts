@@ -77,54 +77,99 @@ lessonPageTests({
     missing: ['late-capture', 'costs'],
   },
   scene: [
-    { step: 'stakes', node: 'ledger', shows: ['ledgerposted500.00 EUR'], not: ['auth-1'] },
+    {
+      step: 'stakes',
+      node: 'ledger',
+      shows: ['bank cash500.00 EUR', 'customer500.00 EUR'],
+      not: ['cards'],
+    },
+    { step: 'stakes', node: 'holds', shows: ['balancecalculated500.00 EUR'], not: ['auth-1'] },
     { step: 'reads', node: 'merchant', shows: ['AUTHORISED'] },
-    { step: 'good-day', node: 'ledger', shows: ['ledgerposted381.60 EUR'] },
-    { step: 'no-record', node: 'ledger', shows: ['availablefree500.00 EUR'], not: ['auth-1'] },
-    { step: 'transfer-passes', node: 'ledger', shows: ['availablefree50.00 EUR'] },
+    { step: 'good-day', node: 'ledger', shows: ['customer118.40 EUR', 'cards118.40 EUR'] },
+    { step: 'good-day', node: 'holds', shows: ['balancecalculated381.60 EUR'] },
+    {
+      step: 'no-record',
+      node: 'holds',
+      shows: ['availablecalculated500.00 EUR'],
+      not: ['auth-1'],
+    },
+    {
+      step: 'transfer-passes',
+      node: 'ledger',
+      shows: ['customer450.00 EUR', 'transfers450.00 EUR'],
+    },
+    { step: 'transfer-passes', node: 'holds', shows: ['availablecalculated50.00 EUR'] },
     { step: 'transfer-passes', node: 'app', shows: ['DONE'] },
-    { step: 'overdrawn', node: 'ledger', shows: ['availablefree−68.40 EUR'] },
+    // The table shows the last 4 entries. The opening posting is in the count.
+    { step: 'overdrawn', node: 'ledger', shows: ['+2', 'customer450.00 EUR', 'cards118.40 EUR'] },
+    { step: 'overdrawn', node: 'holds', shows: ['availablecalculated−68.40 EUR'] },
+    // A hold is a record: the ledger has only its opening posting.
+    { step: 'hold', node: 'ledger', shows: ['customer500.00 EUR'], not: ['120.00 EUR'] },
     {
       step: 'hold',
-      node: 'ledger',
-      shows: ['ledgerposted500.00 EUR', 'availablefree380.00 EUR', 'auth-1held120.00 EUR'],
+      node: 'holds',
+      shows: [
+        'balancecalculated500.00 EUR',
+        'heldcalculated120.00 EUR',
+        'availablecalculated380.00 EUR',
+        'auth-1held120.00 EUR',
+      ],
     },
     { step: 'refused', node: 'app', shows: ['REJECTED'] },
-    { step: 'refused', node: 'ledger', shows: ['availablefree380.00 EUR'] },
-    { step: 'captured', node: 'ledger', shows: ['availablefree381.60 EUR', 'auth-1captured'] },
+    { step: 'refused', node: 'ledger', shows: ['customer500.00 EUR'], not: ['450.00 EUR'] },
+    { step: 'refused', node: 'holds', shows: ['availablecalculated380.00 EUR'] },
+    // The capture adds a posting, and the opening posting does not change.
+    {
+      step: 'captured',
+      node: 'ledger',
+      shows: ['bank cash500.00 EUR', 'customer118.40 EUR', 'cards118.40 EUR'],
+    },
+    {
+      step: 'captured',
+      node: 'holds',
+      shows: ['availablecalculated381.60 EUR', 'auth-1captured120.00 EUR'],
+    },
     {
       step: 'orphan',
-      node: 'ledger',
-      shows: ['ledgerposted381.60 EUR', 'availablefree261.60 EUR', 'auth-1held120.00 EUR'],
+      node: 'holds',
+      shows: [
+        'balancecalculated381.60 EUR',
+        'availablecalculated261.60 EUR',
+        'auth-1held120.00 EUR',
+      ],
     },
-    { step: 'swept', node: 'ledger', shows: ['availablefree500.00 EUR', 'auth-1expired'] },
-    { step: 'late-transfer', node: 'ledger', shows: ['availablefree50.00 EUR'] },
-    { step: 'late-capture', node: 'ledger', shows: ['availablefree−68.40 EUR'] },
+    {
+      step: 'swept',
+      node: 'holds',
+      shows: ['availablecalculated500.00 EUR', 'auth-1expired120.00 EUR'],
+    },
+    { step: 'late-transfer', node: 'holds', shows: ['availablecalculated50.00 EUR'] },
+    { step: 'late-capture', node: 'holds', shows: ['availablecalculated−68.40 EUR'] },
   ],
   hops: [
     {
       step: 'good-day',
       count: 8,
       newest: 'Card processor → Account ledger CAPTURE 118.40 EUR 20 ms',
-      meters: ['560 ms', '0'],
+      meters: ['560 ms', '118.40 EUR'],
     },
     {
       step: 'capture-late',
       count: 7,
       newest: 'Merchant → Card processor CAPTURE 118.40 EUR 20 ms',
-      meters: ['540 ms', '0'],
+      meters: ['540 ms', '0.00 EUR'],
     },
     {
       step: 'overdrawn',
       count: 12,
       newest: 'Authorisation → Mobile app DONE 20 ms',
-      meters: ['960 ms', '0'],
+      meters: ['960 ms', '568.40 EUR'],
     },
     {
       step: 'swept',
       count: 9,
-      newest: 'Hold sweeper → Account ledger RELEASE 120.00 EUR 20 ms',
-      meters: ['2 880 ms', '0'],
+      newest: 'Hold sweeper → Holds and balances RELEASE 20 ms',
+      meters: ['2 880 ms', '0.00 EUR'],
     },
   ],
   axe: ['overdrawn', 'captured', 'orphan', 'decide-late-capture'],
@@ -190,21 +235,27 @@ lessonPageTests({
   ],
 });
 
-test('at 375 px the ledger is in the window where its rows change, reduce', async ({ page }) => {
+test('at 375 px the changed records are in the window, reduce', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(PAGE);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  // Each step whose text says a new row or balance of the ledger, but `transfer-passes`, which ends
-  // at the app. The window cuts no text of it.
-  for (const position of [3, 7, 8, 10, 11, 12, 14, 15, 16, 17]) {
+  // Each step whose text says a new posting, hold or balance, but `transfer-passes` and
+  // `late-transfer`, which end at the app. The window cuts no text of the 2 tables. At `swept`
+  // the ledger does not change, and the window has the full table of the holds only. `by-amount` and
+  // `expiry` end at the merchant: there the window has the last 2 rows of the holds.
+  for (const position of [3, 7, 8, 10, 11, 12, 14, 15, 17]) {
     const cut = await page.evaluate((p) => {
       (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(p);
       const frame = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
-      const texts = document.querySelectorAll('.ls-scene [data-id="node:ledger"] text');
-      // The amount tags of the capture and the release are whole too.
+      const of = (id: string) => [
+        ...document.querySelectorAll(`.ls-scene [data-id="node:${id}"] text`),
+      ];
+      const holds = p === 11 || p === 14 ? of('holds').slice(-6) : of('holds');
+      const texts = p === 15 ? holds : [...of('ledger'), ...holds];
+      // The slip of the release is whole too. The figures come before the slip of the capture.
       const tags = [...document.querySelectorAll('.ls-scene .ls-packet')]
-        .filter((e) => /CAPTURE|RELEASE/.test(e.textContent))
+        .filter((e) => /RELEASE/.test(e.textContent))
         .filter((e) => {
           const box = e.getBoundingClientRect();
           return (

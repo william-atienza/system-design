@@ -90,7 +90,7 @@ const OPTIONS: readonly (readonly [string, Readonly<Record<string, readonly stri
   [
     `${B5}azure/`,
     {
-      'Account ledger': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
+      'Account ledger, Holds and balances': ['Azure SQL Database', 'Azure Database for PostgreSQL'],
       'Hold sweeper': ['Azure Functions, timer trigger', 'Azure SQL Database, elastic jobs'],
     },
   ],
@@ -167,7 +167,12 @@ const LESSONS = [
     // The sweeper is not in the scene before the fix.
     url: B5,
     open: 'hold',
-    boxes: { Authorisation: OWN, 'Hold sweeper': SCHEDULER, 'Account ledger': DATABASE },
+    boxes: {
+      Authorisation: OWN,
+      'Hold sweeper': SCHEDULER,
+      'Account ledger': DATABASE,
+      'Holds and balances': DATABASE,
+    },
     sentence: undefined,
   },
   {
