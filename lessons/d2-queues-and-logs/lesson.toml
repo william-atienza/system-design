@@ -202,7 +202,7 @@ part = "break"
 card = "failure"
 marker = "payment-posted"
 
-# 4. The fix (log-late): events 0 to 11, 12 to 17 and 18 to 34.
+# 4. The fix (log-late): events 0 to 10, 11 to 16 and 17 to 30.
 [[steps]]
 id = "account-key"
 part = "fix"
@@ -221,7 +221,7 @@ part = "fix"
 card = "mechanism"
 marker = "payment-posted"
 
-# 5. Alternatives (log-retry-late): events 0 to 30 and 31 to 40.
+# 5. Alternatives (log-retry-late): events 0 to 25 and 26 to 34.
 [[steps]]
 id = "event-key"
 part = "alternatives"
@@ -234,7 +234,7 @@ part = "alternatives"
 card = "decision"
 marker = "redelivered"
 
-# 6. Trade-offs (log-poison): events 0 to 36, 37 to 50 and 51 to 63. `costs` is a still.
+# 6. Trade-offs (log-poison): events 0 to 31, 32 to 43 and 44 to 53. `costs` is a still.
 [[steps]]
 id = "cannot-read"
 part = "trade-offs"
@@ -273,7 +273,7 @@ part = "when-not"
 card = "decision"
 marker = "payment-posted"
 
-# 8. Compliance notes (queue-discard): events 0 to 56 and 57 to 59. `audit` is a still.
+# 8. Compliance notes (queue-discard): events 0 to 54 and 55 to 57. `audit` is a still.
 [[steps]]
 id = "no-store"
 part = "compliance"

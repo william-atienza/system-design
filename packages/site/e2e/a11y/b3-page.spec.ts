@@ -86,33 +86,35 @@ lessonPageTests({
   scene: [
     { step: 'stakes', node: 'ledger', shows: ['bank', 'wallet', '500.00 EUR'] },
     { step: 'good-day', node: 'accounts', shows: ['wallet300.00 EURv3'] },
-    // READ with its version, then WRITE, of each withdrawal (P1-255).
+    // READ with its version, then WRITE, of each withdrawal (P1-255). The service knows them. The
+    // database has no table with these rows.
+    {
+      step: 'both-read',
+      node: 'payments',
+      shows: ['KEYSTATEATTEMPT', 'KEYREADWRITE', 'w-2500.00 EUR v1—'],
+    },
     {
       step: 'both-read',
       node: 'accounts',
-      shows: ['KEYBALANCEVERSION', 'KEYREADWRITE', 'w-2500.00 EUR v1—'],
+      shows: ['KEYBALANCEVERSION'],
+      not: ['READ', 'w-1'],
     },
     {
       step: 'lost-update',
-      node: 'accounts',
+      node: 'payments',
       shows: ['w-1500.00 EUR v1380.00 EUR', 'w-2500.00 EUR v1420.00 EUR'],
     },
     { step: 'second-waits', node: 'online-banking', shows: ['WAITING'] },
     { step: 'second-waits', node: 'payments', shows: ['w-1processing1', 'w-2blocked1'] },
     { step: 'replaced', node: 'accounts', shows: ['420.00 EUR'] },
-    { step: 'version-check', node: 'payments', shows: ['w-1committed1', 'w-2aborted1'] },
     {
       step: 'version-check',
-      node: 'accounts',
-      shows: ['wallet380.00 EURv2', 'w-2500.00 EUR v1—'],
+      node: 'payments',
+      shows: ['w-1committed1', 'w-2aborted1', 'w-2500.00 EUR v1—'],
     },
-    {
-      step: 'retry',
-      node: 'accounts',
-      shows: ['wallet300.00 EURv3', 'w-2380.00 EUR v2300.00 EUR'],
-      not: ['420.00 EUR'],
-    },
-    { step: 'retry', node: 'payments', shows: ['w-2committed2'] },
+    { step: 'version-check', node: 'accounts', shows: ['wallet380.00 EURv2'] },
+    { step: 'retry', node: 'accounts', shows: ['wallet300.00 EURv3'], not: ['420.00 EUR'] },
+    { step: 'retry', node: 'payments', shows: ['w-2committed2', 'w-2380.00 EUR v2300.00 EUR'] },
     { step: 'alt-deadlock', node: 'payments', shows: ['w-1blocked1', 'w-2aborted1'] },
     { step: 'limit-broken', node: 'accounts', shows: ['wallet-1', '0.00 EUR', '−100.00 EUR'] },
     { step: 'serializable-aborts', node: 'payments', shows: ['w-2aborted1'] },

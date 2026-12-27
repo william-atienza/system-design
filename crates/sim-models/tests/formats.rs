@@ -31,7 +31,7 @@ mod formats {
     use std::time::Instant;
 
     use sim_core::model::{self, Finished, Request};
-    use sim_core::trace::{FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
+    use sim_core::trace::{Event, FaultEcho, Fields, InvariantStatus, Payload, Quantity, Value};
     use sim_core::{Currency, Error, Money, Slug, Text, Trace};
     use sim_models::formats::codec::{
         Default, Field, Format, FormatError, Kind, MAX_DEPTH, MAX_FIELDS, MAX_MESSAGE, MAX_TEXT,
@@ -1034,6 +1034,50 @@ mod formats {
                 &[registry_down(86_400_000)],
             );
             assert_eq!(posted(&f), RIGHT);
+        }
+    }
+
+    /// The registry keeps an ID for each version that it accepted, and nothing for the others.
+    #[test]
+    fn the_registry_keeps_only_accepted_versions() {
+        let rows = |f: &Finished<State>| -> Vec<(String, Vec<(String, Value)>)> {
+            let cells = |r: &Fields| {
+                r.iter()
+                    .map(|(n, v)| (n.as_str().to_owned(), v.clone()))
+                    .collect()
+            };
+            f.state
+                .registry()
+                .rows()
+                .map(|(k, r)| (k.as_str().to_owned(), cells(r)))
+                .collect()
+        };
+        let version = |n: &str| (format!("v{n}"), vec![("id".to_owned(), word(n))]);
+        let refused = run(AVRO_CHECKED, &[]);
+        assert_eq!(rows(&refused), [version("1")]);
+        assert!(refused.run.trace.events().iter().any(|e| {
+            matches!(&e.payload, Payload::Send(p) if p.op.as_str() == "no")
+                && e.annotations.marker == Some(slug("change-refused"))
+        }));
+        let accepted = run(AVRO_ONE_WAY, &[]);
+        assert_eq!(rows(&accepted), [version("1"), version("2")]);
+        assert!(markers(&accepted.run.trace).contains(&"change-accepted"));
+    }
+
+    /// A record of the log has no status: no row changes after the append.
+    #[test]
+    fn a_log_row_never_changes() {
+        for words in [JSON_RENAME, AVRO_CHECKED, AVRO_ONE_WAY] {
+            let f = run(words, &[]);
+            let logs = |e: &&Event| match &e.payload {
+                Payload::RowInsert(p) => {
+                    assert!(p.table.as_str() != "log" || p.row.get(&slug("status")).is_none());
+                    false
+                }
+                Payload::RowUpdate(p) => p.table.as_str() == "log",
+                _ => false,
+            };
+            assert_eq!(f.run.trace.events().iter().filter(logs).count(), 0);
         }
     }
 

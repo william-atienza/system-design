@@ -872,7 +872,7 @@ mod isolation {
         t.events()
             .iter()
             .filter_map(|e| match &e.payload {
-                Payload::Send(s) if s.op.as_str() != "withdraw" => Some(s.op.as_str()),
+                Payload::Send(s) if s.op.as_str() != "debit" => Some(s.op.as_str()),
                 _ => None,
             })
             .collect()
@@ -913,12 +913,12 @@ mod isolation {
             params.push((MAX_ATTEMPTS, q(max, "attempts")));
             let f = run_with(isolation, &params, &[pair(0, Some(INTERLEAVED))]);
             let t = &f.run.trace;
-            assert_eq!(messages(t, "app-to-payments"), [("withdraw", "w-1")]);
+            assert_eq!(messages(t, "app-to-payments"), [("debit", "w-1")]);
             assert_eq!(messages(t, "payments-to-app"), [(one, "w-1")]);
             let web = "online-banking";
             assert_eq!(
                 messages(t, "online-banking-to-payments"),
-                [("withdraw", "w-2")]
+                [("debit", "w-2")]
             );
             assert_eq!(messages(t, "payments-to-online-banking"), [(two, "w-2")]);
             for (actor, word) in [("app", one), (web, two)] {

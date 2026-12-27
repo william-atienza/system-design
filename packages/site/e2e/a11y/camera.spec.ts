@@ -56,9 +56,9 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // The stills `alt-serializable` and `costs` are null.
   // prettier-ignore
   [B3]: [
-    'accounts', 'app', 'online-banking', 'accounts', 'accounts', 'payments', 'accounts',
-    'accounts', 'accounts', 'app', 'accounts', 'accounts', 'payments', 'accounts', null,
-    'accounts', 'accounts', 'accounts', 'accounts', null, 'app', 'accounts',
+    'accounts', 'app', 'online-banking', 'payments', 'payments', 'payments', 'accounts',
+    'payments', 'payments', 'app', 'accounts', 'payments', 'payments', 'accounts', null,
+    'accounts', 'payments', 'payments', 'accounts', null, 'app', 'accounts',
   ],
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
@@ -100,10 +100,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
   // The stills `costs`, `which` and `when-not` are null. The last run is `queue-discard`.
+  // `cannot-read` ends on the `CONFIRM` to Payments service. At 320 px the full broker is not in
+  // that window: it is 19 px too high.
   // prettier-ignore
   [D2]: [
     'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
-    'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'worker-1', 'broker',
+    'broker', { 375: 'broker', 320: 'payments' }, 'dead-letters', 'broker', null, null, null,
+    'worker-1', 'broker',
   ],
   // The stills `options` and `costs` are null. The last run is `inbox-late-replay`.
   // prettier-ignore
@@ -124,7 +127,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   ],
   // prettier-ignore
   [E2]: [
-    'third-party', 'bank-app', 'bank-app', 'limits', 'third-party', 'bank-app', null, 'limits',
+    'third-party', 'bank-app', 'bank-app', 'api', 'third-party', 'bank-app', null, 'api',
     'third-party', null, null, null, null, 'bank-app', 'third-party',
   ],
   // The still `options` is null. The last run is `stand-in-replay-first`.

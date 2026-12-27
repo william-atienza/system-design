@@ -50,10 +50,17 @@ lessonPageTests({
     missing: [],
   },
   scene: [
-    { step: 'good-day', node: 'limits', shows: ['LIMIT', '4 requests'] },
+    // A limiter keeps a limit and what remains, and no status. A shared limit is one row.
+    {
+      step: 'good-day',
+      node: 'limits',
+      shows: ['KEYLIMITREMAINING', 'all-clients40'],
+      not: ['STATUS', 'allowed'],
+    },
     { step: 'app-rejected', node: 'bank-app', shows: ['REJECTED'] },
-    { step: 'app-rejected', node: 'limits', shows: ['bank-app', 'rejected', '4 requests'] },
-    { step: 'app-allowed', node: 'limits', shows: ['2 requests'], not: ['rejected'] },
+    { step: 'app-rejected', node: 'limits', shows: ['all-clients40'], not: ['rejected'] },
+    { step: 'own-bucket', node: 'limits', shows: ['third-party20', 'bank-app22'] },
+    { step: 'app-allowed', node: 'limits', shows: ['third-party20', 'bank-app20'] },
     { step: 'app-allowed', node: 'bank-app', shows: ['DONE'] },
     // The chip of a client is its last reply.
     { step: 'payments-stopped', node: 'third-party', shows: ['DONE'], not: ['REJECTED'] },

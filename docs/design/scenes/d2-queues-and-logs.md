@@ -31,14 +31,14 @@ Sources:
 - The rail to Dead letters has one bend, 16 px above the store. The bend is between the broker and worker 2, so the rail goes through no node (SDC094). Dead letters is at x 712: the tags of `DEAD` end inside the window at 768 px.
 - The workers write the ledger in place. The ledger has no edge (ST-17).
 - All the boxes are in Data (ST-10). Two zones need 48 px between them (ID-10), and the ledger is beside Payments service. The lesson teaches no zone boundary. B7 also has one zone.
-- The broker table shows `status`, then `sent` for a queue ("3 times") and `partition` for a log (K-7). The table cannot name its columns: a queue row and a log row have only `status` in common (SDC096).
+- The broker table shows only what a broker keeps. A queue row has `sent` ("3 times"), and then `deleted`, struck through (K-8). A log row has `partition` and `offset`, and does not change. The table cannot name its columns: a queue row and a log row have no field in common (SDC096).
 - With the account as the key, the key tag of a packet reads "k:w-a" for `wallet-a`.
 - Each packet label is a full word: `PAY`, `REVERSE`, `CONFIRM`, `COMMIT`, `DEAD`. The cards of steps 2 and 8 say what `CONFIRM` and `COMMIT` do.
 - No step has a stage: the closed list has no stage for a publish (#307).
 
 ## State words
 
-`waiting`, `sent`, `done`, `dead-letter` and `discarded` are the words of a row. `working`, `idle` and `failed` are the words of a worker.
+`deleted` is the word of a queue row. A log row has no word. `working`, `idle` and `failed` are the words of a worker.
 
 ## Runs
 
@@ -63,28 +63,29 @@ A step that binds a marker that is already used is a still (ST-29).
 | #     | Step                | Scenario         | Marker             | Shows                                                                                              |
 | ----- | ------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
 | 1     | `stakes`            | `queue-good`     | `published`        | `PAY` to the broker, the row `p1`, `CONFIRM`                                                       |
-| 2     | `queue`             | `queue-good`     | `delivered`        | `PAY` to worker 1, `REVERSE` to worker 2, 4 ledger lines, 2 `CONFIRM`                              |
+| 2     | `queue`             | `queue-good`     | `delivered`        | `PAY` to worker 1, `REVERSE` to worker 2, 4 ledger lines, 2 `CONFIRM`; the 2 rows are `deleted`    |
 | 3     | `late`              | `queue-late`     | `published`        | `PAY` is late; `REVERSE` arrives at worker 2                                                       |
 | 4     | `ignored`           | `queue-late`     | `reversal-ignored` | `CONFIRM` of worker 2, no ledger line; the two invariants are violated                             |
 | 5     | `not-reversed`      | `queue-late`     | `payment-posted`   | 2 ledger lines, `CONFIRM` of worker 1                                                              |
 | 6     | `account-key`       | `log-late`       | `published`        | `PAY` and `REVERSE` to the broker; `PAY` to worker 1                                               |
-| 7     | `waits`             | `log-late`       | `waits-behind`     | The row `r1` is `waiting`                                                                          |
+| 7     | `waits`             | `log-late`       | `waits-behind`     | The row `r1` has offset 1, behind `p1` in partition 0                                              |
 | 8     | `in-order`          | `log-late`       | `payment-posted`   | 2 ledger lines, `COMMIT`; `REVERSE` to worker 1, 2 ledger lines, `COMMIT`                          |
 | 9     | `event-key`         | `log-retry-late` | `published`        | `REVERSE` to worker 2, which has the chip `FAILED`; the payment posts                              |
 | 10    | `retry`             | `log-retry-late` | `redelivered`      | `REVERSE` a second time to worker 2, 2 ledger lines, `COMMIT`                                      |
-| 11    | `cannot-read`       | `log-poison`     | `read-failed`      | `FAILED` on worker 1; worker 2 posts payment 2; the row `p3` is `waiting`                          |
+| 11    | `cannot-read`       | `log-poison`     | `read-failed`      | `FAILED` on worker 1; worker 2 posts payment 2; the row `p3` has offset 1, behind `p1`             |
 | 12    | `blocked`           | `log-poison`     | `redelivered`      | `PAY` 2 times to worker 1; `DEAD` to the broker and to Dead letters                                |
 | 13    | `dead-letter`       | `log-poison`     | `dead-lettered`    | The row in Dead letters; `PAY` of payment 3, 2 ledger lines, `COMMIT`                              |
 | 14    | `costs`             | `log-poison`     | `dead-lettered`    | Still                                                                                              |
 | 15-16 | `which`, `when-not` | `log-late`       | `payment-posted`   | Stills                                                                                             |
 | 17    | `no-store`          | `queue-discard`  | `read-failed`      | `FAILED` on worker 1; worker 2 posts payments 2 and 3; `p1` is sent 3 times; no Dead letters store |
-| 18    | `deleted`           | `queue-discard`  | `discarded`        | The row `p1` is `discarded`; the money invariant is violated                                       |
+| 18    | `deleted`           | `queue-discard`  | `discarded`        | The row `p1` is `deleted`; the money invariant is violated                                         |
 | 19    | `audit`             | `queue-discard`  | `discarded`        | Still                                                                                              |
 | 20-23 | The decide steps    | `log-late`       | `payment-posted`   | Stills                                                                                             |
 
 ## Known gaps
 
 - At 375 px, one window cannot hold the broker with worker 1 or with Dead letters. With motion, the window follows each packet (RSP-6). So each box that a message goes to is whole in the window during steps 6 and 9 to 13. With reduced motion, the window is on the last node, and an earlier packet can be out of it.
+- At 320 px, step 11 ends on the `CONFIRM` to Payments service. The third row of the broker is then partly below the window. At 375 px the broker is whole.
 - In reduced motion at step 12, the order badge 4 is beside worker 2 and not beside the second `DEAD`. The rail to Dead letters starts between the two rails of worker 2, and a badge does not go across another rail (A11Y-3). A correction needs player code.
 - The model does not hold the later events of an account after a dead letter. Step 22 says so.
 - In Compare mode, the steps that one of the two runs does not have say so in the card (steps 7 and 10 to 14, 17 to 19).

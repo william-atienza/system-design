@@ -35,7 +35,7 @@ supported_faults = ["drop", "crash-before-commit", "crash-after-commit"]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "wallet", name = "Wallet service", icon = "payments-service", zone = "data", x = 168, y = 208 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 808, y = 208 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 808, y = 208, columns = [{ table = "events", fields = ["amount", "sent"] }] },
   { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 448, columns = [{ table = "accounts", fields = ["credits", "balance"] }] },
   { id = "inbox", name = "Inbox", icon = "database", zone = "data", x = 200, y = 584 },
   { id = "notifications", name = "Notifications", icon = "worker", zone = "data", x = 808, y = 416 },

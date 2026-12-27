@@ -37,15 +37,16 @@ supported_faults = ["concurrent-pair"]
 # on the built page. One customer uses two channels, and each channel sends one withdrawal to one
 # payments service. The service writes both stores in place, so no table has an edge (ST-17). The
 # cards name a transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys. The
-# table of the service shows the state of each transaction. The chip of a channel is the state of
-# its request.
+# service has 2 tables: the state of each transaction, and what it read and wrote. The database has
+# no table with those rows, so its box shows the wallets only. The chip of a channel is the state
+# of its request.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "online-banking", name = "Online banking", icon = "browser", zone = "customer", x = 840, y = 64 },
-  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 264, columns = [{ table = "withdrawals", fields = ["state", "attempt"] }] },
-  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 536, columns = [{ table = "accounts", fields = ["balance", "version"] }, { table = "transactions", fields = ["read+version", "write"] }] },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 784, y = 536 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 296, columns = [{ table = "withdrawals", fields = ["state", "attempt"] }, { table = "transactions", fields = ["read+version", "write"] }] },
+  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 528, columns = [{ table = "accounts", fields = ["balance", "version"] }] },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 784, y = 552 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },

@@ -28,7 +28,7 @@ A log keeps events in partitions, in the order of arrival. The key of an event s
 
 ## waits: The reversal waits behind the payment
 
-The reversal is in partition 0, behind the payment. Worker 2 is free, but only worker 1 reads partition 0.
+In partition 0, the reversal is behind the payment. The offset is the place of an event: 0, then 1. Worker 2 is free, but only worker 1 reads partition 0.
 
 ## in-order: Worker 1 posts the payment, then the reversal
 

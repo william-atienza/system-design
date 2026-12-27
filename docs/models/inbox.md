@@ -21,7 +21,7 @@ It reproduces MF-03 (a duplicate deposit notice is credited two times) and MF-05
 
 The model has a small broker of its own. It keeps the delivery contract of the outbox model (P1-05): at least once, with a stable event id. It does not use the code of that model.
 
-The broker delivers the event at `deliver-at`. If no ACK comes in `redeliver-after`, it delivers the event again. Each delivery is a new message with the next `attempt`. A replay at `replay-at` delivers the event again, also when the event is `done`.
+The broker delivers the event at `deliver-at`. If no ACK comes in `redeliver-after`, it delivers the event again. Each delivery is a new message with the next `attempt`. A replay at `replay-at` delivers the event again, also after the ACK.
 
 ## Designs
 
@@ -89,11 +89,13 @@ We calculated these amounts by hand. A test compares each event of each run, wit
 
 | Actor           | Table      | Key        | Fields                                                     |
 | --------------- | ---------- | ---------- | ---------------------------------------------------------- |
-| `broker`        | `events`   | `evt-41`   | `status` (`waiting`, `sent`, `done`), `amount`             |
+| `broker`        | `events`   | `evt-41`   | `amount`, `sent` (the number of deliveries)                |
 | `inbox`         | `inbox`    | `evt-41`   | `status` (`done`, `removed`)                               |
 | `ledger`        | `accounts` | `wallet-a` | `balance`, `credits` (the number of credits for the event) |
 | `notifications` | `messages` | `evt-41`   | `sent` (the number of messages for the event)              |
 
+- The row of the broker has no status, because a real broker keeps none. An ACK changes no field. The [delivery count](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues) is real.
+- The broker is a log here: the row stays after the ACK, because the replay delivers the event again. A queue deletes the event after the ACK.
 - The trace contract has no row delete. A removed row has the status `removed`, and the service reads it as no row. A run removes one row at most.
 - The rows of one transaction are one `concurrent` group: `tx-evt-41`. The second transaction has the group `tx-evt-41-2`.
 - The journal has two legs for each credit, and the ledger component of P1-03 checks them. The trace has no `post-entry` event, because a node with such events shows its postings and not its rows.

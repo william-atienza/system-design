@@ -40,6 +40,20 @@ The late payment is the fault `delay` on `broker-to-worker-1` with `by` 200 ms.
 
 A `crash-before-commit` on `worker-1` also loses the order in the queue. In the log, the other worker gets the partition and starts at the committed offset.
 
+## Tables
+
+A row has only the fields that a real broker keeps. So no message has a status.
+
+| Actor           | Table          | Key        | Fields                                                         |
+| --------------- | -------------- | ---------- | -------------------------------------------------------------- |
+| `broker`, queue | `messages`     | `p1`, `r1` | `sent`: the number of deliveries, then `deleted`               |
+| `broker`, log   | `messages`     | `p1`, `r1` | `partition`, `offset`. A delivery or a commit changes no field |
+| `dead-letters`  | `dead-letters` | `p1`       | `amount`, `sent`                                               |
+
+- A queue deletes a message when a worker confirms it, when it is in the dead-letter store, or when it is discarded. The trace contract has no row delete. So the field `sent` changes to `deleted`, and the player strikes the row through.
+- Queues count the deliveries: SQS has [`ApproximateReceiveCount`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_ReceiveMessage.html), Service Bus has a [delivery count](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues), and Pub/Sub has a [delivery attempt](https://docs.cloud.google.com/pubsub/docs/handling-failures). Service Bus adds 1 when a delivery fails, not when it starts. Pub/Sub counts only if the subscription has a dead-letter topic.
+- A log keeps the partition and the offset of each record. The consumer group keeps its own position ([Kafka consumer](https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)).
+
 ## Invariants
 
 - `account-order`: "Postings of one account in the wrong order". The expected count is 0.
@@ -64,19 +78,19 @@ The model is simpler than a real product:
 
 A run records each marker at most once.
 
-| Marker             | It is on                                                                        |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `published`        | the first event that goes to the broker                                         |
-| `delivered`        | the first event that goes to a worker                                           |
-| `waits-behind`     | the first log row that must wait for an earlier record of its partition         |
-| `payment-posted`   | the first line of the first payment                                             |
-| `reversal-posted`  | the first line of the reversal                                                  |
-| `reversal-ignored` | a scene marker when a worker drops the reversal of a payment that is not posted |
-| `reversal-early`   | the worker, when it changes to `failed` because the reversal is too early       |
-| `read-failed`      | the worker, when it first changes to `failed` because it cannot read the event  |
-| `redelivered`      | the first event that the broker delivers again                                  |
-| `worker-crashed`   | a scene marker after a worker crashes                                           |
-| `partition-moved`  | a scene marker when the other worker gets the partition                         |
-| `dead-lettered`    | the first row in the dead-letter store                                          |
-| `discarded`        | the first row that changes to `discarded`                                       |
-| `done`             | a scene marker after the last event is finished                                 |
+| Marker             | It is on                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `published`        | the first event that goes to the broker                                            |
+| `delivered`        | the first event that goes to a worker                                              |
+| `waits-behind`     | the first log row that must wait for an earlier record of its partition            |
+| `payment-posted`   | the first line of the first payment                                                |
+| `reversal-posted`  | the first line of the reversal                                                     |
+| `reversal-ignored` | a scene marker when a worker drops the reversal of a payment that is not posted    |
+| `reversal-early`   | the worker, when it changes to `failed` because the reversal is too early          |
+| `read-failed`      | the worker, when it first changes to `failed` because it cannot read the event     |
+| `redelivered`      | the first event that the broker delivers again                                     |
+| `worker-crashed`   | a scene marker after a worker crashes                                              |
+| `partition-moved`  | a scene marker when the other worker gets the partition                            |
+| `dead-lettered`    | the first row in the dead-letter store                                             |
+| `discarded`        | the first event that is gone at its limit: its row in a queue, the `skip` in a log |
+| `done`             | a scene marker after the last event is finished                                    |

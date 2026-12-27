@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { sceneTree } from '../../src/render/svg/scene.ts';
 import { stageTree } from '../../src/render/svg/motion.ts';
 import { SCENE_SCALE_MIN } from '../../src/render/svg/constants.ts';
+import { dataWidth } from '../../src/render/svg/glyphs.ts';
 import { attr, walk, type VNode } from '../../src/render/svg/vtree.ts';
 import { buildTimeline, type Timeline } from '../../src/scheduler/timeline.ts';
 import type { Frame } from '../../src/render/renderer.ts';
@@ -18,12 +19,16 @@ const LESSONS = new URL('../../../../lessons/', import.meta.url);
 const B3 = 'b3-isolation-levels-and-balances';
 const G1 = 'g1-reconciliation';
 type Columns = { table: string; fields: string[] }[];
-const B3_COLUMNS: Columns = [
-  { table: 'accounts', fields: ['balance', 'version'] },
+/** The table of the database of B3, and the two tables of its payments service. */
+const B3_COLUMNS: Columns = [{ table: 'accounts', fields: ['balance', 'version'] }];
+const B3_SERVICE: Columns = [
+  { table: 'withdrawals', fields: ['state', 'attempt'] },
   { table: 'transactions', fields: ['read+version', 'write'] },
 ];
-/** The table of the payments service of B3. */
-const B3_SERVICE: Columns = [{ table: 'withdrawals', fields: ['state', 'attempt'] }];
+const C4 = 'c4-caching-what-must-never-be-cached';
+const C4_COLUMNS: Columns = [{ table: 'balances', fields: ['balance', 'expiry'] }];
+const E2 = 'e2-rate-limiting-open-banking';
+const E2_COLUMNS: Columns = [{ table: 'limits', fields: ['limit', 'remaining'] }];
 const G1_COLUMNS: Columns = [{ table: 'breaks', fields: ['status', 'discrepancy'] }];
 const BIG = '9007199254740993000';
 const SCALES = [SCENE_SCALE_MIN, 0.86, 1];
@@ -95,27 +100,29 @@ function table(frame: Frame, node: string, scale: number) {
 const last = (t: Timeline): Frame => frameAt(t, t.frames.length - 1);
 
 void test('B3: each table has its own header, and READ shows the version that was read', () => {
-  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS);
+  const t = run(B3, 'read-committed-pair', 'payments', B3_SERVICE);
   for (const scale of SCALES) {
-    const { head, rows, labels, height } = table(last(t), 'accounts', scale);
-    assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'WRITE']);
+    const { head, rows, labels, height } = table(last(t), 'payments', scale);
+    assert.deepEqual(head, ['KEY', 'STATE', 'ATTEMPT', 'KEY', 'READ', 'WRITE']);
     assert.deepEqual(rows, [
-      ['wallet', '420.00 EUR', 'v3'],
+      ['w-1', 'committed', '1'],
+      ['w-2', 'committed', '1'],
       ['w-1', '500.00 EUR v1', '380.00 EUR'],
       ['w-2', '500.00 EUR v1', '420.00 EUR'],
     ]);
-    // NEP-11: 3 rows, and one line for the second header.
-    assert.equal(height, 96 + 24 * 4);
+    // NEP-11: 4 rows, and one line for the second header.
+    assert.equal(height, 96 + 24 * 5);
     // The accessible name keeps each field, with its own name.
-    assert.equal(labels[0], 'wallet, balance 420.00 EUR, version v3');
-    assert.ok(labels[1]?.includes('version v1'), labels[1]);
+    assert.equal(labels[2], 'w-1, read 500.00 EUR, version v1, write 380.00 EUR');
   }
 });
 
-void test('B3 and G1: no run cuts a text or drops a column, at any step and scale', () => {
+void test('B3, C4, E2 and G1: no run cuts a text or drops a column, at any step and scale', () => {
   for (const [folder, actor, columns] of [
     [B3, 'accounts', B3_COLUMNS],
     [B3, 'payments', B3_SERVICE],
+    [C4, 'cache', C4_COLUMNS],
+    [E2, 'limits', E2_COLUMNS],
     [G1, 'breaks', G1_COLUMNS],
   ] as const) {
     const files = readdirSync(new URL(`${folder}/golden/`, LESSONS)).filter((f) =>
@@ -123,6 +130,8 @@ void test('B3 and G1: no run cuts a text or drops a column, at any step and scal
     );
     assert.ok(files.length >= 5);
     for (const f of files) {
+      // The run of the gateway of C4 has no balance cache.
+      if (f.startsWith('gateway-')) continue;
       const t = run(folder, f.replace('.snap.json', ''), actor, columns);
       for (const scale of SCALES)
         for (let p = 0; p < t.frames.length; p++) {
@@ -144,22 +153,35 @@ void test('B3 and G1: no run cuts a text or drops a column, at any step and scal
             assert.ok(Math.abs(Number(attr(n, 'x')) - (352 * scale - 8)) < 1e-6, where);
           assert.ok(!rows.flat().some((x) => x.includes('…')), `${where}: ${rows.join(' | ')}`);
           for (const r of rows) assert.equal(r.filter((x) => x !== '').length, 3, where);
+          // The text of the last column, which ends at the edge, is not on the column before it.
+          for (const r of inner.filter((n) => attr(n, 'text-anchor') === 'end')) {
+            const line = inner.filter((n) => attr(n, 'y') === attr(r, 'y') && n !== r).at(-1);
+            const right = Number(attr(line as VNode, 'x')) + dataWidth(line?.text ?? '');
+            assert.ok(right < Number(attr(r, 'x')) - dataWidth(r.text ?? ''), where);
+          }
         }
     }
   }
 });
 
 void test('a table that the scene does not name keeps the default columns', () => {
-  const t = run(B3, 'read-committed-pair', 'accounts', B3_COLUMNS.slice(0, 1));
-  const { head } = table(last(t), 'accounts', 1);
-  assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'VERSION']);
+  const t = run(B3, 'read-committed-pair', 'payments', B3_SERVICE.slice(0, 1));
+  const { head } = table(last(t), 'payments', 1);
+  assert.deepEqual(head, ['KEY', 'STATE', 'ATTEMPT', 'KEY', 'READ', 'VERSION']);
 });
 
 void test('without named columns the table is as before', () => {
   const t = run(B3, 'read-committed-pair', 'accounts');
   const { head, rows } = table(last(t), 'accounts', 1);
   assert.deepEqual(head, ['KEY', 'BALANCE', 'VERSION']);
-  assert.deepEqual(rows[1], ['w-1', 'v1']);
+  assert.deepEqual(rows, [['wallet', '420.00 EUR', 'v3']]);
+});
+
+void test('a time in a cell is in `ms`, and the name of the row has the word (C4)', () => {
+  const t = run(C4, 'herd-spread-expiry', 'cache', C4_COLUMNS);
+  const { rows, labels } = table(frameAt(t, 1), 'cache', SCENE_SCALE_MIN);
+  assert.deepEqual(rows[0], ['wallet-a', '500.00 EUR', '130 ms']);
+  assert.equal(labels[0], 'wallet-a, balance 500.00 EUR, expiry 130 milliseconds');
 });
 
 void test('the old row of a crossfade has the columns of the live row', () => {

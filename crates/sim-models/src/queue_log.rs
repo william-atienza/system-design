@@ -91,11 +91,12 @@
 //!
 //! # Tables
 //!
-//! - `messages`: key the event ID. A queue shows `sent`, how many times the broker sent the event
-//!   to a worker, and `status`. A log shows `partition`, `position` (the offset) and `status`;
-//!   both numbers start at 0 and are text, not counts.
-//!   `status` is `waiting`, `sent` (a worker has it), `done`, `dead-letter` or `discarded`. A real
-//!   queue deletes a message that is `done`.
+//! - `messages`: key the event ID. It has only what a real broker keeps, so it has no status.
+//!   A queue shows `sent`, how many times the broker sent the event to a worker. `sent` changes to
+//!   `deleted` when the queue deletes the message: a worker confirmed it, it is in the dead-letter
+//!   store, or it is discarded. The trace contract has no row delete.
+//!   A log shows `partition` and `offset`. Both numbers start at 0 and are text,
+//!   not counts. A record does not change: no delivery and no commit changes its row.
 //! - `dead-letters`: key the event ID, with `amount` and `sent`.
 //!
 //! # Parameters
@@ -151,7 +152,7 @@
 //! | `worker-crashed` | a scene `marker` after a worker crashes |
 //! | `partition-moved` | a scene `marker`: the other worker gets the partition |
 //! | `dead-lettered` | the first row of the dead-letter store |
-//! | `discarded` | the first row that changes to `discarded` |
+//! | `discarded` | the first event that is gone at its limit: its row in a queue, the `skip` in a log |
 //! | `done` | a scene `marker` after the last event is finished |
 
 use alloc::boxed::Box;
@@ -230,7 +231,6 @@ const LEDGER: &str = "ledger";
 const DEAD_LETTERS: &str = "dead-letters";
 /// How many times the broker sent an event, in a row. The name and the unit fit a table column.
 const SENT: &str = "sent";
-const STATUS: &str = "status";
 
 const PAYMENTS_TO_BROKER: &str = "payments-to-broker";
 const BROKER_TO_PAYMENTS: &str = "broker-to-payments";
@@ -837,22 +837,20 @@ impl QueueLog {
         phase: Phase,
         annotations: Annotations,
     ) -> Result<(), Error> {
-        let log = state.is_log();
         let e = state.event_mut(event)?;
         e.phase = phase;
         let e = *e;
-        let status = match phase {
-            Phase::Unpublished | Phase::Waiting => "waiting",
-            // The row changes when the dead-letter store has the event.
-            Phase::Sent(_) | Phase::Burying => "sent",
-            Phase::Done => "done",
-            Phase::Dead => "dead-letter",
-            Phase::Discarded => "discarded",
-        };
-        let cells = [(STATUS, word(status)?), (SENT, times(e.deliveries)?)];
-        // Only a queue shows how many times it sent the event.
-        let shown = cells.get(..if log { 1 } else { 2 }).unwrap_or(&cells);
-        state.messages.update(ctx, &e.id(), shown, annotations)?;
+        // A record of a log does not change. A queue counts each delivery, and deletes a message
+        // that is finished.
+        if !state.is_log() {
+            let sent = if e.finished() {
+                word("deleted")?
+            } else {
+                times(e.deliveries)?
+            };
+            let cells = [(SENT, sent)];
+            state.messages.update(ctx, &e.id(), &cells, annotations)?;
+        }
         if state.events.iter().all(Event::finished) {
             ctx.record_marker(None, "done")?;
         }
@@ -864,7 +862,7 @@ impl QueueLog {
         let e = *state.event(event)?;
         if e.phase == Phase::Unpublished {
             let (cells, marker) = if state.is_log() {
-                let position = state
+                let offset = state
                     .events
                     .iter()
                     .take(event)
@@ -877,12 +875,11 @@ impl QueueLog {
                 };
                 let cells = row(&[
                     ("partition", word(&format!("{}", e.partition))?),
-                    ("position", word(&format!("{position}"))?),
-                    (STATUS, word("waiting")?),
+                    ("offset", word(&format!("{offset}"))?),
                 ])?;
                 (cells, marker)
             } else {
-                let cells = row(&[(STATUS, word("waiting")?), (SENT, times(0)?)])?;
+                let cells = row(&[(SENT, times(0)?)])?;
                 (cells, Annotations::NONE)
             };
             state.messages.insert(ctx, &e.id(), cells, marker)?;
@@ -928,7 +925,7 @@ impl QueueLog {
             }
         }
         // A crash fault restarts its actor within a day, or never. After that, stop, so that
-        // the run ends; the event stays `waiting`.
+        // the run ends; the event stays at the broker.
         if blocked && !state.looking && wait.as_millis() < MAX_FAULT_MILLIS.saturating_mul(2) {
             state.looking = true;
             timer(ctx, BROKER, wait, Msg::Look { wait })?;
@@ -1012,7 +1009,12 @@ impl QueueLog {
     /// The end of an event that reached the limit.
     fn give_up(state: &mut State, ctx: &mut Ctx<Msg>, event: usize) -> Result<(), Error> {
         if state.at_limit == End::Skip {
-            let marker = ctx.marker("discarded")?;
+            // In a log, the `skip` of the worker has the marker.
+            let marker = if state.is_log() {
+                Annotations::NONE
+            } else {
+                ctx.marker("discarded")?
+            };
             Self::set_phase(state, ctx, event, Phase::Discarded, marker)?;
         } else {
             state.event_mut(event)?.phase = Phase::Burying;
@@ -1186,7 +1188,12 @@ impl QueueLog {
         };
         let edge = WORKERS.get(worker).ok_or(Error::UnknownActor)?.2;
         let data = Msg::Settled { event, end };
-        ctx.send(Self::message(state, edge, op, event, data)?)
+        let marker = if end == End::Skip {
+            ctx.marker("discarded")?
+        } else {
+            Annotations::NONE
+        };
+        ctx.send(Self::message(state, edge, op, event, data)?.on_send(marker))
             .map(|_| ())
     }
 }

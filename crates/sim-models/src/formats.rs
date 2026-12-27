@@ -77,9 +77,10 @@
 //!
 //! # Tables
 //!
-//! - `schemas`: key `v1`, `v2`, `v3`. `status` is `accepted` or `rejected`.
-//! - `log`: key `p1` and so on. `version` is the schema of the writer, `size` is the number of
-//!   bytes, and `status` is `pending`, `delivered` or `held`.
+//! - `schemas`: key `v1`, `v2`, `v3`, with `id`, the schema ID: the ID in the prefix of an Avro
+//!   event. A real registry keeps no version that it refused, so that version has no row.
+//! - `log`: key `p1` and so on. `version` is the schema of the writer, and `size` is the number of
+//!   bytes. A record of a log has no status, so a delivery changes no row.
 //! - `event`: key the field name, or the field number in Protobuf. `sent-as` and `read-as` are
 //!   the names on the two sides. `sent` and `read` are the values. `status` is `delivered` (the
 //!   value and its meaning are right), `failed` (a wrong value), `lost` (no value), `ignored`
@@ -122,7 +123,7 @@
 //! `dependency-down`, `delay` and `duplicate`. `dependency-down` on `registry` is the one that
 //! teaches: the Avro reader waits, and the JSON and Protobuf readers do not need the registry.
 //! The broker delivers an event again after `retry-after`, and the wait doubles. After
-//! [`MAX_ATTEMPTS`] deliveries it stops. The event stays `pending` in the log.
+//! [`MAX_ATTEMPTS`] deliveries it stops. The event stays in the log.
 //!
 //! The payments service publishes an event one time. If the broker is down, the event is lost,
 //! and the invariants do not count it. Lesson D1 is about that loss.
@@ -134,7 +135,7 @@
 //!   same payments.
 //! - `payment-posted-once` ("Payments not posted once"): `measured` is the number of payments
 //!   whose event the fee service finished with no posting; `expected` is 0. A second posting for
-//!   one payment would also count. An event that is `pending` or `held` waits, and does not count.
+//!   one payment would also count. An event with no answer, or that the fee service holds, waits and does not count.
 //!
 //! # Markers
 //!
@@ -142,7 +143,7 @@
 //! | --- | --- |
 //! | `change-sent` | the first `reg` |
 //! | `change-accepted` | the `schemas` row of the new version, if the check accepts it |
-//! | `change-refused` | the same row, if the check refuses it |
+//! | `change-refused` | the first `no`, if the check refuses it |
 //! | `published` | the first `evt` to the broker |
 //! | `schema-asked` | the first `get` |
 //! | `schema-read` | the first `def` |
@@ -152,7 +153,7 @@
 //! | `held` | the fee service, when it first changes to `stuck` |
 //! | `payment-skipped` | a scene `marker`: the reader takes a new payment for a repeat |
 //! | `redelivered` | the first `evt` that the broker sends again |
-//! | `done` | a scene `marker` after the last event is `delivered` |
+//! | `done` | a scene `marker` after the fee service finished the last event |
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -398,8 +399,6 @@ pub enum Msg {
     Settled {
         /// The payment the event is about.
         payment: u32,
-        /// `true` if the fee service finished the event, `false` if it holds it.
-        finished: bool,
     },
     /// The fee service asks for a schema.
     GetSchema {
@@ -493,7 +492,8 @@ impl State {
         &self.holds
     }
 
-    /// The payments whose event is in the log and is not finished: `pending` or `held`.
+    /// The payments whose event is in the log and is not finished: it has no answer, or the fee
+    /// service holds it.
     pub fn unfinished(&self) -> impl Iterator<Item = u32> {
         self.log
             .iter()
@@ -696,6 +696,11 @@ fn row(fields: &[(&str, Value)]) -> Result<Fields, Error> {
     Ok(row)
 }
 
+/// The row of a schema in the registry: its ID.
+fn schema_row(schema: &Schema) -> Result<Fields, Error> {
+    row(&[(ID_FIELD, word(&schema.version.to_string())?)])
+}
+
 /// `true` for the two names of the fee.
 fn is_fee(name: &str) -> bool {
     name == FEE || name == FEE_AMOUNT
@@ -839,23 +844,20 @@ impl EventFormats {
             candidate,
         );
         let key = format!("v{}", candidate.version);
-        if state.registry.get(&key).is_none() {
-            let (status, marker) = if accepted {
-                ("accepted", "change-accepted")
-            } else {
-                ("rejected", "change-refused")
-            };
-            let marker = ctx.marker(marker)?;
-            let fields = row(&[("status", word(status)?)])?;
+        // The registry keeps only a version that it accepted.
+        if accepted && state.registry.get(&key).is_none() {
+            let marker = ctx.marker("change-accepted")?;
+            let fields = schema_row(candidate)?;
             state.registry.insert(ctx, &key, fields, marker)?;
         }
-        ctx.send(Self::message(
-            state,
-            REGISTRY_TO_PAYMENTS,
-            if accepted { "yes" } else { "no" },
-            Msg::Answer { accepted },
-        )?)
-        .map(|_| ())
+        let (op, marker) = if accepted {
+            ("yes", Annotations::NONE)
+        } else {
+            ("no", ctx.marker("change-refused")?)
+        };
+        let answer = Msg::Answer { accepted };
+        ctx.send(Self::message(state, REGISTRY_TO_PAYMENTS, op, answer)?.on_send(marker))
+            .map(|_| ())
     }
 
     /// The change is released, or not. The events start.
@@ -927,7 +929,6 @@ impl EventFormats {
         let fields = row(&[
             ("version", word(&version)?),
             ("size", Value::Quantity(size)),
-            ("status", word("pending")?),
         ])?;
         state
             .log_table
@@ -980,21 +981,11 @@ impl EventFormats {
         Ok(())
     }
 
-    fn settle(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        payment: u32,
-        finished: bool,
-    ) -> Result<(), Error> {
+    fn settle(state: &mut State, ctx: &mut Ctx<Msg>, payment: u32) -> Result<(), Error> {
         let Some(entry) = state.log.iter_mut().find(|l| l.payment == payment) else {
             return Ok(());
         };
         entry.settled = true;
-        let status = word(if finished { "delivered" } else { "held" })?;
-        let set = [("status", status)];
-        state
-            .log_table
-            .update(ctx, &payment_key(payment), &set, Annotations::NONE)?;
         let all = usize::try_from(state.payments).ok() == Some(state.log.len())
             && state.log.iter().all(|l| l.settled)
             && state.unfinished().next().is_none();
@@ -1230,7 +1221,7 @@ impl EventFormats {
             FEES_TO_BROKER,
             if finished { "ack" } else { "hold" },
             payment,
-            Msg::Settled { payment, finished },
+            Msg::Settled { payment },
         )?)
         .map(|_| ())
     }
@@ -1300,7 +1291,7 @@ impl Model for EventFormats {
                 .len()
                 .saturating_sub(usize::from(state.changes()));
             for schema in state.schemas.iter().take(old) {
-                let fields = row(&[("status", word("accepted")?)])?;
+                let fields = schema_row(schema)?;
                 let key = format!("v{}", schema.version);
                 state
                     .registry
@@ -1336,7 +1327,7 @@ impl Model for EventFormats {
                 wait,
             } => Self::deliver(state, ctx, payment, attempt, wait),
             Msg::Event { payment } => Self::receive(state, ctx, payment),
-            Msg::Settled { payment, finished } => Self::settle(state, ctx, payment, finished),
+            Msg::Settled { payment } => Self::settle(state, ctx, payment),
             Msg::GetSchema { version } => {
                 let data = Msg::Definition { version };
                 let marker = ctx.marker("schema-read")?;

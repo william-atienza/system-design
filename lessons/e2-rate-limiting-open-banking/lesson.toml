@@ -25,13 +25,14 @@ supported_faults = ["drop", "delay"]
 # Scene: docs/design/scenes/e2-rate-limiting-open-banking.md (P1-17 slice E2). Positions are those
 # of docs/design/r1-actor-positions.md, "Lessons on the limiter model". The app is above the API
 # and the third party is below it, because each pair of edges needs one x (ST-15, SDC092). The API
-# writes Client limits in place, so that table has no edge (ST-17). The edge order is part of the
+# writes Client limits in place, so that table has no edge (ST-17). The table shows only what a limiter
+# keeps: a limit and what remains. The shared limit is one row, `all-clients`. The edge order is part of the
 # layout: each request line is left of its reply line (ST-16).
 [scene]
 actors = [
   { id = "bank-app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
   { id = "api", name = "Open banking API", icon = "api-gateway", zone = "services", x = 168, y = 184 },
-  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 656, y = 336 },
+  { id = "limits", name = "Client limits", icon = "database", zone = "data", x = 656, y = 336, columns = [{ table = "limits", fields = ["limit", "remaining"] }] },
   { id = "third-party", name = "Third-party provider", icon = "third-party-provider", zone = "external", x = 168, y = 488 },
 ]
 edges = [
@@ -187,7 +188,7 @@ marker = "follow-up-rejected"
 stage = "reply"
 
 # 4. The fix (token-bucket-burst). `own-bucket` plays the whole burst. `four-values` plays nothing
-# new: it shows the row of the rejection. Its question is the question of the break, and it comes
+# new: it shows the row with 0 requests that remain. Its question is the question of the break, and it comes
 # before the app sends. `app-allowed` plays the answer.
 [[steps]]
 id = "own-bucket"

@@ -34,17 +34,19 @@ supported_faults = ["drop", "delay", "duplicate", "partition", "dependency-down"
 # and the ledger are one column. The cache is in the row of the payments service, and the job is
 # in the row of the ledger. So each rail is straight. At 375 px one window holds
 # the payments service and the full ledger, and one window holds the full cache and the job.
+# The 2 caches show only what a cache keeps: a key, a value and an expiry time. A cache has no status.
+# The key cache has one field, `value`, so it names no columns.
 # Zones (ST-10): the cache is in Services. It is a part of the payments service, and it is not a
 # book of record. The lesson teaches no zone boundary.
 [scene]
 actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 240 },
-  { id = "cache", name = "Balance cache", icon = "cache", zone = "services", x = 784, y = 240 },
+  { id = "cache", name = "Balance cache", icon = "cache", zone = "services", x = 784, y = 240, columns = [{ table = "balances", fields = ["balance", "expiry"] }] },
   { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 200, y = 480, columns = [{ table = "postings", fields = ["status", "amount"] }] },
   { id = "standing-orders", name = "Standing orders", icon = "scheduler", zone = "data", x = 784, y = 480 },
   { id = "gateway", name = "API gateway", icon = "api-gateway", zone = "services", x = 680, y = 240 },
-  { id = "keys", name = "Key cache", icon = "cache", zone = "data", x = 680, y = 480, columns = [{ table = "keys", fields = ["status", "reply"] }] },
+  { id = "keys", name = "Key cache", icon = "cache", zone = "data", x = 680, y = 480 },
 ]
 edges = [
   { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
