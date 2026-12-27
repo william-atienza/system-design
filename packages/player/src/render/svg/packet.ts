@@ -502,6 +502,7 @@ export function drawPacket(
         'ls-packet',
         `ls-packet--${packet.shape}`,
         `ls-packet--${state}`,
+        isLong(packet.label) && 'ls-packet--long',
         dim && 'ls-dim',
       ),
       'data-id': id,

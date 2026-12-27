@@ -123,7 +123,7 @@ lessonPageTests({
         'Core banking gets 4 approved payments, 310.00 EUR. The balance is 200.00 EUR. What does core banking do?',
       answer: 'It posts all 4 payments.',
       other: 'It refuses all 4 payments.',
-      reason: 'An approval binds the bank.',
+      reason: 'An approval binds the issuing bank.',
     },
     {
       step: 7,

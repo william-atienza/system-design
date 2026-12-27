@@ -468,6 +468,67 @@ test('a step that makes the scenes lower does not cut the move of the camera', a
   expect(cut, 'no cut while a move is on its way').toBe(0);
 });
 
+// CMP-12 makes the slips larger after the scene gives them their places. A slip with a long word
+// (NEP-23) must still be clear of the slip beside it, of the tags of the others and of the badges. Two
+// slips one above the other can touch by 2 px (E5 step 1), because a short slip is higher than its place.
+for (const [lesson, steps] of [
+  ['b5-holds-and-available-balance', [1]],
+  ['c2-consistency-for-balances', [2, 6]],
+  ['d7-data-formats', [1]],
+  ['e1-circuit-breaker-bulkhead', [1]],
+  ['e2-rate-limiting-open-banking', [1, 2]],
+  ['e5-stand-in-processing', [1, 3]],
+  ['g1-reconciliation', [1]],
+] as const)
+  test(`${lesson} at 1280 px: a slip with a long word covers no badge and no slip`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(`/en/lessons/${lesson}/`);
+    await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
+    await setCompare(page);
+    const { seen, covers } = await page.evaluate(async (steps) => {
+      const el = document.querySelector('sd-player') as unknown as {
+        player: { seek(position: number): void };
+        compare: { side: { seek(position: number): void } };
+      };
+      const covers: string[] = [];
+      let seen = 0;
+      const over = (a: Element, b: Element, high = 1): boolean => {
+        const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+        return (
+          Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 &&
+          Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > high
+        );
+      };
+      for (const step of steps) {
+        el.player.seek(step);
+        el.compare.side.seek(step);
+        for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+        for (const scene of document.querySelectorAll('.ls-scene'))
+          for (const slip of scene.querySelectorAll('.ls-packet--long')) {
+            seen += 1;
+            const [shape, label] = ['shape', 'label'].map(
+              (part) => slip.querySelector(`.ls-packet__${part}`) as Element,
+            ) as [Element, Element];
+            const say = (e: Element): void => {
+              covers.push(
+                `step ${String(step)}: ${label.textContent}, ${String(e.getAttribute('class'))}`,
+              );
+            };
+            for (const e of scene.querySelectorAll('.ls-order')) if (over(shape, e)) say(e);
+            for (const e of scene.querySelectorAll('.ls-packet__shape'))
+              if (e !== shape && over(shape, e, 4)) say(e);
+            for (const e of scene.querySelectorAll('.ls-tag')) if (over(label, e)) say(e);
+          }
+      }
+      return { seen, covers };
+    }, steps);
+    expect(seen, 'slips with a long word').toBeGreaterThan(0);
+    expect(covers).toEqual([]);
+  });
+
 test('the test has lessons to look at', () => {
   expect(pages.length).toBeGreaterThanOrEqual(10);
   expect(pages.filter((url) => !html(url).includes('has-camera')).length).toBeGreaterThan(0);

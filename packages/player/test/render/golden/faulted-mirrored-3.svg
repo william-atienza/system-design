@@ -158,7 +158,7 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--packets">
-<g class="ls-packet ls-packet--event ls-packet--in-flight" data-id="packet:m2" transform="translate(628 336)">
+<g class="ls-packet ls-packet--event ls-packet--in-flight ls-packet--long" data-id="packet:m2" transform="translate(628 336)">
 <path class="ls-packet__shape" d="M-30.5,0 L-26.5,-11 H26.5 L30.5,0 L26.5,11 H-26.5 Z">
 </path>
 <text class="ls-packet__label" x="0" y="4" textLength="47.04" lengthAdjust="spacingAndGlyphs">CAPTURE</text>

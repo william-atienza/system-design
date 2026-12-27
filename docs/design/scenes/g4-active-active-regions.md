@@ -2,7 +2,7 @@
 
 Owner: P1-107, then P1-289 (Motion and Visual Designer). Status: built and published, `unreviewed` (P1-110.G4, P1-292).
 
-It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The app, the forwarder and the regions are those of [G3](g3-active-passive-disaster-recovery.md), at the same places, but Region B is 144 nearer. At x 944, the window at 375 px cuts the chip of Region A when a `COPY` is lost (RSP-10). G4 has no failover controller and no lease store: its model moves no account.
+It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The app, the forwarder and the regions are those of [G3](g3-active-passive-disaster-recovery.md), at the same places, but Region B is 136 nearer. With less space, a `CONFIRM` at step 5 rests far from its rail at 1280 px. At x 816, the window at 768 px cuts Region A at step 5. At x 944, the window at 375 px cuts the chip of Region A when a `COPY` is lost (RSP-10). G4 has no failover controller and no lease store: its model moves no account.
 
 Sources:
 
@@ -16,7 +16,7 @@ Sources:
 | `app`       | Mobile app       | `mobile-app`  | customer | node                    | 200, 64     |
 | `forwarder` | Forwarder        | `api-gateway` | services | store, table `routes`   | 200, 264    |
 | `region-a`  | Region A         | `database`    | data     | store, table `payments` | 200, 552    |
-| `region-b`  | Region B         | `database`    | data     | store, table `payments` | 800, 552    |
+| `region-b`  | Region B         | `database`    | data     | store, table `payments` | 808, 552    |
 
 - The pair between Forwarder and Region B has one bend (NEP-18 rule 3a). The other three pairs are straight.
 - The two regions are in one row, so `COPY` and `CONFIRM` have straight rails (`replication`). The other six rails are `sync`.
@@ -30,7 +30,7 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "forwarder", name = "Forwarder", icon = "api-gateway", zone = "services", x = 200, y = 264 },
   { id = "region-a", name = "Region A", icon = "database", zone = "data", x = 200, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
-  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 800, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
+  { id = "region-b", name = "Region B", icon = "database", zone = "data", x = 808, y = 552, columns = [{ table = "payments", fields = ["balance", "status"] }] },
 ]
 edges = [
   { id = "app-to-forwarder", from = "app", to = "forwarder", style = "sync" },
