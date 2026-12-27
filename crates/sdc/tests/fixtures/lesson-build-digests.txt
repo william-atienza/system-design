@@ -40,7 +40,7 @@
 999a248e0ce05a39  26948 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
 cddb4173f30e0f27  28685 lessons/d1/lesson.json
-b32ab0105c388ec1  25633 lessons/e2/lesson.json
+3d0318e042183550  25807 lessons/e2/lesson.json
 8fc8d2c4c43d2282  32838 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
 ffdc66878f495624   5442 traces/a1/happy-path.json
@@ -68,12 +68,12 @@ f2c1fe3dccc8b4b2   3234 traces/d1/dual-write-good.json
 0b4fa1d273f152cd   6405 traces/d1/outbox-relay-crash.json
 95990bf68c626cc6   4263 traces/d1/polling-relay-crash.json
 3cd02c4a7d8e8a3a   2962 traces/d1/publish-first-crash.json
-109a06fb6e95f123   8139 traces/e2/fixed-quota-burst.json
-bf122917edf8dd2e   9423 traces/e2/shared-limit-burst.json
-1c4db5bfbcbf39df   5063 traces/e2/shared-limit-quiet.json
-9bb43129672467b9   8204 traces/e2/sliding-window-burst.json
-a64c9fbc0e666660   6407 traces/e2/token-bucket-app-burst.json
-185213bea1d8787e   7738 traces/e2/token-bucket-burst.json
+6f9d820c037536a4   6539 traces/e2/fixed-quota-burst.json
+03af30036d2ff662   7192 traces/e2/shared-limit-burst.json
+fb8b70f21653c83a   4006 traces/e2/shared-limit-quiet.json
+6fcb64a8e0d3d601   6418 traces/e2/sliding-window-burst.json
+6eb4bd89c5080691   5168 traces/e2/token-bucket-app-burst.json
+86479cb0ff605d0f   6220 traces/e2/token-bucket-burst.json
 a4cb391559a5cdf6   8266 traces/e1/breaker-bulkhead-slow.json
 aa8d208cf39d34de   8069 traces/e1/bulkhead-only-slow.json
 d6b92b82da5961ff  10248 traces/e1/larger-pool-slow.json
@@ -97,14 +97,14 @@ eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # no other line changed.
 # P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
 # node is 16 px lower. No trace changed.
-b3680fa63d92fade  35810 lessons/b3/lesson.json
-1b9fb2497e11b3c6   7918 traces/b3/read-committed-pair.json
-8a1e64f298aab2eb   6941 traces/b3/read-committed-serial.json
-1907df427f6a38d8   8743 traces/b3/row-lock-pair.json
-940228fc499cd86d   8414 traces/b3/serializable-snapshot-pair.json
-0b926c79a3392e12   8062 traces/b3/serializable-snapshot-skew.json
-5cc9b88940102555   8401 traces/b3/snapshot-pair.json
-4b9201f859887acf   8634 traces/b3/snapshot-skew.json
+d5cdadb9a48239c4  35810 lessons/b3/lesson.json
+894e1936633ed582   7918 traces/b3/read-committed-pair.json
+0039195995dfaac7   6941 traces/b3/read-committed-serial.json
+123c28b21d4c3ce3   8743 traces/b3/row-lock-pair.json
+0b8026f003c94a16   8414 traces/b3/serializable-snapshot-pair.json
+7750eba04f859a45   8062 traces/b3/serializable-snapshot-skew.json
+b703e4e89400bd4e   8401 traces/b3/snapshot-pair.json
+3cd6775aa83029b5   8634 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
 6214f9516b9364dc  30737 lessons/d3/lesson.json
@@ -220,13 +220,13 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # other line changed.
 # P1-103.C4 added the idempotency gateway to C4: one new trace, `gateway-key-cache`, and new steps and
 # cards in its `lesson.json`. The five older traces of C4 and every other line are the same.
-d116c352d89f6389  35227 lessons/c4/lesson.json
-3bbcc99338264655   9108 traces/c4/cache-debit-old.json
-355e5218a707859b   9002 traces/c4/cache-quiet.json
-ee21db3f9874daa9  12165 traces/c4/gateway-key-cache.json
-1f57b2e07bb0b357  10104 traces/c4/herd-same-expiry.json
-5f38714556605b91   8585 traces/c4/herd-spread-expiry.json
-247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json
+b83d637b79c480b6  35329 lessons/c4/lesson.json
+faa9dc71b83884d9   9039 traces/c4/cache-debit-old.json
+933ca7d175039c57   8933 traces/c4/cache-quiet.json
+786c803e2ba72eb5  12013 traces/c4/gateway-key-cache.json
+cf507585708f5b7b   9192 traces/c4/herd-same-expiry.json
+d07e1e84ba026522   8152 traces/c4/herd-spread-expiry.json
+67afd197110e8784   7759 traces/c4/ledger-debit-old.json
 # P1-110.D4 (batch 27) added the lesson D4: its `lesson.json` and six traces are the lines below.
 # A card of D2 names lesson D4 now, so the `lesson.json` line of D2 changed too. No other line changed.
 a4b765f63e1b33e0  35109 lessons/d4/lesson.json
@@ -237,3 +237,4 @@ fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json
 c9da30939be0a4cc   6432 traces/d4/no-inbox-ack-lost.json
 649a6ac270c112b0   4959 traces/d4/no-inbox-quiet.json
 # P1-14.B3 changed the eight lines of B3: 2 channels send the 2 withdrawals to one payments service.
+# P1-103.C4 changed the lines of C4, E2 and B3: a table shows only the fields that its store keeps.

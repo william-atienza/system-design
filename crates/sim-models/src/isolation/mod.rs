@@ -81,8 +81,8 @@
 //! | --- | --- | --- |
 //! | `app` | `client` | The mobile app: sends `w-1` and gets its result |
 //! | `online-banking` | `client` | The browser: sends `w-2` and gets its result |
-//! | `payments` | `service` | Runs the two transactions, with their state in the table `withdrawals` |
-//! | `accounts` | `store` | The tables `accounts` (the wallets) and `transactions` |
+//! | `payments` | `service` | Runs the two transactions: the tables `withdrawals` (their state) and `transactions` |
+//! | `accounts` | `store` | The table `accounts` (the wallets) |
 //! | `ledger` | `store` | The journal (P1-03) |
 //!
 //! | Edge | From | To | Carries |
@@ -107,9 +107,10 @@
 //!   channels have their replies.
 //! - `accounts`, row `wallet`, or rows `wallet-1` and `wallet-2`: `balance` and `version` (`v1`,
 //!   `v2`, ...). The number is the number of the commit, so a wallet can go from `v1` to `v3`.
-//! - `transactions`, rows `w-1` and `w-2`: `read` (the balance that it checks; with two wallets,
+//! - `transactions`, a table of `payments` with the rows `w-1` and `w-2`: `read` (the balance that it checks; with two wallets,
 //!   the sum), `version` (the newest version that it read) and `write` (the new balance of its
-//!   wallet, not committed). The row starts with the first read.
+//!   wallet, not committed). The row starts with the first read. It is what the service knows of
+//!   its own transactions: a database has no table with these rows.
 //!
 //! # Parameters
 //!
@@ -756,7 +757,7 @@ impl BalanceIsolation {
             versions: Versions::default(),
             dependencies: Dependencies::default(),
             accounts: Table::new(id(ACCOUNTS)?, "accounts")?,
-            transactions: Table::new(id(ACCOUNTS)?, "transactions")?,
+            transactions: Table::new(id(PAYMENTS)?, "transactions")?,
             withdrawals: Table::new(id(PAYMENTS)?, "withdrawals")?,
             database: Status::new(id(ACCOUNTS)?, "processing")?,
             ledger: Ledger::new(id(LEDGER)?, Chart::new(CHART, currency)?),

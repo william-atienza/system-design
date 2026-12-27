@@ -72,7 +72,7 @@ These are choices of the model. A database can do them in another way.
 One customer uses two channels at the same time. `app` sends `w-1` and `online-banking` sends `w-2`. Both go to one `payments` service, which runs one transaction for each on `accounts` and `ledger`. Each channel gets the result of its own withdrawal only.
 
 - A channel is `waiting` from its request to its reply. A transaction is `blocked` when it waits for a lock. These are two different waits.
-- The table `withdrawals` of the service has the state, the attempt and the last error of each transaction. The table `transactions` of the database has what each transaction read and wrote.
+- The table `withdrawals` of the service has the state, the attempt and the last error of each transaction. The table `transactions` of the service has what each transaction read and wrote. It is what the service knows of its own transactions. A database has no table with these rows, so the database has the table `accounts` only.
 - With `concurrent-pair`, both channels send at `at`. The schedule starts when the service has both requests.
 - The channels add no isolation rule. The tests of the matrix check the same balances and the same aborts as before.
 
