@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 577 tasks, 108 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 581 tasks, 108 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -485,7 +485,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>577</td>
+<td>581</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -493,7 +493,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,872 agent-hours, including 25% contingency</td>
+<td>4,903 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -528,7 +528,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>77</td>
+<td>81</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -536,12 +536,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>577</strong></td>
+<td><strong>581</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,872.3125 hours), so rows may not add exactly.</p>
+rounded exact sum (4,903.4375 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -568,7 +568,7 @@ rounded exact sum (4,872.3125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>672</td>
+<td>703</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -576,11 +576,11 @@ rounded exact sum (4,872.3125 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,872</strong></td>
+<td><strong>4,903</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Every
+<p>Effort split: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -975,6 +975,24 @@ href="https://github.com/william-atienza/system-design/blob/main/docs/plan/resea
 and <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/ai-credit-rating-lesson.md"><code>docs/plan/research/ai-credit-rating-lesson.md</code></a>.
 No N5 or N6 task starts before the owner says continue.</p>
+<p><strong>Idempotency check in a gateway, the words of the
+owner.</strong> Verbatim, from the project chat on 2026-12-26, about
+lesson C4: "for C4, I think the best way to show preventing a duplicate
+transaction and solving thundering herd using cache is to have an api
+gateway that will check the transaction of idempotency key via
+interceptor (can be Spring Boot interceptor class) and using the
+idempotency key from the header/payload, it will check the cache if
+present and of the status. the gateway/interceptor should reject if the
+idempotency key is already in the cache and if the status is in
+progress/processing/processed/paid/etc... and proceed if not in the
+cache yet. Later on, there should be instruction on how to setup
+interceptor and gateway". The lesson change is a slice of P1-103. The
+setup instruction is P4-96 to P4-99. The Fable lead decided the details
+under delegation: a key that is done gets the stored reply, the database
+constraint is the guarantee, and the labs are in Java and Kotlin. No
+decision number is new. The design record is <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/idempotency-gateway-setup.md"><code>docs/plan/research/idempotency-gateway-setup.md</code></a>.
+No task of the instruction starts before the owner says continue.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -2181,8 +2199,8 @@ implement it; the in-browser runner.</td>
 <td>4d Expansion</td>
 <td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
 payment router, reconciliation run, pod lifecycle, credit decision,
-credit model, fitness-function, modernisation and financial-crime labs;
-the benchmark; then remaining R1 designs.</td>
+credit model, idempotency check, fitness-function, modernisation and
+financial-crime labs; the benchmark; then remaining R1 designs.</td>
 </tr>
 </tbody>
 </table>
@@ -2269,6 +2287,11 @@ the owner's request on 2026-12-22 (ADR-015). The infrastructure code is
 OpenTofu configuration. It is a format, not a lab language. The SDK code
 is in the five lab languages, for the object store only. "The five lab
 languages" keeps its meaning.</p>
+<p>The idempotency check labs (P4-96, P4-97) use Spring Boot and Spring
+Cloud Gateway, added at the owner's request on 2026-12-26. They are in
+Java and Kotlin only, because Spring Boot is a framework of those 2
+languages. The setup instruction (P4-98) explains them step by step. The
+idempotency labs of the five lab languages (4b) stay as they are.</p>
 <h3 id="cloud-code-for-infrastructure-parts">Cloud code for
 infrastructure parts</h3>
 <p>The owner asked for AWS and Azure code where an infrastructure part
@@ -2474,6 +2497,14 @@ of S4.</td>
 <code>amazon-s3</code>, <code>azure-blob-storage</code> and
 <code>amazon-api-gateway</code>. P2-64 writes their notes and the fit
 notes for the R1 designs. P4-16 links the reviewed labs as evidence.</p>
+<p><strong>The idempotency key check is not cloud code.</strong> Lesson
+C4 has an API gateway that checks the idempotency key in a cache (owner
+request of 2026-12-26). No setting of a managed gateway decides this
+check, so statement 2 of the demand test is false. The check is code of
+the team: a filter in the service, or a filter in a gateway that the
+team runs. The labs are P4-96 and P4-97, and the setup instruction is
+P4-98. The gateway modules of P4-80 and P4-81 say this in a comment.
+ADR-015 does not change.</p>
 <p>Tasks are in "Epics and tasks per phase": P2-63 in E2.1, P2-64 in
 E2.3, P4-84 in E4.4, and P4-78 to P4-83 in E4.6.</p>
 <h3 id="phase-5-design-lab">Phase 5: Design Lab</h3>
@@ -5072,7 +5103,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>77</td>
+<td>81</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -5084,7 +5115,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>577</strong></td>
+<td><strong>581</strong></td>
 </tr>
 </tbody>
 </table>
@@ -5138,7 +5169,7 @@ label.</li>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>71</td>
+<td>75</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -5154,12 +5185,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>577</strong></td>
+<td><strong>581</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 325 high, 196 medium, 6 low. Models: 142
-Fable 5.2, 162 Opus 5.5, 266 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Models: 142
+Fable 5.2, 163 Opus 5.5, 269 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -12600,6 +12631,61 @@ data set rule, content safety, no new dependency, and idiom.</td>
 <td>Opus 5.5</td>
 <td>high</td>
 <td>P4-94</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-96</td>
+<td>Idempotency check lab in a Spring Boot service, Java first, then
+Kotlin: an interceptor, then a filter, with an atomic claim in a cache,
+the stored reply and the database constraint; failing tests first;
+parity with the gateway runs of C4.</td>
+<td>Lab Engineer (Java, Kotlin)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-05, P4-14, P4-17, P1-38, P1-103</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-97</td>
+<td>Idempotency gateway lab on Spring Cloud Gateway, Java first, then
+Kotlin: a gateway filter factory with the same check, the payment routes
+only, and a test for one place of the check.</td>
+<td>Lab Engineer (Java, Kotlin)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-96</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-98</td>
+<td>Setup instruction for the idempotency check,
+<code>docs/labs/idempotency-check.md</code>: interceptor, filter,
+gateway, tests, the unique constraint, security, and a table of what the
+managed gateways of AWS, Azure and Google Cloud can do; links from C4
+and B1.</td>
+<td>Technical Writer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-96, P4-97, P4-78</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-99</td>
+<td>Expert and security review of the idempotency check labs and their
+instruction: correct in each order of steps, no entry that blocks for
+ever, key scope, no card data, and idiom.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-96, P4-97, P4-98</td>
 <td>M5</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -22636,7 +22722,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 577 tasks and 108 lessons</td>
+<td>The plan is large: 581 tasks and 108 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -23054,7 +23140,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,872 agent-hours</td>
+<td>4,903 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -23227,16 +23313,17 @@ accessibility gate. Scorecard target of 8 met.</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>71</td>
+<td>75</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
 infrastructure, cloud, payment router, reconciliation run, pod
-lifecycle, credit decision, credit model, fitness and modernisation
-labs; code viewer with step linking; in-browser runner; benchmark.</td>
+lifecycle, credit decision, credit model, idempotency check, fitness and
+modernisation labs; code viewer with step linking; in-browser runner;
+benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
 pass. Expert and security reviews signed. Runner sandbox tests pass.
 Cloud labs keep the safety rules CS-1 to CS-14.</td>
-<td>603 h; days 4.5 to 22.4</td>
+<td>635 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -23255,7 +23342,7 @@ entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 577 tasks and 4,872
+The six expansion tasks add 68 h. That makes 581 tasks and 4,903
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

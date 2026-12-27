@@ -449,6 +449,7 @@ Goal: ten R1 lessons scripted, designed, wired and edited, with B1 as the templa
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 5.8
 - **Depends on:** P1-11
+- **Status note (owner requests, 2026-12-27):** Under testing. The owner asked for a new scene in B3: a mobile app and a browser send the 2 writes to a payment service. The change is open.
 - **Goal:** Scripts for B2 Money types and the double-entry ledger and B3 Isolation levels and balances. These carry the hardest correctness claims in R1.
 - **Context:** "Lesson anatomy", "Phase 1: general system design" (overlap rules for B2, B3, B4 and B7), "Failure catalogue" (MF-09, MF-10, MF-11, MF-20), "Concurrency patterns compared", "Palette roles" (debit and credit rule). Models: P1-03, P1-04.
 - **Scope:** In: all parts except decide, for both lessons. Out: rounding and floats in depth (B7), the seven race controls (B4), extra B3 scenarios (P1-59), decide questions (P1-21).
@@ -1248,6 +1249,7 @@ Goal: the player features that make a lesson teach: invariant bar, fault deck, c
 - **Status:** Under testing
 - **Milestone:** M2  ·  **Owner:** Senior Front-End Developer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 6.7
 - **Depends on:** P1-150, P0-84
+- **Status note (owner requests, 2026-12-27):** Under testing. The owner asked for full words on the packets, and no short forms. The change is in #443.
 - **Goal:** Every scene is drawn in the Live Rails skin, as a still: bands, plates, icon tiles, hanging chips, rails with beds, slips and touched rows. No lesson's scene data changes.
 - **Context:** `docs/design-language.md`: ID-1, ID-4, ID-11, ID-12, ID-24, PAL-12, PAL-15, PAL-16, PAL-18, PAL-19, ICO-2, ICO-3, NEP-1 to NEP-3, NEP-7a, NEP-10, NEP-14, NEP-15a, NEP-16, NEP-19, NEP-20, NEP-22 (the still form), NEP-23, MON-1, MON-2, MON-4, PERF-1, PERF-2, PERF-8, and the amendments table of 2026-12-21; ADR-010 point 2 (the plate is the one depth cue); `docs/design-language/tokens.md` ("Live Rails values"); `docs/design-language/kind-to-visual.md`. The prototype and captures of the batch 14 design folder illustrate the look; where they differ from a rule, the rule wins. Token names are fixed by P1-150; rebase on P1-149 when it merges.
 - **Scope:**
@@ -2585,6 +2587,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 9
 - **Depends on:** P1-35
+- **Status note (owner requests, 2026-12-27):** In progress. The owner asked that the account ledger of B5 follows best practice. The change is open.
 - **Status note (batch 26):** In progress. The holds model of B5 is merged (#419), in a new bundle, `module-b5` (ADR-001, amended). The models of A3 to A5 are open.
 - **Goal:** Models back the remaining foundation lessons and the holds lesson, so A3 to A5 and B5 animate real simulated behaviour.
 - **Context:** "Lesson anatomy" (kinds: A3 and A5 are `concept`); "Phase 1: general system design" (modules A and B); "Money-specific glyphs" (hold marker); "Concurrency patterns compared" (reservations row). Catalogue: MF-12, MF-15, MF-24.
@@ -2858,6 +2861,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 - **Status:** In progress
 - **Milestone:** M3a  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** high  ·  **Estimate:** 9.4 agent-hours (elapsed about the same); planned finish day 8.3
 - **Depends on:** P1-35, P1-11
+- **Status note (owner requests, 2026-12-27):** In progress. The owner asked for an API gateway in C4 that checks the idempotency key in a cache. The change is open. The setup instruction is P4-96 to P4-99.
 - **Status note (batch 27):** In progress. The C4 script is merged (#437). C3, C5 and C6 are open.
 - **Status note (batches 14 to 20):** In progress. The scripts of C1 and C2 are merged (#366). C3 to C6 are open.
 - **Goal:** Six data-and-consistency scripts, written to the B1 template, each anchored to a money failure and bindable to model markers.
@@ -2873,6 +2877,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - Write C1 and C2 first; they ship in batch 1 with B7. C5 and C6 are batch 3. C3 and C4 are batch 4.
   - C1 teaches RPO through replication mode. G3 teaches failover; do not repeat it.
   - C4 states plainly what must never be cached: balances used for a debit decision, limits, idempotency results.
+  - C4, owner request of 2026-12-26: an API gateway checks the idempotency key in a cache before the payments service. The cache holds a copy of the key and its status as a fast filter. The record in the ledger database decides. Read `docs/plan/research/idempotency-gateway-setup.md`.
   - C4 names the "thundering herd" (owner request, 2026-12-24). It shows the failure and two fixes: a random part in the expiry time, and one request that fills a hot key. Read "Thundering herd" in `docs/plan/research/book-insights.md`. The other causes go in the operations table. The main failure stays MF-31.
   - C3 stays generic on hot keys; I8 applies it to merchant, fee and settlement accounts.
   - Alternatives are compared one pair at a time, with at least two alternatives per lesson.

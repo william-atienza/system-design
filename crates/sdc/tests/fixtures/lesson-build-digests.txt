@@ -134,12 +134,13 @@ f1e419aa8f3aee1f   6736 traces/c1/sync-crash.json
 a81989644b565d38   4821 traces/c1/sync-replica-down.json
 # P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
 # line changed.
-3a04e3543c99c356  24775 lessons/c2/lesson.json
-9693f490d3cba72f   6586 traces/c2/own-write-late.json
-281647793d473a88   5238 traces/c2/primary-down.json
-3256690717f381e3   6058 traces/c2/primary-late.json
-babbeb15baa59ba1   5648 traces/c2/replica-good.json
-1642a84bfca41bdb   9741 traces/c2/replica-late.json
+# P1-144 (C2 screen) changed the `lesson.json` of C2 (app views) and its five traces (new markers).
+464217732d724bde  27551 lessons/c2/lesson.json
+cc2ba61a11dfa10d   6629 traces/c2/own-write-late.json
+b1c1087f33fe7de7   5256 traces/c2/primary-down.json
+12a475458c91320d   6101 traces/c2/primary-late.json
+dff76578889380d9   5691 traces/c2/replica-good.json
+f5a46ca768896912   9810 traces/c2/replica-late.json
 # P1-271 added the draft lesson D7: its `lesson.json` and nine traces are the lines below, and no
 # other line changed.
 # P1-273 published D7: its `lesson.json` line has the status, the corrected text, the step
@@ -206,7 +207,7 @@ b22386d18ee2d252   8361 traces/b5/no-hold-two-channels.json
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-666ee3dd1939513f  33738 lessons/e5/lesson.json
+6d9e2903de5ecaec  33741 lessons/e5/lesson.json
 231095264ce136d9  11462 traces/e5/approve-all-core-down.json
 848b25013bea35e4   7833 traces/e5/quiet.json
 76227f728789edec   7200 traces/e5/refuse-all-core-down.json

@@ -3,7 +3,7 @@ source: crates/sim-models/tests/consistency.rs
 expression: "render(&run(\"strong\", &[primary_down()]))"
 ---
    0     0ms row-insert primary RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
-   1     0ms row-insert replica RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
+   1     0ms row-insert replica [opened] RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
    2     0ms invariant - Invariant(InvariantPayload { id: Slug("rent-paid-once"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
    3     0ms invariant - Invariant(InvariantPayload { id: Slug("own-payment-seen"), status: Holds, measured: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
    4     0ms invariant - Invariant(InvariantPayload { id: Slug("answer-on-time"), status: Holds, measured: Quantity { qty: 0, unit: Slug("requests") }, expected: Quantity { qty: 0, unit: Slug("requests") }, discrepancy: Quantity { qty: 0, unit: Slug("requests") } })

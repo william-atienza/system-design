@@ -90,7 +90,7 @@ Indicative (verify with SME).
 
 ## when-not: When not to use stand-in
 
-- An instant credit transfer needs its own, stricter rules (verify with SME). The bank cannot take it back if the bank of the payee refuses. This lesson shows card payments.
+- An instant credit transfer needs its own, stricter rules (verify with SME). The payer's bank cannot take it back if the payee's bank refuses. This lesson shows card payments.
 - One limit in 2 regions: each region counts only its own approvals (lesson G4).
 - A class of payment with no agreed limit: each limit is a risk decision.
 
