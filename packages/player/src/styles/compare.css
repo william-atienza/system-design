@@ -278,17 +278,26 @@ sd-player[data-compare='wide'] > .ls-stage > .ls-cmp-side {
 
   /* Each part grows from the origin of its chip or of its slip. The tags of a slip keep their size,
      because a row of larger tags is longer than some scenes have room for. They make room for the
-     slip: 30 px and 11 px are half a slip of four letters. */
+     slip: 30 px and 11 px are half a slip of four letters. A slip with a longer word grows half as
+     much, so it stays clear of the next slip and of the order badges. */
+  [data-compare='wide'] :is(.ls-chip, .ls-packet) {
+    --ls-cmp-part: var(--ls-cmp-type);
+  }
+
+  [data-compare='wide'] .ls-packet--long {
+    --ls-cmp-part: calc(0.5 + var(--ls-cmp-type) / 2);
+  }
+
   [data-compare='wide'] :is(.ls-chip, .ls-packet) > :not(.ls-tag) {
-    scale: var(--ls-cmp-type);
+    scale: var(--ls-cmp-part);
   }
 
   [data-compare='wide'] .ls-tag {
-    translate: 0 calc(11px * (var(--ls-cmp-type) - 1));
+    translate: 0 calc(11px * (var(--ls-cmp-part) - 1));
   }
 
   [data-compare='wide'] .ls-tag[transform$=' 0)'] {
-    translate: calc(30px * (var(--ls-cmp-type) - 1));
+    translate: calc(30px * (var(--ls-cmp-part) - 1));
   }
 
   /* A chip grows up and to the left: its place on the corner of its node stays. */
