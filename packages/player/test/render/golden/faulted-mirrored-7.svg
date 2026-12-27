@@ -182,12 +182,10 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--packets">
-<g class="ls-packet ls-packet--event ls-packet--in-flight" data-id="packet:m4" transform="translate(628 552)">
-<path class="ls-packet__shape" d="M-26,0 L-22,-11 H22 L26,0 L22,11 H-22 Z">
+<g class="ls-packet ls-packet--event ls-packet--in-flight ls-packet--long" data-id="packet:m4" transform="translate(628 552)">
+<path class="ls-packet__shape" d="M-37.5,0 L-33.5,-11 H33.5 L37.5,0 L33.5,11 H-33.5 Z">
 </path>
-<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-chevron" x="8" y="-6" width="12" height="12" transform="scale(-1 1)" aria-hidden="true">
-</use>
-<text class="ls-packet__label" x="8" y="4" textLength="23.04" lengthAdjust="spacingAndGlyphs">REP</text>
+<text class="ls-packet__label" x="0" y="4" textLength="60.48" lengthAdjust="spacingAndGlyphs">REPLICATE</text>
 </g>
 <g class="ls-packet ls-packet--request ls-packet--ghost" data-id="packet:m5" transform="translate(896 216)">
 <path class="ls-packet__shape" d="M-15,-11 H15 A11,11 0 0 1 15,11 H-15 A11,11 0 0 1 -15,-11 Z">
@@ -210,19 +208,19 @@
 <text class="ls-tag__text" x="6" y="4" textLength="61.44" lengthAdjust="spacingAndGlyphs">INJECTED</text>
 </g>
 </g>
-<g class="ls-packet ls-packet--request ls-packet--compensating" data-id="packet:m3" transform="translate(896 469)">
-<path class="ls-packet__shape" d="M-11,-11 H11 A11,11 0 0 1 11,11 H-11 A11,11 0 0 1 -11,-11 Z">
+<g class="ls-packet ls-packet--request ls-packet--compensating ls-packet--long" data-id="packet:m3" transform="translate(896 469)">
+<path class="ls-packet__shape" d="M-45,-11 H45 A11,11 0 0 1 45,11 H-45 A11,11 0 0 1 -45,-11 Z">
 </path>
-<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-back" x="-16" y="-6" width="12" height="12" aria-hidden="true">
+<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-back" x="-50" y="-6" width="12" height="12" aria-hidden="true">
 </use>
-<text class="ls-packet__label" x="8" y="4" textLength="15.36" lengthAdjust="spacingAndGlyphs">RH</text>
-<g class="ls-tag ls-tag--back" transform="translate(26 0)">
+<text class="ls-packet__label" x="8" y="4" textLength="80.64" lengthAdjust="spacingAndGlyphs">RELEASE HOLD</text>
+<g class="ls-tag ls-tag--back" transform="translate(60 0)">
 <rect class="ls-tag__box" x="0" y="-10" width="20" height="20">
 </rect>
 <use class="ls-glyph" href="#ls-glyph-back" x="4" y="-6" width="12" height="12" aria-hidden="true">
 </use>
 </g>
-<g class="ls-tag ls-tag--key" transform="translate(50 0)">
+<g class="ls-tag ls-tag--key" transform="translate(84 0)">
 <rect class="ls-tag__box" x="0" y="-10" width="80" height="20">
 </rect>
 <use class="ls-glyph" href="#ls-glyph-key" x="6" y="-6" width="12" height="12" aria-hidden="true">

@@ -106,7 +106,7 @@ lessonPageTests({
     {
       step: 'two-regions',
       count: 6,
-      newest: 'Region B → Region A ACK 120.00 EUR 40 ms',
+      newest: 'Region B → Region A CONFIRM 120.00 EUR 40 ms',
       meters: ['420 ms', '0'],
     },
     {
@@ -130,13 +130,13 @@ lessonPageTests({
     {
       step: 'alt-no-failover',
       count: 6,
-      newest: 'Region B → Region A ACK 120.00 EUR 40 ms',
+      newest: 'Region B → Region A CONFIRM 120.00 EUR 40 ms',
       meters: ['720 ms', '0'],
     },
     {
       step: 'recovered',
       count: 22,
-      newest: 'Region B → Region A ACK 120.00 EUR 40 ms',
+      newest: 'Region B → Region A CONFIRM 120.00 EUR 40 ms',
       meters: ['1 600 ms', '0'],
     },
   ],

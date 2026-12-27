@@ -85,7 +85,7 @@ lessonPageTests({
     {
       step: 'refund',
       count: 8,
-      newest: 'Transfers service → Mobile app FAI 120.00 EUR 20 ms',
+      newest: 'Transfers service → Mobile app FAILED 120.00 EUR 20 ms',
       meters: ['160 ms', '240.00 EUR'],
     },
     {
@@ -97,7 +97,7 @@ lessonPageTests({
     {
       step: 'needs-repair',
       count: 7,
-      newest: 'Transfers service → Sender wallet REF 120.00 EUR lost',
+      newest: 'Transfers service → Sender wallet REFUND 120.00 EUR lost',
       meters: ['172 800 100 ms', '120.00 EUR'],
     },
   ],

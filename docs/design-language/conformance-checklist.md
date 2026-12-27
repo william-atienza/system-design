@@ -54,7 +54,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | B4  | Amounts use tabular numerals and align on the decimal point in columns                                            | TYP-5                 | Inspect |
 | B5  | Amounts are written as number, space, ISO 4217 code, with the right decimals and group separator                  | TYP-10 to TYP-13      | Test    |
 | B6  | No currency symbol, no comma in an amount, no parentheses for a negative                                          | TYP-10, TYP-12, PAL-4 | Test    |
-| B7  | The 21 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor`            | ICO-1, ICO-5          | Test    |
+| B7  | The 22 actor icons exist with their ids and titles: 24 px grid, 1.5 px stroke, no fill, `currentColor`            | ICO-1, ICO-5          | Test    |
 | B8  | Every icon is recognisable at 16 px and distinct from the others in greyscale                                     | ICO-2                 | Inspect |
 | B9  | No icon uses a brand shape or a currency symbol, and no icon takes a state colour                                 | ICO-3, ICO-4          | Inspect |
 
@@ -85,7 +85,7 @@ The design gate uses this checklist. The gate holder copies the parts that apply
 | D5  | Rail line styles are solid, dashed and double for `sync`, `async` and `replication`, on a solid bed, and never change with state   | NEP-16, PAL-16          | Inspect |
 | D6  | Rail routes follow the routing rule: orthogonal, at most two bends, 8 px corners, one arrowhead                                    | NEP-17 to NEP-21        | Test    |
 | D7  | No edge passes through a node, chip or zone label                                                                                  | NEP-19                  | Test    |
-| D8  | Packets are 22 px high, with widths of 44, 52 or 60 px, a glyph and a label of two to four characters                              | NEP-23, NEP-24          | Test    |
+| D8  | Packets are 22 px high, with the widths and the glyph of NEP-23, and the label is a full word                                      | NEP-23, NEP-24          | Test    |
 | D9  | Request, response and event are pill, notched pill and hexagon                                                                     | NEP-26, K-14 to K-16    | Test    |
 | D10 | A duplicate is a ghost packet: no fill, dashed outline, muted label                                                                | NEP-28                  | Inspect |
 | D11 | The scene has at most 9 nodes, 12 edges, four visible packets and two travelling packets                                           | NEP-31, NEP-32          | Test    |

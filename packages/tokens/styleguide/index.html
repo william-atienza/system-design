@@ -1225,7 +1225,7 @@
         <p class="sg-note">
           A packet is 16 px high and 12 px plus 8 px per label character wide (NEP-23). The shape
           says what it is: a pill for a request, a notched pill for a response, a hexagon for an
-          event (NEP-26). The label is two to four characters in the chip type role.
+          event (NEP-26). The label is a full word in the chip type role (NEP-24).
         </p>
         <h3>Shapes</h3>
         <div class="sg-row-wrap">
@@ -1255,11 +1255,11 @@
                 height="20"
                 viewBox="0 0 40 20"
                 role="img"
-                aria-label="response packet ACK"
+                aria-label="response packet YES"
               >
                 <g class="sg-packet role-in-flight" transform="translate(2 2)">
                   <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8L4 8Z" />
-                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">ACK</text>
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">YES</text>
                 </g>
               </svg>
             </div>
@@ -1273,11 +1273,11 @@
                 height="20"
                 viewBox="0 0 40 20"
                 role="img"
-                aria-label="event packet EVT"
+                aria-label="event packet ROW"
               >
                 <g class="sg-packet role-in-flight" transform="translate(2 2)">
                   <path class="sg-packet__shape" d="M4 0H32L36 8L32 16H4L0 8Z" />
-                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">EVT</text>
+                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">ROW</text>
                 </g>
               </svg>
             </div>
@@ -1294,11 +1294,11 @@
                 height="20"
                 viewBox="0 0 32 20"
                 role="img"
-                aria-label="request packet GB"
+                aria-label="request packet OK"
               >
                 <g class="sg-packet role-in-flight" transform="translate(2 2)">
                   <path class="sg-packet__shape" d="M8 0H20a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
-                  <text class="sg-packet__label" x="14" y="12" text-anchor="middle">GB</text>
+                  <text class="sg-packet__label" x="14" y="12" text-anchor="middle">OK</text>
                 </g>
               </svg>
             </div>
@@ -1394,21 +1394,21 @@
             <div class="sg-scroll">
               <svg
                 class="sg-svg"
-                width="60"
+                width="68"
                 height="20"
-                viewBox="0 0 60 20"
+                viewBox="0 0 68 20"
                 role="img"
                 aria-label="Compensating packet with back-arrow tag"
               >
                 <g class="sg-packet sg-packet--solid role-compensating" transform="translate(2 2)">
-                  <path class="sg-packet__shape" d="M8 0H28a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
-                  <text class="sg-packet__label" x="18" y="12" text-anchor="middle">REF</text>
+                  <path class="sg-packet__shape" d="M8 0H36a8 8 0 0 1 0 16H8a8 8 0 0 1 0-16Z" />
+                  <text class="sg-packet__label" x="22" y="12" text-anchor="middle">VOID</text>
                 </g>
                 <g class="role-compensating">
                   <use
                     class="sg-glyph"
                     href="#glyph-back"
-                    x="42"
+                    x="50"
                     y="2"
                     width="16"
                     height="16"
@@ -2115,7 +2115,7 @@
       <section class="sg-section" id="icons" aria-labelledby="icons-h">
         <h2 id="icons-h">Icons and glyphs</h2>
         <p class="sg-note">
-          The 21 actor icons and the state cue and money glyphs, from the one sprite (ICO-1 to
+          The 22 actor icons and the state cue and money glyphs, from the one sprite (ICO-1 to
           ICO-7). They draw in the colour of the text beside them and never in a state colour
           (ICO-3), except a state cue glyph, which takes its role colour.
         </p>
@@ -2123,7 +2123,7 @@
         <div class="sg-scroll">
           <table class="sg-icons" data-specimen="icons-actors">
             <caption class="sg-visually-hidden">
-              The 21 actor icons at three sizes
+              The 22 actor icons at three sizes
             </caption>
             <thead>
               <tr>
@@ -2211,6 +2211,45 @@
                     aria-label="Mobile app"
                   >
                     <use href="#actor-mobile-app" width="48" height="48" />
+                  </svg>
+                </td>
+              </tr>
+              <tr data-specimen="icon-browser">
+                <th scope="row" class="sg-iconname">Browser<br /><code>actor-browser</code></th>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    role="img"
+                    aria-label="Browser"
+                  >
+                    <use href="#actor-browser" width="16" height="16" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="Browser"
+                  >
+                    <use href="#actor-browser" width="24" height="24" />
+                  </svg>
+                </td>
+                <td>
+                  <svg
+                    class="sg-icon"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    role="img"
+                    aria-label="Browser"
+                  >
+                    <use href="#actor-browser" width="48" height="48" />
                   </svg>
                 </td>
               </tr>

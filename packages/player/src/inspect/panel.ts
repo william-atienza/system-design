@@ -14,7 +14,7 @@ import { iconNode, make, makeButton } from '../icon.ts';
 import type { SdPlayerElement } from '../element.ts';
 import type { LessonJson } from '../generated/lesson-v1.ts';
 import { sideName, stepScenarios } from '../scheduler/scenarios.ts';
-import { words as inWords } from '../scene/vocabulary.ts';
+import { opWord } from '../scene/vocabulary.ts';
 import {
   baseOf,
   contentView,
@@ -516,7 +516,7 @@ export function mountInspector(
             r: total('removed'),
             // A total stays on the line of its word.
           }).replaceAll(': ', ':\u00a0');
-    const op = inWords(m.fields.op?.text ?? '');
+    const op = opWord(m.fields.op?.text ?? '');
     spoken = fill(words.status, {
       n: at + 1,
       total: count,

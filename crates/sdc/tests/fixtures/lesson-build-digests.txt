@@ -39,7 +39,7 @@
 0bec3f61417a274a  25463 lessons/a2/lesson.json
 999a248e0ce05a39  26948 lessons/b1/lesson.json
 d3336b00f81c535a  32020 lessons/b2/lesson.json
-11a5ac48e9ebb810  28700 lessons/d1/lesson.json
+cddb4173f30e0f27  28685 lessons/d1/lesson.json
 b32ab0105c388ec1  25633 lessons/e2/lesson.json
 8fc8d2c4c43d2282  32838 lessons/e1/lesson.json
 c3c98ac08522ed4c   8343 lessons/toy/lesson.json
@@ -97,14 +97,14 @@ eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # no other line changed.
 # P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
 # node is 16 px lower. No trace changed.
-d6490d2c41993da1  35067 lessons/b3/lesson.json
-ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
-027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
-0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
-b55ad4f322cc8446   6873 traces/b3/serializable-snapshot-pair.json
-292772fc8649c37c   6592 traces/b3/serializable-snapshot-skew.json
-ac41bfe505b0e51e   6860 traces/b3/snapshot-pair.json
-c036a39e380b2e32   7075 traces/b3/snapshot-skew.json
+b3680fa63d92fade  35810 lessons/b3/lesson.json
+1b9fb2497e11b3c6   7918 traces/b3/read-committed-pair.json
+8a1e64f298aab2eb   6941 traces/b3/read-committed-serial.json
+1907df427f6a38d8   8743 traces/b3/row-lock-pair.json
+940228fc499cd86d   8414 traces/b3/serializable-snapshot-pair.json
+0b926c79a3392e12   8062 traces/b3/serializable-snapshot-skew.json
+5cc9b88940102555   8401 traces/b3/snapshot-pair.json
+4b9201f859887acf   8634 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
 6214f9516b9364dc  30737 lessons/d3/lesson.json
@@ -168,7 +168,8 @@ cf9eb71ed8a90d3e  12963 traces/g3/region-back.json
 6c71f05cf22f82b4   9699 traces/g3/slow-unfenced.json
 # P1-105.G4 added the lesson G4: its `lesson.json` and four traces are the lines below, and no
 # other line changed.
-56a4f062aeacac79  24167 lessons/g4/lesson.json
+# P1-151 moved Region B 8 to the right, so a `CONFIRM` slip rests near its rail.
+f43b2d503d9007f1  24167 lessons/g4/lesson.json
 e947597e514ec6ec   3965 traces/g4/good.json
 3f2c5eaaa7d5e228   7489 traces/g4/home-down.json
 ed564d0d47867913   5525 traces/g4/home-region.json
@@ -183,7 +184,7 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 # other line changed.
 # The review notes of #403 (P1-104, P1-107) updated the D2 `lesson.json`: card text, one invariant label
 # and the places of the scene. Every trace is the same.
-475c94fe16ec68b4  26809 lessons/d2/lesson.json
+6286e6b64a3fad28  26797 lessons/d2/lesson.json
 ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
 47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
 4018db94ea306552   6139 traces/d2/log-late.json
@@ -206,7 +207,7 @@ b22386d18ee2d252   8361 traces/b5/no-hold-two-channels.json
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-89acd461684dc518  33648 lessons/e5/lesson.json
+6d9e2903de5ecaec  33741 lessons/e5/lesson.json
 231095264ce136d9  11462 traces/e5/approve-all-core-down.json
 848b25013bea35e4   7833 traces/e5/quiet.json
 76227f728789edec   7200 traces/e5/refuse-all-core-down.json
@@ -225,10 +226,11 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json
 # P1-110.D4 (batch 27) added the lesson D4: its `lesson.json` and six traces are the lines below.
 # A card of D2 names lesson D4 now, so the `lesson.json` line of D2 changed too. No other line changed.
-9615abfc79cc8d7c  34977 lessons/d4/lesson.json
+a4b765f63e1b33e0  35109 lessons/d4/lesson.json
 0eea51825c04b2a0   5526 traces/d4/inbox-ack-lost.json
 b7534da41fc161ea   7192 traces/d4/inbox-late-replay.json
 fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json
 49fbeb1ba39e0681   4337 traces/d4/inbox-split-stop.json
 c9da30939be0a4cc   6432 traces/d4/no-inbox-ack-lost.json
 649a6ac270c112b0   4959 traces/d4/no-inbox-quiet.json
+# P1-14.B3 changed the eight lines of B3: 2 channels send the 2 withdrawals to one payments service.

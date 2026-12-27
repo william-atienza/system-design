@@ -760,7 +760,7 @@ void test('A11Y-33: a reply rests clear of the chip of its sender (B2 refused, R
     const frame = frameAt(timeline, 2);
     const ctx = makeContext(frame.spec, frame.state, 'reduce', frame.step, 'ls-', scale);
     const [reply] = stackResting(ctx, restingPackets(frame.state, frame.step, 'reduce'));
-    assert.equal(reply?.label, 'REJ');
+    assert.equal(reply?.label, 'REJECTED');
     // The chip is 20 px high at device size and hangs on the node's top edge, y 152.
     const top = 152 - 10 / scale;
     for (const b of packetBoxes(ctx, reply))

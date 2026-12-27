@@ -335,5 +335,5 @@ void test('the toy lesson: three steps, each with its card and band', () => {
   // get-balance is a request; balance answers it.
   assert.equal(t.frames[1]?.messages.get('m1')?.shape, 'request');
   assert.equal(t.frames[2]?.messages.get('m2')?.shape, 'response');
-  assert.equal(t.frames[2].packets.get('m2')?.label, 'BAL');
+  assert.equal(t.frames[2].packets.get('m2')?.label, 'BALANCE');
 });

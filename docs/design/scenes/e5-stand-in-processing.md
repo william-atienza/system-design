@@ -27,7 +27,7 @@ Sources:
 - The limits are below the stand-in service, and the log is below core banking. The 2 stores have no edge. The stand-in service writes them in place (ST-17).
 - The limits store names its columns, `limit` and `used`. So it has one row for the account and one for the total, and no text of it is cut.
 - The runs `refuse-all-core-down` and `approve-all-core-down` use no stand-in service. They draw the terminal, the payments service and core banking only.
-- Each packet label has four letters or fewer: `PAY`, `DEB`, `APP`, `REF`, `DEC`, `REP`, `PING`, `PONG`, `POST`, `POS`, `REV`, `OK`, `DONE`.
+- Each packet label is a full word: `PAY`, `DEBIT`, `APPROVED`, `REFUSED`, `DECIDE`, `REPLAY`, `PING`, `PONG`, `POST`, `POSTED`, `REVERSE`, `OK`, `DONE`.
 
 Decisions:
 

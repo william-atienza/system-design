@@ -82,7 +82,7 @@ lessonPageTests({
     {
       step: 'old-balance',
       count: 10,
-      newest: 'Payments service → Mobile app BAL 500.00 EUR 20 ms',
+      newest: 'Payments service → Mobile app BALANCE 500.00 EUR 20 ms',
       meters: ['260 ms', '0'],
     },
     {

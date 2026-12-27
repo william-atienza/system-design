@@ -80,13 +80,13 @@ lessonPageTests({
     {
       step: 'notified',
       count: 6,
-      newest: 'Notifications → Message broker ACK 20 ms',
+      newest: 'Notifications → Message broker CONFIRM 20 ms',
       meters: ['120 ms', '120.00 EUR'],
     },
     {
       step: 'alt-polling',
       count: 6,
-      newest: 'Notifications → Message broker ACK 20 ms',
+      newest: 'Notifications → Message broker CONFIRM 20 ms',
       meters: ['1 080 ms', '120.00 EUR'],
     },
   ],

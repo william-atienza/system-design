@@ -21,14 +21,14 @@ Sources:
 | `region-b`    | Region B            | `database`    | data     | store, table `payments`      | 944, 552    |
 
 - **Request path**: 6 rails, `sync`. The pair between Forwarder and Region B has one bend (NEP-18 rule 3a). The other pairs are straight.
-- **Copies**: `COPY`, `ACK` and `LATE` have straight rails between the two regions (`replication`).
+- **Copies**: `COPY`, `CONFIRM` and `LATE` have straight rails between the two regions (`replication`).
 - **Control path**: `FAIL`, `DENY` and `LEAD`, `async`. `FAIL` leaves the bottom of Forwarder between the two rails of the pair. `DENY` and `LEAD` leave the bottom of Failover controller together, and enter the side of a region 24 px below its top (NEP-18 rule 3b).
 - **Controller at y 384.** The design record had 388, which is not on the grid. With 384, the box is 52 px above a region of three rows, and `FAIL` bends 12 px below Forwarder.
 - **Lease store.** It is a node with no table: a table does not fit between Failover controller and the rail to Region B. Its chip shows the epoch. It is in the services zone, beside the box that writes to it (ST-10).
 - **No rail** for the write to Lease store and for the new route. Forwarder has a pair or a rail on three sides, so a rail for the new route has no place. The two changes show in place: the chip and the row (ST-17).
 - The tables of the regions show `balance`, then `status`. A run has three rows at most. The table of Forwarder shows `region`, then `epoch`.
 - The page shows two of the three invariants. They are "Each paid payment is in the primary" and "Payments are back within the RTO". With a third row, the deck is under the window at 1280 by 800 px (INV-2).
-- Each packet label has four letters or fewer: `PAY`, `POST`, `OK`, `NO`, `PAID`, `COPY`, `ACK`, `LATE`, `FAIL`, `DENY`, `LEAD`.
+- Each packet label is a full word: `PAY`, `POST`, `OK`, `NO`, `PAID`, `COPY`, `CONFIRM`, `LATE`, `FAIL`, `DENY`, `LEAD`.
 
 ```toml
 [scene]
@@ -82,7 +82,7 @@ A step that binds a marker that is already used is a still (ST-29).
 | #      | Step                   | Scenario        | Marker           | Shows                                                                                                       |
 | ------ | ---------------------- | --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | 1      | `stakes`               | `good`          | `start`          | The route and `EPOCH 1`; `PAY`, `POST`                                                                      |
-| 2      | `two-regions`          | `good`          | `posted`         | The row, `OK`, `PAID`; then `COPY`, the row on region B, `ACK`                                              |
+| 2      | `two-regions`          | `good`          | `posted`         | The row, `OK`, `PAID`; then `COPY`, the row on region B, `CONFIRM`                                          |
 | 3      | `router-parts`         | `good`          | `posted`         | Still: the card has the table of the three parts                                                            |
 | 4      | `slow-link`            | `slow-unfenced` | `start`          | `pay-1` complete; the `POST` of `pay-2` waits on its rail                                                   |
 | 5      | `failover`             | `slow-unfenced` | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`, `LEAD`, `PRIMARY`, the new route; `POST` of `pay-3` to region B               |
@@ -94,11 +94,11 @@ A step that binds a marker that is already used is a still (ST-29).
 | 11     | `retried`              | `slow-fenced`   | `pay-retried`    | `PAY` again; row `pay-2` on region B; `OK`, `PAID`                                                          |
 | 12     | `build`                | `slow-fenced`   | `service-back`   | Still: the end of the fix. The card has the build table                                                     |
 | 13     | `alt-long-wait`        | `long-wait-one` | `start`          | `PAY`; the `POST` is 300 ms late                                                                            |
-| 14, 15 | The alternatives       | `long-wait-one` | `posted`         | The row, `OK`, `PAID`; `COPY`, `ACK`; step 15 is still                                                      |
+| 14, 15 | The alternatives       | `long-wait-one` | `posted`         | The row, `OK`, `PAID`; `COPY`, `CONFIRM`; step 15 is still                                                  |
 | 16     | `before-crash`         | `region-back`   | `start`          | Two rows on region A, one on region B; `CRASHED`                                                            |
 | 17     | `lost`                 | `region-back`   | `region-crashed` | `TIMEOUT`, `FAIL`, `EPOCH 2`; `DENY` is lost; `LEAD`; `PRIMARY` on region B, which has one row              |
 | 18     | `back`                 | `region-back`   | `pay-retried`    | `PAY` again, row `pay-3` on region B, `PAID`; region A `UP`; `DENY` again                                   |
-| 19, 20 | `recovered`, `costs`   | `region-back`   | `fenced`         | `FENCED`; `LATE`; row `pay-2` on region B; `ACK`; step 20 is still                                          |
+| 19, 20 | `recovered`, `costs`   | `region-back`   | `fenced`         | `FENCED`; `LATE`; row `pay-2` on region B; `CONFIRM`; step 20 is still                                      |
 | 21     | `when-not`             | `slow-fenced`   | `service-back`   | Still: the end of the fix                                                                                   |
 | 22     | `failover-test`        | `long-wait`     | `start`          | As step 16; then `PAY` again, and a lost `POST`                                                             |
 | 23, 24 | `test-result`, `audit` | `long-wait`     | `router-timeout` | `TIMEOUT`, `FAIL`, `EPOCH 2`; a lost `DENY`; `LEAD`; `PRIMARY`; row `pay-3`, `OK`, `PAID`; step 24 is still |

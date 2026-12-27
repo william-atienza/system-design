@@ -93,12 +93,8 @@ function checkPreview(trace: Trace, wide: boolean, nameOf: NameOf = (id) => id):
   assert.deepEqual(checkStylesheet(css), []);
 }
 
-/**
- * The names that the page of a lesson shows: they decide what fits in a narrow card. B3 has
- * the ids: its words "Withdrawal" and "Mobile app" leave room for one of the two movements.
- */
+/** The names that the page of a lesson shows: they decide what fits in a narrow card. */
 function namesOf(lesson: string): NameOf {
-  if (lesson.startsWith('b3-')) return (id) => id;
   const file = new URL(`../../../lessons/${lesson}/lesson.toml`, import.meta.url);
   const toml = readFileSync(fileURLToPath(file), 'utf8');
   const names = new Map(
@@ -118,7 +114,7 @@ for (const [lesson, scenario, moves, amount] of [
   ['b1-idempotency-keys', 'keyed-reply-lost', 4, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'double-entry-crash', 1, '120.00 EUR'],
   ['b2-money-types-double-entry-ledger', 'single-entry-happy', 2, '120.00 EUR'],
-  ['b3-isolation-levels-and-balances', 'snapshot-pair', 2, '120.00 EUR'],
+  ['b3-isolation-levels-and-balances', 'snapshot-pair', 4, '120.00 EUR'],
   ['b5-holds-and-available-balance', 'hold-two-channels', 2, '120.00 EUR'],
   ['b7-decimals-and-rounding-in-ledgers', 'fee-lines-fixed', 4, '12.70 EUR'],
   ['c1-replication-and-rpo', 'sync-crash', 5, '120.00 EUR'],

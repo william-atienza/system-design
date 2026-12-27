@@ -64,7 +64,7 @@ These numbers come from the design language and `packages/player/src/render/svg/
 
 ## Packets, glyphs and tags
 
-- **ST-21** List every packet label the lesson's `op` values give (NEP-24) and check that no two differ (NEP-25). B1 found `debit` and `debited` both give `DEB`. A clash goes to the model task as a request; the scene cannot fix it.
+- **ST-21** List every packet label the lesson's `op` values give (NEP-24) and check that no two differ (NEP-25). Two short forms of one word clash: `bal` and `balance` both give `BALANCE`. A clash goes to the model task as a request; the scene cannot fix it.
 - **ST-22** A key tag in a table needs the row key to equal the `key` the messages carry, so both show one pattern (MON-5). The key column shows the tag only when it fits; check it at 0.72.
 - **ST-23** Name the table fields you need shown, in order. A table shows the key, then `status`, then the first money field (K-7). To show other fields, name the two columns of each table on the actor ([`columns`](../lesson-format.md#table-columns)). Name them only when the first choice hides what a step teaches, because each other field then shows only in the accessible name and in "What changed". Measure the widest row at 0.72. The renderer also limits tables. An amount is never cut, so a long amount takes width from KEY and STATUS. A status over about 9 characters is cut at 0.72 (`in-progr…`). A T-account amount over 15 code points switches the table to journal form (MON-7).
 - **ST-24** A duplicate request is a ghost packet only when its `send` has `duplicate_of` (K payload table, NEP-28). Request that from the model if the story needs it.

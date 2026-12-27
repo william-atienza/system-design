@@ -2,27 +2,27 @@
 
 ## stakes: 2 withdrawals read one balance
 
-2 withdrawals at the same time take 200.00 EUR, but the balance falls by only 80.00 EUR (MF-09).
+A customer sends 2 withdrawals at the same time: one in the mobile app, one in online banking. They take 200.00 EUR, but the balance falls by only 80.00 EUR (MF-09).
 
 The wallet starts with 500.00 EUR.
 
 ## one-at-a-time: The naive design: read, write, commit
 
-A withdrawal is one database transaction with 3 steps: read the balance, write the new balance, commit. Withdrawal w-1 takes 120.00 EUR. It reads 500.00 EUR, writes 380.00 EUR and commits.
+The payments service runs each withdrawal as one database transaction: read the balance, write the new balance, commit. The mobile app sends withdrawal w-1: 120.00 EUR. Its transaction reads 500.00 EUR, writes 380.00 EUR and commits.
 
 ## good-day: On a good day, w-2 starts after w-1 commits
 
-Withdrawal w-2 takes 80.00 EUR. It reads 380.00 EUR, writes 300.00 EUR and commits. The balance equals the ledger: 300.00 EUR.
+Online banking sends withdrawal w-2: 80.00 EUR. Its transaction reads 380.00 EUR, writes 300.00 EUR and commits. The balance equals the ledger: 300.00 EUR.
 
 The isolation level sets what one transaction sees of another. Here it is read committed: a read takes the last committed balance and no lock.
 
 ## both-read: Both withdrawals read 500.00 EUR
 
-In a second run, w-1 and w-2 start at the same time. Each reads 500.00 EUR before the other writes.
+In a second run, the app sends w-1 and online banking sends w-2 at the same time. Each transaction reads 500.00 EUR before the other writes.
 
 ## second-waits: w-1 writes, and w-2 waits for the row lock
 
-w-1 writes 380.00 EUR and does not commit yet. A write locks the row until its transaction ends, so w-2 waits.
+w-1 writes 380.00 EUR and does not commit yet. A write locks the row until its transaction ends, so the transaction of w-2 waits for the lock. Online banking waits for its reply.
 
 ## replaced: w-2 replaces the result of w-1
 
@@ -30,7 +30,7 @@ w-1 commits 380.00 EUR. Then w-2 gets the lock. It does not read again: it write
 
 ## lost-update: The balance is 120.00 EUR too high
 
-The ledger has both debits, so its balance is 300.00 EUR. The wallet shows 420.00 EUR. This breaks "The wallet balance equals its ledger balance". The app gets "done" for each withdrawal, and no error occurs. This is a lost update (MF-09).
+The ledger has both debits, so its balance is 300.00 EUR. The wallet shows 420.00 EUR. This breaks "The wallet balance equals its ledger balance". Each channel gets "done", and no error occurs. This is a lost update (MF-09).
 
 ## snapshot: The fix: snapshot isolation
 
@@ -80,7 +80,7 @@ w-1 writes 0.00 EUR to wallet-1. w-2 writes −100.00 EUR to wallet-2. The rows 
 
 ## limit-broken: The wallets are 100.00 EUR below zero
 
-Both withdrawals commit, and the sum of the 2 wallets is −100.00 EUR. This breaks "The sum of the 2 wallets is not below zero". The app gets "done" for each withdrawal, and no error occurs. This is write skew (MF-11). Read committed also allows it. Row locks prevent it, but only for rows that exist.
+Both withdrawals commit, and the sum of the 2 wallets is −100.00 EUR. This breaks "The sum of the 2 wallets is not below zero". Each channel gets "done", and no error occurs. This is write skew (MF-11). Read committed also allows it. Row locks prevent it, but only for rows that exist.
 
 ## costs: What snapshot isolation costs
 
@@ -100,7 +100,7 @@ The same 2 withdrawals, with serializable snapshot isolation. Each read a row th
 
 ## serializable-rejects: w-2 starts again, and the limit stops it
 
-w-2 starts again from its first read. The wallets now hold 200.00 EUR together, and w-2 takes 300.00 EUR. The sum would go below zero, so the app gets "rejected" for w-2. The wallets keep 200.00 EUR. The cost: safe transactions also abort. Long ones abort more often.
+w-2 starts again from its first read. The wallets now hold 200.00 EUR together, and w-2 takes 300.00 EUR. The sum would go below zero, so online banking gets "rejected". The wallets keep 200.00 EUR. The cost: safe transactions also abort. Long ones abort more often.
 
 ## when-not: When not to use snapshot isolation alone
 

@@ -198,13 +198,13 @@ The rule numbers start at RP-30. The E2 scene (pull request #299) uses RP-18 to 
 
 Phone windows of the outbox model at 375 px, each 474 by 403 scene px (RSP-5), as the built page ends a step:
 
-| Window | Top-left (scene px) | Shows whole                                      | First used by |
-| ------ | ------------------- | ------------------------------------------------ | ------------- |
-| P      | 0, 0                | Mobile app, Payments service                     | D1            |
-| Q      | 0, 136              | Payments service, Wallet ledger                  | D1            |
-| S      | 483, 89             | Notifications, the broker, the pair between them | D1            |
-| T      | 376, 272            | The broker, the Relay, the pair between them     | D1            |
-| Z      | 528, 272            | As T, with the tags of a lost `PUB` at the right | D1            |
+| Window | Top-left (scene px) | Shows whole                                          | First used by |
+| ------ | ------------------- | ---------------------------------------------------- | ------------- |
+| P      | 0, 0                | Mobile app, Payments service                         | D1            |
+| Q      | 0, 136              | Payments service, Wallet ledger                      | D1            |
+| S      | 483, 89             | Notifications, the broker, the pair between them     | D1            |
+| T      | 376, 272            | The broker, the Relay, the pair between them         | D1            |
+| Z      | 528, 272            | As T, with the tags of a lost `PUBLISH` at the right | D1            |
 
 The source is the D1 scene ([`scenes/d1-dual-writes-outbox-cdc.md`](scenes/d1-dual-writes-outbox-cdc.md)), which gives the reasons in full.
 
@@ -358,38 +358,41 @@ The source is the G1 scene ([`scenes/g1-reconciliation.md`](scenes/g1-reconcilia
 
 ## Lessons on the isolation model
 
-B3 plays the isolation model (P1-04), not the payment path model. That model has five actors: the app, two transactions and two tables. It has no API gateway and no payments service. Each row and each rule here is new; no row or rule above changes. The places are measured on the built page of B3.
+B3 plays the isolation model (P1-04), not the payment path model. That model has five actors: two channels, the payments service and two stores. It has no API gateway. Each rule here is for this model only; no row or rule above changes. The places are measured on the built page of B3.
 
 ```text
-x:   0  32      304        464      736   856     1128  1200
-y 64 [ Mobile app ]
-            |                                      rule y = 152
-            ^--------------+----------------+
-y216                 [ Withdrawal w-1 ] [ Withdrawal w-2 ]
-y304 [ Wallet database ]
-y504                        [ Wallet ledger ]
+x:   0  24   64      336 376           608 704      960 976   1200
+y 64         [ Mobile app ]                [ Online banking ]
+                 |  ^                            |  ^
+                 v  |                            |  |  rule y = 160
+y264    [ Payments service ] <-------------------+  |
+                             -----------------------+
+                                                       rule y = 408
+y536    [ Wallet database ]          [ Wallet ledger ]
 ```
 
-| Actor id   | Name on the node | Icon               | Zone     | Kind                | Centre x, y | Box at its tallest      | Used by |
-| ---------- | ---------------- | ------------------ | -------- | ------------------- | ----------- | ----------------------- | ------- |
-| `app`      | Mobile app       | `mobile-app`       | customer | node                | 168, 64     | 32 to 304, 32 to 96     | B3      |
-| `tx-1`     | Withdrawal w-1   | `payments-service` | data     | node                | 600, 216    | 464 to 736, 184 to 248  | B3      |
-| `tx-2`     | Withdrawal w-2   | `payments-service` | data     | node                | 992, 216    | 856 to 1128, 184 to 248 | B3      |
-| `accounts` | Wallet database  | `database`         | data     | store, up to 4 rows | 200, 304    | 24 to 376, 196 to 412   | B3      |
-| `ledger`   | Wallet ledger    | `ledger`           | data     | T-account, 4 lines  | 800, 504    | 624 to 976, 408 to 600  | B3      |
+| Actor id         | Name on the node | Icon               | Zone     | Kind                | Centre x, y | Box at its tallest     | Used by |
+| ---------------- | ---------------- | ------------------ | -------- | ------------------- | ----------- | ---------------------- | ------- |
+| `app`            | Mobile app       | `mobile-app`       | customer | node                | 200, 64     | 64 to 336, 32 to 96    | B3      |
+| `online-banking` | Online banking   | `browser`          | customer | node                | 840, 64     | 704 to 976, 32 to 96   | B3      |
+| `payments`       | Payments service | `payments-service` | services | table, 2 rows       | 200, 264    | 24 to 376, 192 to 336  | B3      |
+| `accounts`       | Wallet database  | `database`         | data     | store, up to 4 rows | 200, 536    | 24 to 376, 428 to 644  | B3      |
+| `ledger`         | Wallet ledger    | `ledger`           | data     | T-account, 4 lines  | 784, 536    | 608 to 960, 440 to 632 | B3      |
 
-| Order | Edge id       | From, to                     | Route (scene px)                                       | Latency in P1-04 |
-| ----- | ------------- | ---------------------------- | ------------------------------------------------------ | ---------------- |
-| 1     | `tx-1-to-app` | Withdrawal w-1 to Mobile app | x 600 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
-| 2     | `tx-2-to-app` | Withdrawal w-2 to Mobile app | x 992 from y 184 to 168; y 168 to x 168; x 168 to y 96 | 20 ms            |
+| Order | Edge id                      | From, to                           | Route (scene px)                                | Latency in P1-04 |
+| ----- | ---------------------------- | ---------------------------------- | ----------------------------------------------- | ---------------- |
+| 1     | `app-to-payments`            | Mobile app to Payments service     | x 192, y 96 to 192                              | 20 ms            |
+| 2     | `payments-to-app`            | Payments service to Mobile app     | x 208, y 192 to 96                              | 20 ms            |
+| 3     | `online-banking-to-payments` | Online banking to Payments service | x 832 from y 96 to 256; y 256 from x 832 to 376 | 20 ms            |
+| 4     | `payments-to-online-banking` | Payments service to Online banking | y 272 from x 376 to 848; x 848 from y 272 to 96 | 20 ms            |
 
-- **RP-42** A scene on the isolation model keeps Mobile app at 168, 64 (RP-1). "Wallet database" is under it, at 200, 304. One phone window then holds the app and the four rows. The node also has the header of its second table (NEP-11). This is an exception to ST-17: the zone rule and the two rails are between the app and the table.
-- **RP-43** The two transactions are at 600, 216 and 992, 216. Two messages at rest then fit on the rail under Mobile app. They are in the Data zone, because each is one database transaction and the lesson does not teach the Services boundary (ST-10).
-- **RP-44** "Wallet ledger" is at 800, 504. It starts under the phone window on Mobile app. The transactions write both tables in place, so the tables have no edge (ST-17).
-- **RP-45** Row budget: 4 rows in Wallet database and 4 lines in Wallet ledger. The Data rule is at y 152. The Services and External parties zones are not drawn.
-- **RP-46** A later lesson on the isolation model keeps these five actors in these places. A new actor goes left of x 600 and below y 416, which is free in each run of B3.
+- **RP-42** A scene on the isolation model puts Mobile app at 200, 64, above Payments service at 200, 264. Their rails are then straight, and one phone window holds both. This is an exception to RP-1 and RP-13.
+- **RP-43** Online banking is at 840, 64, the height of Mobile app: it is a second channel of the same customer. Its pair of rails has one bend and enters the side of the service (NEP-18 rule 3c). Further left, a phone window on it cuts the amount of a request at rest.
+- **RP-44** "Wallet database" is at 200, 536 and "Wallet ledger" is at 784, 536, so a window of 768 px holds it. The service writes both in place, so they have no edge (ST-17). Higher up, a phone window on the service cuts the chip of the database.
+- **RP-45** Row budget: 2 rows in Payments service, 4 rows in Wallet database and 4 lines in Wallet ledger. The vertical budget is full (ST-8): Wallet database ends at y 644 of 651.
+- **RP-46** A later lesson on the isolation model keeps these five actors in these places. The free space is between x 400 and x 640, below y 300.
 
-At 375 px the window is 474 by 403 scene px (RSP-5). No window holds both transactions.
+At 375 px the window is 474 by 403 scene px (RSP-5). No window holds both channels.
 
 The source is the B3 scene ([`scenes/b3-isolation-levels-and-balances.md`](scenes/b3-isolation-levels-and-balances.md)), which gives the reasons and the measured results in full.
 
@@ -596,7 +599,7 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 
 - **RP-90** The scene has 2 columns, from x 24 to x 984. So the window at 768 px, which is 997 px wide, has each box. The app and the wallet service are at x 168, the place of the app in the shared scene (RP-1). The ledger and the inbox are below them, at x 200. The broker is in the row of the service. So the 2 pairs of rails are straight.
 - **RP-91** The app is in Customer, and each other box is in Data (ST-10). The broker must be in the row of the service, and the 2 tables are below the service. The top of the broker is 52 px below the app (ID-10).
-- **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVT` have room above the rail.
+- **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVENT` have room above the rail.
 - **RP-93** The service and the ledger are 332 px high together, and the ledger and the inbox are 256 px. At 375 px the window is 442 px high, so it holds each of the 2 groups with 16 px around them. It does not hold the 3 boxes together: they are 468 px high.
 - **RP-94** Each table has one row, and the ledger names its columns: `credits` and `balance`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 

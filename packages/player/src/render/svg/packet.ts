@@ -1,5 +1,5 @@
-// A packet (NEP-23 to NEP-28): pill, notched pill or hexagon, 22 px high and 28 + 8 px per label
-// character wide, with its role's glyph before the label, its amount tag and key tag (MON-2), a sequence stamp for a retry, and the
+// A packet (NEP-23 to NEP-28): pill, notched pill or hexagon, 22 px high and as wide
+// as its label asks, with its role's glyph before the label, its amount tag and key tag (MON-2), a sequence stamp for a retry, and the
 // INJECTED fault tag. It is drawn at device size, anchored on its route.
 import type { PacketState, Role } from '../../scene/types.ts';
 import {
@@ -7,12 +7,16 @@ import {
   CHIP_HEIGHT,
   CHIP_PADDING_X,
   GLYPH_SIZE,
+  LONG_LABEL_CHAR_WIDTH,
   MONO_CHAR_WIDTH,
   PACKET_HEIGHT,
+  PACKET_LABEL_CHEVRON,
+  PACKET_LABEL_WIDE,
   PACKET_NOTCH,
   PACKET_POINT,
   PACKET_WIDTH_BASE,
   PACKET_WIDTH_PER_CHAR,
+  PACKET_WIDTH_PER_CHAR_LONG,
   REST_PAST,
   STAMP_SIZE,
   TAG_GAP,
@@ -27,8 +31,23 @@ import { stamp, stampWidth } from '../../glyphs/stamps.ts';
 import { ROLE_GLYPH, amountTag, dataText, useGlyph } from './glyphs.ts';
 import { codePoints, h, num, type VNode } from './vtree.ts';
 
-export function packetWidth(label: string): number {
-  return PACKET_WIDTH_BASE + PACKET_WIDTH_PER_CHAR * codePoints(label).length;
+/** NEP-23: a long label has narrower letters of the same size, so a full word takes less rail. */
+const isLong = (label: string): boolean => codePoints(label).length > PACKET_LABEL_WIDE;
+
+/**
+ * NEP-23: whether a slip holds its role's glyph. A slip in flight with a very long label has no
+ * chevron: the rail shows the direction. Each other role keeps its glyph (PAL-15).
+ */
+const hasGlyph = (packet: PacketState): boolean =>
+  codePoints(packet.label).length <= PACKET_LABEL_CHEVRON || glyphOf(packet) !== 'chevron';
+
+export function packetWidth(packet: PacketState): number {
+  const each = isLong(packet.label) ? PACKET_WIDTH_PER_CHAR_LONG : PACKET_WIDTH_PER_CHAR;
+  return (
+    PACKET_WIDTH_BASE -
+    (hasGlyph(packet) ? 0 : GLYPH_SIZE + TAG_GAP) +
+    each * codePoints(packet.label).length
+  );
 }
 
 /** The outline of a shape, centred on (0, 0). A response's notch is at its trailing end. */
@@ -84,7 +103,7 @@ function reach(
   dir: Point,
   { axis }: Route,
 ): { ahead: number; behind: number } {
-  const width = packetWidth(packet.label);
+  const width = packetWidth(packet);
   if (Math.abs(dir.x) < Math.abs(dir.y))
     return { ahead: PACKET_HEIGHT / 2, behind: PACKET_HEIGHT / 2 };
   let min = -width / 2;
@@ -313,7 +332,12 @@ export function packetState(p: PacketState): Role | 'ghost' {
   return p.role;
 }
 
-/** The centre of a label, right of the packet's centre by half the glyph and its gap. */
+function glyphOf(packet: PacketState): (typeof ROLE_GLYPH)[Role] {
+  const state = packetState(packet);
+  return ROLE_GLYPH[state === 'ghost' ? packet.role : state];
+}
+
+/** The centre of a label beside a glyph, right of the packet's centre by half the glyph and its gap. */
 const LABEL_X = (GLYPH_SIZE + TAG_GAP) / 2;
 
 const FAULT_LABEL = 'INJECTED';
@@ -364,7 +388,7 @@ export function packetBoxes(ctx: DrawContext, packet: RestingPacket): Box[] {
   const at = packetPoint(ctx, packet, packet.place);
   const r = ctx.routes.get(packet.edge);
   if (!at || !r) return [];
-  const width = packetWidth(packet.label);
+  const width = packetWidth(packet);
   // The sprite factor as spriteAt writes it, so the boxes match the drawn packet exactly.
   const k = Math.round(ctx.sprite * 1000) / 1000;
   const box = (x: number, y: number, w: number, hh: number): Box => ({
@@ -412,7 +436,7 @@ export function drawPacket(
   const at = packetPoint(ctx, packet, packet.place);
   const r = ctx.routes.get(packet.edge);
   if (!at || !r) return null;
-  const width = packetWidth(packet.label);
+  const width = packetWidth(packet);
   const dim = dimClass(ctx, `packet:${packet.id}`) !== null;
   // The slip's leading end is its right end, except on a rail that runs to the left.
   const leadsRight = at.dir.x >= 0;
@@ -468,7 +492,7 @@ export function drawPacket(
     }
   });
   const state = packetState(packet);
-  const glyph = ROLE_GLYPH[state === 'ghost' ? packet.role : state];
+  const glyph = glyphOf(packet);
   const glyphX = CHIP_PADDING_X - width / 2;
   const mirrored = glyph === 'chevron' && !leadsRight;
   return h(
@@ -478,6 +502,7 @@ export function drawPacket(
         'ls-packet',
         `ls-packet--${packet.shape}`,
         `ls-packet--${state}`,
+        isLong(packet.label) && 'ls-packet--long',
         dim && 'ls-dim',
       ),
       'data-id': id,
@@ -486,23 +511,25 @@ export function drawPacket(
     h('path', { class: 'ls-packet__shape', d: packetPath(packet.shape, width, leadsRight) }),
     // NEP-23: the role's glyph, a gap, then the label, both in the label's colour. The chevron
     // points to the leading end, so it is mirrored where it stands when that end is at the left.
-    useGlyph(
-      ctx,
-      glyph,
-      mirrored ? -glyphX - GLYPH_SIZE : glyphX,
-      -GLYPH_SIZE / 2,
-      GLYPH_SIZE,
-      'ls-glyph ls-packet__glyph',
-      mirrored ? 'scale(-1 1)' : undefined,
-    ),
+    hasGlyph(packet)
+      ? useGlyph(
+          ctx,
+          glyph,
+          mirrored ? -glyphX - GLYPH_SIZE : glyphX,
+          -GLYPH_SIZE / 2,
+          GLYPH_SIZE,
+          'ls-glyph ls-packet__glyph',
+          mirrored ? 'scale(-1 1)' : undefined,
+        )
+      : null,
     dataText(
       {
         class: 'ls-packet__label',
-        x: LABEL_X,
+        x: hasGlyph(packet) ? LABEL_X : 0,
         y: 4,
       },
       packet.label,
-      MONO_CHAR_WIDTH,
+      isLong(packet.label) ? LONG_LABEL_CHAR_WIDTH : MONO_CHAR_WIDTH,
     ),
     packet.attempt !== null && packet.attempt > 1
       ? stamp(packet.attempt, -width / 2 - stampWidth(packet.attempt) / 2 - TAG_GAP, 0)

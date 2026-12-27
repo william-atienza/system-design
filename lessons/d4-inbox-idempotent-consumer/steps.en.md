@@ -10,33 +10,33 @@ The wallet has 20.00 EUR. A deposit of 100.00 EUR waits in the broker: event `ev
 
 The broker delivers `evt-41` to the wallet service. The service posts a credit of 100.00 EUR. The balance is 120.00 EUR.
 
-## one-message: One message, then the ACK
+## one-message: One message, then the confirmation
 
-The service sends 1 message for the customer. Then it confirms the event to the broker (ACK). With no ACK, the broker delivers the event again: at least once (lesson D1).
+The service sends 1 message for the customer. Then it confirms the event to the broker (an acknowledgement). With no confirmation, the broker delivers the event again: at least once (lesson D1).
 
-## ack-lost: The ACK is lost
+## ack-lost: The confirmation is lost
 
-The service posts the credit: 120.00 EUR. It sends the message and the ACK. The ACK does not arrive, so the broker cannot know of the posting.
+The service posts the credit: 120.00 EUR. It sends the message and the confirmation. The confirmation does not arrive, so the broker cannot know of the posting.
 
 ## created: 120.00 EUR becomes 220.00 EUR
 
-After 300 ms with no ACK, the broker delivers `evt-41` again. The service keeps no record of the events that it posted, so it posts a second credit. The balance is 220.00 EUR. No sender paid the second 100.00 EUR: the ledger created it (MF-03).
+After 300 ms with no confirmation, the broker delivers `evt-41` again. The service keeps no record of the events that it posted, so it posts a second credit. The balance is 220.00 EUR. No sender paid the second 100.00 EUR: the ledger created it (MF-03).
 
 ## two-messages: The customer sees 220.00 EUR
 
-The customer gets a second message for one deposit (MF-05). The app shows 220.00 EUR, and the customer can spend it. The broker gets its ACK, and no error shows.
+The customer gets a second message for one deposit (MF-05). The app shows 220.00 EUR, and the customer can spend it. The broker gets its confirmation, and no error shows.
 
 ## one-transaction: The fix: an inbox row in the same transaction
 
 The inbox is a table with one row for each event. The event ID is its unique key. One transaction inserts the row of `evt-41` and posts the credit. Both commit, or neither commits.
 
-## after-commit: After the commit: the message and the ACK
+## after-commit: After the commit: the message and the confirmation
 
-The service sends the message after the commit, with the event ID (lesson D1). Then the ACK is lost, as before.
+The service sends the message after the commit, with the event ID (lesson D1). Then the confirmation is lost, as before.
 
 ## second-copy: The broker delivers the event again
 
-The broker has no ACK, so it delivers `evt-41` again. The inbox has a row with this key.
+The broker has no confirmation, so it delivers `evt-41` again. The inbox has a row with this key.
 
 ## key-rejects: The unique key rejects the duplicate
 
@@ -114,7 +114,7 @@ Customers get 2 messages for one deposit. Send the message before the commit, or
 
 ## decide-exactly-once: Decide: the broker has "exactly-once"
 
-Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it. The setting covers the broker only. A sender can publish one deposit 2 times, and a lost ACK still gives a second delivery.
+Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it. The setting covers the broker only. A sender can publish one deposit 2 times, and a lost confirmation still gives a second delivery.
 
 ## Designs
 
@@ -124,7 +124,7 @@ Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it
 
 ## Outcomes
 
-- explain-duplicate-credit: Explain how a lost ACK makes a wallet service credit one deposit 2 times.
+- explain-duplicate-credit: Explain how a lost confirmation makes a wallet service credit one deposit 2 times.
 - describe-inbox: Describe how an inbox row with a unique key makes a duplicate event safe.
 - explain-one-transaction: Explain why the inbox row and the posting need one transaction.
 - select-duplicate-check: Select a place for the duplicate check, and the key of an inbox.
@@ -141,7 +141,7 @@ Your broker has an "exactly-once" setting. Remove the inbox, or keep it? Keep it
   - posts-again: It posts the credit again.
   - confirms-only: It posts nothing and confirms the event.
   - stays-silent: It posts nothing and does not confirm.
-  - Reason: The insert fails on the unique key, so nothing posts. With no ACK, the broker delivers the event again and again.
+  - Reason: The insert fails on the unique key, so nothing posts. With no confirmation, the broker delivers the event again and again.
 - two-transactions: The service starts again, and the broker delivers the event again. What is the balance?
   - twenty: 20.00 EUR: the service posts nothing.
   - one-twenty: 120.00 EUR: the service posts the credit.

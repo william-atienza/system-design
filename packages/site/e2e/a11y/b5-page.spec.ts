@@ -105,13 +105,13 @@ lessonPageTests({
     {
       step: 'good-day',
       count: 8,
-      newest: 'Card processor → Account ledger CAP 118.40 EUR 20 ms',
+      newest: 'Card processor → Account ledger CAPTURE 118.40 EUR 20 ms',
       meters: ['560 ms', '0'],
     },
     {
       step: 'capture-late',
       count: 7,
-      newest: 'Merchant → Card processor CAP 118.40 EUR 20 ms',
+      newest: 'Merchant → Card processor CAPTURE 118.40 EUR 20 ms',
       meters: ['540 ms', '0'],
     },
     {
@@ -123,7 +123,7 @@ lessonPageTests({
     {
       step: 'swept',
       count: 9,
-      newest: 'Hold sweeper → Account ledger REL 120.00 EUR 20 ms',
+      newest: 'Hold sweeper → Account ledger RELEASE 120.00 EUR 20 ms',
       meters: ['2 880 ms', '0'],
     },
   ],
@@ -204,7 +204,7 @@ test('at 375 px the ledger is in the window where its rows change, reduce', asyn
       const texts = document.querySelectorAll('.ls-scene [data-id="node:ledger"] text');
       // The amount tags of the capture and the release are whole too.
       const tags = [...document.querySelectorAll('.ls-scene .ls-packet')]
-        .filter((e) => /CAP|REL/.test(e.textContent))
+        .filter((e) => /CAPTURE|RELEASE/.test(e.textContent))
         .filter((e) => {
           const box = e.getBoundingClientRect();
           return (

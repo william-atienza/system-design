@@ -104,25 +104,25 @@ lessonPageTests({
     {
       step: 'not-reversed',
       count: 8,
-      newest: 'Worker 1 → Message broker ACK 20 ms',
+      newest: 'Worker 1 → Message broker CONFIRM 20 ms',
       meters: ['300 ms', '120.00 EUR'],
     },
     {
       step: 'in-order',
       count: 8,
-      newest: 'Worker 1 → Message broker COM 20 ms',
+      newest: 'Worker 1 → Message broker COMMIT 20 ms',
       meters: ['380 ms', '240.00 EUR'],
     },
     {
       step: 'retry',
       count: 9,
-      newest: 'Worker 2 → Message broker COM 20 ms',
+      newest: 'Worker 2 → Message broker COMMIT 20 ms',
       meters: ['660 ms', '240.00 EUR'],
     },
     {
       step: 'dead-letter',
       count: 15,
-      newest: 'Worker 1 → Message broker COM 20 ms',
+      newest: 'Worker 1 → Message broker COMMIT 20 ms',
       meters: ['1 200 ms', '240.00 EUR'],
     },
     {

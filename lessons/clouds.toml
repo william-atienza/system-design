@@ -1334,7 +1334,7 @@ boxes = [
 ]
 
 [[lessons.behaviours]]
-name = "A second delivery after a lost ACK"
+name = "A lost confirmation: a second delivery"
 runs = ["no-inbox-quiet", "no-inbox-ack-lost"]
 aws   = { claim = "same", setting = "A standard queue. A message that you do not delete is visible again after the visibility timeout.", source = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html", checked = "2026-12-26" }
 azure = { claim = "same", setting = "A queue, received in peek-lock mode. When the lock expires, Service Bus delivers the message again.", source = "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-message-loss-and-duplicates", checked = "2026-12-26" }

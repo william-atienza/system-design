@@ -6,9 +6,16 @@ const CASES = [
   {
     lesson: 'b3-isolation-levels-and-balances',
     node: 'accounts',
-    // both-read, lost-update, version-check, retry, skew, limit-broken
-    steps: [4, 7, 10, 11, 18, 19],
+    // both-read, second-waits, lost-update, retry, skew, limit-broken
+    steps: [4, 5, 7, 11, 18, 19],
     head: ['KEY', 'BALANCE', 'VERSION', 'KEY', 'READ', 'WRITE'],
+  },
+  {
+    lesson: 'b3-isolation-levels-and-balances',
+    node: 'payments',
+    // replaced, version-check, alt-deadlock: which transaction commits, aborts or waits
+    steps: [6, 10, 13],
+    head: ['KEY', 'STATE', 'ATTEMPT'],
   },
   {
     lesson: 'g1-reconciliation',

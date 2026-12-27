@@ -4,7 +4,7 @@
 // scene cannot disagree and no amount passes through a JavaScript number.
 import { formatWireAmount } from '../money.ts';
 import { quantityReading } from '../invariant-bar/quantity.ts';
-import { isFailedValue, roleOfWord, words } from '../scene/vocabulary.ts';
+import { isFailedValue, opWord, roleOfWord, words } from '../scene/vocabulary.ts';
 import type { Timeline } from '../scheduler/timeline.ts';
 import type { TraceEvent, Value } from '../types/index.ts';
 import { ERROR_TEXT } from '../errors.ts';
@@ -107,7 +107,7 @@ export function stateDiff(timeline: Timeline, index: number): DiffLine[] {
         add(
           'message',
           'chevron',
-          `${name(e.actor)} sends ${words(e.payload.op)}${to === undefined ? '' : ` to ${name(to)}`}${amount}.`,
+          `${name(e.actor)} sends ${opWord(e.payload.op)}${to === undefined ? '' : ` to ${name(to)}`}${amount}.`,
         );
         break;
       }

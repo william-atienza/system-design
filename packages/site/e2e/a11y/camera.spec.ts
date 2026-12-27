@@ -53,11 +53,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'ledger', 'transfers', 'ledger', 'app', 'ledger', null, null, 'ledger', 'transfers',
     'ledger', null, 'transfers', 'ledger', null, 'transfers', 'app', 'app',
   ],
+  // The stills `alt-serializable` and `costs` are null.
   // prettier-ignore
   [B3]: [
-    'accounts', 'tx-2', 'app', 'accounts', 'accounts', 'tx-2', 'app', 'accounts', 'accounts',
-    'app', 'app', 'accounts', 'tx-1', 'app', 'app', 'accounts', 'accounts', 'accounts', 'app',
-    'app', 'app',
+    'accounts', 'app', 'online-banking', 'accounts', 'accounts', 'payments', 'accounts',
+    'accounts', 'accounts', 'app', 'accounts', 'accounts', 'payments', 'accounts', null,
+    'accounts', 'accounts', 'accounts', 'accounts', null, 'app', 'accounts',
   ],
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
@@ -304,7 +305,7 @@ for (const url of Object.keys(ENDS))
 test('B3 at 375 px: two messages at rest are whole, reduce (RSP-10)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, B3, 375);
-  for (const at of [3, 7, 14, 19]) {
+  for (const at of [3, 4, 7, 8, 14, 19]) {
     await seek(page, at);
     const found = await cut(page, '.ls-packet__shape, .ls-packet .ls-tag');
     expect(found.seen, `step ${String(at)}`).toBe(4);
@@ -324,14 +325,14 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     }
   });
 
-  test(`D1 at 375 px: the PUB is whole, with its tags and "lost", ${motion} (CAM-14)`, async ({
+  test(`D1 at 375 px: the PUBLISH is whole, with its tags and "lost", ${motion} (CAM-14)`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: motion });
     await open(page, D1, 375);
     for (const at of [8, 10, 11, 12, 15]) {
       await seek(page, at);
-      // Full motion keeps only the lost PUB; the message ids are those of the runs.
+      // Full motion keeps only the lost PUBLISH; the message ids are those of the runs.
       const pub = `[data-id="packet:${{ 8: 'm3', 10: 'm3', 11: 'm4', 12: 'm9', 15: 'm4' }[at] ?? ''}"]`;
       const slip = await cut(page, `${pub} .ls-packet__shape, ${pub} .ls-tag`);
       expect(slip.faults, `step ${String(at)}`).toEqual([]);

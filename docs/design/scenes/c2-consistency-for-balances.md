@@ -13,7 +13,7 @@ Sources:
 
 - **Three boxes are higher.** Payments service is at y 208, and the two databases are at y 480. In C1 they are at y 232 and y 496. With the places of C1, the edge of the window at 375 px cuts the badge "lost" of step 13. With Payments service at y 216, it cuts 1 px of the badge.
 - **The tables hold one balance.** One row, `wallet-a`, with the columns `balance` and `seq`. `seq` is the version of the balance.
-- **A read is a message.** `READ` and `BAL` are between the app and the service. `GET`, `ROW` and `LATE` are between the service and a database.
+- **A read is a message.** `READ` and `BALANCE` are between the app and the service. `GET`, `ROW` and `LATE` are between the service and a database.
 - **Two of the three invariants are on the page.** With three, the deck goes out of the window at 1280 by 800 px. `answer-on-time` is violated only in `primary-down`, where the chip `UNKNOWN` shows the result.
 
 ## State words
@@ -36,21 +36,21 @@ With a lag of 600 ms, `PAID` arrives before the replica changes. So no message i
 
 R is "The customer pays the rent one time" and O is "The balance shows the customer's own payment": H is holds, V is violated.
 
-| #        | Step                              | Scenario         | Marker         | Shows                                                                   | R, O |
-| -------- | --------------------------------- | ---------------- | -------------- | ----------------------------------------------------------------------- | ---- |
-| 1        | `stakes`                          | `replica-good`   | `start`        | `PAY`, `POST`. The two tables have version 1                            | H, H |
-| 2        | `read-replica`                    | `replica-good`   | `posted`       | Version 2 on the two databases; `READ`, `GET`, `ROW`, `BAL`: 380.00 EUR | H, H |
-| 3        | `paid`                            | `replica-late`   | `start`        | `PAY` to `PAID`. Version 2 on the primary, version 1 on the replica     | H, H |
-| 4        | `old-balance`                     | `replica-late`   | `looked`       | `READ`, `GET`, `ROW`, `BAL`: 500.00 EUR                                 | H, V |
-| 5        | `pays-again`                      | `replica-late`   | `paid-again`   | A second `PAY`, `POST`                                                  | H, V |
-| 6        | `double`                          | `replica-late`   | `paid-twice`   | 260.00 EUR on the primary; `OK`, `PAID`                                 | V, V |
-| 7        | `late-or-wrong`                   | `replica-late`   | `copied`       | The app shows 380.00 EUR. Then the replica has 260.00 EUR and `IN SYNC` | V, V |
-| 8        | `same-payment`                    | `own-write-late` | `start`        | As step 3                                                               | H, H |
-| 9        | `asks-version`                    | `own-write-late` | `looked`       | `READ`, `GET` to the replica, which has version 1                       | H, H |
-| 10       | `own-write`                       | `own-write-late` | `replica-late` | `LATE`; `GET` to the primary, `ROW`, `BAL`: 380.00 EUR. Then `IN SYNC`  | H, H |
-| 11, 12   | The two alternatives              | `primary-late`   | `looked`       | `READ`, `GET` to the primary, `ROW`, `BAL`. Step 12 is a still          | H, H |
-| 13, 14   | `primary-down`, `costs`           | `primary-down`   | `looked`       | `READ`, then `GET` lost; `UNKNOWN`. Step 14 is a still                  | H, H |
-| 15 to 19 | `when-not`, `audit`, decide steps | `own-write-late` | `replica-late` | Stills                                                                  | H, H |
+| #        | Step                              | Scenario         | Marker         | Shows                                                                       | R, O |
+| -------- | --------------------------------- | ---------------- | -------------- | --------------------------------------------------------------------------- | ---- |
+| 1        | `stakes`                          | `replica-good`   | `start`        | `PAY`, `POST`. The two tables have version 1                                | H, H |
+| 2        | `read-replica`                    | `replica-good`   | `posted`       | Version 2 on the two databases; `READ`, `GET`, `ROW`, `BALANCE`: 380.00 EUR | H, H |
+| 3        | `paid`                            | `replica-late`   | `start`        | `PAY` to `PAID`. Version 2 on the primary, version 1 on the replica         | H, H |
+| 4        | `old-balance`                     | `replica-late`   | `looked`       | `READ`, `GET`, `ROW`, `BALANCE`: 500.00 EUR                                 | H, V |
+| 5        | `pays-again`                      | `replica-late`   | `paid-again`   | A second `PAY`, `POST`                                                      | H, V |
+| 6        | `double`                          | `replica-late`   | `paid-twice`   | 260.00 EUR on the primary; `OK`, `PAID`                                     | V, V |
+| 7        | `late-or-wrong`                   | `replica-late`   | `copied`       | The app shows 380.00 EUR. Then the replica has 260.00 EUR and `IN SYNC`     | V, V |
+| 8        | `same-payment`                    | `own-write-late` | `start`        | As step 3                                                                   | H, H |
+| 9        | `asks-version`                    | `own-write-late` | `looked`       | `READ`, `GET` to the replica, which has version 1                           | H, H |
+| 10       | `own-write`                       | `own-write-late` | `replica-late` | `LATE`; `GET` to the primary, `ROW`, `BALANCE`: 380.00 EUR. Then `IN SYNC`  | H, H |
+| 11, 12   | The two alternatives              | `primary-late`   | `looked`       | `READ`, `GET` to the primary, `ROW`, `BALANCE`. Step 12 is a still          | H, H |
+| 13, 14   | `primary-down`, `costs`           | `primary-down`   | `looked`       | `READ`, then `GET` lost; `UNKNOWN`. Step 14 is a still                      | H, H |
+| 15 to 19 | `when-not`, `audit`, decide steps | `own-write-late` | `replica-late` | Stills                                                                      | H, H |
 
 Step 9 ends before `LATE` leaves the replica. So the window at 375 px ends on Replica, zone B, with the old version.
 

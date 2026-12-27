@@ -745,7 +745,7 @@ mod dr_active_passive {
         assert_eq!(seen, MARKERS.iter().copied().collect());
     }
 
-    /// NEP-24 and NEP-25: a packet label has four letters or fewer, and an answer does not have
+    /// NEP-24 and NEP-25: an `op` has four letters or fewer, and an answer does not have
     /// the label of its command.
     #[test]
     fn packet_labels_are_short() {

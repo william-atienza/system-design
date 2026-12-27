@@ -1,4 +1,4 @@
-// The icon sprite (P0-07; ICO-1 to ICO-7, PERF-4): the 21 actor icons of the design language are
+// The icon sprite (P0-07; ICO-1 to ICO-7, PERF-4): the 22 actor icons of the design language are
 // present, every symbol follows the stroke rules and has a title, no source can carry a script, a
 // style, a fill, an external reference or raster data, and the build is deterministic. The ids are
 // the ones the player's renderer asks for with `<use>`.
@@ -49,9 +49,9 @@ function source(shape: string, root?: string): string {
   return `<svg ${attrs}>\n  <title>Test</title>\n  ${shape}\n</svg>\n`;
 }
 
-void test('the sprite holds the 21 actor icons of the specification, with their zones', () => {
+void test('the sprite holds the 22 actor icons of the specification, with their zones', () => {
   const actors = specActors();
-  assert.equal(actors.length, 21);
+  assert.equal(actors.length, 22);
   assert.deepEqual(
     manifest.filter((s) => s.id.startsWith('actor-')).map((s) => [s.id, s.title, s.zones]),
     actors.map((a) => [`actor-${a.slug}`, a.title, a.zones]),

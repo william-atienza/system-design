@@ -50,25 +50,30 @@ export function isVoidWord(word: string): boolean {
   return VOID_WORDS.has(word);
 }
 
-/**
- * NEP-24: the packet label from the message's op. An op of four characters or fewer without a
- * hyphen is shown in upper case; any other op gives the first letter of each hyphen-separated
- * part, at most four; if that is one letter, the label is the first three letters of the op.
- */
-export function packetLabel(op: string): string {
-  if (op.length <= 4 && !op.includes('-')) return op.toUpperCase();
-  const initials = op
-    .split('-')
-    .filter((part) => part.length > 0)
-    .map((part) => part.charAt(0))
-    .slice(0, 4)
-    .join('');
-  if (initials.length > 1) return initials.toUpperCase();
-  return op.replace(/-/g, '').slice(0, 3).toUpperCase();
-}
-
 /** K-23: a slug is shown with its hyphens as spaces. */
 export const words = (slug: string): string => slug.replaceAll('-', ' ');
+
+/**
+ * NEP-24: the full word of each `op` that is itself a short form. crates/sdc has the same list, and
+ * crates/sdc/tests/packet-words.json holds the two together.
+ */
+export const OP_WORDS: Readonly<Record<string, string>> = {
+  ack: 'confirm',
+  acked: 'confirm',
+  bal: 'balance',
+  def: 'schema',
+  del: 'delete',
+  evt: 'event',
+  msg: 'message',
+  pend: 'pending',
+  reg: 'register',
+};
+
+/** NEP-24: what a message is called in a sentence: its op in full, with hyphens as spaces. */
+export const opWord = (op: string): string => words(OP_WORDS[op] ?? op);
+
+/** NEP-24: the packet label is the full word of the message's op in upper case. */
+export const packetLabel = (op: string): string => opWord(op).toUpperCase();
 
 /** NEP-8: a chip word is the slug in upper case with hyphens shown as spaces. */
 export function chipWord(slug: string): string {

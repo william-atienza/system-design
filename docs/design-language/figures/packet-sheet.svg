@@ -3,23 +3,23 @@
 <desc id="d">Reference figure of the packet, which is named a slip. Three shapes: a pill for a request, a pill with a notch for a response, a hexagon for an event. Three widths. Six states: in-flight, committed, compensating, failed, waiting and ghost. Each slip shows a glyph and a label. Tags show an amount and an idempotency key, in a row or in a stack.</desc>
 <defs><pattern id="key-0" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0,4 L4,0" fill="none" stroke="#0B1F1B" stroke-width="1"/></pattern></defs>
 <rect x="0" y="0" width="704" height="720" fill="#F8FAF6"/>
-<text x="24" y="32" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0B1F1B">Slip: 22 px high, round ends, a 12 px glyph and a label of two to four characters</text>
+<text x="24" y="32" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0B1F1B">Slip: 22 px high, round ends, a 12 px glyph and a label that is a full word</text>
 <path d="M-15,-11 H15 A11,11 0 0 1 15,11 H-15 A11,11 0 0 1 -15,-11 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(50 64)"/>
 <g transform="translate(30 58) scale(0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
 <text x="58" y="68" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">PAY</text>
 <text x="88" y="68" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">Request: pill</text>
 <path d="M-26,-11 H15 A11,11 0 0 1 15,11 H-26 L-22,0 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(240 64)"/>
 <g transform="translate(220 58) scale(0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
-<text x="248" y="68" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">ACK</text>
+<text x="248" y="68" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">YES</text>
 <text x="278" y="68" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">Response: notch at the rear end</text>
 <path d="M-26,0 L-22,-11 H22 L26,0 L22,11 H-22 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(534 64)"/>
 <g transform="translate(514 58) scale(0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
-<text x="542" y="68" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">EVT</text>
+<text x="542" y="68" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">ROW</text>
 <text x="572" y="68" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">Event: hexagon</text>
 <text x="24" y="124" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0B1F1B">Widths: 28 px and 8 px for each character</text>
 <path d="M-11,-11 H11 A11,11 0 0 1 11,11 H-11 A11,11 0 0 1 -11,-11 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(46 154)"/>
 <g transform="translate(30 148) scale(0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
-<text x="54" y="158" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="15.36" lengthAdjust="spacingAndGlyphs">GB</text>
+<text x="54" y="158" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="15.36" lengthAdjust="spacingAndGlyphs">OK</text>
 <path d="M-15,-11 H15 A11,11 0 0 1 15,11 H-15 A11,11 0 0 1 -15,-11 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(110 154)"/>
 <g transform="translate(90 148) scale(0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
 <text x="118" y="158" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">PAY</text>
@@ -68,7 +68,7 @@
 <path d="M248,508 L256,503.5 L256,512.5 Z" fill="#4E5F59"/>
 <path d="M26,-11 H-15 A11,11 0 0 0 -15,11 H26 L22,0 Z" fill="#1B56D0" stroke="#1B56D0" stroke-width="1.5" stroke-linejoin="round" transform="translate(334 508)"/>
 <g transform="translate(326 502) scale(-0.5 0.5)" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></g>
-<text x="342" y="512" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">ACK</text>
+<text x="342" y="512" font-family="SDA Mono, IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.48" textLength="23.04" lengthAdjust="spacingAndGlyphs">YES</text>
 <text x="444" y="504" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">To the left, the chevron points left.</text>
 <text x="444" y="520" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="12" font-weight="400" fill="#4E5F59">The notch stays at the rear end.</text>
 <text x="24" y="560" font-family="SDA Sans, IBM Plex Sans, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0B1F1B">Tags: the amount, then the key, 4 px apart. A resend has a sequence stamp</text>

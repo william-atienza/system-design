@@ -17,10 +17,9 @@
 # (book finding BK-08).
 #
 # Schema 1.2: the card titles, the outcome texts and the predict texts are in steps.en.md. Every
-# playing step has a stage. No lens notes. The app gets one reply for each of 2 withdrawals, so the
-# app view is `done-both` ("Both paid") from the step where the app has the 2 replies. Before that, it
-# is `sending`. No marked event of the goldens carries the amount of a withdrawal, so the phone shows
-# no amount.
+# playing step has a stage. No lens notes. The app sends withdrawal w-1 only, and online banking
+# sends w-2. So the app view is `done` from the step where the app has the reply for w-1. It does
+# not show the result of w-2.
 schema_version = "1.2"
 id = "b3"
 slug = "isolation-levels-and-balances"
@@ -35,26 +34,30 @@ supported_faults = ["concurrent-pair"]
 
 # Scene: docs/design/scenes/b3-isolation-levels-and-balances.md (P1-17 slice B3). Positions are
 # those of docs/design/r1-actor-positions.md, "Lessons on the isolation model". They are measured
-# on the built page: one phone window holds the app and the whole table. The
-# transactions write both tables in place, so no table has an edge (ST-17). The cards name a
-# transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys.
+# on the built page. One customer uses two channels, and each channel sends one withdrawal to one
+# payments service. The service writes both stores in place, so no table has an edge (ST-17). The
+# cards name a transaction by its withdrawal, `w-1` or `w-2`, because the rows have those keys. The
+# table of the service shows the state of each transaction. The chip of a channel is the state of
+# its request.
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 168, y = 64 },
-  { id = "tx-1", name = "Withdrawal w-1", icon = "payments-service", zone = "data", x = 600, y = 216 },
-  { id = "tx-2", name = "Withdrawal w-2", icon = "payments-service", zone = "data", x = 992, y = 216 },
-  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 304, columns = [{ table = "accounts", fields = ["balance", "version"] }, { table = "transactions", fields = ["read+version", "write"] }] },
-  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 800, y = 504 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "online-banking", name = "Online banking", icon = "browser", zone = "customer", x = 840, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 264, columns = [{ table = "withdrawals", fields = ["state", "attempt"] }] },
+  { id = "accounts", name = "Wallet database", icon = "database", zone = "data", x = 200, y = 536, columns = [{ table = "accounts", fields = ["balance", "version"] }, { table = "transactions", fields = ["read+version", "write"] }] },
+  { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 784, y = 536 },
 ]
 edges = [
-  { id = "tx-1-to-app", from = "tx-1", to = "app", style = "sync" },
-  { id = "tx-2-to-app", from = "tx-2", to = "app", style = "sync" },
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "online-banking-to-payments", from = "online-banking", to = "payments", style = "sync" },
+  { id = "payments-to-online-banking", from = "payments", to = "online-banking", style = "sync" },
 ]
 
 # One story, one seed: a wallet opens with 500.00 EUR, withdrawal w-1 takes 120.00 EUR and w-2
-# takes 80.00 EUR. The fault `concurrent-pair` with `schedule` `ababab` makes both read before one
-# writes. Only `isolation` changes between the break, the fix and the alternatives, so compare
-# mode lines them up.
+# takes 80.00 EUR. The fault `concurrent-pair` makes the two channels send at the same time. Its
+# `schedule` `ababab` makes both transactions read before one writes. Only `isolation` changes
+# between the break, the fix and the alternatives, so compare mode lines them up.
 [[scenarios]]
 id = "read-committed-serial"
 model = "balance-isolation"
@@ -179,17 +182,17 @@ app = { screen = "idle" }
 id = "one-at-a-time"
 part = "naive"
 card = "situation"
-marker = "first-read"
+marker = "first-request"
 stage = "ledger-write"
-app = { screen = "sending" }
+app = { screen = "done" }
 
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
-marker = "second-read"
+marker = "second-request"
 stage = "ledger-write"
-app = { screen = "done-both" }
+app = { screen = "done" }
 
 # 3. Break it (read-committed-pair). `both-read` opens the run and plays both reads.
 # `second-waits` plays the first write and the wait, so its question comes before the commit.
@@ -223,7 +226,7 @@ part = "break"
 card = "failure"
 marker = "lost-update"
 stage = "reply"
-app = { screen = "done-both" }
+app = { screen = "done" }
 
 # 4. The fix (snapshot-pair)
 [[steps]]
@@ -248,6 +251,7 @@ part = "fix"
 card = "mechanism"
 marker = "first-commit"
 stage = "ledger-write"
+app = { screen = "done" }
 
 [[steps]]
 id = "retry"
@@ -255,7 +259,7 @@ part = "fix"
 card = "mechanism"
 marker = "retry"
 stage = "ledger-write"
-app = { screen = "done-both" }
+app = { screen = "done" }
 
 # 5. Alternatives (row-lock-pair). The first three steps are about `row-lock`. `alt-serializable`
 # plays the end of the run and is about the second alternative; compare mode pairs each with the
@@ -282,7 +286,7 @@ part = "alternatives"
 card = "decision"
 marker = "lock-granted"
 stage = "ledger-write"
-app = { screen = "done-both" }
+app = { screen = "done" }
 
 [[steps]]
 id = "alt-serializable"
@@ -305,7 +309,7 @@ app = { screen = "idle" }
 id = "both-check"
 part = "trade-offs"
 card = "mechanism"
-marker = "first-read"
+marker = "first-request"
 stage = "record"
 app = { screen = "sending" }
 
@@ -322,7 +326,7 @@ part = "trade-offs"
 card = "trade-off"
 marker = "first-commit"
 stage = "reply"
-app = { screen = "done-both" }
+app = { screen = "done" }
 
 [[steps]]
 id = "costs"
@@ -338,7 +342,7 @@ part = "when-not"
 card = "decision"
 marker = "first-read"
 stage = "ledger-write"
-app = { screen = "sending" }
+app = { screen = "done" }
 
 [[steps]]
 id = "serializable-rejects"
@@ -346,7 +350,7 @@ part = "when-not"
 card = "decision"
 marker = "retry"
 stage = "reply"
-app = { screen = "failed" }
+app = { screen = "done" }
 
 [[steps]]
 id = "when-not"

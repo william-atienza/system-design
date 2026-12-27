@@ -32,7 +32,7 @@ A relay reads the outbox rows in stamp order. It is a different process, so the 
 
 ## relay-publishes: The relay publishes, then writes its checkpoint
 
-The relay publishes the event, and the broker acknowledges it. Then the relay writes its checkpoint: the row status changes to published. This model shows the log position of a real CDC relay as the row status.
+The relay publishes the event, and the broker confirms it. Then the relay writes its checkpoint: the row status changes to published. This model shows the log position of a real CDC relay as the row status.
 
 ## notified: The crash removed no event
 
@@ -44,7 +44,7 @@ A polling relay reads the outbox table each second, not the database log. It is 
 
 ## relay-crash: The cost: the relay can crash before its checkpoint
 
-Here the service does not crash. The relay publishes the event, and the broker acknowledges it. Then the relay crashes, before it writes its checkpoint. The row stays pending.
+Here the service does not crash. The relay publishes the event, and the broker confirms it. Then the relay crashes, before it writes its checkpoint. The row stays pending.
 
 ## published-again: At least once: the customer gets 2 messages
 
@@ -70,11 +70,11 @@ Indicative (verify with SME).
 
 ## publish-lost: The broker does not get the event
 
-Here no process crashes. The relay publishes the event, and the broker does not get it. No acknowledgement comes, so the relay writes no checkpoint. The row stays pending, and the relay reads it again.
+Here no process crashes. The relay publishes the event, and the broker does not get it. No confirmation comes, so the relay writes no checkpoint. The row stays pending, and the relay reads it again.
 
 ## late-not-lost: The event is late, not lost
 
-The relay publishes again, as attempt 2. The broker acknowledges it, and the row changes to published. The customer gets 1 message, 200 ms late.
+The relay publishes again, as attempt 2. The broker confirms it, and the row changes to published. The customer gets 1 message, 200 ms late.
 
 ## audit: What an auditor can check
 

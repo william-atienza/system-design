@@ -63,12 +63,10 @@
 </g>
 </g>
 <g class="ls-layer ls-layer--packets">
-<g class="ls-packet ls-packet--response ls-packet--in-flight" data-id="packet:m2" transform="translate(608 216)">
-<path class="ls-packet__shape" d="M-26,-11 H15 A11,11 0 0 1 15,11 H-26 L-22,0 Z">
+<g class="ls-packet ls-packet--response ls-packet--in-flight ls-packet--long" data-id="packet:m2" transform="translate(608 216)">
+<path class="ls-packet__shape" d="M-30.5,-11 H19.5 A11,11 0 0 1 19.5,11 H-30.5 L-26.5,0 Z">
 </path>
-<use class="ls-glyph ls-packet__glyph" href="#ls-glyph-chevron" x="-20" y="-6" width="12" height="12" aria-hidden="true">
-</use>
-<text class="ls-packet__label" x="8" y="4" textLength="23.04" lengthAdjust="spacingAndGlyphs">BAL</text>
+<text class="ls-packet__label" x="0" y="4" textLength="47.04" lengthAdjust="spacingAndGlyphs">BALANCE</text>
 </g>
 </g>
 <g class="ls-layer ls-layer--badges">
