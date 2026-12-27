@@ -1107,6 +1107,7 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
   - Cite benchmark sections by id and version only.
   - Rate rootless Podman separately from Docker where the default posture differs.
   - Write "commonly mapped to", never "compliant".
+  - The notes link to F18 for segments and guardrails, and to F19 for secrets.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check` pass.
   - `vale . && lychee --offline .` passes.
@@ -1117,6 +1118,29 @@ Goal: evidenced security fit edges per stack, independently reviewed. Accountabl
   - [ ] Handed to P2-17 for the independent security review.
   - [ ] SME gate requested; badge state recorded.
 - **Escalate if:** A module F script is still changing a design this task rates, label `needs:lead`. A benchmark version is superseded during authoring, label `needs:sme`.
+
+#### P2-65 · Security fit notes for F15 to F23
+
+- **Status:** Pending
+- **Milestone:** M4  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 11.4
+- **Depends on:** P2-01, P2-18, P1-359, P1-360
+- **Goal:** A team can select a technology for each security design, with a reason and a caveat.
+- **Context:** `docs/plan/research/security-lessons.md`; "S5" (fit lenses); "S6"; the fit rubric (P2-01); P2-18.
+- **Scope:** In: fit notes for technologies on the list of ADR-006. Out: a new technology with no gate check; container notes (P2-18).
+- **Deliverables:**
+  - Fit notes in `kb/`, each with a reason, a caveat and evidence.
+- **Implementation notes:**
+  - Use the lesson for the design, and the note for the fit.
+  - A technology that is not on the list needs its own gate check first.
+  - Write "commonly mapped to", never "compliant".
+- **Acceptance checks:**
+  - `cargo run -p sdc -- graph --check`: no orphan and no missing evidence.
+  - `vale kb/`: clean.
+- **Definition of done:**
+  - [ ] Each "native" and each "avoid" has a second reviewer.
+  - [ ] Peer review by the Application Security Engineer.
+  - [ ] Status label and this file updated.
+- **Escalate if:** A category of the design has no technology on the list: `needs:arch`.
 
 #### P2-52 · Security fit notes for mobile clients: Swift on iOS and Kotlin on Android
 

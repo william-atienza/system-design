@@ -1482,6 +1482,34 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
   - [ ] Content-security gate passed by the Security and Compliance Reviewer.
 - **Escalate if:** the P1-241 fixture needs a fifth reference kind or a fourth trust level; label `needs:lead`. A link would need a face comparison; stop and label `needs:security`.
 
+#### P0-98 · Lesson group field and module F checks
+
+- **Status:** Pending
+- **Milestone:** M3b  ·  **Owner:** Principal Software Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** medium  ·  **Estimate:** 4.3 agent-hours (elapsed about the same); planned finish day 8.4
+- **Depends on:** P1-350
+- **Goal:** The compiler rejects a module F lesson that does not tell the reader how to use the control and when to select it.
+- **Context:** `docs/plan/research/security-lessons.md` ("Structure of module F", "The four asks"); `crates/lesson-schema/src/lesson.rs`; `docs/sdc-errors.md`; P1-350.
+- **Scope:** In: the field, the closed list of group names, 2 checks and their error codes. Out: the page (P1-351); a new anatomy part; a rule for other modules.
+- **Deliverables:**
+  - The field `group` in `crates/lesson-schema/`, with the JSON Schema.
+  - The field `group` in the `lesson.toml` of each module F lesson that is on `main` at that time (F1 and F3 to F6, from P1-37).
+  - 2 checks in `crates/sdc/` with new codes in `docs/sdc-errors.md`.
+  - A fixture that passes and one that fails for each check.
+- **Implementation notes:**
+  - Group names: `start`, `applications`, `infrastructure`, `data`, `govern-respond`.
+  - The field is optional for other modules. It is required for module F.
+  - The check reads the table headings and rows from the Markdown syntax tree, not from raw text.
+  - No published lesson changes, because no module F lesson is live.
+- **Acceptance checks:**
+  - `cargo test -p lesson-schema -p sdc` passes.
+  - `cargo run -p sdc -- check`: no new error for a published lesson.
+  - `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+- **Definition of done:**
+  - [ ] Each new code has a fixture and a line in `docs/sdc-errors.md`.
+  - [ ] Architecture gate passed.
+  - [ ] Status label and this file updated.
+- **Escalate if:** A check cannot find a table row without a schema change to part 6: `needs:arch`.
+
 # Phase 0: foundation (part 2 of 2)
 
 Covers sub-phases 0d, 0e and 0f: 43 task specs. Source of truth is the full plan; this file adds no task IDs and changes no model, effort, dependency or milestone.
