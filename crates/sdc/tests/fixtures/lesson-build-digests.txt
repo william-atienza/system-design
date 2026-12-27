@@ -167,7 +167,8 @@ cf9eb71ed8a90d3e  12963 traces/g3/region-back.json
 6c71f05cf22f82b4   9699 traces/g3/slow-unfenced.json
 # P1-105.G4 added the lesson G4: its `lesson.json` and four traces are the lines below, and no
 # other line changed.
-56a4f062aeacac79  24167 lessons/g4/lesson.json
+# P1-151 moved Region B 8 to the right, so a `CONFIRM` slip rests near its rail.
+f43b2d503d9007f1  24167 lessons/g4/lesson.json
 e947597e514ec6ec   3965 traces/g4/good.json
 3f2c5eaaa7d5e228   7489 traces/g4/home-down.json
 ed564d0d47867913   5525 traces/g4/home-region.json
