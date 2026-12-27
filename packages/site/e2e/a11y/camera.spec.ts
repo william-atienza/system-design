@@ -81,11 +81,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
     null, 'app',
   ],
-  // The stills `options` and `costs` are null. The last run is `herd-spread-expiry`.
+  // The stills `options` and `other-customers` are null. The last run is `gateway-key-cache`.
   // prettier-ignore
   [C4]: [
     'app', 'ledger', 'app', 'app', 'app', 'app', 'app', 'payments', 'app', 'app', 'app', 'cache',
-    'ledger', 'app', 'cache', 'app', 'app', null, null,
+    'ledger', 'app', 'cache', 'app', 'app', null, 'ledger',
+    'app', 'app', 'app', 'app', null,
   ],
   // prettier-ignore
   [D1]: [

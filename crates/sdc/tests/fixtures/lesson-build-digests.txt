@@ -216,9 +216,12 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # trace changed.
 # P1-110.C4 added the lesson C4: its `lesson.json` and five traces are the lines below, and no
 # other line changed.
-00dc3ae271283580  31384 lessons/c4/lesson.json
+# P1-103.C4 added the idempotency gateway to C4: one new trace, `gateway-key-cache`, and new steps and
+# cards in its `lesson.json`. The five older traces of C4 and every other line are the same.
+c4cdaaaad18e66ec  35045 lessons/c4/lesson.json
 3bbcc99338264655   9108 traces/c4/cache-debit-old.json
 355e5218a707859b   9002 traces/c4/cache-quiet.json
+67e6772c873eef59  12024 traces/c4/gateway-key-cache.json
 1f57b2e07bb0b357  10104 traces/c4/herd-same-expiry.json
 5f38714556605b91   8585 traces/c4/herd-spread-expiry.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json

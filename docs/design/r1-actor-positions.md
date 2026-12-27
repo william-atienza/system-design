@@ -485,7 +485,7 @@ The [C1 scene](scenes/c1-replication-and-rpo.md) has the edges and the reason fo
 
 ## Lessons on the event format model
 
-D7 plays the event format model (P1-270). It has five actors. Each row here is new; no row or rule above changes. The places are measured on a local build of the page. The rule numbers start at RP-70: the scenes of the same batch (G3, G4) take the numbers from RP-61.
+D7 plays the event format model (P1-270). It has seven actors, and no run has all of them. Each row here is new; no row or rule above changes. The places are measured on a local build of the page. The rule numbers start at RP-70: the scenes of the same batch (G3, G4) take the numbers from RP-61.
 
 | Actor id      | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest         | Used by |
 | ------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | -------------------------- | ------- |
@@ -573,11 +573,14 @@ C4 plays the caching model (P1-38). It has five actors. Each row here is new; no
 | `cache`           | Balance cache    | `cache`            | services | table, 1 or 4 rows | 784, 240    | x 608 to 960, y 144 to 336 | C4      |
 | `ledger`          | Wallet ledger    | `ledger`           | data     | table, 1 or 4 rows | 200, 480    | x 24 to 376, y 384 to 576  | C4      |
 | `standing-orders` | Standing orders  | `scheduler`        | data     | node               | 784, 480    | x 648 to 920, y 448 to 512 | C4      |
+| `gateway`         | API gateway      | `api-gateway`      | services | node               | 680, 240    | x 544 to 816, y 208 to 272 | C4      |
+| `keys`            | Key cache        | `cache`            | data     | table, 1 row       | 680, 480    | x 504 to 856, y 420 to 540 | C4      |
 
 - **RP-86** The scene has 2 columns, from x 24 to x 960. So the window at 768 px has each box whole. The app, the payments service and the ledger are one column at x 200. The cache is in the row of the payments service, and the job is in the row of the ledger. So each rail is straight: 3 pairs, and the one rail of the job.
 - **RP-87** The cache is in Services, not in Data. It is a part of the payments service and not a book of record. The cache with 4 rows starts 48 px below the app, and the ledger with 4 rows starts 48 px below the cache (ID-10).
 - **RP-88** Each level rail is 272 px long, so a packet with an amount tag and a key tag has room (ST-18). The job has a rail to the ledger and no rail to the cache.
 - **RP-89** At 375 px, one window of 384 by 400 px holds the payments service and the ledger with 4 rows. A second one holds the cache with 4 rows and the job. So the table that changes is whole in its window.
+- **RP-95** The gateway and the key cache cover the places of the balance cache and the job. This is permitted because no run has both (CMP-4). At x 680, the tags of a packet at the gateway are whole in the window at 768 px.
 
 The [C4 scene](scenes/c4-caching-what-must-never-be-cached.md) has the edges and the reason for each place.
 

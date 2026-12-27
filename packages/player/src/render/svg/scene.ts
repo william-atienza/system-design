@@ -525,11 +525,16 @@ export function sceneTree(frame: Frame, options: SceneOptions = {}, extras: Extr
   // that arrive are gone by then, the others rest at the midpoint (MOT-15), and there are no order
   // badges.
   // A slip is as wide here as its tags: no badge sits in the corner between them.
+  // In a row of packets, the order badge has its place after its packet, so the row keeps that room.
+  const badgeRoom = (p: RestingPacket) =>
+    frame.motion === 'reduce' && p.aside !== undefined && p.rest !== 0 && tagRowEnd(ctx, p)
+      ? (TAG_GAP + STAMP_SIZE) * ctx.sprite
+      : 0;
   const packetObstacles = all.flatMap((p) => {
     if (frame.motion === 'full' && frame.state.messages.get(p.msg)?.received) return [];
     const boxes = packetBoxes(ctx, frame.motion === 'full' ? { ...p, place: 'mid' } : p);
     const x = Math.min(...boxes.map((b) => b.x));
-    const width = Math.max(...boxes.map((b) => b.x + b.width)) - x;
+    const width = Math.max(...boxes.map((b) => b.x + b.width)) - x + badgeRoom(p);
     return boxes.map((b) => ({ ...b, x, width }));
   });
   packetObstacles.push(...frame.spec.nodes.flatMap((n) => chipBox(ctx, n.id)));

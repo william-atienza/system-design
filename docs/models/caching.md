@@ -1,6 +1,6 @@
 # Model `balance-caching` (P1-38, lesson C4)
 
-Source: `crates/sim-models/src/caching.rs` (bundle `module-c`). The module documentation has all
+Source: `crates/sim-models/src/caching.rs` and `caching/gateway.rs` (bundle `module-c`). The module documentation has all
 parameters, faults and rules.
 
 ## Actors, edges and tables
@@ -21,6 +21,8 @@ Edges: `app-to-payments` (`read`, `pay`), `payments-to-app` (`bal`, `paid`, `no`
 Each packet label is different: `READ`, `PAY`, `BALANCE`, `PAID`, `NO`, `GET`, `SET`, `DELETE`, `HIT`,
 `MISS`, `OLD`, `LOAD`, `DEBIT`, `ROW`, `OK`, `POST`. `NO` is a refusal on two edges.
 
+A run with a gateway has its own actors and edges: see [The gateway](#the-gateway).
+
 The runs do not show the replies of the cache to `set` and `del`. They also do not show the reply
 of the ledger to the standing order.
 
@@ -38,7 +40,8 @@ the run in milliseconds.
 | `balance-not-negative` | The balance is never below 0.00 EUR          | ledger balance of `wallet-a`                      |
 | `ledger-reads-bounded` | The ledger gets 4 reads or fewer at one time | the most reads at one time that have no reply yet |
 
-A lesson can show 2 of them (INV-2): C4 shows the last two.
+A lesson can show 2 of them (INV-2): C4 shows the last two. A run with a gateway also has
+`posted-once`, "The ledger posts the payment 1 time or fewer". C4 does not show it.
 
 The value of `ledger-reads-bounded` does not go down again. In a herd it changes one time, from 0
 to 9 or to 2. So the screen shows the largest count at the end of the run.
@@ -52,6 +55,7 @@ to 9 or to 2. So the screen shows the largest count at the end of the run.
 | `ledger-debit-old`   | none                                                                  | any  | 17       | 800 ms  |
 | `herd-same-expiry`   | `herd = "same-expiry"`, `ledger-work` = 200 ms                        | any  | 15       | 545 ms  |
 | `herd-spread-expiry` | `herd = "spread-expiry"`, `ledger-work` = 200 ms                      | 9    | 13       | 505 ms  |
+| `gateway-key-cache`  | `gateway = "key-cache"`                                               | any  | 28       | 640 ms  |
 
 The times are the times of the last event. No run needs a fault: the design causes each failure.
 Compare mode: `cache-debit-old` and `ledger-debit-old` have the same times until the payment
@@ -172,10 +176,73 @@ it has no random part. The customer looks at it while one request fills it.
 The customer pays at the same time in the two runs. With one expiry time the payment is `unknown`.
 With the two fixes it is `done`.
 
+## The gateway
+
+The parameter `gateway` puts an API gateway before the payments service. It is `none` by default.
+With a gateway, the run has no looks, no rent, no herd, no balance cache and no standing order.
+The parameters `variant`, `herd`, `rent` and `cache-start` have no effect.
+
+| Actor      | Kind      | Role                                                                        |
+| ---------- | --------- | --------------------------------------------------------------------------- |
+| `app`      | `client`  | Mobile app of the customer                                                  |
+| `gateway`  | `service` | API gateway. Its chip counts the copies that it stopped: `stopped-1` and up |
+| `keys`     | `store`   | Key cache, table `keys`: `status`, `reply`                                  |
+| `payments` | `service` | Payments service. Its chip counts the requests that reached it              |
+| `ledger`   | `store`   | Wallet ledger: table `wallets`, and table `postings` with the key           |
+
+Edges: `app-to-gateway` (`pay`), `gateway-to-app` (`conflict`, `paid`, `no`), `gateway-to-keys`
+(`set-if-absent`, `set`), `gateway-to-payments` (`pay`), `payments-to-gateway` (`paid`, `no`),
+`payments-to-ledger` (`debit`), `ledger-to-payments` (`ok`, `exists`, `no`). There is no edge from
+the app to the service. The run does not show the reply of the key cache. It takes 10 ms.
+
+`set-if-absent` is one step of the cache: it checks the key and writes it. So two copies cannot
+both find the key absent. Then the gateway does one of these:
+
+| The cache has         | Gateway                                                        |
+| --------------------- | -------------------------------------------------------------- |
+| No key                | The key gets the status `in progress`. The payment goes on     |
+| `in progress`         | It refuses the copy: `conflict` (HTTP 409)                     |
+| `paid` or `refused`   | It gives the stored reply                                      |
+| `lost` (no key again) | As with no key: the payment goes on, and the ledger decides it |
+
+- **`key-cache`**: the ledger keeps the key as the unique reference of the posting. It answers a
+  second debit with `exists` and the first result.
+- **`key-cache-only`**: the ledger has no unique reference. After the cache loses the key, the
+  customer pays two times, and `posted-once` is violated. No lesson plays it. A test does.
+
+### `gateway-key-cache`
+
+| ms            | Event                                                                            | Marker             |
+| ------------- | -------------------------------------------------------------------------------- | ------------------ |
+| 0             | app sends `pay` 120.00 with the key `k-41`; chip `waiting`                       | **key-sent**       |
+| 10            | gateway sends `set-if-absent`; 20 key row `in progress`                          |                    |
+| 30            | gateway sends `pay`; 40 payments sends `debit`, chip `requests-1`                |                    |
+| 60            | app sends the same `pay`; 70 `set-if-absent`: the key is there                   | **copy-sent**      |
+| 90            | gateway sends `conflict`, chip `stopped-1`                                       |                    |
+| 200           | ledger 500.00 → 380.00, and the row `k-41` `posted` 120.00                       | **key-posted**     |
+| 220           | gateway sends `set`, then `paid`; 230 key row `paid`, app chip `done`            | **reply-stored**   |
+| 270, 290, 310 | app sends 3 copies. Each one gets `paid` from the stored reply. Chip `stopped-4` | **copies-sent**    |
+| 380           | the key cache restarts: key row `lost`                                           | **key-lost**       |
+| 410           | app sends the last copy; 430 key row `in progress`; 440 gateway sends `pay`      |                    |
+| 450           | payments sends `debit`, chip `requests-2`                                        |                    |
+| 610           | the ledger has the reference: it sends `exists`. The balance stays 380.00        | **second-refused** |
+| 630           | gateway sends `set`, then `paid`; 640 key row `paid`, and the app gets the reply |                    |
+
+6 requests come. 2 reach the service, and 1 is posted.
+
+Limits of these runs:
+
+- A key has no expiry time. A real key must expire later than the last retry of the app. If the
+  service fails while the key is `in progress`, the expiry time also makes a new try possible.
+- No request has the same key with a different amount. The gateway must refuse it (lesson B1).
+- With no reply from the key cache, the gateway does nothing, and the app is `unknown`. A real
+  gateway can send the payment on, because the ledger decides.
+- The gateway also stores a refusal of the ledger. A real design can let a new try go on.
+
 ### Steps of 15 messages or fewer
 
 `herd-same-expiry`: from `keys-expired` 9 messages, from `herd-pay` 6. `herd-spread-expiry`: from
-`one-fill` 6, from `herd-pay` 7.
+`one-fill` 6, from `herd-pay` 7. `gateway-key-cache`: 4, 3, 4, 9 and 8.
 
 ### Marker names
 
