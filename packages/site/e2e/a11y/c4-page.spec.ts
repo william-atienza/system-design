@@ -15,8 +15,9 @@ const HERD = 'herd-same-expiry';
 const SPREAD = 'herd-spread-expiry';
 const GATE = 'gateway-key-cache';
 
-const OLD = 'old500.00 EUR';
-const CACHED = 'cached500.00 EUR';
+// A cache keeps a key, a value and an expiry time. It has no status.
+const at = (ms: string) => `500.00 EUR${ms} ms`;
+const STATUS = ['STATUS', 'cached', 'old', 'empty'];
 const SAME = 'One expiry time for all keys';
 
 lessonPageTests({
@@ -90,43 +91,59 @@ lessonPageTests({
     ],
   },
   scene: [
-    { step: 'stakes', node: 'cache', shows: [`wallet-a${CACHED}`] },
+    {
+      step: 'stakes',
+      node: 'cache',
+      shows: ['KEYBALANCEEXPIRY', `wallet-a${at('1\u202f200')}`],
+      not: STATUS,
+    },
     { step: 'debit', node: 'ledger', shows: ['wallet-a380.00 EUR'] },
-    { step: 'debit', node: 'cache', shows: ['wallet-aemptynone'], not: ['500.00', '380.00'] },
-    { step: 'next-read', node: 'cache', shows: ['wallet-acached380.00 EUR'] },
+    { step: 'debit', node: 'cache', shows: ['wallet-anonenone'], not: ['500.00', '380.00'] },
+    { step: 'next-read', node: 'cache', shows: ['wallet-a380.00 EUR'] },
     { step: 'rent', node: 'ledger', shows: ['wallet-a50.00 EUR'] },
-    { step: 'rent', node: 'cache', shows: [`wallet-a${CACHED}`] },
+    { step: 'rent', node: 'cache', shows: [`wallet-a${at('1\u202f000')}`] },
     { step: 'approved', node: 'ledger', shows: ['wallet-a−70.00 EUR'] },
-    { step: 'age', node: 'cache', shows: [`wallet-a${CACHED}`] },
+    { step: 'age', node: 'cache', shows: [`wallet-a${at('1\u202f000')}`] },
     { step: 'refused', node: 'app', shows: ['FAILED'] },
     { step: 'refused', node: 'ledger', shows: ['wallet-a50.00 EUR'] },
-    { step: 'true-balance', node: 'cache', shows: ['wallet-acached50.00 EUR'] },
+    { step: 'true-balance', node: 'cache', shows: ['wallet-a50.00 EUR'] },
     {
       step: 'restart',
       node: 'cache',
-      shows: [`wallet-a${OLD}`, `wallet-b${OLD}`, `wallet-c${OLD}`, `wallet-d${OLD}`],
+      // One expiry time for all keys.
+      shows: ['a', 'b', 'c', 'd'].map((w) => `wallet-${w}${at('130')}`),
+      not: STATUS,
     },
     { step: 'herd', node: 'ledger', shows: ['IN LINE 5'] },
     { step: 'late', node: 'ledger', shows: ['wallet-a500.00 EUR', 'IN LINE 2'] },
     { step: 'late', node: 'app', shows: ['UNKNOWN'] },
-    { step: 'late', node: 'cache', shows: [`wallet-a${CACHED}`, `wallet-d${CACHED}`] },
+    {
+      step: 'late',
+      node: 'cache',
+      shows: [`wallet-a${at('1\u202f390')}`, `wallet-d${at('1\u202f420')}`],
+    },
     {
       step: 'spread',
       node: 'cache',
-      shows: [`wallet-a${OLD}`, `wallet-b${OLD}`, `wallet-c${CACHED}`, `wallet-d${CACHED}`],
+      shows: [
+        `wallet-a${at('130')}`,
+        `wallet-b${at('132')}`,
+        `wallet-c${at('381')}`,
+        `wallet-d${at('262')}`,
+      ],
     },
     { step: 'in-time', node: 'ledger', shows: ['wallet-a380.00 EUR'], not: ['IN LINE'] },
     { step: 'in-time', node: 'app', shows: ['DONE'] },
-    // The gateway: the status of the key, the requests that go on, and the copies that stop.
-    { step: 'first-key', node: 'keys', shows: ['in progressnone'] },
+    // The gateway: the value of the key, the requests that go on, and the copies that stop.
+    { step: 'first-key', node: 'keys', shows: ['KEYVALUE', 'in progress'], not: ['STATUS'] },
     { step: 'first-key', node: 'payments', shows: ['REQUESTS 1'] },
     { step: 'copy-refused', node: 'gateway', shows: ['STOPPED 1'] },
     { step: 'copy-refused', node: 'payments', shows: ['REQUESTS 1'] },
-    { step: 'reply-stored', node: 'keys', shows: ['paid200 paid'] },
+    { step: 'reply-stored', node: 'keys', shows: ['200 paid'], not: ['in progress'] },
     { step: 'reply-stored', node: 'ledger', shows: ['wallet-a380.00 EUR', 'posted120.00 EUR'] },
     { step: 'many-copies', node: 'gateway', shows: ['STOPPED 4'] },
     { step: 'many-copies', node: 'payments', shows: ['REQUESTS 1'] },
-    { step: 'key-lost', node: 'keys', shows: ['RESTARTED', 'paid200 paid'] },
+    { step: 'key-lost', node: 'keys', shows: ['RESTARTED', '200 paid'] },
     { step: 'key-lost', node: 'payments', shows: ['REQUESTS 2'] },
     { step: 'key-lost', node: 'ledger', shows: ['wallet-a380.00 EUR'], not: ['260.00'] },
   ],

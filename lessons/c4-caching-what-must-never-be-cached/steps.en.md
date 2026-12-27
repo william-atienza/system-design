@@ -48,11 +48,11 @@ The service deleted the key after the reply of the ledger. So this read gets 50.
 
 ## restart: The limit of the fix: 9 keys with one expiry time
 
-A restart on payday morning empties the cache. The next reads fill 9 keys together, so all 9 get the same expiry time. Later, all 9 expire: their status is "old". The table shows 4 of them. Then 9 customers open the app.
+A restart on payday morning empties the cache. The next reads fill 9 keys together, so all 9 get the same expiry time. Later, the time is after the expiry time of all 9: each value is old. The table shows 4 of them. Then 9 customers open the app.
 
 ## herd: The thundering herd: 9 reads at one time
 
-Each key is old, so the service reads the ledger for each: 9 reads. This breaks "The ledger gets 4 reads or fewer at one time". The ledger works on 4 reads, and the other 5 wait in line.
+Each value is old, so the service reads the ledger for each: 9 reads. This breaks "The ledger gets 4 reads or fewer at one time". The ledger works on 4 reads, and the other 5 wait in line.
 
 ## late: The payment has no reply in time
 
@@ -83,23 +83,23 @@ Indicative (verify with SME).
 
 ## first-key: The gateway checks the idempotency key
 
-The gateway has an interceptor: code that runs before each request. It writes the idempotency key to the key cache, only if the key is absent. This check and write is one step. The key is absent, so the payment goes on. An example is `HandlerInterceptor` in Spring MVC. In Spring Cloud Gateway, it is a filter.
+The gateway has an interceptor: code that runs before each request. It writes the idempotency key to the key cache with the value "in progress", only if the key is absent. This check and write is one step. The key is absent, so the payment continues. An example is `HandlerInterceptor` in Spring MVC, or a filter in Spring Cloud Gateway.
 
 ## copy-refused: The gateway refuses the second tap
 
-The customer taps again, and the app sends the same key. The status is "in progress", so the gateway refuses the copy (HTTP 409). The service and the ledger do not see it. The gateway must refuse the same key with a different amount (lesson B1).
+The customer taps again, and the app sends the same key. The value is "in progress", so the gateway refuses the copy (HTTP 409). The service and the ledger do not see it. The gateway must refuse the same key with a different amount (lesson B1).
 
 ## reply-stored: The gateway stores the reply
 
-The ledger posts the payment, with the key as its unique reference. The gateway stores "paid" and the reply. The reply must stay longer than the app can retry. A crash can leave a key "in progress". Its short expiry time permits a new try.
+The ledger posts the payment, with the key as its unique reference. The gateway replaces the value with the reply: "200 paid". The reply must stay longer than the app can retry. A crash can leave the value "in progress". Its short expiry time permits a new try.
 
 ## many-copies: Later copies get the stored reply
 
-The app sends 3 more copies after timeouts (lesson A2). The gateway finds "paid" and gives the stored reply. This is better than a refusal: the customer learns the result. Of 5 requests, only 1 reached the service.
+The app sends 3 more copies after timeouts (lesson A2). The gateway finds the stored reply and gives it. This is better than a refusal: the customer learns the result. Of 5 requests, only 1 reached the service.
 
 ## key-lost: The cache loses the key, and the ledger decides
 
-The cache restarts and loses the key. The next copy goes through. The ledger has the reference, so it refuses the second debit. The customer gets "paid", and the gateway writes the key again. The cache is the fast filter. The ledger database is the guarantee.
+The cache restarts and loses the key: the table shows "none". The next copy goes through. The ledger has the reference, so it refuses the second debit. The customer gets "paid", and the gateway writes the key again. The cache is the fast filter. The ledger database is the guarantee.
 
 ## other-customers: A key does not stop the reads of different customers
 

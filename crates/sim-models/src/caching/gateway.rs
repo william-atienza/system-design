@@ -4,9 +4,9 @@
 //! writes the idempotency key to a key cache, only if the key is absent. This check and write is
 //! one step of the cache, so two copies cannot both find the key absent:
 //!
-//! - **absent**: the key gets the status `in progress`, and the payment goes to the service;
+//! - **absent**: the key gets the value `in progress`, and the payment goes to the service;
 //! - **`in progress`**: the gateway refuses the copy (`conflict`, HTTP 409);
-//! - **`paid`** or **`refused`**: the gateway gives the stored reply.
+//! - **`200 paid`** or **`200 refused`**: the gateway gives the stored reply.
 //!
 //! The run has one payment and its copies: the first request, a second tap while the payment is in
 //! progress, [`COPIES`] copies after the reply, and one copy after the cache lost the key. The ledger
@@ -274,7 +274,7 @@ pub(super) fn handle(
             let found = gate.entry;
             if found.is_none() {
                 gate.entry = Some(Entry::InProgress);
-                show(gate, ctx, ("in progress", "none"), plain)?;
+                show(gate, ctx, "in progress", plain)?;
             }
             wait(ctx, GATE, state.latency, Step::Found(n, found))
         }
@@ -299,13 +299,9 @@ pub(super) fn handle(
         }
         Step::Store(paid) => {
             gate.entry = Some(Entry::Reply(paid));
-            let row = if paid {
-                ("paid", "200 paid")
-            } else {
-                ("refused", "200 refused")
-            };
+            let value = if paid { "200 paid" } else { "200 refused" };
             let note = ctx.marker("reply-stored")?;
-            show(gate, ctx, row, note)
+            show(gate, ctx, value, note)
         }
         Step::Forward(n) => {
             gate.reached = gate.reached.saturating_add(1);
@@ -364,18 +360,13 @@ fn lose(gate: &mut Gate, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
         marker: ctx.marker("key-lost")?.marker,
         ..together.clone()
     };
-    show(gate, ctx, ("lost", "none"), note)?;
+    show(gate, ctx, "none", note)?;
     gate.cache.set(ctx, "restarted", together).map(|_| ())
 }
 
-/// Shows the row of the key: its status and its stored reply.
-fn show(
-    gate: &mut Gate,
-    ctx: &mut Ctx<Msg>,
-    (status, reply): (&str, &str),
-    note: Annotations,
-) -> Result<(), Error> {
-    let row = [(STATUS, text(status)?), ("reply", text(reply)?)];
+/// Shows the row of the key: its value. A cache has no status. `none` is a key that is not there.
+fn show(gate: &mut Gate, ctx: &mut Ctx<Msg>, value: &str, note: Annotations) -> Result<(), Error> {
+    let row = [("value", text(value)?)];
     if gate.table.get(KEY).is_some() {
         gate.table.update(ctx, KEY, &row, note).map(|_| ())
     } else {

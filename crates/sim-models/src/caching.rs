@@ -46,8 +46,8 @@
 //! # Simplifications
 //!
 //! The reads of a herd start in the payments service: the requests of the other customers, the
-//! questions to the cache and the answers are not messages of the run. Their rows in the cache
-//! change in place. A run of a herd ends when the time limit of the payment ends: the ledger then
+//! questions to the cache and the answers are not messages of the run. The service fills their rows
+//! in the cache in place. A run of a herd ends when the time limit of the payment ends: the ledger then
 //! still has the other reads and the payment in its line.
 //!
 //! A look needs the cache: with no answer from it, the service reads no balance. A payment of the
@@ -255,12 +255,6 @@ const EDGES: [(&str, &str, &str); 7] = [
 const BALANCE: &str = "balance";
 const STATUS: &str = "status";
 const EXPIRY: &str = "expiry";
-/// The status and the marker of an expired row. The word is `old`, not `expired`: the player
-/// strikes an `expired` row, and the strike stays when a new value fills the row (K-8).
-const EXPIRED: (&str, &str) = ("old", "keys-expired");
-
-/// The places of the keys that a table shows.
-const SHOWN: u64 = (1 << MAX_VISIBLE_ROWS) - 1;
 
 const CUSTOMER: &str = "wallet-a";
 const SETTLEMENT_BANK: &str = "settlement-bank";
@@ -686,10 +680,9 @@ fn has_gateway(params: &Params) -> Result<bool, Error> {
     Ok(params.choice(GATEWAY)? != "none")
 }
 
-/// The fields of a cache row.
-fn cache_row(status: &str, value: Cached) -> Result<[(&'static str, Value); 3], Error> {
+/// The fields of a cache row. A cache keeps a value and an expiry time, and no status.
+fn cache_row(value: Cached) -> Result<[(&'static str, Value); 2], Error> {
     Ok([
-        (STATUS, Value::Text(Text::new(status)?)),
         (BALANCE, Value::Money(value.balance.to_wire())),
         (
             EXPIRY,
@@ -747,11 +740,9 @@ fn send_named(
     ctx.send(message)
 }
 
-/// `note`, in the group `name` of events that start together, if `yes`.
-fn grouped(mut note: Annotations, name: &str, yes: bool) -> Result<Annotations, Error> {
-    if yes {
-        note.concurrent = Some(Slug::new(name)?);
-    }
+/// `note`, in the group of the rows that a herd starts with.
+fn grouped(mut note: Annotations) -> Result<Annotations, Error> {
+    note.concurrent = Some(Slug::new("rows")?);
     Ok(note)
 }
 
@@ -843,7 +834,7 @@ impl BalanceCaching {
         for place in 0..keys.min(u8::try_from(MAX_VISIBLE_ROWS).unwrap_or(u8::MAX)) {
             let row = [(BALANCE, Value::Money(opening.to_wire()))];
             let note = if state.is_herd() {
-                grouped(ctx.marker("herd-ready")?, "rows", true)?
+                grouped(ctx.marker("herd-ready")?)?
             } else {
                 Annotations::NONE
             };
@@ -878,7 +869,7 @@ impl BalanceCaching {
                 expiry: expiry.checked_add(Duration::from_millis(part)?)?,
             };
             let note = if state.is_herd() {
-                grouped(Annotations::NONE, "rows", true)?
+                grouped(Annotations::NONE)?
             } else {
                 ctx.marker("cache-filled")?
             };
@@ -931,17 +922,15 @@ impl BalanceCaching {
                 due.insert(1 << place);
             }
         }
-        let places = 0..26_u8;
-        // A group has two events or more.
-        let together = (due.0 & SHOWN).count_ones() > 1;
-        for place in places.clone().filter(|p| due.contains(1 << p)) {
-            Self::cache_status(state, ctx, place, EXPIRED, together)?;
+        // The cache stores nothing at this time: the values only become old.
+        if due != Set::default() {
+            ctx.record_marker(Some(ActorId::new(CACHE)?), "keys-expired")?;
         }
         if state.single_fill && due.contains(1) {
             ctx.record_marker(Some(ActorId::new(SERVICE)?), "one-fill")?;
         }
         // The service starts all these reads now, and has an answer for none of them.
-        for place in places.filter(|p| due.contains(1 << p)) {
+        for place in (0..26_u8).filter(|p| due.contains(1 << p)) {
             Self::start_read(state, Ask::Read(place.saturating_add(1)));
         }
         state.unsent = due;
@@ -1201,7 +1190,7 @@ impl BalanceCaching {
         let (op, found) = match entry {
             Some(value) if ctx.now() < value.expiry => ("hit", Found::Hit(value)),
             Some(value) => {
-                Self::cache_status(state, ctx, 0, EXPIRED, false)?;
+                ctx.record_marker(Some(ActorId::new(CACHE)?), "keys-expired")?;
                 if state.single_fill {
                     ("old", Found::Old(value))
                 } else {
@@ -1224,23 +1213,6 @@ impl BalanceCaching {
         )
     }
 
-    /// Shows `status` in the row of a key, if the table has it.
-    fn cache_status(
-        state: &mut State,
-        ctx: &mut Ctx<Msg>,
-        place: u8,
-        (status, marker): (&str, &str),
-        together: bool,
-    ) -> Result<(), Error> {
-        let key = key_name(place);
-        if state.cache_table.get(&key).is_some() {
-            let note = grouped(ctx.marker(marker)?, status, together)?;
-            let set = [(STATUS, Value::Text(Text::new(status)?))];
-            state.cache_table.update(ctx, &key, &set, note)?;
-        }
-        Ok(())
-    }
-
     fn cache_set(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
@@ -1254,7 +1226,7 @@ impl BalanceCaching {
             .ok_or(Error::UnknownRow)? = Some(value);
         if usize::from(place) < MAX_VISIBLE_ROWS {
             let key = key_name(place);
-            let row = cache_row("cached", value)?;
+            let row = cache_row(value)?;
             if state.cache_table.get(&key).is_some() {
                 state.cache_table.update(ctx, &key, &row, note)?;
             } else {
@@ -1271,10 +1243,8 @@ impl BalanceCaching {
             let key = key_name(0);
             if state.cache_table.get(&key).is_some() {
                 let note = ctx.marker("key-deleted")?;
-                let set = [
-                    (STATUS, Value::Text(Text::new("empty")?)),
-                    (BALANCE, Value::Text(Text::new("none")?)),
-                ];
+                let gone = Value::Text(Text::new("none")?);
+                let set = [(BALANCE, gone.clone()), (EXPIRY, gone)];
                 state.cache_table.update(ctx, &key, &set, note)?;
             }
         }

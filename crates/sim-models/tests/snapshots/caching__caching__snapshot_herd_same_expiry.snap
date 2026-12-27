@@ -2,10 +2,10 @@
 source: crates/sim-models/tests/caching.rs
 expression: render(&herd_same_expiry())
 ---
-0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) 
-0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-b"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) 
-0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-c"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) 
-0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-d"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), Slug("status"): Text(Text("cached"))}) }) 
+0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") })}) }) 
+0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-b"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") })}) }) 
+0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-c"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") })}) }) 
+0 cache RowInsert(RowInsertPayload { table: Slug("balances"), key: Text("wallet-d"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("expiry"): Quantity(Quantity { qty: 130, unit: Slug("milliseconds") })}) }) 
 0 ledger RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) })}) }) herd-ready
 0 ledger RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-b"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) })}) }) 
 0 ledger RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-c"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) })}) }) 
@@ -13,10 +13,7 @@ expression: render(&herd_same_expiry())
 0 - Invariant(InvariantPayload { id: Slug("no-cached-decision"), status: Holds, measured: Quantity { qty: 0, unit: Slug("decisions") }, expected: Quantity { qty: 0, unit: Slug("decisions") }, discrepancy: Quantity { qty: 0, unit: Slug("decisions") } }) 
 0 - Invariant(InvariantPayload { id: Slug("balance-not-negative"), status: Holds, measured: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
 0 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Holds, bound: AtMost, measured: Quantity { qty: 0, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 0, unit: Slug("reads") } }) 
-170 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("old")) }] }) keys-expired
-170 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-b"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("old")) }] }) 
-170 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-c"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("old")) }] }) 
-170 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-d"), changes: [Change { field: Slug("status"), from: Text(Text("cached")), to: Text(Text("old")) }] }) 
+170 cache Marker keys-expired
 170 payments Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("load"), reference: Some(Text("read-1")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) herd-sent
 170 - Invariant(InvariantPayload { id: Slug("ledger-reads-bounded"), status: Violated, bound: AtMost, measured: Quantity { qty: 9, unit: Slug("reads") }, expected: Quantity { qty: 4, unit: Slug("reads") }, discrepancy: Quantity { qty: 5, unit: Slug("reads") } }) 
 180 ledger Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false }) 
@@ -53,16 +50,16 @@ expression: render(&herd_same_expiry())
 390 ledger Send(SendPayload { msg: MsgId(Slug("m13")), op: Slug("row"), reference: Some(Text("read-2")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
 390 ledger State(StatePayload { from: Slug("in-line-5"), to: Slug("in-line-4"), caused_by_fault: false, reference: None, key: None }) 
 390 payments Receive(ReceivePayload { msg: MsgId(Slug("m12")), delayed_by: None, duplicate: false, reordered: false }) 
-390 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("status"), from: Text(Text("old")), to: Text(Text("cached")) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1390, unit: Slug("milliseconds") }) }] }) cache-filled
+390 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-a"), changes: [Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1390, unit: Slug("milliseconds") }) }] }) cache-filled
 400 ledger Send(SendPayload { msg: MsgId(Slug("m14")), op: Slug("row"), reference: Some(Text("read-3")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
 400 ledger State(StatePayload { from: Slug("in-line-4"), to: Slug("in-line-3"), caused_by_fault: false, reference: None, key: None }) 
 400 payments Receive(ReceivePayload { msg: MsgId(Slug("m13")), delayed_by: None, duplicate: false, reordered: false }) 
-400 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-b"), changes: [Change { field: Slug("status"), from: Text(Text("old")), to: Text(Text("cached")) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1400, unit: Slug("milliseconds") }) }] }) 
+400 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-b"), changes: [Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1400, unit: Slug("milliseconds") }) }] }) 
 410 ledger Send(SendPayload { msg: MsgId(Slug("m15")), op: Slug("row"), reference: Some(Text("read-4")), key: None, amount: None, attempt: None, injected: false, duplicate_of: None }) 
 410 ledger State(StatePayload { from: Slug("in-line-3"), to: Slug("in-line-2"), caused_by_fault: false, reference: None, key: None }) 
 410 payments Receive(ReceivePayload { msg: MsgId(Slug("m14")), delayed_by: None, duplicate: false, reordered: false }) 
-410 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-c"), changes: [Change { field: Slug("status"), from: Text(Text("old")), to: Text(Text("cached")) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1410, unit: Slug("milliseconds") }) }] }) 
+410 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-c"), changes: [Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1410, unit: Slug("milliseconds") }) }] }) 
 420 payments Receive(ReceivePayload { msg: MsgId(Slug("m15")), delayed_by: None, duplicate: false, reordered: false }) 
-420 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-d"), changes: [Change { field: Slug("status"), from: Text(Text("old")), to: Text(Text("cached")) }, Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1420, unit: Slug("milliseconds") }) }] }) 
+420 cache RowUpdate(RowUpdatePayload { table: Slug("balances"), key: Text("wallet-d"), changes: [Change { field: Slug("expiry"), from: Quantity(Quantity { qty: 130, unit: Slug("milliseconds") }), to: Quantity(Quantity { qty: 1420, unit: Slug("milliseconds") }) }] }) 
 545 app Timeout(TimeoutPayload { msg: MsgId(Slug("m10")), after: Duration(280) }) answer-late
 545 app State(StatePayload { from: Slug("waiting"), to: Slug("unknown"), caused_by_fault: false, reference: None, key: None })

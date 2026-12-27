@@ -360,6 +360,32 @@ mod caching {
         assert_eq!(f.run.trace.events().last().unwrap().t.as_millis(), 545);
     }
 
+    /// The names of the fields that the rows of `table` get in the run.
+    fn fields(f: &Finished<State>, table: &str) -> BTreeSet<String> {
+        let events = f.run.trace.events().iter();
+        events
+            .flat_map(|e| match &e.payload {
+                Payload::RowInsert(p) if p.table.as_str() == table => {
+                    p.row.iter().map(|(k, _)| k.to_string()).collect()
+                }
+                Payload::RowUpdate(p) if p.table.as_str() == table => {
+                    p.changes.iter().map(|c| c.field.to_string()).collect()
+                }
+                _ => Vec::new(),
+            })
+            .collect()
+    }
+
+    /// A cache keeps a value and an expiry time. It has no status.
+    #[test]
+    fn a_cache_row_has_only_what_a_cache_keeps() {
+        let names = |all: &[&str]| all.iter().map(|n| (*n).to_owned()).collect();
+        for f in [cache_quiet(), herd_same_expiry(), herd_spread_expiry()] {
+            assert_eq!(fields(&f, "balances"), names(&["balance", "expiry"]));
+        }
+        assert_eq!(fields(&gateway_key_cache(), "keys"), names(&["value"]));
+    }
+
     #[test]
     fn a_random_part_and_one_fill_keep_the_reads_low() {
         let f = herd_spread_expiry();
