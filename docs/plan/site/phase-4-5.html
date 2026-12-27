@@ -5280,7 +5280,7 @@ copies.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>Apply the four statements of the demand test to all 108 lessons.
+<li>Apply the four statements of the demand test to all 118 lessons.
 Record one line for each part that passes or fails.</li>
 <li>A fifth part needs a new ruling by the Product and Team Lead. Do not
 add it here.</li>
@@ -5874,8 +5874,10 @@ and the tests.</li>
 identifier.</li>
 <li>Row-level security is a second layer. The lab says so.</li>
 <li>After the masking, debits still equal credits.</li>
-<li>Test the owner role: PostgreSQL does not apply row security to the
-table owner by default (verify with the documentation).</li>
+<li>The export limit counts the rows for each person and each day.</li>
+<li>The service role is not the table owner, a superuser or a
+<code>BYPASSRLS</code> role, because row security does not apply to them
+by default. A test proves it.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>

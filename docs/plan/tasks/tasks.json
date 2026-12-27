@@ -4812,7 +4812,7 @@
   "Owner persona": "Fintech Domain SME and Content Author",
   "Model": "Fable 5.2",
   "Effort": "xhigh",
-  "Depends on": "P1-48, P1-50, P1-51, P1-350",
+  "Depends on": "P1-48, P1-50, P1-51, P1-350, P0-98",
   "Milestone": "M3b",
   "Status": "Pending",
   "phase": "Phase 1: general system design",
@@ -4979,7 +4979,7 @@
  },
  {
   "ID": "P1-353",
-  "Task": "Scene and motion specification for F14: 9 boxes in the trust zones, a mark for each control, and links to lessons.",
+  "Task": "Scene and motion specification for F14: 9 boxes in 3 layer zones, a mark for each control, and links to lessons.",
   "Owner persona": "Motion and Visual Designer",
   "Model": "Fable 5.2",
   "Effort": "medium",
@@ -5245,7 +5245,7 @@
  },
  {
   "ID": "P1-368",
-  "Task": "SME gate for F15 to F23, entries MF-153 to MF-164 and the cloud claims. The Platform Engineer co-signs F17 to F19 and F22. The Application Security Engineer co-signs F15 and F16.",
+  "Task": "SME gate for F15 to F23, entries MF-153 to MF-164 and the cloud claims. The Platform Engineer co-signs F17 to F19 and F22. The Application Security Engineer co-signs F15, F16, F19 to F21 and F23.",
   "Owner persona": "Fintech SME Reviewer",
   "Model": "Fable 5.2",
   "Effort": "high",

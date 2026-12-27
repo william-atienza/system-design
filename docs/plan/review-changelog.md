@@ -8,7 +8,9 @@
 - Each lesson of module F, old and new, says how to use the control, when to use it, its pros and cons, and its alternatives. The nine anatomy parts hold these answers. There is no tenth part.
 - New catalogue entries (13): MF-152 to MF-164.
 - New tasks (27, all Pending): P0-98 (E0.4), P1-350 to P1-371 (E1.7), P2-65 (E2.5), and P4-100 to P4-102 (E4.6). All IDs were unused. No existing ID changes.
-- New dependencies: P1-37 and P1-52 on P1-350; P1-54, P1-71 and P1-121 on P1-354; P1-42 on P1-354 and P1-366. These six and P1-46, P1-47, P2-18, P4-18, P4-21, P4-23 and P4-25 get one line or more. Their estimates stay the same.
+- New dependencies: P1-37 and P1-52 on P1-350; P1-52 also on P0-98; P1-54, P1-71 and P1-121 on P1-354; P1-42 on P1-354 and P1-366. These six and P1-46, P1-47, P2-18, P4-18, P4-21, P4-23 and P4-25 get one line or more. Their estimates stay the same.
+- P1-37 can finish before P0-98 adds the field `group`. Then P0-98 adds it to F1 and F3 to F6. P1-246 and P4-78 get the new counts.
+- F9 gets one build row on patches for running systems. F19 has the sign-in of staff.
 - P1-42 ends on day 12.3 (it was 12.1). No other existing task moves. M3c ends on day 13.3 (it was 12.4).
 - The names of most cloud services and some requirement numbers are from memory. The design record lists them. P1-355 and P1-361 to P1-363 give each one a source before a lesson uses it.
 - No new task starts until the owner says continue.

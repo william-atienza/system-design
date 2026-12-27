@@ -7296,13 +7296,16 @@ steps or fraud scripts.</li>
 it helps the learner to decide.</li>
 <li>Give the four asks of the owner, as in the module F section of
 <code>docs/authoring-guide.md</code> (P1-350). Part 4 ends with the step
-<code>build</code>, with one test for each row. The first row is the
-control that prevents the failure.</li>
+<code>build</code>, with one test for each row. One row is the control
+that prevents the failure.</li>
 <li>The trade-off table has the rows "Main gain", "Main cost" and
 "Select it when". Each alternative has a sentence that starts "Better
 when".</li>
-<li><code>lesson.toml</code> has <code>group</code>: <code>data</code>
-for F1, F3, F4 and F5; <code>applications</code> for F6.</li>
+<li>The group is <code>data</code> for F1, F3, F4 and F5, and
+<code>applications</code> for F6. Write <code>group</code> in
+<code>lesson.toml</code> only if P0-98 is merged. The schema rejects it
+before that. If P0-98 is not merged, P0-98 adds it to these
+lessons.</li>
 <li>F1 and F4 link to F20 for the selection of a method. F5 links to
 F21, and F3 links to F23.</li>
 </ul></li>
@@ -7316,6 +7319,9 @@ lessons.</li>
 clean; the banned-phrase rule finds no "compliant" or "satisfies".</li>
 <li>Manual: every regulatory statement has a source and a version in its
 note.</li>
+<li>Each script has the step <code>build</code>, the 3 trade-off rows
+and a "Better when" sentence for each alternative. After P0-98,
+<code>sdc check</code> proves the first two.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
@@ -11837,8 +11843,9 @@ con: leave the row out and tell the lead.</li>
 </ul>
 <h2 id="sub-phase-1d-security-curriculum">Sub-phase 1d Security
 curriculum</h2>
-<p>Purpose: deliver the security notes, the Security playbook, lessons
-F7 to F13 and the threat overlay (notes in M2; lessons in M3b).</p>
+<p>Purpose: deliver the security notes, the Security playbook, the
+module F page, lessons F7 to F23 and the threat overlay (notes in M2; F7
+to F14 in M3b; F15 to F23 in M3c).</p>
 <h3 id="e17-security-curriculum">E1.7 Security curriculum</h3>
 <p>Goal: security is taught as animated defences with invariants, backed
 by versioned, sourced notes and a generated playbook. Accountable:
@@ -12590,7 +12597,7 @@ Scripts for F7 to F13, all nine anatomy parts</h4>
 Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
 agent-hours (elapsed about the same); planned finish day 10.4</li>
-<li><strong>Depends on:</strong> P1-48, P1-50, P1-51, P1-350</li>
+<li><strong>Depends on:</strong> P1-48, P1-50, P1-51, P1-350, P0-98</li>
 <li><strong>Goal:</strong> Seven security scripts teach each principle
 as an animated defence with an invariant, safe to publish and bindable
 to model markers.</li>
@@ -12631,8 +12638,8 @@ exploit payloads, bypass steps for named products, or fraud
 scripts.</li>
 <li>Give the four asks of the owner, as in the module F section of
 <code>docs/authoring-guide.md</code> (P1-350). Part 4 ends with the step
-<code>build</code>, with one test for each row. The first row is the
-control that prevents the failure.</li>
+<code>build</code>, with one test for each row. One row is the control
+that prevents the failure.</li>
 <li>The trade-off table has the rows "Main gain", "Main cost" and
 "Select it when". Each alternative has a sentence that starts "Better
 when".</li>
@@ -12641,7 +12648,8 @@ when".</li>
 <code>infrastructure</code> for F8; <code>govern-respond</code> for F7,
 F9 and F13.</li>
 <li>F7 links to F14, F11 to F15, F12 to F16 and F17, F8 to F18 and F19,
-and F13 to F23.</li>
+and F13 to F23. The build table of F9 has one row for a patch deadline
+of running systems, by severity.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -12653,6 +12661,9 @@ links resolve.</li>
 clean; no banned compliance phrase.</li>
 <li>Manual: self-review against the content-safety rules, recorded per
 lesson in the pull request.</li>
+<li>Each script has the step <code>build</code>, the 3 trade-off rows
+and a "Better when" sentence for each alternative.
+<code>sdc check</code> proves the first two.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
@@ -12846,7 +12857,7 @@ and Compliance Reviewer · <strong>Model:</strong> Opus 5.5 ·
 agent-hours (elapsed about the same); planned finish day 11.6</li>
 <li><strong>Depends on:</strong> P1-47, P1-52, P1-44, P1-117,
 P1-354</li>
-<li><strong>Goal:</strong> F7 to F13 and the Security playbook carry no
+<li><strong>Goal:</strong> F7 to F14 and the Security playbook carry no
 unsupported regulatory claim and nothing that helps an attacker.</li>
 <li><strong>Context:</strong> "S4" (content safety rules); "S1" (rules
 for this content); "S3" (disclaimers on ASVS levels and named products);
@@ -12894,12 +12905,12 @@ to F23 have their own reviews (P1-369, P1-370).</li>
 finding.</li>
 <li>Manual: <code>grep -rn "verify with SME"</code> over shipped content
 matches the badged list.</li>
-<li>Manual: review record complete for seven lessons and fourteen
+<li>Manual: review record complete for eight lessons and fourteen
 playbook rows.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>
 <ul class="task-list">
-<li><label><input type="checkbox" />All seven lessons and the playbook
+<li><label><input type="checkbox" />All eight lessons and the playbook
 reviewed; blocking findings fixed and re-verified.</label></li>
 <li><label><input type="checkbox" /><code>gate:security-content</code>
 passed for each lesson and the playbook page.</label></li>
@@ -13180,7 +13191,7 @@ framework matrix (P1-46).</li>
 <ul>
 <li>F14 teaches no control. Each box links to the lesson that teaches
 it.</li>
-<li>The baseline of 5 controls is a first proposal. Keep "(verify with
+<li>The baseline of 6 controls is a first proposal. Keep "(verify with
 SME)" on it.</li>
 <li>A link to a lesson that is not live says "planned".</li>
 <li>Content safety is absolute: defences and failure effects only. No
@@ -13257,8 +13268,8 @@ Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 medium · <strong>Estimate:</strong> 3.8 agent-hours (elapsed about the
 same); planned finish day 11.2</li>
 <li><strong>Depends on:</strong> P1-353, P1-49, P1-50, P1-351</li>
-<li><strong>Goal:</strong> F14 is live as the entry lesson of module
-F.</li>
+<li><strong>Goal:</strong> F14 is wired as the entry lesson of module F
+and ready for its gates.</li>
 <li><strong>Context:</strong>
 <code>docs/plan/research/security-lessons.md</code> (F14); P1-117 as the
 pattern; P1-49 (threat overlay); P1-351.</li>
@@ -13271,6 +13282,7 @@ pages. Out: a change to the model of F7.</li>
 <li><strong>Implementation notes:</strong>
 <ul>
 <li>F14 uses the model of F7. It adds no model.</li>
+<li>MF-152 stays <code>planned</code> until P1-367 reproduces it.</li>
 <li>Publish it only after P1-54, P1-71 and P1-121 pass.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
@@ -13318,9 +13330,12 @@ bundle.</li>
 </ul></li>
 <li><strong>Implementation notes:</strong>
 <ul>
-<li>F15: a session that ended gets a refusal at each later request.</li>
+<li>F15: a session that ended is rejected at each later request. An
+access token that an API checks locally stays good until it ends. Show
+the 2 cases.</li>
 <li>F16: the default is deny. A decision has a policy version.</li>
-<li>F17: the service repeats its checks when the edge is off.</li>
+<li>F17: the service repeats its checks when the edge is off. Sign-in
+and payments each have a reserved share.</li>
 <li>Amounts are integer minor units. Permit no float and no wall
 time.</li>
 <li>Stay in 9 boxes and 12 edges. Use the box names of the design
@@ -13386,7 +13401,8 @@ timeout.</li>
 <li>F19: a rotation has an overlap of 2 credentials. No payment fails in
 it.</li>
 <li>F22: a delete by each administrator fails before the lock ends. The
-restore check runs the ledger invariant.</li>
+retention is longer than the time that the intruder stays. The restore
+check runs the ledger invariant.</li>
 <li>Amounts are integer minor units. Permit no float and no wall
 time.</li>
 <li>Stay in 9 boxes and 12 edges. Use the box names of the design
@@ -13695,6 +13711,8 @@ provider for each one.</li>
 <li>A service with a different behaviour gets one sentence that says how
 it differs.</li>
 <li>For the vaults, say who can end the retention lock, and when.</li>
+<li>Check if IAM Identity Center gives access with a time limit. If it
+does not, name the service or the pattern that does.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -14873,7 +14891,7 @@ rail-specific rules.</li>
 <li>Verification sign-off blocks badge removal, never a merge.
 Unresolved flags stay badged.</li>
 <li>Check every posting against the P1-127 chart.</li>
-<li>F14 and MF-152 are in the scope. Check the baseline of 5 controls
+<li>F14 and MF-152 are in the scope. Check the baseline of 6 controls
 first.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
@@ -15069,8 +15087,9 @@ the vocabulary: <code>needs:arch</code>.</li>
 id="sub-phase-1f-extension-modules-and-curriculum-completion">Sub-phase
 1f Extension modules and curriculum completion</h2>
 <p>Purpose: ship napkin math, modules J, K and N, cheat sheets and
-translation, completing 82 lessons and 86 catalogue entries for M3c. N6
-is in this sub-phase, but it ships in M3d.</p>
+translation, and, with F15 to F23 of sub-phase 1d, completing 92 lessons
+and 99 catalogue entries for M3c. N6 is in this sub-phase, but it ships
+in M3d.</p>
 <h3 id="e19-napkin-math">E1.9 Napkin math</h3>
 <p>Goal: a small integer-arithmetic crate powers a six-sheet calculator,
 four NM guides and a build check on every worked figure. Accountable:
@@ -25928,7 +25947,7 @@ link or orphan.</li>
 <li><code>vale . &amp;&amp; lychee --offline .</code> reports no
 error-level finding.</li>
 <li>Manual: the overview table is in one note only.</li>
-<li>Manual: the full catalogue has 149 live entries if every other
+<li>Manual: the full catalogue has 162 live entries if every other
 module Q entry is merged.</li>
 </ul></li>
 <li><strong>Definition of done:</strong>

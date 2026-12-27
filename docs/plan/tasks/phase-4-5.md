@@ -2332,7 +2332,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - The `ObjectStore` port: `createIfAbsent`, `read` and `issueReadLink`, with the result types and the event-log fields.
   - The "not tested" list and the fixed label, as text that each lab copies.
 - **Implementation notes:**
-  - Apply the four statements of the demand test to all 108 lessons. Record one line for each part that passes or fails.
+  - Apply the four statements of the demand test to all 118 lessons. Record one line for each part that passes or fails.
   - A fifth part needs a new ruling by the Product and Team Lead. Do not add it here.
   - Give each rule a stable id, a naive value and a hardened value. A plan test names the rule id.
   - Open the provider documentation for each behaviour again. Give the page, the version or date, and the exact limit.
@@ -2591,7 +2591,8 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - All data is invented. A test scans the test copy for each source identifier.
   - Row-level security is a second layer. The lab says so.
   - After the masking, debits still equal credits.
-  - Test the owner role: PostgreSQL does not apply row security to the table owner by default (verify with the documentation).
+  - The export limit counts the rows for each person and each day.
+  - The service role is not the table owner, a superuser or a `BYPASSRLS` role, because row security does not apply to them by default. A test proves it.
 - **Acceptance checks:**
   - `make -C labs test LANG=java DESIGN=data-access` passes.
   - Each bug test fails without the fix.

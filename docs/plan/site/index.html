@@ -406,10 +406,10 @@ Graphify.</li>
 <li><strong>Security.</strong> A security curriculum (module F, lessons
 F1 and F3 to F23) with one main lesson, F14, and sub-lessons for
 applications, infrastructure, data, and govern and respond. Each lesson
-says how to use a control, when to use it, its pros and cons, and its
-alternatives. The plan also has a "Security playbook" matrix, a threat
-model, supply-chain controls and agent controls for the product
-itself.</li>
+says how to use its control or its map, when to use it, its pros and
+cons, and its alternatives. The plan also has a "Security playbook"
+matrix, a threat model, supply-chain controls and agent controls for the
+product itself.</li>
 <li><strong>Money failure catalogue.</strong> A searchable catalogue of
 162 failures, each reproducible in the simulator, plus seven transfer
 flows taught in module I.</li>
@@ -1451,7 +1451,8 @@ gateway, WAF, bot and DDoS defence. F18 Limit the reach of one breach:
 segments, private access and account boundaries. F19 Secrets and
 privileged access. F20 Choose a data protection method. F21 Data access
 and copies: roles, masked views, test data and exports. F22 A backup
-that survives the administrator. F23 Security monitoring.</td>
+that a stolen administrator account cannot delete. F23 Security
+monitoring.</td>
 <td>22</td>
 </tr>
 <tr class="odd">
@@ -1594,17 +1595,18 @@ F10 is responsible for the second person. F16 teaches the decision model
 for customers and staff: role, relation, attribute and one decision
 point.</li>
 <li>E2 is responsible for rate-limit mechanisms, and E3 is responsible
-for load shedding. F17 uses them through links. It teaches only the
-order of the edge controls, the origin lock and what the edge never
-checks.</li>
+for load shedding. F17 uses them through links. It teaches the flood and
+bot defence, the WAF, the gateway checks and their order, the origin
+lock, and what the edge never checks.</li>
 <li>F8 is responsible for identity. F18 is responsible for reachability:
 segments, private access, the outbound path and account boundaries. F1
 is responsible for scope reduction by tokenisation. Cluster rules stay
 in F8, F9, P2-18 and P4-25.</li>
 <li>F4 is responsible for encryption keys and HSMs. F19 is responsible
-for other secrets and the path of a human administrator. F10 is
-responsible for the approval rule and the break-glass rule, and F19
-applies them through a link.</li>
+for other secrets and the path of a human administrator. F19 is also
+responsible for the sign-in of staff. F10 is responsible for the
+approval rule and the break-glass rule, and F19 applies them through a
+link.</li>
 <li>F1 is responsible for tokenisation and F4 is responsible for
 envelope encryption. F20 teaches only how to select a method for a
 field. It repeats no mechanism.</li>
@@ -8743,7 +8745,7 @@ FAPI flow, incident timeline.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>xhigh</td>
-<td>P1-48, P1-50, P1-51, P1-350</td>
+<td>P1-48, P1-50, P1-51, P1-350, P0-98</td>
 <td>M3b</td>
 <td>18.8 h</td>
 <td>Pending</td>
@@ -8848,8 +8850,8 @@ only.</td>
 </tr>
 <tr class="odd">
 <td>P1-353</td>
-<td>Scene and motion specification for F14: 9 boxes in the trust zones,
-a mark for each control, and links to lessons.</td>
+<td>Scene and motion specification for F14: 9 boxes in 3 layer zones, a
+mark for each control, and links to lessons.</td>
 <td>Motion and Visual Designer</td>
 <td>Fable 5.2</td>
 <td>medium</td>
@@ -9021,7 +9023,8 @@ directions, 1,000 seeds.</td>
 <td>P1-368</td>
 <td>SME gate for F15 to F23, entries MF-153 to MF-164 and the cloud
 claims. The Platform Engineer co-signs F17 to F19 and F22. The
-Application Security Engineer co-signs F15 and F16.</td>
+Application Security Engineer co-signs F15, F16, F19 to F21 and
+F23.</td>
 <td>Fintech SME Reviewer</td>
 <td>Fable 5.2</td>
 <td>high</td>
@@ -14661,10 +14664,13 @@ F11</td>
 </tbody>
 </table>
 <p>Module F holds 22 lessons: F1 and F3 to F6 from the core plan, and F7
-to F23 below. F2 is retired. Its open-banking content is merged into
-F12. Phase 1 holds 118 lessons in total.</p>
+to F23 below. The design record has the full titles of F14 to F23. F2 is
+retired. Its open-banking content is merged into F12. Phase 1 holds 118
+lessons in total.</p>
 <p>F14 is the main lesson. The other lessons are its sub-lessons, in 4
-groups (owner request of 2026-12-27). The new lessons are in bold.</p>
+groups (owner request of 2026-12-27). The new lessons are in bold. A
+prerequisite in a different group comes before the order of the
+groups.</p>
 <table>
 <thead>
 <tr class="header">
@@ -14698,7 +14704,7 @@ request?</td>
 <tr class="even">
 <td>4</td>
 <td>Data</td>
-<td><strong>F20</strong>, F1, F4, <strong>F21</strong>, F5, F3,
+<td>F1, F4, F5, <strong>F20</strong>, <strong>F21</strong>, F3,
 <strong>F22</strong></td>
 <td>What is stored, who can read it, and can we get it back?</td>
 </tr>
@@ -14763,8 +14769,8 @@ credentials</td>
 </tr>
 <tr class="odd">
 <td>F9 Secure SDLC and supply chain</td>
-<td>SSDF practices, SLSA provenance, SBOM, dependency compromise
-fault</td>
+<td>SSDF practices, SLSA provenance, SBOM, dependency compromise fault;
+a patch deadline for running systems, by severity</td>
 <td>A poisoned dependency ships to production and skims payments.</td>
 </tr>
 <tr class="even">
@@ -14830,8 +14836,8 @@ path</td>
 </tr>
 <tr class="odd">
 <td>F19 Secrets and privileged access</td>
-<td>Secrets store, rotation with overlap, access for a limited time,
-break-glass</td>
+<td>Secrets store, rotation with overlap, sign-in of staff with a
+phishing-resistant factor, access for a limited time, break-glass</td>
 <td>A former contractor knows the production password.</td>
 </tr>
 <tr class="even">
@@ -14847,7 +14853,7 @@ masked test data</td>
 <td>A copy for a load test exposes customer records.</td>
 </tr>
 <tr class="even">
-<td>F22 A backup that survives the administrator</td>
+<td>F22 A backup that a stolen administrator account cannot delete</td>
 <td>Separate vault, retention lock, key path, restore drill with ledger
 checks</td>
 <td>An intruder deletes the backups with the administrator rights.</td>
@@ -15282,7 +15288,7 @@ additions for M2 and M5 are in the milestone table.</p>
 <h3 id="s11-tasks">S11. Tasks</h3>
 <p>All security tasks are in "Epics and tasks per phase": E0.9 for the
 product, E1.7 for the curriculum, E2.5 for fit data, E3.4 for the
-export, and E4.1, E4.4 and E4.6 for labs. E4.6 has also the data access
+export, and E4.1, E4.4 and E4.6 for labs. E4.6 also has the data access
 and restore labs. No security task uses <code>max</code> effort.</p>
 <h3 id="s12-risks">S12. Risks</h3>
 <table>
@@ -16218,7 +16224,7 @@ one-time refresh tokens.</td>
 </tr>
 <tr class="odd">
 <td>MF-154</td>
-<td>A role with no "whose"</td>
+<td>A role check with no account check</td>
 <td>The service checks the role of the user and not the relation to the
 account, or not the limit.</td>
 <td>A user reads or pays from an account of a different customer or
@@ -16248,8 +16254,8 @@ capacity.</td>
 <td>Sign-in or payments stop for all customers.</td>
 <td>No</td>
 <td>The outage is visible. Its cause looks like a peak.</td>
-<td>Flood defence before the gateway; a reserved share for payment
-routes.</td>
+<td>Flood defence before the gateway; a reserved share for sign-in and
+payment routes.</td>
 <td>F17, E2, E3</td>
 </tr>
 <tr class="even">
@@ -16315,7 +16321,7 @@ approval and an alert.</td>
 </tr>
 <tr class="odd">
 <td>MF-162</td>
-<td>The backup shares the fate of production</td>
+<td>The backup is in the production account</td>
 <td>Backups are in the production account. The production administrator
 can delete them. A replica copies each change.</td>
 <td>After an attack, no clean copy exists.</td>

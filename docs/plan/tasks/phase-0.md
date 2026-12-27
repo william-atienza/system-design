@@ -1492,6 +1492,7 @@ Goal: one schema and one compiler that validate every lesson, bind narration to 
 - **Scope:** In: the field, the closed list of group names, 2 checks and their error codes. Out: the page (P1-351); a new anatomy part; a rule for other modules.
 - **Deliverables:**
   - The field `group` in `crates/lesson-schema/`, with the JSON Schema.
+  - The field `group` in the `lesson.toml` of each module F lesson that is on `main` at that time (F1 and F3 to F6, from P1-37).
   - 2 checks in `crates/sdc/` with new codes in `docs/sdc-errors.md`.
   - A fixture that passes and one that fails for each check.
 - **Implementation notes:**

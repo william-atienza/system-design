@@ -2993,15 +2993,16 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
   - Cite requirement and control ids only. Never copy text of paid standards. Never write "compliant" or "satisfies".
   - Show defences and failure effects only: no exploit payloads, bypass steps or fraud scripts.
   - Book insights: read F5 BK-40 in `docs/plan/research/book-insights.md`. Use a finding only if it helps the learner to decide.
-  - Give the four asks of the owner, as in the module F section of `docs/authoring-guide.md` (P1-350). Part 4 ends with the step `build`, with one test for each row. The first row is the control that prevents the failure.
+  - Give the four asks of the owner, as in the module F section of `docs/authoring-guide.md` (P1-350). Part 4 ends with the step `build`, with one test for each row. One row is the control that prevents the failure.
   - The trade-off table has the rows "Main gain", "Main cost" and "Select it when". Each alternative has a sentence that starts "Better when".
-  - `lesson.toml` has `group`: `data` for F1, F3, F4 and F5; `applications` for F6.
+  - The group is `data` for F1, F3, F4 and F5, and `applications` for F6. Write `group` in `lesson.toml` only if P0-98 is merged. The schema rejects it before that. If P0-98 is not merged, P0-98 adds it to these lessons.
   - F1 and F4 link to F20 for the selection of a method. F5 links to F21, and F3 links to F23.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the five lessons.
   - `cargo run -p sdc -- graph --check`: every `commonly_mapped_to` link resolves.
   - `vale lessons/ && lychee --offline lessons/`: clean; the banned-phrase rule finds no "compliant" or "satisfies".
   - Manual: every regulatory statement has a source and a version in its note.
+  - Each script has the step `build`, the 3 trade-off rows and a "Better when" sentence for each alternative. After P0-98, `sdc check` proves the first two.
 - **Definition of done:**
   - [ ] Five scripts merged with all nine parts and linked control notes.
   - [ ] Peer review by the Motion and Visual Designer (`sda-design-bot`).
@@ -4965,7 +4966,7 @@ Goal: 29 M3a lessons and six whole-system lessons, each with a model, script, sc
 
 ## Sub-phase 1d Security curriculum
 
-Purpose: deliver the security notes, the Security playbook, lessons F7 to F13 and the threat overlay (notes in M2; lessons in M3b).
+Purpose: deliver the security notes, the Security playbook, the module F page, lessons F7 to F23 and the threat overlay (notes in M2; F7 to F14 in M3b; F15 to F23 in M3c).
 
 ### E1.7 Security curriculum
 
@@ -5291,7 +5292,7 @@ Goal: security is taught as animated defences with invariants, backed by version
 
 - **Status:** Pending
 - **Milestone:** M3b  ·  **Owner:** Fintech Domain SME and Content Author  ·  **Model:** Fable 5.2  ·  **Effort:** xhigh  ·  **Estimate:** 18.8 agent-hours (elapsed about the same); planned finish day 10.4
-- **Depends on:** P1-48, P1-50, P1-51, P1-350
+- **Depends on:** P1-48, P1-50, P1-51, P1-350, P0-98
 - **Goal:** Seven security scripts teach each principle as an animated defence with an invariant, safe to publish and bindable to model markers.
 - **Context:** "S4. Principles, patterns and new lessons" (read fully); "S1"; "S2"; "S3"; "Lesson anatomy"; overlap rules for F6, F11, F12 and E2; "S12. Risks". Batch 5 of M3b.
 - **Scope:**
@@ -5308,15 +5309,16 @@ Goal: security is taught as animated defences with invariants, backed by version
   - F13 follows SP 800-61 Rev. 3 against the CSF 2.0 functions, and names the four-phase lifecycle as legacy. It links to G1.
   - F11 names PSD2 RTS and AFASA with "(verify with SME)" and a jurisdiction toggle.
   - Content safety is absolute: defences and failure effects only. No exploit payloads, bypass steps for named products, or fraud scripts.
-  - Give the four asks of the owner, as in the module F section of `docs/authoring-guide.md` (P1-350). Part 4 ends with the step `build`, with one test for each row. The first row is the control that prevents the failure.
+  - Give the four asks of the owner, as in the module F section of `docs/authoring-guide.md` (P1-350). Part 4 ends with the step `build`, with one test for each row. One row is the control that prevents the failure.
   - The trade-off table has the rows "Main gain", "Main cost" and "Select it when". Each alternative has a sentence that starts "Better when".
   - `lesson.toml` has `group`: `applications` for F10, F11 and F12; `infrastructure` for F8; `govern-respond` for F7, F9 and F13.
-  - F7 links to F14, F11 to F15, F12 to F16 and F17, F8 to F18 and F19, and F13 to F23.
+  - F7 links to F14, F11 to F15, F12 to F16 and F17, F8 to F18 and F19, and F13 to F23. The build table of F9 has one row for a patch deadline of running systems, by severity.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check`: no error for the seven lessons.
   - `cargo run -p sdc -- graph --check`: all control and note links resolve.
   - `vale lessons/ && lychee --offline lessons/`: clean; no banned compliance phrase.
   - Manual: self-review against the content-safety rules, recorded per lesson in the pull request.
+  - Each script has the step `build`, the 3 trade-off rows and a "Better when" sentence for each alternative. `sdc check` proves the first two.
 - **Definition of done:**
   - [ ] Seven scripts merged with all nine parts and linked control notes.
   - [ ] Peer review by the Motion and Visual Designer (`sda-design-bot`).
@@ -5398,7 +5400,7 @@ Goal: security is taught as animated defences with invariants, backed by version
 - **Status:** Pending
 - **Milestone:** M3b  ·  **Owner:** Security and Compliance Reviewer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 11.6
 - **Depends on:** P1-47, P1-52, P1-44, P1-117, P1-354
-- **Goal:** F7 to F13 and the Security playbook carry no unsupported regulatory claim and nothing that helps an attacker.
+- **Goal:** F7 to F14 and the Security playbook carry no unsupported regulatory claim and nothing that helps an attacker.
 - **Context:** "S4" (content safety rules); "S1" (rules for this content); "S3" (disclaimers on ASVS levels and named products); "S12. Risks" (security lessons help attackers; matrix read as a checklist); "Operating model" (content security gate). Owner decision 11 (decided: Security Red-Team Reviewer agent).
 - **Scope:**
   - In: full text, scenes, transcripts and fault labels of F7 to F13; the playbook page and its notes; Philippine pack references used by them.
@@ -5418,9 +5420,9 @@ Goal: security is taught as animated defences with invariants, backed by version
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check`: clean.
   - `vale lessons/ kb/ guides/`: no banned-phrase finding.
   - Manual: `grep -rn "verify with SME"` over shipped content matches the badged list.
-  - Manual: review record complete for seven lessons and fourteen playbook rows.
+  - Manual: review record complete for eight lessons and fourteen playbook rows.
 - **Definition of done:**
-  - [ ] All seven lessons and the playbook reviewed; blocking findings fixed and re-verified.
+  - [ ] All eight lessons and the playbook reviewed; blocking findings fixed and re-verified.
   - [ ] `gate:security-content` passed for each lesson and the playbook page.
   - [ ] Review record merged.
   - [ ] Security Red-Team Reviewer asked to co-sign module F; result recorded.
@@ -5550,7 +5552,7 @@ Goal: security is taught as animated defences with invariants, backed by version
   - The cloud rows of the lesson, as in "Cloud views" of `docs/authoring-guide.md`.
 - **Implementation notes:**
   - F14 teaches no control. Each box links to the lesson that teaches it.
-  - The baseline of 5 controls is a first proposal. Keep "(verify with SME)" on it.
+  - The baseline of 6 controls is a first proposal. Keep "(verify with SME)" on it.
   - A link to a lesson that is not live says "planned".
   - Content safety is absolute: defences and failure effects only. No exploit payload, no bypass step for a named product.
 - **Acceptance checks:**
@@ -5588,13 +5590,14 @@ Goal: security is taught as animated defences with invariants, backed by version
 - **Status:** Pending
 - **Milestone:** M3b  ·  **Owner:** Product Engineer  ·  **Model:** Sonnet 5.5  ·  **Effort:** medium  ·  **Estimate:** 3.8 agent-hours (elapsed about the same); planned finish day 11.2
 - **Depends on:** P1-353, P1-49, P1-50, P1-351
-- **Goal:** F14 is live as the entry lesson of module F.
+- **Goal:** F14 is wired as the entry lesson of module F and ready for its gates.
 - **Context:** `docs/plan/research/security-lessons.md` (F14); P1-117 as the pattern; P1-49 (threat overlay); P1-351.
 - **Scope:** In: bindings, stills, golden traces, cloud pages. Out: a change to the model of F7.
 - **Deliverables:**
   - The wired lesson, with its golden traces and captures.
 - **Implementation notes:**
   - F14 uses the model of F7. It adds no model.
+  - MF-152 stays `planned` until P1-367 reproduces it.
   - Publish it only after P1-54, P1-71 and P1-121 pass.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check`: no error.
@@ -5618,9 +5621,9 @@ Goal: security is taught as animated defences with invariants, backed by version
   - 3 modules in `crates/sim-models/src/`, in the module F bundle.
   - One page for each in `docs/models/`.
 - **Implementation notes:**
-  - F15: a session that ended gets a refusal at each later request.
+  - F15: a session that ended is rejected at each later request. An access token that an API checks locally stays good until it ends. Show the 2 cases.
   - F16: the default is deny. A decision has a policy version.
-  - F17: the service repeats its checks when the edge is off.
+  - F17: the service repeats its checks when the edge is off. Sign-in and payments each have a reserved share.
   - Amounts are integer minor units. Permit no float and no wall time.
   - Stay in 9 boxes and 12 edges. Use the box names of the design record.
   - Reuse the fault kinds of `sim-core`. An intruder is a scenario input with an opaque marker, never a working method.
@@ -5651,7 +5654,7 @@ Goal: security is taught as animated defences with invariants, backed by version
 - **Implementation notes:**
   - F18: a flow with no permit rule fails, and the caller sees a timeout.
   - F19: a rotation has an overlap of 2 credentials. No payment fails in it.
-  - F22: a delete by each administrator fails before the lock ends. The restore check runs the ledger invariant.
+  - F22: a delete by each administrator fails before the lock ends. The retention is longer than the time that the intruder stays. The restore check runs the ledger invariant.
   - Amounts are integer minor units. Permit no float and no wall time.
   - Stay in 9 boxes and 12 edges. Use the box names of the design record.
   - Reuse the fault kinds of `sim-core`. An intruder is a scenario input with an opaque marker, never a working method.
@@ -5796,6 +5799,7 @@ Goal: security is taught as animated defences with invariants, backed by version
   - If a provider has no service for a box, the box is "Your code".
   - A service with a different behaviour gets one sentence that says how it differs.
   - For the vaults, say who can end the retention lock, and when.
+  - Check if IAM Identity Center gives access with a time limit. If it does not, name the service or the pattern that does.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` and `cargo run -p sdc -- graph --check`: no error.
   - Each row has a source that was opened, and a date in the last 180 days.
@@ -6344,7 +6348,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
   - Content moves to `sme-reviewed` after this gate, and to `verified` only after the SME Verifier signs.
   - Verification sign-off blocks badge removal, never a merge. Unresolved flags stay badged.
   - Check every posting against the P1-127 chart.
-  - F14 and MF-152 are in the scope. Check the baseline of 5 controls first.
+  - F14 and MF-152 are in the scope. Check the baseline of 6 controls first.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes after metadata updates.
   - `grep -rn "(verify with SME)" lessons/i* lessons/b4-* lessons/f* lessons/h*` lists only flags named in the packs.
@@ -6441,7 +6445,7 @@ Goal: one shared transfer state machine and one hot-account model drive nine flo
 
 ## Sub-phase 1f Extension modules and curriculum completion
 
-Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, completing 82 lessons and 86 catalogue entries for M3c. N6 is in this sub-phase, but it ships in M3d.
+Purpose: ship napkin math, modules J, K and N, cheat sheets and translation, and, with F15 to F23 of sub-phase 1d, completing 92 lessons and 99 catalogue entries for M3c. N6 is in this sub-phase, but it ships in M3d.
 
 ### E1.9 Napkin math
 
@@ -11254,7 +11258,7 @@ Accountable: Fintech Domain SME and Content Author. Label: `epic:E1.14`.
   - `cargo run -p sdc -- graph --check` reports no broken link or orphan.
   - `vale . && lychee --offline .` reports no error-level finding.
   - Manual: the overview table is in one note only.
-  - Manual: the full catalogue has 149 live entries if every other module Q entry is merged.
+  - Manual: the full catalogue has 162 live entries if every other module Q entry is merged.
 - **Definition of done:**
   - [ ] Four entries, the sign-up notes and the overview row merged.
   - [ ] Links for B2, B3, B5, N1, the Q lessons, MF-112 and MF-121 exist.
