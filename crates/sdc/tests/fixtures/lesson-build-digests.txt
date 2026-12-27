@@ -97,14 +97,14 @@ eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # no other line changed.
 # P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
 # node is 16 px lower. No trace changed.
-d6490d2c41993da1  35067 lessons/b3/lesson.json
-ec5e8f4bd2f27a78   6214 traces/b3/read-committed-pair.json
-027eb30a4e3e36bd   5490 traces/b3/read-committed-serial.json
-0439c203847e1dd5   7054 traces/b3/row-lock-pair.json
-b55ad4f322cc8446   6873 traces/b3/serializable-snapshot-pair.json
-292772fc8649c37c   6592 traces/b3/serializable-snapshot-skew.json
-ac41bfe505b0e51e   6860 traces/b3/snapshot-pair.json
-c036a39e380b2e32   7075 traces/b3/snapshot-skew.json
+b3680fa63d92fade  35810 lessons/b3/lesson.json
+1b9fb2497e11b3c6   7918 traces/b3/read-committed-pair.json
+8a1e64f298aab2eb   6941 traces/b3/read-committed-serial.json
+1907df427f6a38d8   8743 traces/b3/row-lock-pair.json
+940228fc499cd86d   8414 traces/b3/serializable-snapshot-pair.json
+0b926c79a3392e12   8062 traces/b3/serializable-snapshot-skew.json
+5cc9b88940102555   8401 traces/b3/snapshot-pair.json
+4b9201f859887acf   8634 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
 6214f9516b9364dc  30737 lessons/d3/lesson.json
@@ -134,12 +134,13 @@ f1e419aa8f3aee1f   6736 traces/c1/sync-crash.json
 a81989644b565d38   4821 traces/c1/sync-replica-down.json
 # P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
 # line changed.
-3a04e3543c99c356  24775 lessons/c2/lesson.json
-9693f490d3cba72f   6586 traces/c2/own-write-late.json
-281647793d473a88   5238 traces/c2/primary-down.json
-3256690717f381e3   6058 traces/c2/primary-late.json
-babbeb15baa59ba1   5648 traces/c2/replica-good.json
-1642a84bfca41bdb   9741 traces/c2/replica-late.json
+# P1-144 (C2 screen) changed the `lesson.json` of C2 (app views) and its five traces (new markers).
+464217732d724bde  27551 lessons/c2/lesson.json
+cc2ba61a11dfa10d   6629 traces/c2/own-write-late.json
+b1c1087f33fe7de7   5256 traces/c2/primary-down.json
+12a475458c91320d   6101 traces/c2/primary-late.json
+dff76578889380d9   5691 traces/c2/replica-good.json
+f5a46ca768896912   9810 traces/c2/replica-late.json
 # P1-271 added the draft lesson D7: its `lesson.json` and nine traces are the lines below, and no
 # other line changed.
 # P1-273 published D7: its `lesson.json` line has the status, the corrected text, the step
@@ -206,7 +207,7 @@ a255e29071aafc70   9611 traces/b5/no-hold-two-channels.json
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-666ee3dd1939513f  33738 lessons/e5/lesson.json
+6d9e2903de5ecaec  33741 lessons/e5/lesson.json
 231095264ce136d9  11462 traces/e5/approve-all-core-down.json
 848b25013bea35e4   7833 traces/e5/quiet.json
 76227f728789edec   7200 traces/e5/refuse-all-core-down.json
@@ -232,3 +233,4 @@ fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json
 49fbeb1ba39e0681   4337 traces/d4/inbox-split-stop.json
 c9da30939be0a4cc   6432 traces/d4/no-inbox-ack-lost.json
 649a6ac270c112b0   4959 traces/d4/no-inbox-quiet.json
+# P1-14.B3 changed the eight lines of B3: 2 channels send the 2 withdrawals to one payments service.

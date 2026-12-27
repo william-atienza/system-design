@@ -196,5 +196,64 @@
       [200, 452],
       [200, 468]
     ]
+  },
+  {
+    "name": "a pair to a node with another pair on its top enters the side, from the right, first edge",
+    "from": [784, 64],
+    "to": [168, 224],
+    "shift": -1,
+    "busy": true,
+    "points": [
+      [776, 96],
+      [776, 216],
+      [304, 216]
+    ]
+  },
+  {
+    "name": "a pair to a node with another pair on its top enters the side, from the right, second edge",
+    "from": [168, 224],
+    "to": [784, 64],
+    "shift": 1,
+    "busy": true,
+    "points": [
+      [304, 232],
+      [792, 232],
+      [792, 96]
+    ]
+  },
+  {
+    "name": "a pair to a node with another pair on its top enters the side, from the left, first edge",
+    "from": [168, 64],
+    "to": [784, 224],
+    "shift": -1,
+    "busy": true,
+    "points": [
+      [160, 96],
+      [160, 232],
+      [648, 232]
+    ]
+  },
+  {
+    "name": "a pair to a node with another pair on its top enters the side, from the left, second edge",
+    "from": [784, 224],
+    "to": [168, 64],
+    "shift": 1,
+    "busy": true,
+    "points": [
+      [648, 216],
+      [176, 216],
+      [176, 96]
+    ]
+  },
+  {
+    "name": "a pair that is in line stays straight when another pair is on the same port",
+    "from": [168, 64],
+    "to": [168, 224],
+    "shift": -1,
+    "busy": true,
+    "points": [
+      [160, 96],
+      [160, 192]
+    ]
   }
 ]

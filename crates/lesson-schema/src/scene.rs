@@ -1,4 +1,4 @@
-//! The scene: actors from the 21-icon set in trust zones, and the edges between them, on the
+//! The scene: actors from the 22-icon set in trust zones, and the edges between them, on the
 //! 1200 by 675 grid ("Node, edge and packet grammar"; "Iconography for fintech actors").
 
 use serde::de::Error as _;
@@ -29,7 +29,7 @@ pub struct Actor {
     pub id: Slug,
     /// The label on the node.
     pub name: Text<MAX_ACTOR_NAME_LEN>,
-    /// The icon, from the 21-icon set.
+    /// The icon, from the 22-icon set.
     pub icon: Icon,
     /// The trust zone the node sits in.
     pub zone: Zone,
@@ -132,7 +132,8 @@ pub enum Zone {
     External,
 }
 
-/// The 21 actor icons ("Iconography for fintech actors"), in the plan's order.
+/// The 22 actor icons ("Iconography for fintech actors"): the 21 of the plan, in its order, and the
+/// browser, which lesson B3 added.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Icon {
@@ -140,6 +141,8 @@ pub enum Icon {
     Customer,
     /// Mobile app.
     MobileApp,
+    /// Browser.
+    Browser,
     /// Third-party provider.
     ThirdPartyProvider,
     /// API gateway.
@@ -182,9 +185,10 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, in declaration order; the JSON Schema enum lists the same identifiers.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Customer,
         Self::MobileApp,
+        Self::Browser,
         Self::ThirdPartyProvider,
         Self::ApiGateway,
         Self::PaymentsService,

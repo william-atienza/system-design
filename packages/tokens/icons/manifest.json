@@ -11,6 +11,11 @@
       "zones": ["customer"]
     },
     {
+      "id": "actor-browser",
+      "title": "Browser",
+      "zones": ["customer"]
+    },
+    {
       "id": "actor-third-party-provider",
       "title": "Third-party provider",
       "zones": ["customer"]

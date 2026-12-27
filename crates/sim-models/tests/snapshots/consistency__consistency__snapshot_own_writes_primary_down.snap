@@ -3,7 +3,7 @@ source: crates/sim-models/tests/consistency.rs
 expression: "render(&run(\"own-writes\", &[primary_down()]))"
 ---
    0     0ms row-insert primary RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
-   1     0ms row-insert replica RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
+   1     0ms row-insert replica [opened] RowInsert(RowInsertPayload { table: Slug("wallets"), key: Text("wallet-a"), row: Fields({Slug("balance"): Money(WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }), Slug("seq"): Text(Text("1"))}) })
    2     0ms invariant - Invariant(InvariantPayload { id: Slug("rent-paid-once"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
    3     0ms invariant - Invariant(InvariantPayload { id: Slug("own-payment-seen"), status: Holds, measured: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 50000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
    4     0ms invariant - Invariant(InvariantPayload { id: Slug("answer-on-time"), status: Holds, measured: Quantity { qty: 0, unit: Slug("requests") }, expected: Quantity { qty: 0, unit: Slug("requests") }, discrepancy: Quantity { qty: 0, unit: Slug("requests") } })
@@ -30,7 +30,7 @@ expression: "render(&run(\"own-writes\", &[primary_down()]))"
   25   220ms receive replica via payments-to-replica Receive(ReceivePayload { msg: MsgId(Slug("m8")), delayed_by: None, duplicate: false, reordered: false })
   26   220ms send replica via replica-to-payments Send(SendPayload { msg: MsgId(Slug("m9")), op: Slug("row"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 38000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
   27   240ms receive payments via replica-to-payments Receive(ReceivePayload { msg: MsgId(Slug("m9")), delayed_by: None, duplicate: false, reordered: false })
-  28   240ms send payments via payments-to-app Send(SendPayload { msg: MsgId(Slug("m10")), op: Slug("bal"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 38000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+  28   240ms send payments via payments-to-app [first-balance] Send(SendPayload { msg: MsgId(Slug("m10")), op: Slug("bal"), reference: Some(Text("look-1")), key: None, amount: Some(WireMoney { minor: 38000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
   29   260ms receive app via payments-to-app Receive(ReceivePayload { msg: MsgId(Slug("m10")), delayed_by: None, duplicate: false, reordered: false })
   30   260ms marker - [new-balance] Marker
   31   260ms state app [done] State(StatePayload { from: Slug("waiting"), to: Slug("done"), caused_by_fault: false, reference: None, key: None })

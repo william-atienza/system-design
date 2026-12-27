@@ -62,6 +62,26 @@ Each predict answer is on its reveal step: `paid` on `old-balance`, `pays-again`
 
 The version that `READ` carries is a rule of the model and is not in the trace. The card `asks-version` says it in words.
 
+## App view
+
+The phone shows what the app has at the end of each step (P1-144). A step with no view keeps the last view of its run.
+
+| Step            | The phone shows                                           |
+| --------------- | --------------------------------------------------------- |
+| `stakes`        | Sending, 120.00 EUR                                       |
+| `read-replica`  | Balance 380.00 EUR, updated 180 ms ago (from the replica) |
+| `paid`          | Paid, 120.00 EUR                                          |
+| `old-balance`   | Balance 500.00 EUR, updated 240 ms ago (from the replica) |
+| `pays-again`    | Sending, 120.00 EUR                                       |
+| `double`        | Both paid                                                 |
+| `late-or-wrong` | Balance 380.00 EUR, updated 60 ms ago (from the replica)  |
+| `same-payment`  | Paid, 120.00 EUR                                          |
+| `own-write`     | Balance 380.00 EUR, updated now (from the primary)        |
+| `alt-primary`   | Balance 380.00 EUR, updated now (from the primary)        |
+| `primary-down`  | Paid, 120.00 EUR. No balance arrives                      |
+
+`primary-down` does not use the screen "Checking your payment": the app has the answer to the payment.
+
 ## Reduced motion
 
 As C1. The two tables show the two versions at rest, so the late replica needs no motion.

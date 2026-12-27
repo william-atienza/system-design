@@ -152,8 +152,39 @@ mod isolation {
             .collect()
     }
 
-    /// `(time, from, to)` of each state change of `actor`.
-    fn states<'a>(t: &'a Trace, actor: &str) -> Vec<(u64, &'a str, &'a str)> {
+    /// The new `state` that an event gives to a row of `withdrawals`: `(key, from, to)`.
+    fn state_change(p: &Payload) -> Option<(&str, &str, &str)> {
+        fn text(v: &Value) -> &str {
+            match v {
+                Value::Text(t) => t.as_str(),
+                other => unreachable!("{other:?}"),
+            }
+        }
+        match p {
+            Payload::RowInsert(r) if r.table.as_str() == "withdrawals" => {
+                Some((r.key.as_str(), "idle", text(r.row.get(&slug("state"))?)))
+            }
+            Payload::RowUpdate(r) if r.table.as_str() == "withdrawals" => {
+                let c = r.changes.iter().find(|c| c.field.as_str() == "state")?;
+                Some((r.key.as_str(), text(&c.from), text(&c.to)))
+            }
+            _ => None,
+        }
+    }
+
+    /// `(time, from, to)` of each change of state of the transaction `tx`.
+    fn states<'a>(t: &'a Trace, tx: &str) -> Vec<(u64, &'a str, &'a str)> {
+        t.events()
+            .iter()
+            .filter_map(|e| {
+                let (key, from, to) = state_change(&e.payload)?;
+                (key == tx).then_some((e.t.as_millis(), from, to))
+            })
+            .collect()
+    }
+
+    /// `(time, from, to)` of each state change of the channel `actor`.
+    fn channel<'a>(t: &'a Trace, actor: &str) -> Vec<(u64, &'a str, &'a str)> {
         t.events()
             .iter()
             .filter(|e| e.actor.as_ref().is_some_and(|a| a.as_str() == actor))
@@ -164,9 +195,22 @@ mod isolation {
             .collect()
     }
 
-    /// The state words `actor` moves to, in order.
-    fn words<'a>(t: &'a Trace, actor: &str) -> Vec<&'a str> {
-        states(t, actor).into_iter().map(|(_, _, to)| to).collect()
+    /// The balance that each transaction reads first.
+    fn first_reads(t: &Trace) -> Vec<Value> {
+        t.events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::RowInsert(r) if r.table.as_str() == "transactions" => {
+                    r.row.get(&slug("read")).cloned()
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The state words that the transaction `tx` moves to, in order.
+    fn words<'a>(t: &'a Trace, tx: &str) -> Vec<&'a str> {
+        states(t, tx).into_iter().map(|(_, _, to)| to).collect()
     }
 
     fn markers(t: &Trace) -> Vec<&str> {
@@ -230,19 +274,11 @@ mod isolation {
     fn two_transactions_read_500_and_only_read_committed_loses_a_debit() {
         for (isolation, allowed) in LOST_UPDATE_ALLOWED {
             let f = run(isolation, INTERLEAVED);
-            let reads: Vec<_> = f
-                .run
-                .trace
-                .events()
-                .iter()
-                .filter_map(|e| match &e.payload {
-                    Payload::RowInsert(r) if r.table.as_str() == "transactions" => {
-                        r.row.get(&slug("read")).cloned()
-                    }
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(reads, [cash(50_000), cash(50_000)], "{isolation}");
+            assert_eq!(
+                first_reads(&f.run.trace),
+                [cash(50_000), cash(50_000)],
+                "{isolation}"
+            );
             if allowed {
                 assert_lost(&f, isolation);
             } else {
@@ -318,12 +354,20 @@ mod isolation {
         for isolation in ALL {
             let f = serial(isolation);
             assert_safe(&f, isolation);
-            for tx in ["tx-1", "tx-2"] {
+            for tx in ["w-1", "w-2"] {
                 assert_eq!(words(&f.run.trace, tx), ["processing", "committed"]);
             }
-            // tx-2 starts one step after tx-1 commits.
-            assert_eq!(states(&f.run.trace, "tx-1")[1].0, 30);
-            assert_eq!(states(&f.run.trace, "tx-2")[0].0, 40);
+            // The app sends w-1 at 0 ms. Online banking sends w-2 when the app has its reply.
+            assert_eq!(states(&f.run.trace, "w-1")[1].0, 40);
+            assert_eq!(
+                channel(&f.run.trace, "app"),
+                [(0, "idle", "waiting"), (60, "waiting", "done")]
+            );
+            assert_eq!(states(&f.run.trace, "w-2")[0].0, 80);
+            assert_eq!(
+                channel(&f.run.trace, "online-banking"),
+                [(60, "idle", "waiting"), (120, "waiting", "done")]
+            );
         }
     }
 
@@ -400,19 +444,11 @@ mod isolation {
     fn two_transactions_check_500_and_two_behaviours_go_below_zero() {
         for (isolation, allowed) in WRITE_SKEW_ALLOWED {
             let f = skew(isolation, INTERLEAVED);
-            let reads: Vec<_> = f
-                .run
-                .trace
-                .events()
-                .iter()
-                .filter_map(|e| match &e.payload {
-                    Payload::RowInsert(r) if r.table.as_str() == "transactions" => {
-                        r.row.get(&slug("read")).cloned()
-                    }
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(reads, [cash(50_000), cash(50_000)], "{isolation}");
+            assert_eq!(
+                first_reads(&f.run.trace),
+                [cash(50_000), cash(50_000)],
+                "{isolation}"
+            );
             if allowed {
                 assert_skewed(&f, isolation);
             } else {
@@ -483,14 +519,14 @@ mod isolation {
         skew_seed_loop(SSI, false);
     }
 
-    /// With no fault, `tx-2` reads after `tx-1` commits and rejects its withdrawal.
+    /// With no fault, `w-2` reads after `w-1` commits and rejects its withdrawal.
     #[test]
     fn one_after_the_other_no_behaviour_goes_below_zero() {
         for isolation in ALL {
             let f = run_with(isolation, &two_wallets(), &[]);
             assert_no_skew(&f, isolation);
-            assert_eq!(words(&f.run.trace, "tx-1"), ["processing", "committed"]);
-            assert_eq!(words(&f.run.trace, "tx-2"), ["processing", "rejected"]);
+            assert_eq!(words(&f.run.trace, "w-1"), ["processing", "committed"]);
+            assert_eq!(words(&f.run.trace, "w-2"), ["processing", "rejected"]);
         }
     }
 
@@ -510,8 +546,8 @@ mod isolation {
         ] {
             let f = skew(isolation, INTERLEAVED);
             let t = &f.run.trace;
-            assert_eq!(words(t, "tx-1"), one, "{isolation}");
-            assert_eq!(words(t, "tx-2"), two, "{isolation}");
+            assert_eq!(words(t, "w-1"), one, "{isolation}");
+            assert_eq!(words(t, "w-2"), two, "{isolation}");
             let causes = ["deadlock", "write-conflict", "serialization-failure"];
             let seen = markers(t).into_iter().find(|m| causes.contains(m));
             assert_eq!(seen, marker, "{isolation}");
@@ -574,7 +610,7 @@ mod isolation {
         }
     }
 
-    /// The pair can start while tx-1 runs, or after both ended.
+    /// The pair can start while w-1 runs, or after both ended.
     #[test]
     fn a_late_pair_does_not_give_a_write_skew() {
         for isolation in [RR, SER, SSI] {
@@ -604,9 +640,9 @@ mod isolation {
                     }
                     let what = format!("{isolation} {s}");
                     let (victim, other) = if s.starts_with('a') {
-                        ("tx-2", "tx-1")
+                        ("w-2", "w-1")
                     } else {
-                        ("tx-1", "tx-2")
+                        ("w-1", "w-2")
                     };
                     assert!(words(t, victim).contains(&"aborted"), "{what}");
                     assert!(!words(t, other).contains(&"aborted"), "{what}");
@@ -618,9 +654,9 @@ mod isolation {
                         .take_while(|e| !is_change(&e.payload, "aborted"))
                         .filter(|e| is_change(&e.payload, "blocked"))
                         .last()
-                        .and_then(|e| e.actor.as_ref())
+                        .and_then(|e| state_change(&e.payload))
                         .unwrap();
-                    closed_by.insert(closer.as_str() == victim);
+                    closed_by.insert(closer.0 == victim);
                 }
             }
         }
@@ -628,7 +664,7 @@ mod isolation {
     }
 
     fn is_change(p: &Payload, to: &str) -> bool {
-        matches!(p, Payload::State(s) if s.to.as_str() == to)
+        state_change(p).is_some_and(|(_, _, word)| word == to)
     }
 
     /// The same seed gives the same victim, and each transaction is the victim for some seeds.
@@ -640,7 +676,7 @@ mod isolation {
                 for seed in 0..100 {
                     let r = request(isolation, &params, &[pair(0, None)], seed);
                     let victim = |f: &Finished<State>| {
-                        ["tx-1", "tx-2"]
+                        ["w-1", "w-2"]
                             .into_iter()
                             .find(|tx| words(&f.run.trace, tx).contains(&"aborted"))
                     };
@@ -649,20 +685,20 @@ mod isolation {
                     assert_eq!(first, again, "{isolation} seed {seed}");
                     victims.extend(first);
                 }
-                assert_eq!(victims, BTreeSet::from(["tx-1", "tx-2"]), "{isolation}");
+                assert_eq!(victims, BTreeSet::from(["w-1", "w-2"]), "{isolation}");
             }
         }
     }
 
     // ---- The cost: wait, abort, retry -------------------------------------------------------
 
-    /// tx-2 waits for the write lock, then writes the result of its old read.
+    /// w-2 waits for the write lock, then writes the result of its old read.
     #[test]
     fn read_committed_waits_for_the_write_lock_and_still_loses_the_update() {
         let f = run(RC, INTERLEAVED);
-        assert_eq!(words(&f.run.trace, "tx-1"), ["processing", "committed"]);
+        assert_eq!(words(&f.run.trace, "w-1"), ["processing", "committed"]);
         assert_eq!(
-            words(&f.run.trace, "tx-2"),
+            words(&f.run.trace, "w-2"),
             ["processing", "blocked", "processing", "committed"]
         );
         assert_eq!(f.state.txs()[1].attempt(), 1);
@@ -671,9 +707,7 @@ mod isolation {
     #[test]
     fn locking_reads_deadlock_and_the_last_to_start_is_the_victim() {
         for isolation in LOCKING {
-            for (schedule, victim, other) in
-                [("abbaab", "tx-2", "tx-1"), ("baabab", "tx-1", "tx-2")]
-            {
+            for (schedule, victim, other) in [("abbaab", "w-2", "w-1"), ("baabab", "w-1", "w-2")] {
                 let f = run(isolation, schedule);
                 let t = &f.run.trace;
                 assert_eq!(
@@ -692,13 +726,13 @@ mod isolation {
         }
     }
 
-    /// tx-2 reads after tx-1 wrote: it waits, then reads the new balance. Nothing aborts.
+    /// w-2 reads after w-1 wrote: it waits, then reads the new balance. Nothing aborts.
     #[test]
     fn a_locking_read_waits_for_a_writer_and_reads_the_new_balance() {
         for isolation in LOCKING {
             let f = run(isolation, "aababb");
             assert_eq!(
-                words(&f.run.trace, "tx-2"),
+                words(&f.run.trace, "w-2"),
                 ["processing", "blocked", "processing", "committed"]
             );
             assert_eq!(f.state.txs()[1].read(), Some(eur(38_000)));
@@ -709,21 +743,21 @@ mod isolation {
     #[test]
     fn snapshot_reads_do_not_wait_and_the_second_writer_aborts() {
         for isolation in SNAPSHOT {
-            // tx-2 writes while tx-1 has the lock: it waits, then aborts.
+            // w-2 writes while w-1 has the lock: it waits, then aborts.
             let waits = run(isolation, INTERLEAVED);
             assert_eq!(
-                words(&waits.run.trace, "tx-2"),
+                words(&waits.run.trace, "w-2"),
                 ["processing", "blocked", "aborted", "retrying", "committed"]
             );
-            // tx-2 reads the old version after tx-1 wrote, and writes after tx-1 committed.
+            // w-2 reads the old version after w-1 wrote, and writes after w-1 committed.
             let late = run(isolation, "aababb");
             assert_eq!(
-                words(&late.run.trace, "tx-2"),
+                words(&late.run.trace, "w-2"),
                 ["processing", "aborted", "retrying", "committed"]
             );
             for f in [&waits, &late] {
                 assert_eq!(
-                    words(&f.run.trace, "tx-1"),
+                    words(&f.run.trace, "w-1"),
                     ["processing", "committed"],
                     "the first writer never waits"
                 );
@@ -737,10 +771,10 @@ mod isolation {
 
     #[test]
     fn a_step_that_comes_during_a_wait_is_done_after_it() {
-        // tx-2 waits from its write; its commit comes due before tx-1 commits.
+        // w-2 waits from its write; its commit comes due before w-1 commits.
         let f = run_with(RC, &[(STEP_GAP, ms(7))], &[pair(0, Some("ababba"))]);
-        let committed = states(&f.run.trace, "tx-2").pop().unwrap();
-        assert_eq!(committed, (7, "processing", "committed"));
+        let committed = states(&f.run.trace, "w-2").pop().unwrap();
+        assert_eq!(committed, (27, "processing", "committed"));
         assert_lost(&f, "ababba");
     }
 
@@ -752,13 +786,13 @@ mod isolation {
             &[pair(3, Some(INTERLEAVED))],
         );
         assert_eq!(
-            states(&f.run.trace, "tx-2"),
+            states(&f.run.trace, "w-2"),
             [
-                (3, "idle", "processing"),
-                (3, "processing", "blocked"),
-                (3, "blocked", "aborted"),
-                (103, "aborted", "retrying"),
-                (113, "retrying", "committed"),
+                (23, "idle", "processing"),
+                (23, "processing", "blocked"),
+                (23, "blocked", "aborted"),
+                (123, "aborted", "retrying"),
+                (133, "retrying", "committed"),
             ]
         );
     }
@@ -780,7 +814,7 @@ mod isolation {
                     let t = &f.run.trace;
                     let next = if max == 1 { "failed" } else { "retrying" };
                     let mut aborts = 0;
-                    for tx in ["tx-1", "tx-2"] {
+                    for tx in ["w-1", "w-2"] {
                         let w = words(t, tx);
                         for n in (0..w.len()).filter(|n| w[*n] == "aborted") {
                             aborts += 1;
@@ -796,7 +830,7 @@ mod isolation {
         assert!(total > 0);
     }
 
-    /// How many times a row of `transactions` gets an error.
+    /// How many times a row of `withdrawals` gets an error.
     fn errors(t: &Trace) -> usize {
         t.events()
             .iter()
@@ -823,7 +857,7 @@ mod isolation {
             assert_eq!(phases(&f), [Phase::Committed, Phase::Failed], "{isolation}");
             assert_eq!(broken(&f.run.trace), BTreeSet::new());
             assert_eq!(f.state.balance().unwrap(), eur(38_000));
-            // The deadlock victim fails before tx-1 can commit; a write conflict comes after.
+            // The deadlock victim fails before w-1 can commit; a write conflict comes after.
             let want = if LOCKING.contains(&isolation) {
                 ["failed", "done"]
             } else {
@@ -833,12 +867,12 @@ mod isolation {
         }
     }
 
-    /// The operations sent to the app, in order.
+    /// The replies that the service sends to the channels, in order.
     fn results(t: &Trace) -> Vec<&str> {
         t.events()
             .iter()
             .filter_map(|e| match &e.payload {
-                Payload::Send(s) => Some(s.op.as_str()),
+                Payload::Send(s) if s.op.as_str() != "withdraw" => Some(s.op.as_str()),
                 _ => None,
             })
             .collect()
@@ -850,6 +884,60 @@ mod isolation {
         let f = run(RC, INTERLEAVED);
         assert_eq!(results(&f.run.trace), ["done", "done"]);
         assert_eq!(markers(&f.run.trace).last(), Some(&"done"));
+    }
+
+    // ---- The channels -----------------------------------------------------------------------
+
+    /// `(op, reference)` of each message on `edge`.
+    fn messages<'a>(t: &'a Trace, edge: &str) -> Vec<(&'a str, &'a str)> {
+        t.events()
+            .iter()
+            .filter(|e| e.edge.as_ref().is_some_and(|x| x.as_str() == edge))
+            .filter_map(|e| match &e.payload {
+                Payload::Send(s) => Some((s.op.as_str(), s.reference.as_ref()?.as_str())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Each channel sends its own withdrawal one time and gets its own result one time, also when
+    /// the transaction starts again.
+    #[test]
+    fn each_channel_gets_the_result_of_its_own_withdrawal() {
+        for (isolation, max, one, two) in [
+            (RC, 3, "done", "done"),
+            (SSI, 3, "done", "rejected"),
+            (SSI, 1, "done", "failed"),
+        ] {
+            let mut params = two_wallets();
+            params.push((MAX_ATTEMPTS, q(max, "attempts")));
+            let f = run_with(isolation, &params, &[pair(0, Some(INTERLEAVED))]);
+            let t = &f.run.trace;
+            assert_eq!(messages(t, "app-to-payments"), [("withdraw", "w-1")]);
+            assert_eq!(messages(t, "payments-to-app"), [(one, "w-1")]);
+            let web = "online-banking";
+            assert_eq!(
+                messages(t, "online-banking-to-payments"),
+                [("withdraw", "w-2")]
+            );
+            assert_eq!(messages(t, "payments-to-online-banking"), [(two, "w-2")]);
+            for (actor, word) in [("app", one), (web, two)] {
+                let seen: Vec<_> = channel(t, actor).into_iter().map(|c| c.2).collect();
+                assert_eq!(seen, ["waiting", word], "{isolation} {actor}");
+            }
+        }
+    }
+
+    /// The pair makes the two channels send at one time. No step comes before the two requests.
+    #[test]
+    fn the_pair_starts_when_the_service_has_both_requests() {
+        let f = run(RC, INTERLEAVED);
+        let t = &f.run.trace;
+        assert_eq!(channel(t, "app")[0].0, 0);
+        assert_eq!(channel(t, "online-banking")[0].0, 0);
+        for tx in ["w-1", "w-2"] {
+            assert_eq!(states(t, tx)[0], (20, "idle", "processing"));
+        }
     }
 
     // ---- The parameters ---------------------------------------------------------------------
@@ -989,7 +1077,7 @@ mod isolation {
 
     // ---- The schedule -----------------------------------------------------------------------
 
-    /// The pair can start while tx-1 runs, or after both ended. The run is still complete.
+    /// The pair can start while w-1 runs, or after both ended. The run is still complete.
     #[test]
     fn a_late_pair_continues_the_transactions_that_run() {
         for isolation in [RR, SI, SER, SSI] {
@@ -1008,10 +1096,10 @@ mod isolation {
     fn the_pair_places_every_step_that_does_not_wait() {
         for s in ["aaabbb", "bbbaaa"] {
             let f = run_with(SSI, &[], &[pair(5, Some(s))]);
-            for tx in ["tx-1", "tx-2"] {
+            for tx in ["w-1", "w-2"] {
                 assert_eq!(
                     states(&f.run.trace, tx),
-                    [(5, "idle", "processing"), (5, "processing", "committed")]
+                    [(25, "idle", "processing"), (25, "processing", "committed")]
                 );
             }
         }

@@ -407,8 +407,9 @@ const fn in_line(a: (i32, i32), b: (i32, i32)) -> bool {
     if by_top(a, b) { a.0 == b.0 } else { a.1 == b.1 }
 }
 
-/// Whether the pair of two nodes that are not in line may have one bend (NEP-18 rule 3a): both nodes
-/// also have a straight pair with one more node, so no straight place exists.
+/// Whether the pair of two nodes that are not in line may have one bend, because no straight place
+/// exists. Either both nodes also have a straight pair with one more node (NEP-18 rule 3a), or the
+/// lower node has a straight pair with another node above it (rule 3c).
 fn may_bend(actors: &[Actor], edges: &[lesson_schema::Edge], a: &Actor, b: &Actor) -> bool {
     let joined = |p: &Actor, q: &Actor| edges.iter().any(|e| e.from == p.id && e.to == q.id);
     let straight =
@@ -417,14 +418,20 @@ fn may_bend(actors: &[Actor], edges: &[lesson_schema::Edge], a: &Actor, b: &Acto
         && joined(b, a)
         && by_top(centre(a), centre(b))
         && !in_line(centre(a), centre(b))
-        && actors
-            .iter()
-            .any(|c| c.id != a.id && c.id != b.id && straight(a, c) && straight(b, c))
+        && actors.iter().any(|c| {
+            let low = if centre(a).1 > centre(b).1 { a } else { b };
+            let above = by_top(centre(c), centre(low)) && centre(c).1 < centre(low).1;
+            c.id != a.id
+                && c.id != b.id
+                && straight(low, c)
+                && (above || (straight(a, c) && straight(b, c)))
+        })
 }
 
 /// ST-15: a pair of edges, one each way, joins nodes whose centres line up. Three nodes with a pair
 /// between each two have no such place: in one line, the outer pair goes through the middle node.
 /// So one of the three pairs may have one bend, when the two others are straight (NEP-18 rule 3a).
+/// Two nodes above one node have no such place either: only one can be in line with it (rule 3c).
 fn pairs(
     toml_rel: &str,
     at: &dyn Fn(&str) -> (usize, usize),
@@ -459,7 +466,7 @@ fn pairs(
             at(&format!("scene.edges[{j}].id")),
             Code::SceneEdgePair,
             format!(
-                "scene.edges[{j}]: `{}` and `{}` join `{}` and `{}` both ways with {kind} ports, but the centres are {} px apart in {axis}: give both nodes the same {axis}. A pair may have one bend only when both nodes also have a straight pair with one more node, and are {ZONE_GAP} px or more apart in y [ST-15, NEP-18]",
+                "scene.edges[{j}]: `{}` and `{}` join `{}` and `{}` both ways with {kind} ports, but the centres are {} px apart in {axis}: give both nodes the same {axis}. A pair may have one bend only when both nodes also have a straight pair with one more node, or when the lower node has a straight pair with another node above it, and the two are {ZONE_GAP} px or more apart in y [ST-15, NEP-18]",
                 e.id,
                 earlier.id,
                 a.id,
@@ -552,11 +559,18 @@ fn zone_gaps(actors: &[Actor], boxes: &[Rect], name: &str, f: &mut Findings) {
 /// One straight piece of a route.
 type Segment = ((i32, i32), (i32, i32));
 
-/// Whether a pair from above uses the top port of the node where `e` ends (NEP-18 rule 3b).
+/// Whether another pair, from above, uses the top port of the lower node of `e` (NEP-18 rules 3b
+/// and 3c).
 fn is_busy(actors: &[Actor], edges: &[lesson_schema::Edge], e: &lesson_schema::Edge) -> bool {
     let y = |id: &lesson_schema::Slug| actors.iter().find(|a| a.id == *id).map(|a| centre(a).1);
+    let (upper, lower) = if y(&e.to) > y(&e.from) {
+        (&e.from, &e.to)
+    } else {
+        (&e.to, &e.from)
+    };
     edges.iter().enumerate().any(|(k, o)| {
-        o.to == e.to
+        o.to == *lower
+            && o.from != *upper
             && shift_of(edges, k, o) != 0
             && y(&o.to)
                 .zip(y(&o.from))
@@ -605,6 +619,25 @@ fn route(
             (to, tc, fc, from.t)
         };
         let right = lc.0 > uc.0;
+        // Another pair is on the top port of the lower node (rule 3c): from the bottom of the upper
+        // node to the middle of the facing side of the lower one.
+        let lower = if down { to } else { from };
+        let facing = if right { lower.l } else { lower.r };
+        let room = if right {
+            facing.saturating_sub(uc.0)
+        } else {
+            uc.0.saturating_sub(facing)
+        };
+        if busy && shift != 0 && room >= BEND_ROOM.0 {
+            let away = if right { shift.saturating_neg() } else { shift };
+            let corner = (uc.0.saturating_add(shift), lc.1.saturating_add(away));
+            let (start, end) = ((corner.0, upper.b), (facing, corner.1));
+            return if down {
+                vec![(start, corner), (corner, end)]
+            } else {
+                vec![(end, corner), (corner, start)]
+            };
+        }
         let side = if right { upper.r } else { upper.l };
         let beside = if right {
             lc.0.saturating_sub(side)
@@ -683,7 +716,7 @@ fn shift_of(edges: &[lesson_schema::Edge], j: usize, e: &lesson_schema::Edge) ->
     }
 }
 
-/// NEP-18 rule 3a: each part of a pair with one bend has room, and lies on no other rail.
+/// NEP-18 rules 3a and 3c: each part of a pair with one bend has room, and lies on no other rail.
 fn bend(
     j: usize,
     e: &lesson_schema::Edge,
@@ -702,8 +735,8 @@ fn bend(
     let least = BEND_ROOM.1.saturating_sub(PAIR_SHIFT);
     if segs.len() != 2 || segs.iter().any(|s| down(s) < least) {
         return Some(format!(
-            "the bend of edge `{}` from `{}` to `{}` has no room: the centre of the lower node must be {} px or more past the side of the upper one, and its top {} px or more below the centre of the upper one [NEP-18]",
-            e.id, e.from, e.to, BEND_ROOM.0, BEND_ROOM.1
+            "the bend of edge `{}` from `{}` to `{}` has no room: the centre of the lower node must be {} px or more past the side of the upper one, and its top {} px or more below the centre of the upper one. When another pair is on the top of the lower node, the centre of the upper node must be {} px or more past the side of the lower one [NEP-18]",
+            e.id, e.from, e.to, BEND_ROOM.0, BEND_ROOM.1, BEND_ROOM.0
         ));
     }
     others
@@ -890,6 +923,44 @@ mod tests {
         assert!(!on_each_other(&a, &((50, -50), (50, 50))));
         assert!(!on_each_other(&a, &((100, 0), (200, 0))));
         assert!(!on_each_other(&a, &((0, 16), (100, 16))));
+    }
+
+    #[test]
+    fn a_pair_may_bend_when_another_pair_is_above_the_same_node() {
+        let actor = |id: &str, x: u16, y: u16| -> Actor {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "name": id, "icon": "worker", "zone": "services", "x": x, "y": y
+            }))
+            .unwrap()
+        };
+        let edge = |from: &str, to: &str| -> lesson_schema::Edge {
+            serde_json::from_value(serde_json::json!({
+                "id": format!("{from}-to-{to}"), "from": from, "to": to, "style": "sync"
+            }))
+            .unwrap()
+        };
+        let edges = [
+            edge("app", "service"),
+            edge("service", "app"),
+            edge("web", "service"),
+            edge("service", "web"),
+        ];
+        let at = |x: u16| {
+            [
+                actor("app", x, 64),
+                actor("web", 784, 64),
+                actor("service", 200, 264),
+            ]
+        };
+        let good = at(200);
+        assert!(may_bend(&good, &edges, &good[1], &good[2]));
+        assert!(may_bend(&good, &edges, &good[2], &good[1]));
+        assert!(is_busy(&good, &edges, &edges[2]) && is_busy(&good, &edges, &edges[3]));
+        // The straight pair is not above the node, or there is no other pair.
+        let crooked = at(400);
+        assert!(!may_bend(&crooked, &edges, &crooked[1], &crooked[2]));
+        assert!(!may_bend(&good, &edges[2..], &good[1], &good[2]));
+        assert!(!is_busy(&good, &edges[2..], &edges[2]));
     }
 
     #[test]
