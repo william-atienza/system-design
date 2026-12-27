@@ -87,9 +87,9 @@
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
-//! | `app-to-payments` | `app` | `payments` | `withdraw` |
+//! | `app-to-payments` | `app` | `payments` | `debit` |
 //! | `payments-to-app` | `payments` | `app` | `done`, `rejected`, `failed` |
-//! | `online-banking-to-payments` | `online-banking` | `payments` | `withdraw` |
+//! | `online-banking-to-payments` | `online-banking` | `payments` | `debit` |
 //! | `payments-to-online-banking` | `payments` | `online-banking` | `done`, `rejected`, `failed` |
 //!
 //! The service writes the two stores in place: a statement is not a message.
@@ -825,7 +825,7 @@ impl BalanceIsolation {
         })?;
         let request = Message::new(
             EdgeId::new(from.request)?,
-            Slug::new("withdraw")?,
+            Slug::new("debit")?,
             Msg::Request(i),
         )
         .latency(latency)

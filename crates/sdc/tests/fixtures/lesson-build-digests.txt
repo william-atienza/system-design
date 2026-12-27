@@ -98,13 +98,13 @@ eb1116ede2910e98   9119 traces/g1/zero-tolerance-three-faults.json
 # P1-255 updated the B3 `lesson.json` line: the scene names the columns of Wallet database, and the
 # node is 16 px lower. No trace changed.
 d5cdadb9a48239c4  35810 lessons/b3/lesson.json
-894e1936633ed582   7918 traces/b3/read-committed-pair.json
-0039195995dfaac7   6941 traces/b3/read-committed-serial.json
-123c28b21d4c3ce3   8743 traces/b3/row-lock-pair.json
-0b8026f003c94a16   8414 traces/b3/serializable-snapshot-pair.json
-7750eba04f859a45   8062 traces/b3/serializable-snapshot-skew.json
-b703e4e89400bd4e   8401 traces/b3/snapshot-pair.json
-3cd6775aa83029b5   8634 traces/b3/snapshot-skew.json
+00c0c2c67f628916   7912 traces/b3/read-committed-pair.json
+b003634e63776ee9   6935 traces/b3/read-committed-serial.json
+3ccc27ecf760b0af   8737 traces/b3/row-lock-pair.json
+472465c31cf8f442   8408 traces/b3/serializable-snapshot-pair.json
+d122b024812c0695   8056 traces/b3/serializable-snapshot-skew.json
+3a682317af2a1cfa   8395 traces/b3/snapshot-pair.json
+2eb55dcbb826b105   8628 traces/b3/snapshot-skew.json
 # P1-18.D3 added the lesson D3: its `lesson.json` and six traces are the lines below, and no other
 # line changed.
 6214f9516b9364dc  30737 lessons/d3/lesson.json
