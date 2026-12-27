@@ -63,6 +63,13 @@ For payment 1 of the default values, with the ID as text. Avro has 5 more bytes 
 
 These sizes are for this one message. They are not a rule for other messages.
 
+## The tables of the registry and of the log
+
+- `schemas` has one row for each version that the registry accepted, with the field `id`. In Avro, this ID is in the prefix of each event. A registry refuses a change that fails the check and keeps nothing: the [Confluent API](https://docs.confluent.io/platform/current/schema-registry/develop/api.html) replies with HTTP 409. So a refused version has no row, and the reply `no` shows the result.
+- Each product has an ID for a version: a schema ID (Confluent, Azure), a schema version ID (Glue) or a revision ID (Pub/Sub). The model uses the version number as the ID. A real ID can be a different number or a UUID.
+- `log` has the fields `version` and `size`. A record of a log has no status, so a delivery changes no row.
+- Glue lists the version status [`FAILURE`](https://docs.aws.amazon.com/glue/latest/webapi/API_RegisterSchemaVersion.html). We did not find when a version gets it.
+
 ## The check
 
 - JSON and Avro find a field by its name. The check refuses a reader field that the writer does not have, if that field has no default.
@@ -120,7 +127,7 @@ A run records each marker at most once.
 | ----------------- | --------------------------------------------------------------- |
 | `change-sent`     | the first `reg` to the registry                                 |
 | `change-accepted` | the `schemas` row of the new version, if the check accepts it   |
-| `change-refused`  | the same row, if the check refuses it                           |
+| `change-refused`  | the first `no`, if the check refuses it                         |
 | `published`       | the first `evt` to the broker                                   |
 | `schema-asked`    | the first `get` to the registry (Avro)                          |
 | `schema-read`     | the first `def` from the registry (Avro)                        |

@@ -27,7 +27,7 @@
 //! least once, with a stable event id**. It keeps the event until an ACK comes. With no ACK
 //! `redeliver-after` after a delivery, it delivers again, with the next `attempt`. It stops after
 //! [`MAX_DELIVERIES`] deliveries, so each run ends. With `replay-at`, it delivers the event again
-//! at that time, also when the event is `done`.
+//! at that time, also after the ACK.
 //!
 //! # The time that a row stays
 //!
@@ -67,7 +67,8 @@
 //! `up`. `up` to `duplicate`, with the `key` of the event, says that the insert failed on the key.
 //! It stays until the service commits again.
 //!
-//! - `events`: `status` (`waiting`, `sent`, `done`) and `amount`.
+//! - `events`: `amount` and `sent`, the number of deliveries. A real broker keeps no status for an
+//!   event, so the row has none. An ACK changes no field. The row stays, for the replay.
 //! - `inbox`: `status` (`done`, `removed`).
 //! - `accounts`: `balance` and `credits`, the number of credits for the event.
 //! - `messages`: `sent`, the number of messages for the event.
@@ -254,6 +255,7 @@ const BALANCE: &str = "balance";
 const CREDITS: &str = "credits";
 const SENT: &str = "sent";
 const MESSAGES: &str = "messages";
+const TIMES: &str = "times";
 const DONE: &str = "done";
 const UP: &str = "up";
 const DUPLICATE: &str = "duplicate";
@@ -386,6 +388,8 @@ pub struct State {
     deliveries: u16,
     /// The broker got an ACK at some time.
     acked: bool,
+    /// The broker waits for the ACK of the last delivery.
+    unconfirmed: bool,
     /// The state word of the service is `duplicate`.
     duplicate: bool,
     /// Checks each posting set. The lines are in `journal`.
@@ -527,8 +531,7 @@ fn row<const N: usize>(cells: [(&str, Value); N]) -> Result<Fields, Error> {
     Ok(row)
 }
 
-/// `true` if the row of the event has the status `done`: the inbox has the key, or the broker has
-/// the ACK of the last delivery.
+/// `true` if the row of the event has the status `done`: the inbox has the key.
 fn is_done(table: &Table) -> bool {
     table.get(EVENT).is_some_and(|row| {
         row.iter()
@@ -589,6 +592,7 @@ impl Inbox {
             messages: Table::new(ActorId::new(NOTIFICATIONS)?, MESSAGES)?,
             deliveries: 0,
             acked: false,
+            unconfirmed: false,
             duplicate: false,
             books: Ledger::new(ActorId::new(LEDGER)?, Chart::new(CHART, amount.currency())?),
             journal: Vec::new(),
@@ -627,17 +631,11 @@ impl Inbox {
                 .amount(state.amount)
                 .attempt(state.deliveries),
         )?;
-        Self::event_status(state, ctx, SENT)?;
+        state.unconfirmed = true;
+        let cells = [(SENT, count(u32::from(state.deliveries), TIMES)?)];
+        state.events.update(ctx, EVENT, &cells, Annotations::NONE)?;
         let next = Msg::RedeliverDue(state.deliveries);
         timer(ctx, BROKER, state.redeliver_after, next)
-    }
-
-    fn event_status(state: &mut State, ctx: &mut Ctx<Msg>, to: &str) -> Result<(), Error> {
-        let cells = [(STATUS, word(to)?)];
-        state
-            .events
-            .update(ctx, EVENT, &cells, Annotations::NONE)
-            .map(|_| ())
     }
 
     // ---- The wallet service ----
@@ -875,8 +873,8 @@ impl Model for Inbox {
         let mut state = Self::state(params)?;
         let none = Annotations::NONE;
         let event = row([
-            (STATUS, word("waiting")?),
             (AMOUNT, Value::Money(state.amount.to_wire())),
+            (SENT, count(0, TIMES)?),
         ])?;
         state.events.insert(ctx, EVENT, event, none.clone())?;
         if !state.opening.is_zero() {
@@ -911,7 +909,7 @@ impl Model for Inbox {
             Msg::DeliverDue => Self::deliver(state, ctx, "delivered"),
             // Only the timer of the last delivery counts: a replay has its own.
             Msg::RedeliverDue(n)
-                if !is_done(&state.events) && n == state.deliveries && n < MAX_DELIVERIES =>
+                if state.unconfirmed && n == state.deliveries && n < MAX_DELIVERIES =>
             {
                 Self::deliver(state, ctx, "redelivered")
             }
@@ -925,7 +923,8 @@ impl Model for Inbox {
             }
             Msg::Ack => {
                 state.acked = true;
-                Self::event_status(state, ctx, DONE)
+                state.unconfirmed = false;
+                Ok(())
             }
             Msg::Notice => Self::notify(state, ctx),
             Msg::RemoveDue => Self::remove(state, ctx),

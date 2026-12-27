@@ -38,6 +38,7 @@ Step 16, `late-replay`, shows the same change with the same rules.
 - The service writes the ledger and the inbox in place. They have no edge (ST-17). They are below their writer, and the inbox is 16 px below the ledger: the two tables are one database.
 - The rail to Notifications has two bends (NEP-18 rule 3). It goes down from the service, right, and into the top of Notifications. The bends are 16 px above Notifications: at y 340 when it has its row, and at y 368 when it is a node. So the line is below the amount tag and the key tag of the `EVENT`. It is 20 px or more above the ledger.
 - The ledger names its columns, `credits` and `balance`. So the row reads `wallet-a`, `2 credits`, `220.00 EUR`.
+- The broker names its columns, `amount` and `sent`: `100.00 EUR`, `2 times`. A broker keeps no status, so a `CONFIRM` changes no cell.
 - A run with no inbox does not draw the Inbox box.
 - Each packet label is a full word: `READ`, `BALANCE`, `EVENT`, `CONFIRM`, `MESSAGE`. The card `one-message` says what `CONFIRM` does.
 
@@ -52,7 +53,7 @@ Decisions:
 
 ## State words
 
-`waiting`, `sent` and `done` are the words of a broker row. `done` and `removed` are the words of an inbox row. `crashed` and `duplicate` are the chips of the wallet service. `removed` and `duplicate` are in no list of the state vocabulary: the chip and the row are ink, with no glyph (K-10).
+A broker row has no word. `done` and `removed` are the words of an inbox row. `crashed` and `duplicate` are the chips of the wallet service. `removed` and `duplicate` are in no list of the state vocabulary: the chip and the row are ink, with no glyph (K-10).
 
 ## Runs
 
@@ -75,15 +76,15 @@ A step that binds a marker that is already used is a still (ST-29). The phone co
 
 | #     | Step                           | Scenario            | Marker            | Shows                                                                                           | Phone  |
 | ----- | ------------------------------ | ------------------- | ----------------- | ----------------------------------------------------------------------------------------------- | ------ |
-| 1     | `stakes`                       | `no-inbox-quiet`    | `first-read`      | The broker row `waiting`; `READ`, then `BALANCE` with 20.00 EUR                                 | 20.00  |
-| 2     | `good-day`                     | `no-inbox-quiet`    | `delivered`       | `EVENT` to the service; the ledger row changes to 120.00 EUR                                    | 120.00 |
-| 3     | `one-message`                  | `no-inbox-quiet`    | `message-sent`    | `MESSAGE`, `CONFIRM`, the broker row `done`; `READ`, `BALANCE` with 120.00 EUR                  | 120.00 |
+| 1     | `stakes`                       | `no-inbox-quiet`    | `first-read`      | The broker row, `0 times`; `READ`, then `BALANCE` with 20.00 EUR                                | 20.00  |
+| 2     | `good-day`                     | `no-inbox-quiet`    | `delivered`       | `EVENT` to the service, `1 time`; the ledger row changes to 120.00 EUR                          | 120.00 |
+| 3     | `one-message`                  | `no-inbox-quiet`    | `message-sent`    | `MESSAGE`, `CONFIRM`; `READ`, `BALANCE` with 120.00 EUR                                         | 120.00 |
 | 4     | `ack-lost`                     | `no-inbox-ack-lost` | `delivered`       | `EVENT`, 120.00 EUR, `MESSAGE`; the `CONFIRM` stops with the badge "lost". The predict question | 120.00 |
-| 5     | `created`                      | `no-inbox-ack-lost` | `redelivered`     | `EVENT` a second time; **120.00 to 220.00 EUR**; the first invariant is violated                | 220.00 |
+| 5     | `created`                      | `no-inbox-ack-lost` | `redelivered`     | `EVENT` a second time, `2 times`; **120.00 to 220.00 EUR**; the first invariant is violated     | 220.00 |
 | 6     | `two-messages`                 | `no-inbox-ack-lost` | `message-again`   | `MESSAGE`, `2 messages`; `CONFIRM`, `READ`, `BALANCE` with 220.00 EUR                           | 220.00 |
 | 7     | `one-transaction`              | `inbox-ack-lost`    | `delivered`       | `EVENT`; the inbox row and 120.00 EUR, one after the other                                      | 120.00 |
 | 8     | `after-commit`                 | `inbox-ack-lost`    | `message-sent`    | `MESSAGE`; the `CONFIRM` stops with the badge "lost"                                            | 120.00 |
-| 9     | `second-copy`                  | `inbox-ack-lost`    | `redelivered`     | `EVENT` a second time. The predict question                                                     | 120.00 |
+| 9     | `second-copy`                  | `inbox-ack-lost`    | `redelivered`     | `EVENT` a second time, `2 times`. The predict question                                          | 120.00 |
 | 10    | `key-rejects`                  | `inbox-ack-lost`    | `duplicate-found` | The chip `DUPLICATE`; no ledger row changes; `CONFIRM`, `READ`, `BALANCE` with 120.00 EUR       | 120.00 |
 | 11    | `two-transactions`             | `inbox-split-stop`  | `delivered`       | `EVENT`; the inbox row; the chip `CRASHED`. The predict question                                | 20.00  |
 | 12    | `short`                        | `inbox-split-stop`  | `redelivered`     | `EVENT`, `DUPLICATE`, `CONFIRM`; `BALANCE` 20.00 EUR; the second invariant is violated          | 20.00  |

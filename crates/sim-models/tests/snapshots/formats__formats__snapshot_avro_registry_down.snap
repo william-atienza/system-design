@@ -2,20 +2,20 @@
 source: crates/sim-models/tests/formats.rs
 expression: "render(&run(AVRO_ADD, &[registry_down(500)]))"
 ---
-   0     0ms row-insert registry RowInsert(RowInsertPayload { table: Slug("schemas"), key: Text("v1"), row: Fields({Slug("status"): Text(Text("accepted"))}) })
+   0     0ms row-insert registry RowInsert(RowInsertPayload { table: Slug("schemas"), key: Text("v1"), row: Fields({Slug("id"): Text(Text("1"))}) })
    1     0ms state payments State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
    2     0ms send payments via payments-to-registry [change-sent] Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("reg"), reference: None, key: None, amount: None, attempt: Some(1), injected: false, duplicate_of: None })
    3     0ms invariant - Invariant(InvariantPayload { id: Slug("fee-posted-equals-fee-sent"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
    4     0ms invariant - Invariant(InvariantPayload { id: Slug("payment-posted-once"), status: Holds, measured: Quantity { qty: 0, unit: Slug("payments") }, expected: Quantity { qty: 0, unit: Slug("payments") }, discrepancy: Quantity { qty: 0, unit: Slug("payments") } })
    5    20ms receive registry via payments-to-registry Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false })
-   6    20ms row-insert registry [change-accepted] RowInsert(RowInsertPayload { table: Slug("schemas"), key: Text("v2"), row: Fields({Slug("status"): Text(Text("accepted"))}) })
+   6    20ms row-insert registry [change-accepted] RowInsert(RowInsertPayload { table: Slug("schemas"), key: Text("v2"), row: Fields({Slug("id"): Text(Text("2"))}) })
    7    20ms send registry via registry-to-payments Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("yes"), reference: None, key: None, amount: None, attempt: None, injected: false, duplicate_of: None })
    8    40ms receive payments via registry-to-payments Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
    9    40ms send payments via payments-to-broker [published] Send(SendPayload { msg: MsgId(Slug("m3")), op: Slug("evt"), reference: Some(Text("pay-1")), key: Some(Text("p1")), amount: None, attempt: None, injected: false, duplicate_of: None })
   10    40ms state payments State(StatePayload { from: Slug("waiting"), to: Slug("sending"), caused_by_fault: false, reference: None, key: None })
   11    50ms state registry State(StatePayload { from: Slug("up"), to: Slug("down"), caused_by_fault: true, reference: None, key: None })
   12    60ms receive broker via payments-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m3")), delayed_by: None, duplicate: false, reordered: false })
-  13    60ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p1"), row: Fields({Slug("size"): Quantity(Quantity { qty: 34, unit: Slug("bytes") }), Slug("status"): Text(Text("pending")), Slug("version"): Text(Text("v2"))}) })
+  13    60ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p1"), row: Fields({Slug("size"): Quantity(Quantity { qty: 34, unit: Slug("bytes") }), Slug("version"): Text(Text("v2"))}) })
   14    60ms send broker via broker-to-fees Send(SendPayload { msg: MsgId(Slug("m4")), op: Slug("evt"), reference: Some(Text("pay-1")), key: Some(Text("p1")), amount: None, attempt: Some(1), injected: false, duplicate_of: None })
   15    80ms receive fees via broker-to-fees Receive(ReceivePayload { msg: MsgId(Slug("m4")), delayed_by: None, duplicate: false, reordered: false })
   16    80ms state fees State(StatePayload { from: Slug("idle"), to: Slug("waiting"), caused_by_fault: false, reference: None, key: None })
@@ -28,7 +28,7 @@ expression: "render(&run(AVRO_ADD, &[registry_down(500)]))"
   23   440ms send payments via payments-to-broker Send(SendPayload { msg: MsgId(Slug("m8")), op: Slug("evt"), reference: Some(Text("pay-2")), key: Some(Text("p2")), amount: None, attempt: None, injected: false, duplicate_of: None })
   24   440ms state payments State(StatePayload { from: Slug("sending"), to: Slug("done"), caused_by_fault: false, reference: None, key: None })
   25   460ms receive broker via payments-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m8")), delayed_by: None, duplicate: false, reordered: false })
-  26   460ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p2"), row: Fields({Slug("size"): Quantity(Quantity { qty: 34, unit: Slug("bytes") }), Slug("status"): Text(Text("pending")), Slug("version"): Text(Text("v2"))}) })
+  26   460ms row-insert broker RowInsert(RowInsertPayload { table: Slug("log"), key: Text("p2"), row: Fields({Slug("size"): Quantity(Quantity { qty: 34, unit: Slug("bytes") }), Slug("version"): Text(Text("v2"))}) })
   27   460ms send broker via broker-to-fees Send(SendPayload { msg: MsgId(Slug("m9")), op: Slug("evt"), reference: Some(Text("pay-2")), key: Some(Text("p2")), amount: None, attempt: Some(1), injected: false, duplicate_of: None })
   28   480ms receive fees via broker-to-fees Receive(ReceivePayload { msg: MsgId(Slug("m9")), delayed_by: None, duplicate: false, reordered: false })
   29   480ms send fees via fees-to-registry Send(SendPayload { msg: MsgId(Slug("m10")), op: Slug("get"), reference: None, key: None, amount: None, attempt: None, injected: false, duplicate_of: None })
@@ -58,9 +58,7 @@ expression: "render(&run(AVRO_ADD, &[registry_down(500)]))"
   53   720ms invariant - Invariant(InvariantPayload { id: Slug("fee-posted-equals-fee-sent"), status: Holds, measured: WireMoney { minor: 300, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 300, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } })
   54   720ms receive fees via registry-to-fees Receive(ReceivePayload { msg: MsgId(Slug("m16")), delayed_by: None, duplicate: false, reordered: false })
   55   740ms receive broker via fees-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m17")), delayed_by: None, duplicate: false, reordered: false })
-  56   740ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("log"), key: Text("p1"), changes: [Change { field: Slug("status"), from: Text(Text("pending")), to: Text(Text("delivered")) }] })
-  57   740ms receive broker via fees-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m18")), delayed_by: None, duplicate: false, reordered: false })
-  58   740ms row-update broker RowUpdate(RowUpdatePayload { table: Slug("log"), key: Text("p2"), changes: [Change { field: Slug("status"), from: Text(Text("pending")), to: Text(Text("delivered")) }] })
-  59   740ms marker - [done] Marker
+  56   740ms receive broker via fees-to-broker Receive(ReceivePayload { msg: MsgId(Slug("m18")), delayed_by: None, duplicate: false, reordered: false })
+  57   740ms marker - [done] Marker
 p1: 34 bytes 00000000022039303037313939323534373430393932c0bb0106455552ac0202e807
 p2: 34 bytes 00000000022039303037313939323534373430393933c0bb0106455552ac0202e807
