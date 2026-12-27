@@ -1182,6 +1182,9 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> xhigh · <strong>Estimate:</strong> 18.8
 agent-hours (elapsed about the same); planned finish day 5.8</li>
 <li><strong>Depends on:</strong> P1-11</li>
+<li><strong>Status note (owner requests, 2026-12-27):</strong> Under
+testing. The owner asked for a new scene in B3: a mobile app and a
+browser send the 2 writes to a payment service. The change is open.</li>
 <li><strong>Goal:</strong> Scripts for B2 Money types and the
 double-entry ledger and B3 Isolation levels and balances. These carry
 the hardest correctness claims in R1.</li>
@@ -3197,6 +3200,9 @@ Front-End Developer · <strong>Model:</strong> Opus 5.5 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
 agent-hours (elapsed about the same); planned finish day 6.7</li>
 <li><strong>Depends on:</strong> P1-150, P0-84</li>
+<li><strong>Status note (owner requests, 2026-12-27):</strong> Under
+testing. The owner asked for full words on the packets, and no short
+forms. The change is in #443.</li>
 <li><strong>Goal:</strong> Every scene is drawn in the Live Rails skin,
 as a still: bands, plates, icon tiles, hanging chips, rails with beds,
 slips and touched rows. No lesson's scene data changes.</li>
@@ -6322,6 +6328,9 @@ Engineer · <strong>Model:</strong> Sonnet 5.5 · <strong>Effort:</strong>
 high · <strong>Estimate:</strong> 7.5 agent-hours (elapsed about the
 same); planned finish day 9</li>
 <li><strong>Depends on:</strong> P1-35</li>
+<li><strong>Status note (owner requests, 2026-12-27):</strong> In
+progress. The owner asked that the account ledger of B5 follows best
+practice. The change is open.</li>
 <li><strong>Status note (batch 26):</strong> In progress. The holds
 model of B5 is merged (#419), in a new bundle, <code>module-b5</code>
 (ADR-001, amended). The models of A3 to A5 are open.</li>
@@ -6978,6 +6987,10 @@ Domain SME and Content Author · <strong>Model:</strong> Fable 5.2 ·
 <strong>Effort:</strong> high · <strong>Estimate:</strong> 9.4
 agent-hours (elapsed about the same); planned finish day 8.3</li>
 <li><strong>Depends on:</strong> P1-35, P1-11</li>
+<li><strong>Status note (owner requests, 2026-12-27):</strong> In
+progress. The owner asked for an API gateway in C4 that checks the
+idempotency key in a cache. The change is open. The setup instruction is
+P4-96 to P4-99.</li>
 <li><strong>Status note (batch 27):</strong> In progress. The C4 script
 is merged (#437). C3, C5 and C6 are open.</li>
 <li><strong>Status note (batches 14 to 20):</strong> In progress. The
@@ -7013,6 +7026,11 @@ batch 3. C3 and C4 are batch 4.</li>
 repeat it.</li>
 <li>C4 states plainly what must never be cached: balances used for a
 debit decision, limits, idempotency results.</li>
+<li>C4, owner request of 2026-12-26: an API gateway checks the
+idempotency key in a cache before the payments service. The cache holds
+a copy of the key and its status as a fast filter. The record in the
+ledger database decides. Read
+<code>docs/plan/research/idempotency-gateway-setup.md</code>.</li>
 <li>C4 names the "thundering herd" (owner request, 2026-12-24). It shows
 the failure and two fixes: a random part in the expiry time, and one
 request that fills a hot key. Read "Thundering herd" in
