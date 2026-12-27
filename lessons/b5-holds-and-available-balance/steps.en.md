@@ -4,15 +4,15 @@
 
 An approved authorisation promises money to a merchant. With no record of it, a transfer spends the same money. The account ends 68.40 EUR below zero (MF-12).
 
-A debit account has 500.00 EUR. A hotel sends an authorisation of 120.00 EUR.
+A debit account has 500.00 EUR from its opening posting. The bank owes this money to the customer, so a debit makes the balance smaller. A hotel sends an authorisation of 120.00 EUR.
 
 ## reads: The naive design: read the balance and approve
 
-An authorisation asks if the customer can pay an amount. The authorisation service reads the balance: 500.00 EUR. That is more than 120.00 EUR, so it approves. The ledger writes nothing.
+An authorisation asks if the customer can pay an amount. The authorisation service reads the available balance: 500.00 EUR. That is more than 120.00 EUR, so it approves. The ledger writes nothing.
 
 ## good-day: On a good day, the capture posts 118.40 EUR
 
-The next day, the hotel sends the capture: the final amount, 118.40 EUR. The ledger posts it. The balance is 381.60 EUR.
+The next day, the hotel sends the capture: the final amount, 118.40 EUR. The ledger adds 2 entries: a debit to `customer` and an equal credit to `cards`, the card settlement account. The balance is the sum of the `customer` entries: 381.60 EUR. Entries are only added, so an auditor can calculate each balance again (lesson B2).
 
 ## no-record: The bank approves, and no record stays
 
@@ -32,7 +32,7 @@ The capture is now at the ledger. The bank approved this payment, so the ledger 
 
 ## hold: The fix: the ledger writes a hold
 
-In one transaction, the ledger checks the available balance and writes the hold `auth-1`: 120.00 EUR. The ledger balance stays 500.00 EUR. The available balance is the ledger balance minus the holds: 380.00 EUR. A hold is not a posting.
+In one transaction, the ledger checks the available balance and writes the hold `auth-1`: 120.00 EUR. So 2 channels cannot use the same money. A hold is a record, not a posting: the balance stays 500.00 EUR. The available balance is the balance minus the open holds: 380.00 EUR.
 
 ## refused: The ledger rejects the transfer of 450.00 EUR
 
@@ -40,7 +40,7 @@ The hotel sends the capture, which arrives 1 day later. Before it arrives, the a
 
 ## captured: The capture finds its hold by the reference
 
-The capture is now at the ledger. It has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and ends the hold. Both balances are 381.60 EUR. A real authorisation can increase. A real capture can be higher, or come in parts.
+The capture is now at the ledger. It has the reference of its authorisation: `auth-1`. In one transaction, the ledger posts 118.40 EUR and changes the hold to `captured`. The balance and the available balance are 381.60 EUR. A real authorisation can increase. A real capture can be higher, or come in parts.
 
 ## by-amount: Alternative: find the hold by its amount
 
@@ -54,7 +54,7 @@ The ledger finds no hold of 118.40 EUR. It posts the capture, and the hold stays
 
 | Design                     | Pro                 | Con                           |
 | -------------------------- | ------------------- | ----------------------------- |
-| Hold rows: the fix         | A list of the holds | Each check sums them          |
+| Hold records: the fix      | A list of the holds | Each check sums them          |
 | Debit to a pending account | One balance to read | A correction for each capture |
 | One total of the holds     | One fast read       | No list of the holds          |
 | No hold, agreed overdraft  | No new state        | The bank lends the money      |
@@ -120,7 +120,7 @@ A capture arrives after the expiry of its hold, and the available balance is too
 ## Outcomes
 
 - explain-double-spend: Explain how 2 channels spend the same money when no hold exists.
-- calculate-available: Calculate the available balance from the ledger balance and the holds.
+- calculate-available: Calculate the available balance from the balance and the open holds.
 - explain-orphaned-hold: Explain how a hold stays after its capture.
 - state-late-capture-risk: State who has the risk of a capture after the expiry.
 - select-hold-design: Select a design that keeps promised money.

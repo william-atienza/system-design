@@ -194,13 +194,13 @@ fff09364e7e72ff4   6140 traces/d2/queue-good.json
 # traces and in the scenes.
 # P1-110.B5 added the lesson B5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-0e272a10d36bcffc  33026 lessons/b5/lesson.json
-d41b617dcb95d43e   7330 traces/b5/hold-amount-match.json
-4469c0c9c6252dd0  11161 traces/b5/hold-late-capture.json
-ffdf01a7c218e935   7766 traces/b5/hold-reference-match.json
-d76b09a072f0009a   9241 traces/b5/hold-two-channels.json
-e85e8922461261fe   5856 traces/b5/no-hold-quiet.json
-b22386d18ee2d252   8361 traces/b5/no-hold-two-channels.json
+c0b2ffac22166782  34260 lessons/b5/lesson.json
+c11f3ee9ea56187d   8174 traces/b5/hold-amount-match.json
+2df7e7966fc567ee  12404 traces/b5/hold-late-capture.json
+f65ac129f3d68dfa   8605 traces/b5/hold-reference-match.json
+8dfb53154b30066d  10080 traces/b5/hold-two-channels.json
+dac38c4b0c9fda1e   6703 traces/b5/no-hold-quiet.json
+a255e29071aafc70   9611 traces/b5/no-hold-two-channels.json
 # P1-144 updated the `lesson.json` lines of B3, C1, D3, E1, G3 and G4: the app views and their amounts,
 # and one sentence on 2 cards of D3 and 1 card of G3. No trace changed.
 # P1-110.E5 added the lesson E5: its `lesson.json` and six traces are the lines below, and no

@@ -14,17 +14,53 @@ It reproduces MF-12 (double spend across channels) and MF-24 (orphaned hold).
 - The account is a debit account with no overdraft. A credit account calculates "available" in another way.
 - There is one currency, with no currency change between the authorisation and the capture.
 - There is one balance authority: the account ledger. In many banks, the card processor has a second balance.
-- A hold is a row, not a posting. Some core systems write a memo entry.
+- Some core systems write a memo entry for a hold.
+- The model sums all the entries for each balance. A real ledger also keeps a snapshot, which it can calculate again from the entries.
+- The model does not show the later settlement with the card scheme and the other bank.
 - One day is 400 ms. The hold time of 7 days is an example. The scheme, the merchant type and the kind of authorisation set the real time.
 - Only the sweeper tries again. The capture has no answer.
 
-## The three values
+## The records
 
-| Value          | What it is                                                   |
-| -------------- | ------------------------------------------------------------ |
-| Ledger balance | The sum of the postings. An authorisation does not change it |
-| Held           | The sum of the holds with the status `held`                  |
-| Available      | The ledger balance minus held. It is calculated, not stored  |
+The ledger database has two kinds of records.
+
+| Record | What it is                                           | What can change                                                                          |
+| ------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Entry  | One side of a posting: account, `Dr` or `Cr`, amount | Nothing. The ledger only adds entries. A correction is a new posting                     |
+| Hold   | Reference, amount and status. It is not a posting    | The status: `held`, then `captured`, `released` or `expired`. The amount does not change |
+
+A posting has two entries that balance: Dr = Cr. The ledger component of P1-03 checks each posting before it adds it. Money moves only at a posting. So an authorisation, its hold and the end of the hold move no money.
+
+## The three figures
+
+The model calculates each figure from the records. No posting writes to it.
+
+| Figure    | How it is calculated                                       |
+| --------- | ---------------------------------------------------------- |
+| Balance   | The sum of the entries of `customer`, credits minus debits |
+| Held      | The sum of the holds with the status `held`                |
+| Available | Balance minus held                                         |
+
+The check of the available balance and its write are one transaction. A second channel that comes at the same time waits, and then sees the hold.
+
+## The accounts
+
+The bank is the issuing bank (the bank of the cardholder). A deposit is a liability of the bank: the bank owes the money to the customer. So a debit makes the balance smaller. The Fintech SME must review this table.
+
+| Account on the scene | What it is                                          | Type      |
+| -------------------- | --------------------------------------------------- | --------- |
+| `customer`           | The deposit account of the customer                 | Liability |
+| `cards`              | Card settlement (clearing): owed to the card scheme | Liability |
+| `transfers`          | Transfers clearing: owed to the bank of the payee   | Liability |
+| `bank-cash`          | The money of the bank at the central bank           | Asset     |
+
+| Event               | Dr          | Cr          |
+| ------------------- | ----------- | ----------- |
+| The opening deposit | `bank-cash` | `customer`  |
+| A capture           | `customer`  | `cards`     |
+| A transfer          | `customer`  | `transfers` |
+
+The opening balance is a posting too, as in lesson B2. The customer paid in this money before the story starts. So the balance is the sum of the entries, with no exception. An account name on the scene has 9 characters at most, so the names are short.
 
 The ledger posts each capture, also when the balance is too low. The bank approved the payment. So "available is never negative" is a rule for the channels of the bank, not a guarantee.
 
@@ -36,7 +72,7 @@ The ledger posts each capture, also when the balance is too low. The bank approv
 | `hold-amount`    | Writes a hold                     | An open hold of equal amount | None                          |
 | `hold-reference` | Writes a hold                     | The authorisation reference  | The sweeper releases the hold |
 
-A check and its write are one database transaction in the ledger. The naive authorisation is a check with no write.
+The naive authorisation is a check with no write.
 
 ## Parameters
 
@@ -78,76 +114,74 @@ We calculated these amounts by hand. A test compares each line that changes a ba
 
 ### `no-hold-quiet`
 
-| Time   | Event                          | Calculation     | Ledger | Held | Available |
-| ------ | ------------------------------ | --------------- | -----: | ---: | --------: |
-| 0 ms   | The account opens              | 500.00          | 500.00 | 0.00 |    500.00 |
-| 60 ms  | The authorisation reads 500.00 | 500.00 ≥ 120.00 | 500.00 | 0.00 |    500.00 |
-| 560 ms | The ledger posts the capture   | 500.00 - 118.40 | 381.60 | 0.00 |    381.60 |
+| Time   | Event                          | Calculation     | Balance | Held | Available |
+| ------ | ------------------------------ | --------------- | ------: | ---: | --------: |
+| 0 ms   | The account opens              | 500.00          |  500.00 | 0.00 |    500.00 |
+| 60 ms  | The authorisation reads 500.00 | 500.00 ≥ 120.00 |  500.00 | 0.00 |    500.00 |
+| 560 ms | The ledger posts the capture   | 500.00 - 118.40 |  381.60 | 0.00 |    381.60 |
 
 ### `no-hold-two-channels`
 
-| Time   | Event                          | Calculation     | Ledger | Held | Available |
-| ------ | ------------------------------ | --------------- | -----: | ---: | --------: |
-| 0 ms   | The account opens              | 500.00          | 500.00 | 0.00 |    500.00 |
-| 60 ms  | The authorisation reads 500.00 | 500.00 ≥ 120.00 | 500.00 | 0.00 |    500.00 |
-| 640 ms | The ledger posts the transfer  | 500.00 - 450.00 |  50.00 | 0.00 |     50.00 |
-| 960 ms | The ledger posts the capture   | 50.00 - 118.40  | -68.40 | 0.00 |    -68.40 |
+| Time   | Event                          | Calculation     | Balance | Held | Available |
+| ------ | ------------------------------ | --------------- | ------: | ---: | --------: |
+| 0 ms   | The account opens              | 500.00          |  500.00 | 0.00 |    500.00 |
+| 60 ms  | The authorisation reads 500.00 | 500.00 ≥ 120.00 |  500.00 | 0.00 |    500.00 |
+| 640 ms | The ledger posts the transfer  | 500.00 - 450.00 |   50.00 | 0.00 |     50.00 |
+| 960 ms | The ledger posts the capture   | 50.00 - 118.40  |  -68.40 | 0.00 |    -68.40 |
 
 ### `hold-two-channels`
 
-| Time   | Event                                          | Calculation                      | Ledger |   Held | Available |
-| ------ | ---------------------------------------------- | -------------------------------- | -----: | -----: | --------: |
-| 0 ms   | The account opens                              | 500.00                           | 500.00 |   0.00 |    500.00 |
-| 60 ms  | The ledger writes the hold                     | 500.00 - 120.00                  | 500.00 | 120.00 |    380.00 |
-| 640 ms | The ledger refuses the transfer                | 380.00 < 450.00                  | 500.00 | 120.00 |    380.00 |
-| 960 ms | The ledger posts the capture and ends the hold | 500.00 - 118.40, 120.00 - 120.00 | 381.60 |   0.00 |    381.60 |
+| Time   | Event                                          | Calculation                      | Balance |   Held | Available |
+| ------ | ---------------------------------------------- | -------------------------------- | ------: | -----: | --------: |
+| 0 ms   | The account opens                              | 500.00                           |  500.00 |   0.00 |    500.00 |
+| 60 ms  | The ledger writes the hold                     | 500.00 - 120.00                  |  500.00 | 120.00 |    380.00 |
+| 640 ms | The ledger refuses the transfer                | 380.00 < 450.00                  |  500.00 | 120.00 |    380.00 |
+| 960 ms | The ledger posts the capture and ends the hold | 500.00 - 118.40, 120.00 - 120.00 |  381.60 |   0.00 |    381.60 |
 
 ### `hold-amount-match`
 
-| Time   | Event                                           | Calculation                      | Ledger |   Held | Available |
-| ------ | ----------------------------------------------- | -------------------------------- | -----: | -----: | --------: |
-| 0 ms   | The account opens                               | 500.00                           | 500.00 |   0.00 |    500.00 |
-| 60 ms  | The ledger writes the hold                      | 500.00 - 120.00                  | 500.00 | 120.00 |    380.00 |
-| 560 ms | The ledger posts the capture and the hold stays | 500.00 - 118.40, 381.60 - 120.00 | 381.60 | 120.00 |    261.60 |
+| Time   | Event                                           | Calculation                      | Balance |   Held | Available |
+| ------ | ----------------------------------------------- | -------------------------------- | ------: | -----: | --------: |
+| 0 ms   | The account opens                               | 500.00                           |  500.00 |   0.00 |    500.00 |
+| 60 ms  | The ledger writes the hold                      | 500.00 - 120.00                  |  500.00 | 120.00 |    380.00 |
+| 560 ms | The ledger posts the capture and the hold stays | 500.00 - 118.40, 381.60 - 120.00 |  381.60 | 120.00 |    261.60 |
 
 ### `hold-reference-match`
 
-| Time   | Event                                          | Calculation                      | Ledger |   Held | Available |
-| ------ | ---------------------------------------------- | -------------------------------- | -----: | -----: | --------: |
-| 0 ms   | The account opens                              | 500.00                           | 500.00 |   0.00 |    500.00 |
-| 60 ms  | The ledger writes the hold                     | 500.00 - 120.00                  | 500.00 | 120.00 |    380.00 |
-| 560 ms | The ledger posts the capture and ends the hold | 500.00 - 118.40, 120.00 - 120.00 | 381.60 |   0.00 |    381.60 |
+| Time   | Event                                          | Calculation                      | Balance |   Held | Available |
+| ------ | ---------------------------------------------- | -------------------------------- | ------: | -----: | --------: |
+| 0 ms   | The account opens                              | 500.00                           |  500.00 |   0.00 |    500.00 |
+| 60 ms  | The ledger writes the hold                     | 500.00 - 120.00                  |  500.00 | 120.00 |    380.00 |
+| 560 ms | The ledger posts the capture and ends the hold | 500.00 - 118.40, 120.00 - 120.00 |  381.60 |   0.00 |    381.60 |
 
 ### `hold-late-capture`
 
-| Time     | Event                                      | Calculation     | Ledger |   Held | Available |
-| -------- | ------------------------------------------ | --------------- | -----: | -----: | --------: |
-| 0 ms     | The account opens                          | 500.00          | 500.00 |   0.00 |    500.00 |
-| 60 ms    | The ledger writes the hold                 | 500.00 - 120.00 | 500.00 | 120.00 |    380.00 |
-| 2,880 ms | The sweeper releases the hold after 7 days | 120.00 - 120.00 | 500.00 |   0.00 |    500.00 |
-| 3,040 ms | The ledger posts the transfer              | 500.00 - 450.00 |  50.00 |   0.00 |     50.00 |
-| 3,360 ms | The ledger posts the capture with no hold  | 50.00 - 118.40  | -68.40 |   0.00 |    -68.40 |
+| Time     | Event                                      | Calculation     | Balance |   Held | Available |
+| -------- | ------------------------------------------ | --------------- | ------: | -----: | --------: |
+| 0 ms     | The account opens                          | 500.00          |  500.00 |   0.00 |    500.00 |
+| 60 ms    | The ledger writes the hold                 | 500.00 - 120.00 |  500.00 | 120.00 |    380.00 |
+| 2,880 ms | The sweeper releases the hold after 7 days | 120.00 - 120.00 |  500.00 |   0.00 |    500.00 |
+| 3,040 ms | The ledger posts the transfer              | 500.00 - 450.00 |   50.00 |   0.00 |     50.00 |
+| 3,360 ms | The ledger posts the capture with no hold  | 50.00 - 118.40  |  -68.40 |   0.00 |    -68.40 |
 
-## The table on the ledger
+## What the scene shows
 
-The ledger has one table, `account`, with the key, `status` and `amount`.
+The actor `ledger` has the entries, as `post-entry` events. The actor `holds` has two tables. They are in the database of the ledger, so no message goes between the two actors.
 
-| Row         | `status`                                    | `amount`              |
-| ----------- | ------------------------------------------- | --------------------- |
-| `ledger`    | `posted`                                    | The ledger balance    |
-| `held`      | `held`                                      | Held                  |
-| `available` | `free`                                      | Available             |
-| `auth-1`    | `held`, `captured`, `released` or `expired` | The authorised amount |
+| Table      | Row                            | `status`                                    | `amount`              |
+| ---------- | ------------------------------ | ------------------------------------------- | --------------------- |
+| `holds`    | `auth-1`                       | `held`, `captured`, `released` or `expired` | The authorised amount |
+| `balances` | `balance`, `held`, `available` | `calculated`                                | The figure            |
 
-The model calculates the row `available` in each transaction and never reads it back. The row `auth-1` exists only in a design with holds. Its amount does not change when the hold ends. The rows of one transaction are one `concurrent` group.
+The table `balances` is a view. The model calculates it after each transaction and never reads it. The row `auth-1` exists only in a design with holds.
 
-The journal has two legs for each posting, and the ledger component of P1-03 checks them. The trace has no `post-entry` event, because a node with such events shows its postings and not its rows.
+The two entries of a posting are one `concurrent` group. The rows of one transaction are one group. In a transaction with a posting, the entries come first.
 
 ## Invariants
 
 - `available-not-negative`: "Available balance is never negative". The discrepancy is the money that is short.
 - `holds-closed`: "Each hold is captured, released or expired". The discrepancy is the money that is held for no payment. A hold must end when its capture is posted. If no end comes, it must end one sweeper period after its expiry time.
-- `ledger-matches-postings`: "The ledger balance equals the sum of the postings".
+- `debits-equal-credits`: "Sum of debits equals sum of credits", from the engine. The model writes one posting at most between two checks, so this checks each posting.
 
 ## Faults
 
@@ -167,11 +201,11 @@ A run records each marker at most once.
 | `capture-sent`      | the capture that leaves the merchant                                              |
 | `capture-forwarded` | the capture that leaves the processor                                             |
 | `transfer-sent`     | the transfer that leaves the app                                                  |
-| `transfer-posted`   | the `ledger` row, when the transfer is posted                                     |
+| `transfer-posted`   | the first entry of the transfer                                                   |
 | `transfer-refused`  | the refusal that leaves the ledger                                                |
 | `transfer-answered` | the app, when it gets the answer                                                  |
 | `hold-not-found`    | a marker on the ledger: a capture finds no open hold                              |
-| `capture-posted`    | the `ledger` row, when the capture is posted: the first row of its transaction    |
+| `capture-posted`    | the first entry of the capture: the first event of its transaction                |
 | `hold-captured`     | the row of the hold, when it changes to `captured`: the last row                  |
 | `overdrawn`         | a marker on the ledger: available is below zero                                   |
 | `reversal-sent`     | the reversal that leaves the merchant                                             |
