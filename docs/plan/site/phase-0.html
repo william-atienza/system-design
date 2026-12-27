@@ -3704,6 +3704,66 @@ reference kind or a fourth trust level; label <code>needs:lead</code>. A
 link would need a face comparison; stop and label
 <code>needs:security</code>.</li>
 </ul>
+<h4 id="p0-98--lesson-group-field-and-module-f-checks">P0-98 · Lesson
+group field and module F checks</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M3b · <strong>Owner:</strong> Principal
+Software Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 8.4</li>
+<li><strong>Depends on:</strong> P1-350</li>
+<li><strong>Goal:</strong> The compiler rejects a module F lesson that
+does not tell the reader how to use the control and when to select
+it.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/security-lessons.md</code> ("Structure of
+module F", "The four asks");
+<code>crates/lesson-schema/src/lesson.rs</code>;
+<code>docs/sdc-errors.md</code>; P1-350.</li>
+<li><strong>Scope:</strong> In: the field, the closed list of group
+names, 2 checks and their error codes. Out: the page (P1-351); a new
+anatomy part; a rule for other modules.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>The field <code>group</code> in <code>crates/lesson-schema/</code>,
+with the JSON Schema.</li>
+<li>2 checks in <code>crates/sdc/</code> with new codes in
+<code>docs/sdc-errors.md</code>.</li>
+<li>A fixture that passes and one that fails for each check.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Group names: <code>start</code>, <code>applications</code>,
+<code>infrastructure</code>, <code>data</code>,
+<code>govern-respond</code>.</li>
+<li>The field is optional for other modules. It is required for module
+F.</li>
+<li>The check reads the table headings and rows from the Markdown syntax
+tree, not from raw text.</li>
+<li>No published lesson changes, because no module F lesson is
+live.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo test -p lesson-schema -p sdc</code> passes.</li>
+<li><code>cargo run -p sdc -- check</code>: no new error for a published
+lesson.</li>
+<li><code>cargo clippy --workspace --all-targets -- -D warnings</code>
+is clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Each new code has a fixture and a
+line in <code>docs/sdc-errors.md</code>.</label></li>
+<li><label><input type="checkbox" />Architecture gate
+passed.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> A check cannot find a table row
+without a schema change to part 6: <code>needs:arch</code>.</li>
+</ul>
 <h1 id="phase-0-foundation-part-2-of-2">Phase 0: foundation (part 2 of
 2)</h1>
 <p>Covers sub-phases 0d, 0e and 0f: 43 task specs. Source of truth is

@@ -4781,6 +4781,8 @@ constant-time compare.</li>
 logs. All data is synthetic.</li>
 <li>The timing test asserts the code path, not a wall-clock measurement,
 so it cannot flake.</li>
+<li>The object-level authorisation pattern links to F16, secrets from a
+vault to F19, and safe logging to F23.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -4899,6 +4901,7 @@ secret is in the client bundle; a test checks the bundle.</li>
 <li>Server routes validate targets to prevent server-side request
 forgery.</li>
 <li>Tests show defences and effects, not exploit recipes.</li>
+<li>The lab links to F15, which teaches the session and the tokens.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -5144,6 +5147,7 @@ inline secret values and mutable image tags.</li>
 cluster is needed for the default run.</li>
 <li>Cite benchmarks by name only. Write "commonly mapped to", never
 "compliant".</li>
+<li>The NetworkPolicy part links to F18.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -5841,6 +5845,144 @@ reviewer considers unsafe; block its publication and label
 tear-down list does not name it; block it and label
 <code>needs:lead</code>.</li>
 </ul>
+<h4 id="p4-100--data-access-lab">P4-100 · Data access lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 13.8</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-17, P1-358</li>
+<li><strong>Goal:</strong> A failing test shows that one database
+account can read and export each customer record. The fix makes it
+pass.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/security-lessons.md</code> (F21); P4-18 as the
+pattern; "S5" (secure coding labs).</li>
+<li><strong>Scope:</strong> In: one Java lab with a database container.
+Out: other lab languages; the decision in the application (P4-18); field
+encryption.</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>labs/data-access/java/</code> with the naive schema, the fix
+and the tests.</li>
+<li>A README with the pros, the cons and when not to use it.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>All data is invented. A test scans the test copy for each source
+identifier.</li>
+<li>Row-level security is a second layer. The lab says so.</li>
+<li>After the masking, debits still equal credits.</li>
+<li>Test the owner role: PostgreSQL does not apply row security to the
+table owner by default (verify with the documentation).</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=java DESIGN=data-access</code>
+passes.</li>
+<li>Each bug test fails without the fix.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />The lab links to F21.</label></li>
+<li><label><input type="checkbox" />Review by P4-102.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> The masked copy needs a new
+dependency: open a dependency issue first.</li>
+</ul>
+<h4 id="p4-101--restore-drill-lab">P4-101 · Restore drill lab</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Lab
+Engineer (Java) · <strong>Model:</strong> Sonnet 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 7.5
+agent-hours (elapsed about the same); planned finish day 13.8</li>
+<li><strong>Depends on:</strong> P4-02, P4-03, P4-17, P1-357</li>
+<li><strong>Goal:</strong> A failing test shows that a backup job can be
+green and the restore can be wrong.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/security-lessons.md</code> (F22); the ledger
+lab (P4-06); lesson G1; "S5".</li>
+<li><strong>Scope:</strong> In: one Java lab with 2 database containers.
+Out: other lab languages; a cloud vault (the object store module of
+P4-80 and P4-81 has the retention lock).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li><code>labs/restore-drill/java/</code> with the backup, the restore,
+the checks and the tests.</li>
+<li>A README with the order of the steps.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>The restore goes to an empty database. It never writes to the
+source.</li>
+<li>3 checks: debits equal credits, the audit chain is correct, and the
+gap has 0 breaks after the rebuild.</li>
+<li>The rebuild uses the rail file and the reference of each payment, so
+that no posting occurs 2 times.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>make -C labs test LANG=java DESIGN=restore-drill</code>
+passes.</li>
+<li>Each bug test fails without the fix.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />The lab links to F22 and
+G1.</label></li>
+<li><label><input type="checkbox" />Review by P4-102.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> CI cannot run 2 database containers in
+its time limit: <code>needs:arch</code>.</li>
+</ul>
+<h4
+id="p4-102--expert-and-security-review-of-the-data-access-and-restore-labs">P4-102
+· Expert and security review of the data access and restore labs</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M5 · <strong>Owner:</strong> Application
+Security Engineer · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> high · <strong>Estimate:</strong> 8.6
+agent-hours (elapsed about the same); planned finish day 14.2</li>
+<li><strong>Depends on:</strong> P4-100, P4-101</li>
+<li><strong>Goal:</strong> The 2 labs are correct and safe to copy.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/security-lessons.md</code> (F21, F22); P4-26 as
+the pattern; "S4" (content safety rules).</li>
+<li><strong>Scope:</strong> In: the 2 labs and their text. Out: a
+correction (findings go to the authors).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>A review record in <code>docs/reviews/</code>, with each check and
+its result.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Remove the fix in a copy. Each bug test must fail.</li>
+<li>Look for a role with more rights than its test needs.</li>
+<li>The Principal Software Engineer reads the Java code for idiom.</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li>The 2 labs are green in CI.</li>
+<li>Manual: the record has no open blocker.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />The site shows the 2 labs only after
+this review.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> A lab gives a false sense of
+protection: <code>needs:security</code>.</li>
+</ul>
 <h4 id="p4-21--link-labs-to-asvs-control-notes">P4-21 · Link labs to
 ASVS control notes</h4>
 <ul>
@@ -5874,6 +6016,7 @@ version.</li>
 <li>Link a lab to a control only where a test demonstrates it.</li>
 <li>Never copy text from a paid standard into a note.</li>
 <li>Graphify runs in the scheduled session, not in pull-request CI.</li>
+<li>Include the controls of F14 to F23 in the audit.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>

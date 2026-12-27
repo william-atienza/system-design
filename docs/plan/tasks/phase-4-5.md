@@ -2101,6 +2101,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Crypto uses the vetted libraries named in S6. Signature checks use a constant-time compare.
   - The logging test asserts no card number or token appears in captured logs. All data is synthetic.
   - The timing test asserts the code path, not a wall-clock measurement, so it cannot flake.
+  - The object-level authorisation pattern links to F16, secrets from a vault to F19, and safe logging to F23.
 - **Acceptance checks:**
   - `make -C labs test LANG=<language> DESIGN=secure-coding` passes for the four languages.
   - The `BUG=1` run fails on the seven bug tests only.
@@ -2161,6 +2162,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - The identity provider is a local stub with synthetic users. No secret is in the client bundle; a test checks the bundle.
   - Server routes validate targets to prevent server-side request forgery.
   - Tests show defences and effects, not exploit recipes.
+  - The lab links to F15, which teaches the session and the tokens.
 - **Acceptance checks:**
   - `make -C labs test LANG=react DESIGN=frontend-security` passes.
   - The `BUG=1` run fails on the four bug tests only.
@@ -2269,6 +2271,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Secrets come by reference from an external store. A policy rejects inline secret values and mutable image tags.
   - Policy tests run offline with the engine's command-line tool. No cluster is needed for the default run.
   - Cite benchmarks by name only. Write "commonly mapped to", never "compliant".
+  - The NetworkPolicy part links to F18.
 - **Acceptance checks:**
   - `make -C labs test LANG=k8s DESIGN=k8s-hardening` passes; the `BUG=1` run fails on the policy tests.
   - Manifests validate against the pinned Kubernetes schema version.
@@ -2573,6 +2576,77 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - [ ] Sign-off recorded for the M5 exit gate, with a pass or a fail for each lab. P4-84 reads this record.
 - **Escalate if:** a lab teaches a setting that the reviewer considers unsafe; block its publication and label `needs:security`. A resource stays after tear-down and the tear-down list does not name it; block it and label `needs:lead`.
 
+#### P4-100 · Data access lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-02, P4-03, P4-17, P1-358
+- **Goal:** A failing test shows that one database account can read and export each customer record. The fix makes it pass.
+- **Context:** `docs/plan/research/security-lessons.md` (F21); P4-18 as the pattern; "S5" (secure coding labs).
+- **Scope:** In: one Java lab with a database container. Out: other lab languages; the decision in the application (P4-18); field encryption.
+- **Deliverables:**
+  - `labs/data-access/java/` with the naive schema, the fix and the tests.
+  - A README with the pros, the cons and when not to use it.
+- **Implementation notes:**
+  - All data is invented. A test scans the test copy for each source identifier.
+  - Row-level security is a second layer. The lab says so.
+  - After the masking, debits still equal credits.
+  - Test the owner role: PostgreSQL does not apply row security to the table owner by default (verify with the documentation).
+- **Acceptance checks:**
+  - `make -C labs test LANG=java DESIGN=data-access` passes.
+  - Each bug test fails without the fix.
+- **Definition of done:**
+  - [ ] The lab links to F21.
+  - [ ] Review by P4-102.
+  - [ ] Status label and this file updated.
+- **Escalate if:** The masked copy needs a new dependency: open a dependency issue first.
+
+#### P4-101 · Restore drill lab
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Lab Engineer (Java)  ·  **Model:** Sonnet 5.5  ·  **Effort:** high  ·  **Estimate:** 7.5 agent-hours (elapsed about the same); planned finish day 13.8
+- **Depends on:** P4-02, P4-03, P4-17, P1-357
+- **Goal:** A failing test shows that a backup job can be green and the restore can be wrong.
+- **Context:** `docs/plan/research/security-lessons.md` (F22); the ledger lab (P4-06); lesson G1; "S5".
+- **Scope:** In: one Java lab with 2 database containers. Out: other lab languages; a cloud vault (the object store module of P4-80 and P4-81 has the retention lock).
+- **Deliverables:**
+  - `labs/restore-drill/java/` with the backup, the restore, the checks and the tests.
+  - A README with the order of the steps.
+- **Implementation notes:**
+  - The restore goes to an empty database. It never writes to the source.
+  - 3 checks: debits equal credits, the audit chain is correct, and the gap has 0 breaks after the rebuild.
+  - The rebuild uses the rail file and the reference of each payment, so that no posting occurs 2 times.
+- **Acceptance checks:**
+  - `make -C labs test LANG=java DESIGN=restore-drill` passes.
+  - Each bug test fails without the fix.
+- **Definition of done:**
+  - [ ] The lab links to F22 and G1.
+  - [ ] Review by P4-102.
+  - [ ] Status label and this file updated.
+- **Escalate if:** CI cannot run 2 database containers in its time limit: `needs:arch`.
+
+#### P4-102 · Expert and security review of the data access and restore labs
+
+- **Status:** Pending
+- **Milestone:** M5  ·  **Owner:** Application Security Engineer  ·  **Model:** Opus 5.5  ·  **Effort:** high  ·  **Estimate:** 8.6 agent-hours (elapsed about the same); planned finish day 14.2
+- **Depends on:** P4-100, P4-101
+- **Goal:** The 2 labs are correct and safe to copy.
+- **Context:** `docs/plan/research/security-lessons.md` (F21, F22); P4-26 as the pattern; "S4" (content safety rules).
+- **Scope:** In: the 2 labs and their text. Out: a correction (findings go to the authors).
+- **Deliverables:**
+  - A review record in `docs/reviews/`, with each check and its result.
+- **Implementation notes:**
+  - Remove the fix in a copy. Each bug test must fail.
+  - Look for a role with more rights than its test needs.
+  - The Principal Software Engineer reads the Java code for idiom.
+- **Acceptance checks:**
+  - The 2 labs are green in CI.
+  - Manual: the record has no open blocker.
+- **Definition of done:**
+  - [ ] The site shows the 2 labs only after this review.
+  - [ ] Status label and this file updated.
+- **Escalate if:** A lab gives a false sense of protection: `needs:security`.
+
 #### P4-21 · Link labs to ASVS control notes
 
 - **Status:** Pending
@@ -2591,6 +2665,7 @@ Goal: the seven secure-coding patterns per stack, a front-end security lab, hard
   - Link a lab to a control only where a test demonstrates it.
   - Never copy text from a paid standard into a note.
   - Graphify runs in the scheduled session, not in pull-request CI.
+  - Include the controls of F14 to F23 in the audit.
 - **Acceptance checks:**
   - `cargo run -p sdc -- check` passes.
   - `cargo run -p sdc -- graph --check` passes; no orphan control and no unknown control ID.

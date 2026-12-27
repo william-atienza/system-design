@@ -44,7 +44,7 @@ pre{overflow-x:auto;background:var(--panel);padding:12px}pre code{background:non
 </style></head><body>
 <header class="top"><span class="tab">Full plan</span><h1>System Design:
 Full
-Plan</h1><p>Consolidated plan after the Fable 5.2 review: 581 tasks, 108 lessons, phases 0 to 5.</p>
+Plan</h1><p>Consolidated plan after the Fable 5.2 review: 608 tasks, 118 lessons, phases 0 to 5.</p>
 <nav class="pages"><a href="index.html" class="on">Full plan</a> <a href="tracker.html">Tracker</a> <a href="phase-0.html">Phase 0</a> <a href="phase-1.html">Phase 1</a> <a href="phase-2-3.html">Phases 2 and 3</a> <a href="phase-4-5.html">Phases 4 and 5</a> <a href="open-questions.html">Open questions</a> <a href="review.html">Review</a></nav></header>
 <div class="wrap"><nav id="TOC"><ul>
 <li><a href="#system-design-full-plan"
@@ -404,10 +404,14 @@ Graphify.</li>
 <p>What the plan adds to that core:</p>
 <ul>
 <li><strong>Security.</strong> A security curriculum (module F, lessons
-F1 and F3 to F13), a "Security playbook" matrix, and a threat model,
-supply-chain controls and agent controls for the product itself.</li>
+F1 and F3 to F23) with one main lesson, F14, and sub-lessons for
+applications, infrastructure, data, and govern and respond. Each lesson
+says how to use a control, when to use it, its pros and cons, and its
+alternatives. The plan also has a "Security playbook" matrix, a threat
+model, supply-chain controls and agent controls for the product
+itself.</li>
 <li><strong>Money failure catalogue.</strong> A searchable catalogue of
-149 failures, each reproducible in the simulator, plus seven transfer
+162 failures, each reproducible in the simulator, plus seven transfer
 flows taught in module I.</li>
 <li><strong>Decimals and rounding.</strong> Lesson B7, ten catalogue
 entries and a decimal lab; the product applies the same money rules to
@@ -457,7 +461,7 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Lessons</td>
-<td>108, in 13 modules (A to K, N and Q)</td>
+<td>118, in 13 modules (A to K, N and Q)</td>
 </tr>
 <tr class="even">
 <td>Guides</td>
@@ -469,7 +473,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Failure catalogue entries</td>
-<td>149 (MF-01 to MF-151; MF-49 and MF-56 are retired)</td>
+<td>162 (MF-01 to MF-164; MF-49 and MF-56 are retired)</td>
 </tr>
 <tr class="odd">
 <td>Design Lab challenges</td>
@@ -485,7 +489,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>581</td>
+<td>608</td>
 </tr>
 <tr class="odd">
 <td>Owner decisions</td>
@@ -493,7 +497,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="even">
 <td>Estimated effort</td>
-<td>4,903 agent-hours, including 25% contingency</td>
+<td>5,131 agent-hours, including 25% contingency</td>
 </tr>
 <tr class="odd">
 <td>Estimated time to complete</td>
@@ -512,15 +516,15 @@ definition of done per phase.</li>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>89</td>
+<td>90</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>327</td>
+<td>349</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>46</td>
+<td>47</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -528,7 +532,7 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>81</td>
+<td>84</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -536,12 +540,12 @@ definition of done per phase.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>581</strong></td>
+<td><strong>608</strong></td>
 </tr>
 </tbody>
 </table>
 <p>Rows are rounded to the nearest hour; every total in this plan is the
-rounded exact sum (4,903.4375 hours), so rows may not add exactly.</p>
+rounded exact sum (5,131.25 hours), so rows may not add exactly.</p>
 <table>
 <thead>
 <tr class="header">
@@ -552,15 +556,15 @@ rounded exact sum (4,903.4375 hours), so rows may not add exactly.</p>
 <tbody>
 <tr class="odd">
 <td>Phase 0: foundation</td>
-<td>617</td>
+<td>622</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
-<td>2,906</td>
+<td>3,101</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
-<td>345</td>
+<td>350</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -568,7 +572,7 @@ rounded exact sum (4,903.4375 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td>Phase 4: best-practice sample code</td>
-<td>703</td>
+<td>727</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -576,11 +580,11 @@ rounded exact sum (4,903.4375 hours), so rows may not add exactly.</p>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>4,903</strong></td>
+<td><strong>5,131</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort split: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Every
+<p>Effort split: 3 max, 48 xhigh, 345 high, 206 medium, 6 low. Every
 task starts in status Pending.</p>
 <h3 id="identifier-scheme">Identifier scheme</h3>
 <p>Every identifier has one meaning. Agents must never guess from a bare
@@ -634,7 +638,7 @@ P.</td>
 <td><code>2c</code> Fit data</td>
 </tr>
 <tr class="even">
-<td><code>MF-01</code> to <code>MF-151</code></td>
+<td><code>MF-01</code> to <code>MF-164</code></td>
 <td>Failure catalogue entries</td>
 <td><code>MF-19</code></td>
 </tr>
@@ -993,6 +997,17 @@ constraint is the guarantee, and the labs are in Java and Kotlin. No
 decision number is new. The design record is <a
 href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/idempotency-gateway-setup.md"><code>docs/plan/research/idempotency-gateway-setup.md</code></a>.
 No task of the instruction starts before the owner says continue.</p>
+<p><strong>Security sub-lessons, the words of the owner.</strong>
+Verbatim, from the project chat on 2026-12-27: "main Security lesson
+should have sub-lessons dedicated to all Security-related(apps,
+infrastructure, data) for fintechs and banks showing audience how to
+properly use it when to use it, pros and cons, etc..". The 12 lessons of
+module F were in the plan, with no main lesson and no groups. The Fable
+lead decided under delegation: F14 as the main lesson, 4 groups, 9 more
+lessons for the gaps, and the place of the four answers in each lesson.
+No decision number is new. The design record is <a
+href="https://github.com/william-atienza/system-design/blob/main/docs/plan/research/security-lessons.md"><code>docs/plan/research/security-lessons.md</code></a>.
+No new task starts before the owner says continue.</p>
 <p><strong>Decision 3, adopted 2026-12-01.</strong> The recommended
 default is adopted: open-source and cloud products are named, and
 core-banking vendors appear only as "core banking system". Basis: the
@@ -1345,7 +1360,8 @@ advice.</td>
 <tr class="even">
 <td><code>concept</code></td>
 <td>1 and 5 to 9. Parts 2 to 4 are optional.</td>
-<td>A1, A3, A5, Q1.</td>
+<td>A1, A3, A5, Q1, F14, F20. F14 and F20 have the step
+<code>build</code> of part 4.</td>
 </tr>
 <tr class="odd">
 <td><code>application</code></td>
@@ -1363,7 +1379,7 @@ parts: stakes, worked example, template, checklist. A guide needs no
 simulation.</p>
 <h3 id="phase-1-general-system-design">Phase 1: general system
 design</h3>
-<p>Thirteen modules, 108 lessons, plus two guide sets with 10 guides.
+<p>Thirteen modules, 118 lessons, plus two guide sets with 10 guides.
 The first release slice is marked <strong>R1</strong>.</p>
 <table>
 <thead>
@@ -1428,8 +1444,15 @@ F7 Threat modelling a payment flow. F8 Zero trust and service identity.
 F9 Secure SDLC and supply chain. F10 Maker-checker and segregation of
 duties. F11 Fraud and account-takeover defences. F12 FAPI 2.0 access and
 consent for open banking. F13 Incident response for a payment
-compromise.</td>
-<td>12</td>
+compromise. <strong>Main lesson:</strong> F14 The security map: which
+control goes where, and which to build first. F15 Sessions and tokens in
+web and mobile apps. F16 Authorisation in the service. F17 The API edge:
+gateway, WAF, bot and DDoS defence. F18 Limit the reach of one breach:
+segments, private access and account boundaries. F19 Secrets and
+privileged access. F20 Choose a data protection method. F21 Data access
+and copies: roles, masked views, test data and exports. F22 A backup
+that survives the administrator. F23 Security monitoring.</td>
+<td>22</td>
 </tr>
 <tr class="odd">
 <td>G. Operations</td>
@@ -1512,7 +1535,7 @@ check.</td>
 <tr class="even">
 <td><strong>Total</strong></td>
 <td></td>
-<td><strong>108</strong></td>
+<td><strong>118</strong></td>
 </tr>
 </tbody>
 </table>
@@ -1557,6 +1580,48 @@ consent and API authorisation, and links to E2 for quotas.</li>
 <li>F6 teaches request signing. F11 teaches customer authentication and
 account-takeover defences. Module Q teaches fraud and its detection.
 None of them repeats another.</li>
+<li>F14 is the entry lesson of module F. It teaches the map and the
+order of controls, and it teaches no control. F7 is responsible for the
+method that finds threats. The Security playbook is responsible for
+frameworks for each system.</li>
+<li>F11 is responsible for the authentication of a customer and the
+step-up. F15 starts after sign-in. It teaches where the session and the
+tokens are, and how the server ends a session. F12 is responsible for
+third-party tokens.</li>
+<li>F8 is responsible for which service can call which service. F12 is
+responsible for consent and the object check of the open-banking API.
+F10 is responsible for the second person. F16 teaches the decision model
+for customers and staff: role, relation, attribute and one decision
+point.</li>
+<li>E2 is responsible for rate-limit mechanisms, and E3 is responsible
+for load shedding. F17 uses them through links. It teaches only the
+order of the edge controls, the origin lock and what the edge never
+checks.</li>
+<li>F8 is responsible for identity. F18 is responsible for reachability:
+segments, private access, the outbound path and account boundaries. F1
+is responsible for scope reduction by tokenisation. Cluster rules stay
+in F8, F9, P2-18 and P4-25.</li>
+<li>F4 is responsible for encryption keys and HSMs. F19 is responsible
+for other secrets and the path of a human administrator. F10 is
+responsible for the approval rule and the break-glass rule, and F19
+applies them through a link.</li>
+<li>F1 is responsible for tokenisation and F4 is responsible for
+envelope encryption. F20 teaches only how to select a method for a
+field. It repeats no mechanism.</li>
+<li>F5 is responsible for purpose, minimisation and retention. F16 is
+responsible for the decision in the application. F21 is responsible for
+database roles, masked views, test copies and export limits.</li>
+<li>C1 is responsible for replication and the recovery point. G3 and G4
+are responsible for failover. F22 teaches the copy that an administrator
+cannot delete, and the restore proof. It uses G1 for the rebuild through
+a link.</li>
+<li>F3 is responsible for the tamper-evident log. F13 is responsible for
+the response after an alert. F23 teaches the path from an event to an
+alert that a person reads. Q10 is responsible for alert capacity. Module
+Q watches payments, and F23 watches systems.</li>
+<li>Each lesson of module F has the step <code>build</code> in part 4.
+Its trade-off table has the rows "Main gain", "Main cost" and "Select it
+when".</li>
 <li>D7 teaches what a data format does when a schema changes, and how to
 select a format. J3 teaches a change of meaning with no schema change,
 and the agreement between teams. G5 is responsible for expand and
@@ -1831,8 +1896,9 @@ or no-go review.</td>
 </tr>
 <tr class="even">
 <td>1d Security curriculum</td>
-<td>Security notes, the playbook, F7 to F13 and the threat overlay.</td>
-<td>M2 notes; M3b lessons</td>
+<td>Security notes, the playbook, F7 to F23, the module F page and the
+threat overlay.</td>
+<td>M2 notes; F7 to F14 in M3b; F15 to F23 in M3c</td>
 </tr>
 <tr class="odd">
 <td>1e Transfer flows and race controls</td>
@@ -2023,7 +2089,7 @@ operations</td>
 <tr class="odd">
 <td>M3b</td>
 <td>5. Security</td>
-<td>F7 to F13, with the Security playbook</td>
+<td>F7 to F13, with the Security playbook, then F14</td>
 </tr>
 <tr class="even">
 <td>M3b</td>
@@ -2057,24 +2123,29 @@ Kubernetes</td>
 <td>N1 to N4, then N5, then G7, then G8</td>
 </tr>
 <tr class="even">
+<td>M3c</td>
+<td>11b. Security sub-lessons</td>
+<td>F20, F15 to F19, then F21 to F23</td>
+</tr>
+<tr class="odd">
 <td>M3d</td>
 <td>12. Fraud and detection, then the credit model</td>
 <td>Q1 to Q12, with the Detection bench, then N6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>M3e</td>
 <td>13. Sanctions and monitoring</td>
 <td>Q13 to Q16</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>M3f</td>
 <td>14. Identity checks and deepfake defence</td>
 <td>Q17 to Q22, Q25, Q23, Q24</td>
 </tr>
 </tbody>
 </table>
-<p>M3a ships 29 lessons, M3b ships 23, M3c ships 20, M3d ships 13, M3e
-ships 4 and M3f ships 9. With the ten R1 lessons, that is 108.</p>
+<p>M3a ships 29 lessons, M3b ships 24, M3c ships 29, M3d ships 13, M3e
+ships 4 and M3f ships 9. With the ten R1 lessons, that is 118.</p>
 <h3 id="phase-2-design-to-technology-fit">Phase 2: design to technology
 fit</h3>
 <p>Question answered: "We run this stack. Which designs fit, and by
@@ -2199,8 +2270,9 @@ implement it; the in-browser runner.</td>
 <td>4d Expansion</td>
 <td>Transfer, decimal, front-end, secure-coding, infrastructure, cloud,
 payment router, reconciliation run, pod lifecycle, credit decision,
-credit model, idempotency check, fitness-function, modernisation and
-financial-crime labs; the benchmark; then remaining R1 designs.</td>
+credit model, idempotency check, data access, restore drill,
+fitness-function, modernisation and financial-crime labs; the benchmark;
+then remaining R1 designs.</td>
 </tr>
 </tbody>
 </table>
@@ -2325,7 +2397,7 @@ needs a ruling by the Product and Team Lead.</p>
 <tbody>
 <tr class="odd">
 <td>Object store</td>
-<td>F3, F5, G1, G7, I5, Q20</td>
+<td>F3, F5, F22, G1, G7, I5, Q20</td>
 <td>Amazon S3</td>
 <td>Azure Blob Storage</td>
 <td>No public access, TLS only, a customer-managed key and a region
@@ -2337,7 +2409,7 @@ file; data in a region that is not permitted</td>
 </tr>
 <tr class="even">
 <td>API gateway</td>
-<td>A2, E2, F12</td>
+<td>A2, E2, F12, F17</td>
 <td>Amazon API Gateway</td>
 <td>Azure API Management</td>
 <td>A throttle and a quota for each client, an authoriser on each route,
@@ -2348,7 +2420,7 @@ MF-18 (a timeout is an unknown outcome)</td>
 </tr>
 <tr class="odd">
 <td>Key service</td>
-<td>F4</td>
+<td>F4, F20</td>
 <td>AWS Key Management Service</td>
 <td>Azure Key Vault</td>
 <td>Rotation, a waiting time before deletion, an administrator role that
@@ -4790,9 +4862,9 @@ has been exercised once, and the merge queue and status automation work.
 </tr>
 <tr class="even">
 <td>Phase 1</td>
-<td>1. All 108 lessons and the four NM guides are wired, with golden
+<td>1. All 118 lessons and the four NM guides are wired, with golden
 traces committed. 2. Every model has property tests in both directions
-over 1,000 seeds. 3. All 149 catalogue entries are reproducible and
+over 1,000 seeds. 3. All 162 catalogue entries are reproducible and
 linked to a lesson. 4. Every lesson has passed the QA, accessibility,
 SME and security gates, and carries a verification sign-off or a visible
 "unreviewed" badge. 5. The graph has no broken link or orphan, and open
@@ -5079,19 +5151,19 @@ label.</li>
 <td>Phase 0: foundation</td>
 <td>6</td>
 <td>9</td>
-<td>89</td>
+<td>90</td>
 </tr>
 <tr class="even">
 <td>Phase 1: general system design</td>
 <td>9</td>
 <td>14</td>
-<td>327</td>
+<td>349</td>
 </tr>
 <tr class="odd">
 <td>Phase 2: design to technology fit</td>
 <td>6</td>
 <td>8</td>
-<td>46</td>
+<td>47</td>
 </tr>
 <tr class="even">
 <td>Phase 3: technology to design fit</td>
@@ -5103,7 +5175,7 @@ label.</li>
 <td>Phase 4: best-practice sample code</td>
 <td>4</td>
 <td>7</td>
-<td>81</td>
+<td>84</td>
 </tr>
 <tr class="even">
 <td>Phase 5: Design Lab</td>
@@ -5115,7 +5187,7 @@ label.</li>
 <td><strong>Total</strong></td>
 <td><strong>34</strong></td>
 <td><strong>47</strong></td>
-<td><strong>581</strong></td>
+<td><strong>608</strong></td>
 </tr>
 </tbody>
 </table>
@@ -5141,15 +5213,15 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M3a</td>
-<td>57</td>
+<td>58</td>
 </tr>
 <tr class="odd">
 <td>M3b</td>
-<td>42</td>
+<td>48</td>
 </tr>
 <tr class="even">
 <td>M3c</td>
-<td>69</td>
+<td>85</td>
 </tr>
 <tr class="odd">
 <td>M3d</td>
@@ -5165,11 +5237,11 @@ label.</li>
 </tr>
 <tr class="even">
 <td>M4</td>
-<td>61</td>
+<td>62</td>
 </tr>
 <tr class="odd">
 <td>M5</td>
-<td>75</td>
+<td>78</td>
 </tr>
 <tr class="even">
 <td>After M5</td>
@@ -5185,12 +5257,12 @@ label.</li>
 </tr>
 <tr class="odd">
 <td><strong>Total</strong></td>
-<td><strong>581</strong></td>
+<td><strong>608</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Effort: 3 max, 47 xhigh, 329 high, 196 medium, 6 low. Models: 142
-Fable 5.2, 163 Opus 5.5, 269 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
+<p>Effort: 3 max, 48 xhigh, 345 high, 206 medium, 6 low. Models: 153
+Fable 5.2, 169 Opus 5.5, 279 Sonnet 5.5, 1 Sonnet 5.6, 6 Haiku 5.5. The
 three <code>max</code> tasks are P0-05, P0-10 and P1-04.</p>
 <h3 id="phase-0-foundation-1">Phase 0: foundation</h3>
 <h4 id="sub-phase-0a-governance-and-repository">Sub-phase 0a Governance
@@ -5830,6 +5902,20 @@ criminal.</td>
 <td>P0-91</td>
 <td>M3f</td>
 <td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P0-98</td>
+<td>Schema and compiler: an optional <code>group</code> in
+<code>lesson.toml</code>, the group list of a module, and the
+<code>sdc check</code> rule for the step <code>build</code> and the 3
+trade-off rows in module F.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>P1-350</td>
+<td>M3b</td>
+<td>4.3 h</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -7754,7 +7840,7 @@ F1.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>xhigh</td>
-<td>P1-35, P1-108</td>
+<td>P1-35, P1-108, P1-350</td>
 <td>M3a</td>
 <td>18.8 h</td>
 <td>Pending</td>
@@ -8657,7 +8743,7 @@ FAPI flow, incident timeline.</td>
 <td>Fintech Domain SME and Content Author</td>
 <td>Fable 5.2</td>
 <td>xhigh</td>
-<td>P1-48, P1-50, P1-51</td>
+<td>P1-48, P1-50, P1-51, P1-350</td>
 <td>M3b</td>
 <td>18.8 h</td>
 <td>Pending</td>
@@ -8693,7 +8779,7 @@ playbook.</td>
 <td>Security and Compliance Reviewer</td>
 <td>Opus 5.5</td>
 <td>high</td>
-<td>P1-47, P1-52, P1-44, P1-117</td>
+<td>P1-47, P1-52, P1-44, P1-117, P1-354</td>
 <td>M3b</td>
 <td>8.6 h</td>
 <td>Pending</td>
@@ -8708,6 +8794,277 @@ control links; triage.</td>
 <td>P1-45, P0-38</td>
 <td>M3b</td>
 <td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-350</td>
+<td>Authoring guide: the four asks for each module F lesson, the step
+<code>build</code>, the 3 trade-off rows and the checklist lines.</td>
+<td>Technical Writer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P0-22</td>
+<td>M3a</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-351</td>
+<td>Module F page: F14 first, then 4 groups in reading order. The group
+name is beside the lesson title. F15 to F23 show as planned until they
+are live.</td>
+<td>Senior Front-End Developer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P0-98</td>
+<td>M3b</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-355</td>
+<td>Knowledge notes for the sources of F14 to F23, with version, source
+and review date. Close the "Not read" list of the design record.</td>
+<td>Knowledge Curator</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-43</td>
+<td>M3b</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-352</td>
+<td>Script for F14: the map, the baseline, the order table and the step
+<code>build</code>. Catalogue entry MF-152. Cloud rows with names
+only.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-350, P1-50, P1-52, P1-355</td>
+<td>M3b</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-353</td>
+<td>Scene and motion specification for F14: 9 boxes in the trust zones,
+a mark for each control, and links to lessons.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-352, P1-48</td>
+<td>M3b</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-354</td>
+<td>Wire F14: bindings to the model of F7, stills and golden traces, and
+the 3 cloud pages.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-353, P1-49, P1-50, P1-351</td>
+<td>M3b</td>
+<td>3.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-356</td>
+<td>Models for F15, F16 and F17: session and token states, one decision
+point, and the edge chain. Each has the naive design, the fix and the
+alternatives.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-50, P1-51</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-357</td>
+<td>Models for F18, F19 and F22: reachability with guardrails, the life
+of a secret with timed access, and a backup vault with a restore
+check.</td>
+<td>Principal Software Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-50, P1-108, P1-36</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-358</td>
+<td>Models for F20, F21 and F23: field classes and protection methods,
+database roles and copies, and the path from an event to an alert.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-108, P1-51</td>
+<td>M3c</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-359</td>
+<td>Scripts for F15 to F19, all nine parts, with the build table and the
+trade-off rows. Catalogue entries MF-153 to MF-158.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>xhigh</td>
+<td>P1-350, P1-356, P1-357, P1-52, P1-48, P1-355</td>
+<td>M3c</td>
+<td>18.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-360</td>
+<td>Scripts for F20 to F23, with the method table of F20, the build
+tables and the trade-off rows. Catalogue entries MF-159 to MF-164.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-350, P1-357, P1-358, P1-37, P1-52, P1-355</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-361</td>
+<td>Cloud rows for F15, F16 and F17: new jobs, a claim for each run, and
+a source for each name.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-359, P1-311, P1-320</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-362</td>
+<td>Cloud rows for F18, F19 and F22: guardrails, private access,
+secrets, timed access and backup vaults, with a source for each
+name.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-359, P1-360, P1-311, P1-320</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-363</td>
+<td>Cloud rows for F20, F21 and F23: data discovery, control plane logs
+and detection, with a source for each name.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-360, P1-311, P1-320</td>
+<td>M3c</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-364</td>
+<td>Scenes and motion specifications for F15 to F19 in the threat
+grammar.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-359, P1-48, P1-12</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-365</td>
+<td>Scenes and motion specifications for F20 to F23 in the threat
+grammar.</td>
+<td>Motion and Visual Designer</td>
+<td>Fable 5.2</td>
+<td>medium</td>
+<td>P1-360, P1-48, P1-12</td>
+<td>M3c</td>
+<td>4.7 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-366</td>
+<td>Wire F15 to F23, one sub-issue for each lesson: bindings, scenarios,
+faults, golden traces and the 3 cloud pages.</td>
+<td>Product Engineer</td>
+<td>Sonnet 5.5</td>
+<td>medium</td>
+<td>P1-356 to P1-358, P1-361 to P1-365, P1-49, P1-351</td>
+<td>M3c</td>
+<td>33.8 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-367</td>
+<td>Property tests for the 9 models and entries MF-152 to MF-164: both
+directions, 1,000 seeds.</td>
+<td>QA and QE Lead</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-356 to P1-360</td>
+<td>M3c</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-368</td>
+<td>SME gate for F15 to F23, entries MF-153 to MF-164 and the cloud
+claims. The Platform Engineer co-signs F17 to F19 and F22. The
+Application Security Engineer co-signs F15 and F16.</td>
+<td>Fintech SME Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-366, P1-367</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-369</td>
+<td>Compliance wording and content-safety review of F15 to F23, their
+entries and their cloud pages.</td>
+<td>Security and Compliance Reviewer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P1-368, P1-44</td>
+<td>M3c</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P1-370</td>
+<td>Adversarial read of F15 to F23: try to use each lesson, marker and
+compare view as attack guidance. Co-sign or return findings.</td>
+<td>Security Red-Team Reviewer</td>
+<td>Fable 5.2</td>
+<td>high</td>
+<td>P1-369</td>
+<td>M3c</td>
+<td>9.4 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P1-371</td>
+<td>Accessibility pass on F15 to F23 and their cloud pages: tables, the
+step <code>build</code>, threat markers, transcript and reduced
+motion.</td>
+<td>Accessibility Reviewer</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P1-366</td>
+<td>M3c</td>
+<td>7.5 h</td>
 <td>Pending</td>
 </tr>
 </tbody>
@@ -8849,7 +9206,7 @@ agents.</td>
 <td>Fintech SME Reviewer</td>
 <td>Fable 5.2</td>
 <td>high</td>
-<td>P1-67, P1-117, P1-41</td>
+<td>P1-67, P1-117, P1-41, P1-354</td>
 <td>M3b</td>
 <td>9.4 h</td>
 <td>Pending</td>
@@ -8872,7 +9229,7 @@ regulatory claim remains.</td>
 <td>Accessibility Reviewer</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
-<td>P1-68, P1-67, P1-117, P1-41</td>
+<td>P1-68, P1-67, P1-117, P1-41, P1-354</td>
 <td>M3b</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -9618,7 +9975,7 @@ trade-off tables.</td>
 <td>Sonnet 5.5</td>
 <td>medium</td>
 <td>P1-41, P1-67, P1-89, P1-97, P1-110, P1-117, P1-133, P1-273, P1-297,
-P1-325, P1-335</td>
+P1-325, P1-335, P1-354, P1-366</td>
 <td>M3c</td>
 <td>3.8 h</td>
 <td>Pending</td>
@@ -11518,6 +11875,19 @@ runtimes (Docker, Podman, Buildah) against R1 and module F designs.</td>
 <td>Pending</td>
 </tr>
 <tr class="odd">
+<td>P2-65</td>
+<td>Fit notes for the designs of F15 to F23 against secrets managers,
+policy engines, gateways and WAFs, identity providers, backup stores and
+log platforms.</td>
+<td>Fintech Domain SME and Content Author</td>
+<td>Opus 5.5</td>
+<td>medium</td>
+<td>P2-01, P2-18, P1-359, P1-360</td>
+<td>M4</td>
+<td>4.3 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
 <td>P2-52</td>
 <td>Author security fit notes and a mobile stack note for Swift on iOS,
 with Kotlin on Android parity: secure storage, pinning, step-up signing
@@ -11530,7 +11900,7 @@ and app attestation.</td>
 <td>8.6 h</td>
 <td>Pending</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>P2-17</td>
 <td>Independent review of all security fit ratings.</td>
 <td>Security and Compliance Reviewer</td>
@@ -13111,6 +13481,44 @@ secret, no real account id and no deploy step.</td>
 <td>Pending</td>
 </tr>
 <tr class="even">
+<td>P4-100</td>
+<td>Data access lab on PostgreSQL in Java: roles, row-level security, a
+masked view, an export limit and a masked test copy. The failing tests
+for MF-160 and MF-161 come first.</td>
+<td>Lab Engineer (Java)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-17, P1-358</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
+<td>P4-101</td>
+<td>Restore drill lab in Java: a restore into an empty PostgreSQL, the
+ledger checks and the rebuild of the gap. The failing test for MF-163
+comes first.</td>
+<td>Lab Engineer (Java)</td>
+<td>Sonnet 5.5</td>
+<td>high</td>
+<td>P4-02, P4-03, P4-17, P1-357</td>
+<td>M5</td>
+<td>7.5 h</td>
+<td>Pending</td>
+</tr>
+<tr class="even">
+<td>P4-102</td>
+<td>Expert and security review of the data access and restore labs: no
+real data, no secret, correct checks and idiom.</td>
+<td>Application Security Engineer</td>
+<td>Opus 5.5</td>
+<td>high</td>
+<td>P4-100, P4-101</td>
+<td>M5</td>
+<td>8.6 h</td>
+<td>Pending</td>
+</tr>
+<tr class="odd">
 <td>P4-21</td>
 <td>Link labs to ASVS control notes; re-run the coverage audit.</td>
 <td>Knowledge Curator</td>
@@ -14186,7 +14594,7 @@ principle is taught as a slogan.</p>
 <tbody>
 <tr class="odd">
 <td>Defence in depth</td>
-<td>F7, then every module F scene</td>
+<td>F14 and F7, then every module F scene</td>
 </tr>
 <tr class="even">
 <td>Zero trust and service identity</td>
@@ -14194,7 +14602,7 @@ principle is taught as a slogan.</p>
 </tr>
 <tr class="odd">
 <td>Least privilege</td>
-<td>F8, F10</td>
+<td>F8, F10, F16, F19, F21</td>
 </tr>
 <tr class="even">
 <td>Secure defaults</td>
@@ -14220,7 +14628,7 @@ F11</td>
 </tr>
 <tr class="odd">
 <td>Secrets never in code</td>
-<td>F4, F9, Phase 4 labs</td>
+<td>F4, F9, F19, Phase 4 labs</td>
 </tr>
 <tr class="even">
 <td>Key rotation</td>
@@ -14228,7 +14636,7 @@ F11</td>
 </tr>
 <tr class="odd">
 <td>Tokenisation versus encryption</td>
-<td>F1, with compare mode</td>
+<td>F1, with compare mode; F20 for the selection</td>
 </tr>
 <tr class="even">
 <td>Segregation of duties and maker-checker</td>
@@ -14240,13 +14648,99 @@ F11</td>
 </tr>
 <tr class="even">
 <td>Detect, respond and report</td>
-<td>F13, linked to G1</td>
+<td>F23, then F13, linked to G1</td>
+</tr>
+<tr class="odd">
+<td>Limit the reach of one breach</td>
+<td>F18</td>
+</tr>
+<tr class="even">
+<td>Recover from a clean copy</td>
+<td>F22</td>
 </tr>
 </tbody>
 </table>
-<p>Module F holds twelve lessons: F1 and F3 to F6 from the core plan,
-and F7 to F13 below. F2 is retired. Its open-banking content is merged
-into F12. Phase 1 holds 108 lessons in total.</p>
+<p>Module F holds 22 lessons: F1 and F3 to F6 from the core plan, and F7
+to F23 below. F2 is retired. Its open-banking content is merged into
+F12. Phase 1 holds 118 lessons in total.</p>
+<p>F14 is the main lesson. The other lessons are its sub-lessons, in 4
+groups (owner request of 2026-12-27). The new lessons are in bold.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Order</th>
+<th>Group</th>
+<th>Lessons (new in bold)</th>
+<th>Question of the group</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Start here</td>
+<td><strong>F14</strong></td>
+<td>Which control goes where, and which first?</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Applications</td>
+<td>F11, <strong>F15</strong>, <strong>F16</strong>, F12, F6, F10</td>
+<td>Who is this, what can this person do, and can we prove the
+request?</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Infrastructure</td>
+<td><strong>F17</strong>, F8, <strong>F18</strong>,
+<strong>F19</strong></td>
+<td>What can reach the service, and what can the service reach?</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Data</td>
+<td><strong>F20</strong>, F1, F4, <strong>F21</strong>, F5, F3,
+<strong>F22</strong></td>
+<td>What is stored, who can read it, and can we get it back?</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Govern and respond</td>
+<td>F7, F9, <strong>F23</strong>, F13</td>
+<td>How do we find threats, ship safely, see an attack and respond?</td>
+</tr>
+</tbody>
+</table>
+<p>Each lesson of module F gives four answers, in the anatomy parts that
+exist:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Question of the reader</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>How do I use it?</td>
+<td>Part 4 ends with the step <code>build</code>: the order, the part
+and one test for each row</td>
+</tr>
+<tr class="even">
+<td>When do I use it, and when not?</td>
+<td>The row "Select it when" of part 6, part 7, and the questions of
+part 9</td>
+</tr>
+<tr class="odd">
+<td>What are the pros and cons?</td>
+<td>The rows "Main gain" and "Main cost" of part 6</td>
+</tr>
+<tr class="even">
+<td>What are the alternatives?</td>
+<td>Part 5. Each alternative has a sentence that starts "Better
+when"</td>
+</tr>
+</tbody>
+</table>
 <table>
 <thead>
 <tr class="header">
@@ -14300,6 +14794,69 @@ four-phase lifecycle named as legacy; contain, reconcile, notify;
 evidence handling</td>
 <td>A slow response turns one breach into a reportable systemic
 loss.</td>
+</tr>
+<tr class="even">
+<td>F14 The security map</td>
+<td>The map of controls on a payment path; a baseline; the order by
+money at risk</td>
+<td>A firm buys a WAF, and an intruder uses a password from a code
+repository.</td>
+</tr>
+<tr class="odd">
+<td>F15 Sessions and tokens in web and mobile apps</td>
+<td>Backend for the frontend, a session that the server can end,
+one-time refresh tokens, storage on a phone</td>
+<td>A session stays good after the customer signs out.</td>
+</tr>
+<tr class="even">
+<td>F16 Authorisation in the service</td>
+<td>Role, relation and attribute; one decision point with default deny;
+a decision log</td>
+<td>A clerk of one company pays from the account of a different
+company.</td>
+</tr>
+<tr class="odd">
+<td>F17 The API edge</td>
+<td>Flood defence, WAF, gateway, schema and route list; what the edge
+never checks</td>
+<td>Many senders below each limit stop the sign-in for all
+customers.</td>
+</tr>
+<tr class="even">
+<td>F18 Limit the reach of one breach</td>
+<td>Account split, guardrails, segments, private endpoints, one outbound
+path</td>
+<td>A reporting service sends card records to an unknown host.</td>
+</tr>
+<tr class="odd">
+<td>F19 Secrets and privileged access</td>
+<td>Secrets store, rotation with overlap, access for a limited time,
+break-glass</td>
+<td>A former contractor knows the production password.</td>
+</tr>
+<tr class="even">
+<td>F20 Choose a data protection method</td>
+<td>Disk, field encryption, token, mask and keyed hash against each
+threat</td>
+<td>An encrypted database gives clear text to a stolen account.</td>
+</tr>
+<tr class="odd">
+<td>F21 Data access and copies</td>
+<td>Database roles, row-level security, masked views, export limit,
+masked test data</td>
+<td>A copy for a load test exposes customer records.</td>
+</tr>
+<tr class="even">
+<td>F22 A backup that survives the administrator</td>
+<td>Separate vault, retention lock, key path, restore drill with ledger
+checks</td>
+<td>An intruder deletes the backups with the administrator rights.</td>
+</tr>
+<tr class="odd">
+<td>F23 Security monitoring</td>
+<td>Central events, one rule or more for each top threat, an owner for
+each alert, test events</td>
+<td>An intruder works for 21 days, and no person reads an alert.</td>
 </tr>
 </tbody>
 </table>
@@ -14725,8 +15282,8 @@ additions for M2 and M5 are in the milestone table.</p>
 <h3 id="s11-tasks">S11. Tasks</h3>
 <p>All security tasks are in "Epics and tasks per phase": E0.9 for the
 product, E1.7 for the curriculum, E2.5 for fit data, E3.4 for the
-export, and E4.1, E4.4 and E4.6 for labs. No security task uses
-<code>max</code> effort.</p>
+export, and E4.1, E4.4 and E4.6 for labs. E4.6 has also the data access
+and restore labs. No security task uses <code>max</code> effort.</p>
 <h3 id="s12-risks">S12. Risks</h3>
 <table>
 <thead>
@@ -14752,8 +15309,8 @@ no pass or fail language</td>
 <tr class="odd">
 <td>Security lessons help attackers</td>
 <td>Reputational harm</td>
-<td>Content safety rules in S4; review in P1-54; defences and effects
-only</td>
+<td>Content safety rules in S4; review in P1-54, P1-369 and P1-370;
+defences and effects only</td>
 </tr>
 <tr class="even">
 <td>An agent is manipulated or over-privileged</td>
@@ -14779,11 +15336,11 @@ product, not an appendix. Every entry reproduces in the simulator with a
 named fault and a seed. Every entry links to the lesson that fixes it.
 It is also an entry point: teams search it by symptom during an
 incident.</p>
-<p>The catalogue has 149 live entries. MF-01 to MF-45 and MF-132 to
-MF-143 are below. MF-46 to MF-57 are in the decimal subsection, where
-MF-49 and MF-56 are retired. MF-58 to MF-72 and MF-144 to MF-151 are in
-"Core banking products". MF-73 to MF-131 are in "Financial crime
-detection (module Q)".</p>
+<p>The catalogue has 162 live entries. MF-01 to MF-45, MF-132 to MF-143
+and MF-152 to MF-164 are below. MF-46 to MF-57 are in the decimal
+subsection, where MF-49 and MF-56 are retired. MF-58 to MF-72 and MF-144
+to MF-151 are in "Core banking products". MF-73 to MF-131 are in
+"Financial crime detection (module Q)".</p>
 <p>Scope is international. Rails are named generically, with Philippine
 examples in brackets. Rail-specific rules carry the tag "(verify with
 SME)" and pass the SME Verifier gate before release.</p>
@@ -15617,6 +16174,182 @@ retry goes to a different pod.</td>
 <td>The key and the outcome in the database, in the transaction of the
 debit.</td>
 <td>G8, B1, A4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Security controls</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Failure</th>
+<th>How it happens</th>
+<th>Symptom</th>
+<th>Hard to see</th>
+<th>Why hard to see</th>
+<th>Fix patterns</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MF-152</td>
+<td>Controls bought in the wrong order</td>
+<td>The team adds the controls that it knows. No map shows a layer with
+no control.</td>
+<td>An intruder uses the layer that has no control.</td>
+<td>Yes</td>
+<td>Each control that exists passes its test.</td>
+<td>A map of controls on the payment path; a baseline first; then the
+order of the threat model.</td>
+<td>F14, F7</td>
+</tr>
+<tr class="even">
+<td>MF-153</td>
+<td>A stolen session stays good after sign-out</td>
+<td>The browser holds long-lived tokens. Sign-out deletes the local copy
+only.</td>
+<td>Payments come from a session that the customer ended.</td>
+<td>Yes</td>
+<td>The requests carry a good token.</td>
+<td>Tokens on the server; a session record that the server can end;
+one-time refresh tokens.</td>
+<td>F15, F11</td>
+</tr>
+<tr class="odd">
+<td>MF-154</td>
+<td>A role with no "whose"</td>
+<td>The service checks the role of the user and not the relation to the
+account, or not the limit.</td>
+<td>A user reads or pays from an account of a different customer or
+company.</td>
+<td>Yes</td>
+<td>Each request has a good sign-in and a good role.</td>
+<td>One decision point with default deny; a relation check; attribute
+limits; a decision log.</td>
+<td>F16, F12</td>
+</tr>
+<tr class="even">
+<td>MF-155</td>
+<td>A path that goes round the edge</td>
+<td>The service has a public address, or a second route does not pass
+the gateway.</td>
+<td>Requests arrive with no schema check and no quota.</td>
+<td>Partly</td>
+<td>The gateway logs show nothing.</td>
+<td>Origin lock; a route list; the service repeats its own checks.</td>
+<td>F17, F18</td>
+</tr>
+<tr class="odd">
+<td>MF-156</td>
+<td>A flood below each client limit</td>
+<td>Many senders each stay below the client quota. The sum is above the
+capacity.</td>
+<td>Sign-in or payments stop for all customers.</td>
+<td>No</td>
+<td>The outage is visible. Its cause looks like a peak.</td>
+<td>Flood defence before the gateway; a reserved share for payment
+routes.</td>
+<td>F17, E2, E3</td>
+</tr>
+<tr class="even">
+<td>MF-157</td>
+<td>A flat network</td>
+<td>Each service can connect to each store and to the internet.
+Production and test share one account.</td>
+<td>A breach of a small service reads regulated data and sends it
+out.</td>
+<td>Yes</td>
+<td>The traffic uses permitted routes.</td>
+<td>Account split; guardrails; segments with default deny; an outbound
+list.</td>
+<td>F18, F8</td>
+</tr>
+<tr class="odd">
+<td>MF-158</td>
+<td>A shared password that never changes</td>
+<td>One static secret is in a file. Many persons know it.</td>
+<td>A change has no named person. A person who left still has
+access.</td>
+<td>Yes</td>
+<td>The sign-in is successful and looks normal.</td>
+<td>A secrets store with short-lived credentials; access for a limited
+time; a session record.</td>
+<td>F19, F4, F10</td>
+</tr>
+<tr class="even">
+<td>MF-159</td>
+<td>Disk encryption taken for data protection</td>
+<td>Only the storage is encrypted. Each database account reads clear
+text.</td>
+<td>A stolen query credential returns full personal data.</td>
+<td>Yes</td>
+<td>The control list says "encrypted".</td>
+<td>A method for each field class; field encryption or a token for the
+top class.</td>
+<td>F20, F1, F4</td>
+</tr>
+<tr class="odd">
+<td>MF-160</td>
+<td>Real customer data in a test system</td>
+<td>A team copies production data for a test. The test system has weaker
+rules.</td>
+<td>Personal data leaks from a system that nobody watches.</td>
+<td>Yes</td>
+<td>The copy is a routine job.</td>
+<td>A test data pipeline; a guardrail that refuses the copy; a scan of
+test stores.</td>
+<td>F21, F5, F18</td>
+</tr>
+<tr class="even">
+<td>MF-161</td>
+<td>An export that nobody sees</td>
+<td>A person or a service account reads a full table. No limit and no
+alert exist.</td>
+<td>A full customer list leaves the bank.</td>
+<td>Yes</td>
+<td>Each row read is permitted.</td>
+<td>One role for each service; masked views; an export limit with
+approval and an alert.</td>
+<td>F21, F23</td>
+</tr>
+<tr class="odd">
+<td>MF-162</td>
+<td>The backup shares the fate of production</td>
+<td>Backups are in the production account. The production administrator
+can delete them. A replica copies each change.</td>
+<td>After an attack, no clean copy exists.</td>
+<td>Yes</td>
+<td>Each backup job is green until the attack.</td>
+<td>A vault in a separate account; a retention lock; more than one
+person for a vault change.</td>
+<td>F22, C1, G3</td>
+</tr>
+<tr class="even">
+<td>MF-163</td>
+<td>A backup that nobody restored</td>
+<td>No restore drill runs. The key, the order of steps or the time is
+unknown.</td>
+<td>The restore fails or takes days. The ledger does not balance after
+it.</td>
+<td>Yes</td>
+<td>The backup job reports success.</td>
+<td>A scheduled restore in a clean environment; ledger checks; a rebuild
+of the gap with reconciliation.</td>
+<td>F22, G1, F4</td>
+</tr>
+<tr class="odd">
+<td>MF-164</td>
+<td>An alert that no person received</td>
+<td>Logs exist in each system. No rule reads them, a source stopped, or
+the alert has no owner.</td>
+<td>An intruder works for weeks. A customer complaint is the first
+sign.</td>
+<td>Yes</td>
+<td>Nothing fails.</td>
+<td>Central events; a rule for each top threat; a test event for each
+rule; an owner and an on-call route.</td>
+<td>F23, F3, F13</td>
 </tr>
 </tbody>
 </table>
@@ -21121,11 +21854,12 @@ account. A level rises only on a stored evidence record.</td>
 <p>Q25 also reproduces two entries through links: MF-112 for results of
 different sessions and MF-121 for a sample with no capture-origin
 evidence. P1-246 adds those links.</p>
-<p>With these, the catalogue has 149 live entries: MF-01 to MF-151,
+<p>With these, the catalogue has 162 live entries: MF-01 to MF-164,
 without the retired MF-49 and MF-56. MF-132 to MF-134 are for lesson D7,
 MF-135 to MF-138 for lesson G7, MF-139 to MF-143 for lesson G8, MF-144
-to MF-147 for lesson N5, and MF-148 to MF-151 for lesson N6. Each new
-entry has <code>status: planned</code> until its lesson exists.</p>
+to MF-147 for lesson N5, MF-148 to MF-151 for lesson N6, and MF-152 to
+MF-164 for lessons F14 to F23. Each new entry has
+<code>status: planned</code> until its lesson exists.</p>
 <h3 id="content-safety-rules">Content safety rules</h3>
 <p>The rule of the plan in S4 stays. Lessons show defences and failure
 effects. They never show working exploit payloads, real bypass steps for
@@ -22722,7 +23456,7 @@ not professional advice" note on every page, and a public "report an
 error" link that opens an issue</td>
 </tr>
 <tr class="even">
-<td>The plan is large: 581 tasks and 108 lessons</td>
+<td>The plan is large: 608 tasks and 118 lessons</td>
 <td>Later milestones slip or thin out</td>
 <td>M3 split into six gated parts; Release 1 fixed at ten lessons; leads
 re-rank after each milestone</td>
@@ -23140,7 +23874,7 @@ in parallel. P0-79 counts six reviews, one per milestone exit.</p>
 <tbody>
 <tr class="odd">
 <td>Total effort</td>
-<td>4,903 agent-hours</td>
+<td>5,131 agent-hours</td>
 </tr>
 <tr class="even">
 <td>Critical path (unlimited agents)</td>
@@ -23237,7 +23971,7 @@ defaulted.</td>
 </tr>
 <tr class="even">
 <td>M3a Core curriculum</td>
-<td>57</td>
+<td>58</td>
 <td>The rest of modules A to G: 29 lessons in four batches, starting
 with B7. Shared foundation for guides. Policy extraction (P5-01, P5-02).
 The payload inspector (P1-278 to P1-288). The payment router as its
@@ -23245,40 +23979,42 @@ parts in G3 and G4 (P1-289 to P1-293). The cloud view and its pilot, A1,
 B3 and E2 (P1-302 to P1-311).</td>
 <td>Each batch passes the same gates as R1. Golden traces unchanged by
 the extraction. Decisions 7, 9 and 12 closed or defaulted at entry.</td>
-<td>589 h; days 2.4 to 11.7</td>
+<td>593 h; days 2.4 to 11.7</td>
 </tr>
 <tr class="odd">
 <td>M3b Security, flows and systems</td>
-<td>42</td>
-<td>F7 to F13 and the Security playbook. Module I, B4 and the race
-explorer. H1 to H6. Fit rubric and "Explore the map". The cloud view of
-the other published lessons (P1-312 to P1-320), only after the owner's
-word. The provider icons on the boxes (P1-330). The service options with
-pros and cons (P1-331).</td>
+<td>48</td>
+<td>F7 to F13, the Security playbook, and F14 as the main security
+lesson. Module I, B4 and the race explorer. H1 to H6. Fit rubric and
+"Explore the map". The cloud view of the other published lessons (P1-312
+to P1-320), only after the owner's word. The provider icons on the boxes
+(P1-330). The service options with pros and cons (P1-331).</td>
 <td>Each batch passes the same gates as R1. Every "(verify with SME)"
 tag in shipped content is cleared or badged. Graph has no broken links
 or orphans. Graphify audit triaged; advisory only.</td>
-<td>455 h; days 2.1 to 12.2</td>
+<td>484 h; days 2.1 to 12.2</td>
 </tr>
 <tr class="even">
 <td>M3c Extension modules</td>
-<td>69</td>
+<td>85</td>
 <td>Napkin math with the calculator. Lesson D7 on data formats. Lesson
 G7 on the reconciliation design. Lesson G8 on Kubernetes. Modules J, K
-and N, without N6. Lesson N5 on the credit decision. Cheat sheets. One
-additional language if chosen.</td>
-<td>Each batch passes the same gates as R1. All 82 lessons of modules A
-to K and N, without N6, live. The 70 entries from MF-01 to MF-72 and the
-16 entries MF-132 to MF-147 live. Worked examples recomputed by
-<code>napkin</code>.</td>
-<td>536 h; days 1.6 to 12.4</td>
+and N, without N6. Lesson N5 on the credit decision. The security
+sub-lessons F15 to F23. Cheat sheets. One additional language if
+chosen.</td>
+<td>Each batch passes the same gates as R1. All 92 lessons of modules A
+to K and N, without N6, live. The 70 entries from MF-01 to MF-72, the 16
+entries MF-132 to MF-147 and the 13 entries MF-152 to MF-164 live. The
+content-safety review and the Red-Team co-sign of F15 to F23 are
+recorded. Worked examples recomputed by <code>napkin</code>.</td>
+<td>702 h; days 1.6 to 13.3</td>
 </tr>
 <tr class="odd">
 <td>M3d Fraud and detection</td>
 <td>37</td>
 <td>Q1 to Q12 of module Q, the Detection bench, the Python reference
 trainer. Lesson N6 on AI for the credit model.</td>
-<td>Q1 to Q12, N6 and 111 catalogue entries live. Committed model tables
+<td>Q1 to Q12, N6 and 124 catalogue entries live. Committed model tables
 reproduce. Content-safety review recorded, and the Red-Team co-sign for
 Q1 to Q12.</td>
 <td>397 h; days 16 to 22</td>
@@ -23287,7 +24023,7 @@ Q1 to Q12.</td>
 <td>M3e Sanctions and monitoring</td>
 <td>14</td>
 <td>Q13 to Q16 of module Q.</td>
-<td>Q13 to Q16 and 122 catalogue entries live. Content-safety review and
+<td>Q13 to Q16 and 135 catalogue entries live. Content-safety review and
 Red-Team co-sign recorded.</td>
 <td>140 h; days 16.4 to 21</td>
 </tr>
@@ -23295,13 +24031,13 @@ Red-Team co-sign recorded.</td>
 <td>M3f Identity checks and deepfake defence</td>
 <td>60</td>
 <td>Q17 to Q25 of module Q.</td>
-<td>All 108 lessons and 149 catalogue entries live. Threshold tables
+<td>All 118 lessons and 162 catalogue entries live. Threshold tables
 reproduce. Content-safety review and Red-Team co-sign recorded.</td>
 <td>388 h; days 16.4 to 22.5</td>
 </tr>
 <tr class="even">
 <td>M4 Fit lenses</td>
-<td>61</td>
+<td>62</td>
 <td>Phase 2 and 3: fit matrices, stack wizard, route pages, shortlists,
 comparator, decision record export, decision toolkit, cited runtime
 profiles. Notes and fit notes for the object stores and the added
@@ -23309,21 +24045,21 @@ gateway.</td>
 <td>Every shipped fit edge has evidence and a reviewer. All "native" and
 "avoid" ratings independently reviewed. Wizard and toolkit pass the
 accessibility gate. Scorecard target of 8 met.</td>
-<td>442 h; days 0 to 21.2</td>
+<td>446 h; days 0 to 21.2</td>
 </tr>
 <tr class="odd">
 <td>M5 Code labs</td>
-<td>75</td>
+<td>78</td>
 <td>Phase 4: four designs in Java, Kotlin, Rust, Go and TypeScript;
 race, transfer, decimal, scheduler, loan, front-end, secure-coding,
 infrastructure, cloud, payment router, reconciliation run, pod
-lifecycle, credit decision, credit model, idempotency check, fitness and
-modernisation labs; code viewer with step linking; in-browser runner;
-benchmark.</td>
+lifecycle, credit decision, credit model, idempotency check, data
+access, restore drill, fitness and modernisation labs; code viewer with
+step linking; in-browser runner; benchmark.</td>
 <td>All labs green in CI. Bug tests fail without the fix. Parity checks
 pass. Expert and security reviews signed. Runner sandbox tests pass.
 Cloud labs keep the safety rules CS-1 to CS-14.</td>
-<td>635 h; days 4.5 to 22.4</td>
+<td>658 h; days 4.5 to 22.4</td>
 </tr>
 <tr class="even">
 <td>M6 Design Lab</td>
@@ -23336,13 +24072,13 @@ Accessibility, security and SME gates are signed.</td>
 </tr>
 </tbody>
 </table>
-<p>If M3f is released before M3e, the M3f gate has 104 lessons and 138
-entries. The M3e gate then has "All 108 lessons and 149 catalogue
+<p>If M3f is released before M3e, the M3f gate has 114 lessons and 151
+entries. The M3e gate then has "All 118 lessons and 162 catalogue
 entries live".</p>
 <p>Seven tasks sit outside that table. P4-15, P4-16 and the mobile
 client labs (P4-60 to P4-63) continue lab expansion after M5 and gate
 nothing. P0-79 recurs at every milestone from M1 to M6 (26 h in total).
-The six expansion tasks add 68 h. That makes 581 tasks and 4,903
+The six expansion tasks add 68 h. That makes 608 tasks and 5,131
 agent-hours. The mobile client labs run from day 15.6 to about day 16.8;
 module Q tasks start on day 16, after the other milestones, and the
 22-day baseline covers M0 to M6. P0-00, the one-time owner bootstrap, is

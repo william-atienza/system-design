@@ -63,6 +63,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P0-91 | Extend the content-safety lint for Q21 and Q22 | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 17.2 | Pending |
 | P0-92 | Extend the content-safety lint for Q23 and Q24 | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 17.4 | Pending |
 | P0-93 | Extend the content-safety lint for sign-up lesson Q25 | M3f | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 17.4 | Pending |
+| P0-98 | Lesson group field and module F checks | M3b | Principal Software Engineer | Opus 5.5 | medium | 4.3 h | 8.4 | Pending |
 
 ### Sub-phase 0d Player and shell
 
@@ -315,6 +316,28 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-117 | Wire F7 to F13: bindings, scenarios, faults, golden traces | M3b | Product Engineer | Sonnet 5.5 | medium | 26.2 h | 11.3 | Pending |
 | P1-54 | Compliance wording and content-safety review of F7 to F13 and the playbook | M3b | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 11.6 | Pending |
 | P1-55 | Control coverage matrix in `sdc graph`; Graphify audit of control links; triage | M3b | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 6.7 | Pending |
+| P1-350 | Authoring rules for the four asks of module F | M3a | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 8.2 | Pending |
+| P1-351 | Module F page with its entry lesson and groups | M3b | Senior Front-End Developer | Sonnet 5.5 | medium | 3.8 h | 8.6 | Pending |
+| P1-355 | Knowledge notes for the sources of F14 to F23 | M3b | Knowledge Curator | Sonnet 5.5 | medium | 3.8 h | 3.5 | Pending |
+| P1-352 | Script for F14, the security map, and MF-152 | M3b | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.8 | Pending |
+| P1-353 | Scene and motion specification for F14 | M3b | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 11 | Pending |
+| P1-354 | Wire F14 | M3b | Product Engineer | Sonnet 5.5 | medium | 3.8 h | 11.2 | Pending |
+| P1-356 | Models for F15, F16 and F17 | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10 | Pending |
+| P1-357 | Models for F18, F19 and F22 | M3c | Principal Software Engineer | Opus 5.5 | high | 8.6 h | 10 | Pending |
+| P1-358 | Models for F20, F21 and F23 | M3c | Product Engineer | Sonnet 5.5 | high | 7.5 h | 9.9 | Pending |
+| P1-359 | Scripts for F15 to F19 and MF-153 to MF-158 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | xhigh | 18.8 h | 11.2 | Pending |
+| P1-360 | Scripts for F20 to F23 and MF-159 to MF-164 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 10.8 | Pending |
+| P1-361 | Cloud rows for F15, F16 and F17 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 11.6 | Pending |
+| P1-362 | Cloud rows for F18, F19 and F22 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | high | 9.4 h | 11.6 | Pending |
+| P1-363 | Cloud rows for F20, F21 and F23 | M3c | Fintech Domain SME and Content Author | Fable 5.2 | medium | 4.7 h | 11 | Pending |
+| P1-364 | Scenes and motion specifications for F15 to F19 | M3c | Motion and Visual Designer | Fable 5.2 | high | 9.4 h | 11.6 | Pending |
+| P1-365 | Scenes and motion specifications for F20 to F23 | M3c | Motion and Visual Designer | Fable 5.2 | medium | 4.7 h | 11 | Pending |
+| P1-366 | Wire F15 to F23 | M3c | Product Engineer | Sonnet 5.5 | medium | 33.8 h | 12.1 | Pending |
+| P1-367 | Property tests for F15 to F23 and MF-152 to MF-164 | M3c | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 11.5 | Pending |
+| P1-368 | SME gate for F15 to F23 and their cloud claims | M3c | Fintech SME Reviewer | Fable 5.2 | high | 9.4 h | 12.5 | Pending |
+| P1-369 | Compliance wording and content-safety review of F15 to F23 | M3c | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 12.9 | Pending |
+| P1-370 | Adversarial read of F15 to F23 | M3c | Security Red-Team Reviewer | Fable 5.2 | high | 9.4 h | 13.3 | Pending |
+| P1-371 | Accessibility pass on F15 to F23 | M3c | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 12.4 | Pending |
 
 ### Sub-phase 1e Transfer flows and race controls
 
@@ -389,7 +412,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P1-349 | Accessibility pass on N6 | M3d | Accessibility Reviewer | Sonnet 5.5 | medium | 3.8 h | 21.2 | Pending |
 | P1-126 | Property tests for M3c models | M3c | QA and QE Lead | Sonnet 5.5 | high | 7.5 h | 7.2 | Pending |
 | P1-122 | Accessibility pass on J, K, N, calculator and guide template | M3c | Accessibility Reviewer | Sonnet 5.5 | high | 7.5 h | 11.5 | Pending |
-| P1-42 | Cheat sheets | M3c | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 12.1 | Pending |
+| P1-42 | Cheat sheets | M3c | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 12.3 | Pending |
 | P1-124 | Translation workflow | M3c | Technical Writer | Sonnet 5.5 | medium | 3.8 h | 6.8 | Pending |
 | P1-125 | Translate the R1 lessons | M3c | Technical Writer | Sonnet 5.5 | high | 7.5 h | 7.1 | Pending |
 
@@ -553,6 +576,7 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P2-62 | Fit notes for sign-up decisions, links and limits | M4 | Fintech Domain SME and Content Author | Opus 5.5 | medium | 4.3 h | 21.2 | Pending |
 | P2-15 | Security fit notes for the five lab languages and their frameworks | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 7.9 | Pending |
 | P2-18 | Security fit notes for Kubernetes and container runtimes | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 10.9 | Pending |
+| P2-65 | Security fit notes for F15 to F23 | M4 | Fintech Domain SME and Content Author | Opus 5.5 | medium | 4.3 h | 11.4 | Pending |
 | P2-52 | Security fit notes for mobile clients: Swift on iOS and Kotlin on Android | M4 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 11.3 | Pending |
 | P2-17 | Independent review of all security fit ratings | M4 | Security and Compliance Reviewer | Opus 5.5 | high | 8.6 h | 12 | Pending |
 
@@ -724,6 +748,9 @@ Every task starts as **Pending**. Statuses move Pending → In progress → Unde
 | P4-81 | Azure infrastructure code lab | M5 | Platform Engineer | Sonnet 5.5 | high | 7.5 h | 14.8 | Pending |
 | P4-82 | Object store lab in five languages | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.5 | Pending |
 | P4-83 | Expert and security review of the cloud labs | M5 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 15.2 | Pending |
+| P4-100 | Data access lab | M5 | Lab Engineer (Java) | Sonnet 5.5 | high | 7.5 h | 13.8 | Pending |
+| P4-101 | Restore drill lab | M5 | Lab Engineer (Java) | Sonnet 5.5 | high | 7.5 h | 13.8 | Pending |
+| P4-102 | Expert and security review of the data access and restore labs | M5 | Application Security Engineer | Opus 5.5 | high | 8.6 h | 14.2 | Pending |
 | P4-21 | Link labs to ASVS control notes | M5 | Knowledge Curator | Haiku 5.5 | low | 0.9 h | 14.6 | Pending |
 | P4-50 | Guide TK5 and fitness-function labs | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 14.9 | Pending |
 | P4-54 | Anti-corruption layer and parallel-run labs | M5 | Lab Engineer (Java, Kotlin, Rust, Go, TypeScript) | Sonnet 5.5 | high | 7.5 h | 15 | Pending |

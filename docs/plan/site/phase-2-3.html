@@ -2591,6 +2591,8 @@ and the disruption budget. It does not teach them again.</li>
 <li>Rate rootless Podman separately from Docker where the default
 posture differs.</li>
 <li>Write "commonly mapped to", never "compliant".</li>
+<li>The notes link to F18 for segments and guardrails, and to F19 for
+secrets.</li>
 </ul></li>
 <li><strong>Acceptance checks:</strong>
 <ul>
@@ -2615,6 +2617,53 @@ recorded.</label></li>
 design this task rates, label <code>needs:lead</code>. A benchmark
 version is superseded during authoring, label
 <code>needs:sme</code>.</li>
+</ul>
+<h4 id="p2-65--security-fit-notes-for-f15-to-f23">P2-65 · Security fit
+notes for F15 to F23</h4>
+<ul>
+<li><strong>Status:</strong> Pending</li>
+<li><strong>Milestone:</strong> M4 · <strong>Owner:</strong> Fintech
+Domain SME and Content Author · <strong>Model:</strong> Opus 5.5 ·
+<strong>Effort:</strong> medium · <strong>Estimate:</strong> 4.3
+agent-hours (elapsed about the same); planned finish day 11.4</li>
+<li><strong>Depends on:</strong> P2-01, P2-18, P1-359, P1-360</li>
+<li><strong>Goal:</strong> A team can select a technology for each
+security design, with a reason and a caveat.</li>
+<li><strong>Context:</strong>
+<code>docs/plan/research/security-lessons.md</code>; "S5" (fit lenses);
+"S6"; the fit rubric (P2-01); P2-18.</li>
+<li><strong>Scope:</strong> In: fit notes for technologies on the list
+of ADR-006. Out: a new technology with no gate check; container notes
+(P2-18).</li>
+<li><strong>Deliverables:</strong>
+<ul>
+<li>Fit notes in <code>kb/</code>, each with a reason, a caveat and
+evidence.</li>
+</ul></li>
+<li><strong>Implementation notes:</strong>
+<ul>
+<li>Use the lesson for the design, and the note for the fit.</li>
+<li>A technology that is not on the list needs its own gate check
+first.</li>
+<li>Write "commonly mapped to", never "compliant".</li>
+</ul></li>
+<li><strong>Acceptance checks:</strong>
+<ul>
+<li><code>cargo run -p sdc -- graph --check</code>: no orphan and no
+missing evidence.</li>
+<li><code>vale kb/</code>: clean.</li>
+</ul></li>
+<li><strong>Definition of done:</strong>
+<ul class="task-list">
+<li><label><input type="checkbox" />Each "native" and each "avoid" has a
+second reviewer.</label></li>
+<li><label><input type="checkbox" />Peer review by the Application
+Security Engineer.</label></li>
+<li><label><input type="checkbox" />Status label and this file
+updated.</label></li>
+</ul></li>
+<li><strong>Escalate if:</strong> A category of the design has no
+technology on the list: <code>needs:arch</code>.</li>
 </ul>
 <h4
 id="p2-52--security-fit-notes-for-mobile-clients-swift-on-ios-and-kotlin-on-android">P2-52
