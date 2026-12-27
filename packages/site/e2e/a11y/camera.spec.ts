@@ -100,10 +100,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
   // The stills `costs`, `which` and `when-not` are null. The last run is `queue-discard`.
+  // `cannot-read` ends on the `CONFIRM` to Payments service. At 320 px the full broker is not in
+  // that window: it is 19 px too high.
   // prettier-ignore
   [D2]: [
     'broker', 'broker', 'worker-2', 'worker-1', 'broker', 'broker', 'worker-1', 'broker', 'broker',
-    'broker', 'broker', 'dead-letters', 'broker', null, null, null, 'worker-1', 'broker',
+    'broker', { 375: 'broker', 320: 'payments' }, 'dead-letters', 'broker', null, null, null,
+    'worker-1', 'broker',
   ],
   // The stills `options` and `costs` are null. The last run is `inbox-late-replay`.
   // prettier-ignore

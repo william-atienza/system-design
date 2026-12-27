@@ -147,15 +147,15 @@ f5a46ca768896912   9810 traces/c2/replica-late.json
 # `sent-again`, the label of the second invariant and the design id `json-with-a-schema`. In
 # `avro-registry-down` the registry is down for 220 ms, not 150 ms. No other trace changed.
 3228f8d40154a72f  34038 lessons/d7/lesson.json
-e818f9c48384e733   5167 traces/d7/avro-old-events.json
-1468ac3a1c656b75   6033 traces/d7/avro-registry-down.json
-a27d3fb603ab30d4   4985 traces/d7/avro-rename-checked.json
-5b2fa75334ffb629   3279 traces/d7/json-good.json
-7b198e483005cbbb   4934 traces/d7/json-long-id.json
-cf4978e69f7bf2db   4304 traces/d7/json-rename-checked.json
-d222ab161eb4baa7   3465 traces/d7/json-rename.json
-520ab38295ade776   3284 traces/d7/protobuf-rename.json
-b74e2a114bbb1176   3491 traces/d7/protobuf-reused-number.json
+635a47957eb690cb   4968 traces/d7/avro-old-events.json
+2cbad7a4637fccc1   5834 traces/d7/avro-registry-down.json
+a8b90283a5727964   4671 traces/d7/avro-rename-checked.json
+4a1d43b000e86096   3103 traces/d7/json-good.json
+abe6e1658f4beb7a   4582 traces/d7/json-long-id.json
+d216ac737659e8d5   3990 traces/d7/json-rename-checked.json
+b17bfa42d1a230d1   3289 traces/d7/json-rename.json
+3971b48769297987   3108 traces/d7/protobuf-rename.json
+96c2d23101858342   3315 traces/d7/protobuf-reused-number.json
 # P1-105.G3 added the lesson G3: its `lesson.json` and seven traces are the lines below, and no
 # other line changed.
 874eba03f90abf69  36839 lessons/g3/lesson.json
@@ -184,14 +184,14 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 # other line changed.
 # The review notes of #403 (P1-104, P1-107) updated the D2 `lesson.json`: card text, one invariant label
 # and the places of the scene. Every trace is the same.
-6286e6b64a3fad28  26797 lessons/d2/lesson.json
-ff31c217e0e3c6d4  10036 traces/d2/queue-discard.json
-47d4df22d0aeebab   6218 traces/d2/log-event-key-late.json
-4018db94ea306552   6139 traces/d2/log-late.json
-40173e9f648b3c8b  10284 traces/d2/log-poison.json
-64db20acb54e711f   7076 traces/d2/log-retry-late.json
-fff09364e7e72ff4   6140 traces/d2/queue-good.json
-27ee162f9c811722   6376 traces/d2/queue-late.json
+fbe47dff3eab8b36  26845 lessons/d2/lesson.json
+adfdba06db02dd71   9480 traces/d2/queue-discard.json
+be94eb4e72e2e2c9   5552 traces/d2/log-event-key-late.json
+46754eaa1d38c6d9   5472 traces/d2/log-late.json
+183ffb2e4f422b19   8640 traces/d2/log-poison.json
+e5a77569abfe8146   6094 traces/d2/log-retry-late.json
+5442f8e5b459adbe   6048 traces/d2/queue-good.json
+4385ceee8e66f5f6   6284 traces/d2/queue-late.json
 # P1-291 and P1-292 changed the lines of G3 and G4 only: the payment router is its parts, in the
 # traces and in the scenes.
 # P1-110.B5 added the lesson B5: its `lesson.json` and six traces are the lines below, and no
@@ -229,11 +229,15 @@ ee21db3f9874daa9  12165 traces/c4/gateway-key-cache.json
 247cd96322c8f0d6   7828 traces/c4/ledger-debit-old.json
 # P1-110.D4 (batch 27) added the lesson D4: its `lesson.json` and six traces are the lines below.
 # A card of D2 names lesson D4 now, so the `lesson.json` line of D2 changed too. No other line changed.
-a4b765f63e1b33e0  35109 lessons/d4/lesson.json
-0eea51825c04b2a0   5526 traces/d4/inbox-ack-lost.json
-b7534da41fc161ea   7192 traces/d4/inbox-late-replay.json
-fa9ce9a7db762013   5442 traces/d4/inbox-one-tx-stop.json
-49fbeb1ba39e0681   4337 traces/d4/inbox-split-stop.json
-c9da30939be0a4cc   6432 traces/d4/no-inbox-ack-lost.json
-649a6ac270c112b0   4959 traces/d4/no-inbox-quiet.json
+adb9c4c595f8956f  35279 lessons/d4/lesson.json
+d227dfbb2aaa8188   5614 traces/d4/inbox-ack-lost.json
+46357eecd49ca9bd   6966 traces/d4/inbox-late-replay.json
+2934475ae025bf7b   5530 traces/d4/inbox-one-tx-stop.json
+0efc5173a26c8093   4425 traces/d4/inbox-split-stop.json
+68b6df231a0bb10c   6520 traces/d4/no-inbox-ack-lost.json
+59a3252560e33e0e   4852 traces/d4/no-inbox-quiet.json
 # P1-14.B3 changed the eight lines of B3: 2 channels send the 2 withdrawals to one payments service.
+# P1-51 changed 24 lines: the seven traces and the `lesson.json` of D2, the six traces and the `lesson.json` of D4, and the
+# nine traces of D7. A broker keeps no status for a message and a registry keeps no refused version, so
+# the rows have only fields that a real product keeps. A card of D2 says what an offset is, and D4 names
+# the columns of its broker.

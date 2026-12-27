@@ -153,6 +153,25 @@ mod queue_log {
             .unwrap()
     }
 
+    /// `(from, to)` of each change to the row `key` of the broker.
+    fn changes(f: &Finished<State>, key: &str) -> Vec<(Value, Value)> {
+        f.run
+            .trace
+            .events()
+            .iter()
+            .filter_map(|e| match &e.payload {
+                Payload::RowUpdate(p)
+                    if p.table.as_str() == "messages" && p.key.as_str() == key =>
+                {
+                    Some(&p.changes)
+                }
+                _ => None,
+            })
+            .flatten()
+            .map(|c| (c.from.clone(), c.to.clone()))
+            .collect()
+    }
+
     fn markers(f: &Finished<State>) -> Vec<&str> {
         f.run
             .trace
@@ -491,7 +510,7 @@ mod queue_log {
     }
 
     #[test]
-    fn partitions_and_positions() {
+    fn partitions_and_offsets() {
         let cells = |words: Params| -> Vec<(Value, Value)> {
             let f = run(words, &[payments(3)], &[]);
             f.state
@@ -499,11 +518,11 @@ mod queue_log {
                 .rows()
                 .map(|(_, r)| {
                     let cell = |n: &str| r.get(&slug(n)).unwrap().clone();
-                    (cell("partition"), cell("position"))
+                    (cell("partition"), cell("offset"))
                 })
                 .collect()
         };
-        let at = |partition: &str, position: &str| (word(partition), word(position));
+        let at = |partition: &str, offset: &str| (word(partition), word(offset));
         // The rows are p1, r1, p2 and p3.
         assert_eq!(
             cells(LOG),
@@ -513,6 +532,56 @@ mod queue_log {
             cells(LOG_EVENT_KEY),
             [at("0", "0"), at("1", "0"), at("0", "1"), at("1", "1")]
         );
+    }
+
+    // ---- The rows of the broker ------------------------------------------------------------
+
+    /// A queue counts its deliveries, and deletes each message that is finished.
+    #[test]
+    fn a_queue_row_counts_deliveries_until_it_is_deleted() {
+        for words in [QUEUE, QUEUE_POISON, QUEUE_DISCARD] {
+            let f = run(words, &[], &[]);
+            for (_, row) in f.state.messages().rows() {
+                let cells: Vec<_> = row.iter().map(|(n, v)| (n.as_str(), v.clone())).collect();
+                assert_eq!(cells, [("sent", word("deleted"))], "{words:?}");
+            }
+        }
+        let changes: Vec<(Value, Value)> = changes(&run(QUEUE_DISCARD, &[], &[]), "p1");
+        let times = |n| qty(n, "times");
+        assert_eq!(
+            changes,
+            [
+                (times(0), times(1)),
+                (times(1), times(2)),
+                (times(2), times(3)),
+                (times(3), word("deleted")),
+            ]
+        );
+    }
+
+    /// A record of a log has a partition and an offset. No delivery and no commit changes it.
+    #[test]
+    fn a_log_row_never_changes() {
+        for words in [LOG, LOG_EVENT_KEY, LOG_POISON] {
+            let f = run(words, &[payments(3)], &[]);
+            for (key, row) in f.state.messages().rows() {
+                let names: Vec<&str> = row.iter().map(|(n, _)| n.as_str()).collect();
+                assert_eq!(names, ["offset", "partition"]);
+                assert_eq!(changes(&f, key.as_str()), []);
+            }
+        }
+    }
+
+    /// A log has no row change at the limit, so the `skip` of the worker has the marker.
+    #[test]
+    fn a_log_that_discards_marks_the_skip() {
+        let f = run(LOG_POISON, &[(AT_LIMIT, word("discard"))], &[]);
+        assert_eq!(markers(&f).iter().filter(|m| **m == "discarded").count(), 1);
+        assert_eq!(broken(&f), BTreeSet::from([MONEY_COUNTED]));
+        assert!(f.run.trace.events().iter().any(|e| {
+            matches!(&e.payload, Payload::Send(p) if p.op.as_str() == "skip")
+                && e.annotations.marker == Some(slug("discarded"))
+        }));
     }
 
     // ---- The rest --------------------------------------------------------------------------

@@ -32,19 +32,19 @@ Five nodes, three pairs of rails and one single rail, two zones. The lesson need
 | Picture               | Where           | What the viewer sees                                                                                            |
 | --------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
 | The fee of zero       | `zero-fee`      | Fee service: row `fee_amount` says `ignored`, and row `fee` says `failed`. Fee records: 0.00 EUR. "violated"    |
-| The check             | `check`         | Schema registry: row `v2` says `rejected`. A `NO` goes to Payments service                                      |
+| The check             | `check`         | A `NO` goes to Payments service. Schema registry keeps only the row `v1`                                        |
 | The number used again | `reused-number` | Fee service: row `4` reads as `fee` and says `failed`, and row `5` says `ignored`. Fee records: 5.00 EUR        |
 | The same ID           | `lost-digits`   | Fee service: row `id` says `failed`. Fee records has 1 row for 2 events. "Payments not posted once": "violated" |
 
 ## Names
 
-| Actor id      | Name on the node | What it shows                                           | Why this name                               |
-| ------------- | ---------------- | ------------------------------------------------------- | ------------------------------------------- |
-| `payments`    | Payments service | Writes the event; sends a new schema to the registry    | The R1 name                                 |
-| `registry`    | Schema registry  | The table `schemas`: one row for each version           | A part, not a product (fairness rule 6)     |
-| `broker`      | Message broker   | The table `log`: the version and the size of each event | The name of D1                              |
-| `fees`        | Fee service      | The table `event`: the last event, field by field       | The word of the cards                       |
-| `fee-records` | Fee records      | The table `fees`: one row for each fee that is posted   | A table of statuses, so no "ledger" (ST-12) |
+| Actor id      | Name on the node | What it shows                                                        | Why this name                               |
+| ------------- | ---------------- | -------------------------------------------------------------------- | ------------------------------------------- |
+| `payments`    | Payments service | Writes the event; sends a new schema to the registry                 | The R1 name                                 |
+| `registry`    | Schema registry  | The table `schemas`: one row, with its ID, for each accepted version | A part, not a product (fairness rule 6)     |
+| `broker`      | Message broker   | The table `log`: the version and the size of each event              | The name of D1                              |
+| `fees`        | Fee service      | The table `event`: the last event, field by field                    | The word of the cards                       |
+| `fee-records` | Fee records      | The table `fees`: one row for each fee that is posted                | A table of statuses, so no "ledger" (ST-12) |
 
 No name has more than 20 characters (NEP-4). Each packet label is a full word: `REGISTER`, `YES`, `NO`, `EVENT`, `CONFIRM`, `GET`, `SCHEMA`. No two are the same (NEP-25).
 
@@ -91,13 +91,13 @@ Fee service shows the table `event`. It has 3 columns and 4 rows at most.
 | ------------------------ | ----------------------------- | -------------------------------------------- | ---------------- | ------------------------------------------------ |
 | `json-good`              | stakes, naive                 | JSON, no change                              | Schema registry  | 0, 3, 1, 1                                       |
 | `json-rename`            | break                         | JSON, `rename-fee`, no check                 | Schema registry  | 0, 4, 1, 1                                       |
-| `avro-rename-checked`    | fix, decide                   | Avro, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
+| `avro-rename-checked`    | fix, decide                   | Avro, `rename-fee`                           | none             | 1, 3, 1, 1                                       |
 | `protobuf-reused-number` | alternatives                  | Protobuf, `reuse-number`, no check           | Schema registry  | 0, 4, 1, 1                                       |
 | `avro-registry-down`     | trade-offs                    | Avro, `add-field`, the registry down 220 ms  | none             | 2, 4, 1, 1                                       |
 | `json-long-id`           | when-not                      | JSON, the ID as a number, 2 payments         | Schema registry  | 0, 3, 2, 1                                       |
 | `avro-old-events`        | compliance                    | Avro, `add-field`, the reader releases first | none             | 2, 4, 1, 1                                       |
 | `protobuf-rename`        | compare: `protobuf`           | Protobuf, `rename-fee`, no check             | Schema registry  | 0, 3, 1, 1                                       |
-| `json-rename-checked`    | compare: `json-with-a-schema` | JSON, `rename-fee`                           | none             | 2, 3, 1, 1                                       |
+| `json-rename-checked`    | compare: `json-with-a-schema` | JSON, `rename-fee`                           | none             | 1, 3, 1, 1                                       |
 
 A run that has no registry does not draw it, nor its rails (CMP-4). Its place stays free.
 
@@ -123,24 +123,24 @@ The element counts are from the built page at 1280 px.
 | Step               | Part, run                              | Marker            | Events   | Shows                                                                                        | Focal element          | Bar             |
 | ------------------ | -------------------------------------- | ----------------- | -------- | -------------------------------------------------------------------------------------------- | ---------------------- | --------------- |
 | `stakes`           | stakes, `json-good`                    | `published`       | 0 to 7   | `EVENT` to the broker; log row `v1`, 71 bytes; `EVENT` to Fee service                        | The log row            | holds, holds    |
-| `json-event`       | naive, `json-good`                     | `event-read`      | 8 to 17  | 3 rows `delivered`; fee 1.50 EUR; `CONFIRM`                                                  | Row `fee`              | holds, holds    |
+| `json-event`       | naive, `json-good`                     | `event-read`      | 8 to 16  | 3 rows `delivered`; fee 1.50 EUR; `CONFIRM`                                                  | Row `fee`              | holds, holds    |
 | `rename`           | break, `json-rename`                   | `published`       | 0 to 7   | `EVENT`; log row `v2`, 78 bytes. The predict question                                        | The log row            | holds, holds    |
-| `zero-fee`         | break, `json-rename`                   | `event-read`      | 8 to 18  | Rows `fee_amount` `ignored` and `fee` `failed`; fee 0.00 EUR; `CONFIRM`                      | Row `fee`              | violated, holds |
-| `check`            | fix, `avro-rename-checked`             | `change-sent`     | 0 to 8   | `REGISTER`; schema row `v2` `rejected`; `NO`                                                 | Row `v2`               | holds, holds    |
-| `writer-schema`    | fix, `avro-rename-checked`             | `published`       | 9 to 19  | `EVENT`; log row `v1`, 31 bytes; `EVENT`; `GET`; `SCHEMA`                                    | `GET` and `SCHEMA`     | holds, holds    |
-| `fee-right`        | fix, `avro-rename-checked`             | `event-read`      | 20 to 29 | 3 rows `delivered`; fee 1.50 EUR; `CONFIRM`                                                  | Row `fee`              | holds, holds    |
+| `zero-fee`         | break, `json-rename`                   | `event-read`      | 8 to 17  | Rows `fee_amount` `ignored` and `fee` `failed`; fee 0.00 EUR; `CONFIRM`                      | Row `fee`              | violated, holds |
+| `check`            | fix, `avro-rename-checked`             | `change-sent`     | 0 to 7   | `REGISTER`; `NO`; the registry has no new row                                                | `NO`                   | holds, holds    |
+| `writer-schema`    | fix, `avro-rename-checked`             | `published`       | 8 to 18  | `EVENT`; log row `v1`, 31 bytes; `EVENT`; `GET`; `SCHEMA`                                    | `GET` and `SCHEMA`     | holds, holds    |
+| `fee-right`        | fix, `avro-rename-checked`             | `event-read`      | 19 to 27 | 3 rows `delivered`; fee 1.50 EUR; `CONFIRM`                                                  | Row `fee`              | holds, holds    |
 | `conditions`       | fix                                    | `event-read`      | still    | The last frame of the fix                                                                    | none                   | holds, holds    |
 | `alt-protobuf`     | alternatives, `protobuf-reused-number` | `published`       | 0 to 7   | `EVENT`; log row `v3`, 32 bytes. The predict question                                        | The log row            | holds, holds    |
-| `reused-number`    | alternatives, `protobuf-reused-number` | `event-read`      | 8 to 18  | Row `4` reads as `fee`, `failed`; row `5` `ignored`; fee 5.00 EUR; `CONFIRM`                 | Row `4`                | violated, holds |
-| `registry-down`    | trade-offs, `avro-registry-down`       | `change-sent`     | 0 to 18  | `REGISTER`, `YES`; `EVENT`; the registry `DOWN`; a lost `GET`                                | The lost `GET`         | holds, holds    |
+| `reused-number`    | alternatives, `protobuf-reused-number` | `event-read`      | 8 to 17  | Row `4` reads as `fee`, `failed`; row `5` `ignored`; fee 5.00 EUR; `CONFIRM`                 | Row `4`                | violated, holds |
+| `registry-down`    | trade-offs, `avro-registry-down`       | `change-sent`     | 0 to 18  | `REGISTER`, `YES`; schema row `v2`, ID 2; `EVENT`; the registry `DOWN`; a lost `GET`         | The lost `GET`         | holds, holds    |
 | `sent-again`       | trade-offs, `avro-registry-down`       | `redelivered`     | 19 to 23 | `EVENT` again; the registry `UP`; `GET`                                                      | `GET`                  | holds, holds    |
-| `late-not-lost`    | trade-offs, `avro-registry-down`       | `schema-read`     | 24 to 36 | `SCHEMA`; 4 rows; fee 1.50 EUR at 320 ms; `CONFIRM`                                          | The row of Fee records | holds, holds    |
+| `late-not-lost`    | trade-offs, `avro-registry-down`       | `schema-read`     | 24 to 35 | `SCHEMA`; 4 rows; fee 1.50 EUR at 320 ms; `CONFIRM`                                          | The row of Fee records | holds, holds    |
 | `costs`            | trade-offs                             | `schema-read`     | still    | The last frame of the run. The pros and cons table is on the card                            | none                   | holds, holds    |
 | `long-id`          | when-not, `json-long-id`               | `published`       | 0 to 12  | 2 `EVENT` to the broker; 2 log rows of 69 bytes; 2 `EVENT` to Fee service                    | The log rows           | holds, holds    |
 | `same-id`          | when-not, `json-long-id`               | `event-read`      | 13 to 21 | Fee 1.50 EUR for payment 1; `CONFIRM`; row `id` changes to `failed`                          | Row `id`               | holds, holds    |
-| `lost-digits`      | when-not, `json-long-id`               | `payment-skipped` | 22 to 29 | `CONFIRM` with no fee; Fee records keeps 1 row                                               | Fee records            | holds, violated |
+| `lost-digits`      | when-not, `json-long-id`               | `payment-skipped` | 22 to 27 | `CONFIRM` with no fee; Fee records keeps 1 row                                               | Fee records            | holds, violated |
 | `places`, `limits` | when-not                               | `payment-skipped` | still    | The last frame of the run. The table of places is on the card `places`                       | none                   | holds, violated |
-| `old-events`       | compliance, `avro-old-events`          | `change-sent`     | 0 to 30  | `REGISTER`, `YES`; `EVENT`; `GET`, `SCHEMA`; row `discount` `empty`; fee 1.50 EUR; `CONFIRM` | Row `discount`         | holds, holds    |
+| `old-events`       | compliance, `avro-old-events`          | `change-sent`     | 0 to 29  | `REGISTER`, `YES`; `EVENT`; `GET`, `SCHEMA`; row `discount` `empty`; fee 1.50 EUR; `CONFIRM` | Row `discount`         | holds, holds    |
 | `audit`            | compliance                             | `change-sent`     | still    | The last frame of the run                                                                    | none                   | holds, holds    |
 | 4 decide steps     | decide, `avro-rename-checked`          | `event-read`      | still    | The last frame of the fix (ST-29). Each chip says `DONE`, as the model does                  | none                   | holds, holds    |
 

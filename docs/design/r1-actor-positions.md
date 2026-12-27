@@ -604,6 +604,6 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 - **RP-91** The app is in Customer, and each other box is in Data (ST-10). The broker must be in the row of the service, and the 2 tables are below the service. The top of the broker is 52 px below the app (ID-10).
 - **RP-92** The rail to Notifications has 2 bends, 16 px above that box: at y 340 with its row, and at y 368 with no row. The broker ends at y 268, and the ledger starts at y 388. So the rail is 72 px or more from the broker and 20 px or more from the ledger. The 2 tags below an `EVENT` have room above the rail.
 - **RP-93** The service and the ledger are 332 px high together, and the ledger and the inbox are 256 px. At 375 px the window is 442 px high, so it holds each of the 2 groups with 16 px around them. It does not hold the 3 boxes together: they are 468 px high.
-- **RP-94** Each table has one row, and the ledger names its columns: `credits` and `balance`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
+- **RP-94** Each table has one row. The ledger names its columns, `credits` and `balance`, and the broker names `amount` and `sent`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 
 The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.
