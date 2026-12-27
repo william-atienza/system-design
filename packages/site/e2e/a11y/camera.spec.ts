@@ -62,7 +62,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
   [B5]: [
-    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'merchant', 'app',
+    'ledger', 'merchant', 'ledger', 'merchant', 'processor', 'app', 'ledger', 'holds', 'app',
     'ledger', 'merchant', 'ledger', null, 'merchant', 'holds', 'ledger', 'ledger',
   ],
   // prettier-ignore

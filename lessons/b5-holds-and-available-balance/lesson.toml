@@ -224,15 +224,16 @@ marker = "capture-posted"
 stage = "ledger-write"
 app = { screen = "statement", amounts = ["transfer-amount", "captured-amount"] }
 
-# 4. The fix (hold-two-channels): events 0 to 26, 27 to 41 and 42 to 51. The capture
-# arrives at the end of `refused`, and `captured` posts it.
+# 4. The fix (hold-two-channels): events 0 to 19, 20 to 41 and 42 to 51. The capture
+# arrives at the end of `refused`, and `captured` posts it. `hold` ends when the ledger writes the
+# hold, so the window of a phone ends on the 2 tables. The answer of the ledger starts `refused`.
 # `capture-posted` is the first entry of that transaction, and `hold-captured` is the last one. So a
 # step has the full transaction or none of it, also in Compare mode.
 [[steps]]
 id = "hold"
 part = "fix"
 card = "mechanism"
-marker = "approved"
+marker = "authorise-sent"
 stage = "record"
 app = { screen = "statement", amounts = [{ value = "held-amount", pending = true }] }
 
@@ -240,7 +241,7 @@ app = { screen = "statement", amounts = [{ value = "held-amount", pending = true
 id = "refused"
 part = "fix"
 card = "mechanism"
-marker = "capture-sent"
+marker = "balance-read"
 stage = "request"
 app = { screen = "failed", amounts = ["transfer-amount"] }
 

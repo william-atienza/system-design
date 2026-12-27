@@ -253,9 +253,9 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
           .slice(1)
           .some((o) => o.start < (next?.start ?? 1 / 0) && idOf(o.target) === id);
         const meets = both((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
-        if (fits(f, pair) && (turns || meets)) {
+        if ((turns || meets) && fits(f, around([pair], -margin))) {
           must = pair;
-          if (turns) seen = pair;
+          if (turns) seen = around([seen, near]);
         }
       }
       if (!brief) go(early, early + MOTION.settle, place, must, seen);

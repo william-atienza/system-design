@@ -195,11 +195,11 @@ fff09364e7e72ff4   6140 traces/d2/queue-good.json
 # traces and in the scenes.
 # P1-110.B5 added the lesson B5: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-d7c48c86f41de5bc  34260 lessons/b5/lesson.json
-c11f3ee9ea56187d   8174 traces/b5/hold-amount-match.json
-addfddba37f6aae3  12360 traces/b5/hold-late-capture.json
-f65ac129f3d68dfa   8605 traces/b5/hold-reference-match.json
-8dfb53154b30066d  10080 traces/b5/hold-two-channels.json
+638dc49bd4dd8014  34514 lessons/b5/lesson.json
+1fc9a38a34616bde   8198 traces/b5/hold-amount-match.json
+1563c3043344e854  12384 traces/b5/hold-late-capture.json
+bfa4f874c502a155   8629 traces/b5/hold-reference-match.json
+956c6387be668fa4  10104 traces/b5/hold-two-channels.json
 dac38c4b0c9fda1e   6703 traces/b5/no-hold-quiet.json
 a255e29071aafc70   9611 traces/b5/no-hold-two-channels.json
 # P1-144 updated the `lesson.json` lines of B3, C1, D3, E1, G3 and G4: the app views and their amounts,

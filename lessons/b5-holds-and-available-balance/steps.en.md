@@ -24,7 +24,7 @@ The hotel sends the capture of 118.40 EUR. It arrives at the ledger 1 day later.
 
 ## transfer-passes: The transfer passes the same check
 
-The card processor sends the capture. Before it arrives, the app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The balance is 50.00 EUR. Simplified: in many banks, a transfer does not go through the card authorisation service (verify with SME).
+The card processor sends the capture. Before it arrives, the app sends a transfer of 450.00 EUR. The ledger compares it with 500.00 EUR and posts it. The credit goes to `transfers`, the transfer clearing account. The balance is 50.00 EUR. Simplified: in many banks, a transfer does not go through the card authorisation service (verify with SME).
 
 ## overdrawn: The account is 68.40 EUR below zero
 
@@ -36,7 +36,7 @@ In one transaction, the ledger checks the available balance and writes the hold 
 
 ## refused: The ledger rejects the transfer of 450.00 EUR
 
-The hotel sends the capture, which arrives 1 day later. Before it arrives, the app sends the transfer. The ledger compares it with the available balance. 380.00 EUR is less than 450.00 EUR, so the ledger rejects it.
+The bank approves. The hotel sends the capture, which arrives 1 day later. Before it arrives, the app sends the transfer. The ledger compares it with the available balance. 380.00 EUR is less than 450.00 EUR, so the ledger rejects it.
 
 ## captured: The capture finds its hold by the reference
 

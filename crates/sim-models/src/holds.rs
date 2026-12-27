@@ -158,7 +158,7 @@
 //! | Marker | On |
 //! | --- | --- |
 //! | `authorise-sent` | the authorisation leaves the merchant |
-//! | `balance-read` | `no-hold`: the answer with the balance leaves the ledger |
+//! | `balance-read` | the answer of the ledger leaves: the balance, or the result of the hold |
 //! | `hold-written` | the row of the hold |
 //! | `approved` | the merchant, when it changes to `authorised` |
 //! | `declined` | the merchant, when it changes to `declined` |
@@ -439,6 +439,8 @@ pub enum Msg {
     Balance(Money),
     /// The authorisation service asks for a hold.
     Hold,
+    /// The transaction of the hold has ended: the ledger answers. `true` is a hold.
+    HoldAnswer(bool),
     /// The answer to the merchant: approved or not.
     Decision(bool),
     /// The merchant's timer: capture or reverse.
@@ -772,19 +774,19 @@ impl AccountHolds {
             }
             approved
         };
+        timer(ctx, LEDGER, Duration::ZERO, Msg::HoldAnswer(approved))
+    }
+
+    /// Answers after the transaction, so the checks of the invariants come before the answer.
+    fn answer_hold(state: &State, ctx: &mut Ctx<Msg>, approved: bool) -> Result<(), Error> {
         let (op, amount) = if approved {
             ("held", Some(state.authorised))
         } else {
             ("refused", None)
         };
-        Self::send(
-            state,
-            ctx,
-            (LEDGER_TO_AUTHORISATION, op, AUTH_REF),
-            amount,
-            Msg::Decision(approved),
-            Annotations::NONE,
-        )
+        let note = ctx.marker("balance-read")?;
+        let to = (LEDGER_TO_AUTHORISATION, op, AUTH_REF);
+        Self::send(state, ctx, to, amount, Msg::Decision(approved), note)
     }
 
     fn write_hold(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
@@ -909,6 +911,7 @@ impl AccountHolds {
                 Self::send(state, ctx, to, Some(available), answer, note)
             }
             Msg::Hold => Self::hold(state, ctx),
+            Msg::HoldAnswer(approved) => Self::answer_hold(state, ctx, approved),
             Msg::Capture => Self::capture(state, ctx),
             Msg::Reverse => Self::reversal(state, ctx),
             Msg::Expire => Self::release(state, ctx, HoldStatus::Expired, "hold-expired"),

@@ -42,7 +42,7 @@ The model calculates each figure from the records. No posting writes to it.
 | Held      | The sum of the holds with the status `held`                |
 | Available | Balance minus held                                         |
 
-The check of the available balance and its write are one transaction. A second channel that comes at the same time waits, and then sees the hold.
+The check of the available balance and the write of the hold are one transaction. A second channel that comes at the same time waits, and then sees the hold.
 
 ## The accounts
 
@@ -195,7 +195,7 @@ A run records each marker at most once.
 | Marker              | It is on                                                                          |
 | ------------------- | --------------------------------------------------------------------------------- |
 | `authorise-sent`    | the authorisation that leaves the merchant                                        |
-| `balance-read`      | the balance that leaves the ledger (`no-hold` only)                               |
+| `balance-read`      | the answer of the ledger that leaves: the balance, or the result of the hold      |
 | `hold-written`      | the new row of the hold                                                           |
 | `approved`          | the merchant, when it changes to `authorised`                                     |
 | `declined`          | the merchant, when it changes to `declined`                                       |

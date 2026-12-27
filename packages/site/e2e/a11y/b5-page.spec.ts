@@ -240,20 +240,22 @@ test('at 375 px the changed records are in the window, reduce', async ({ page })
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(PAGE);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  // Each step whose text says a new posting, hold or balance, but `transfer-passes`, which ends at
-  // the app. The window is lower than the two tables. It cuts no text of the ledger and none of the
-  // last two rows above it. At `swept` it cuts none of the holds, and the ledger does not change.
-  for (const position of [3, 7, 8, 10, 11, 12, 14, 15, 16, 17]) {
+  // Each step whose text says a new posting, hold or balance, but `transfer-passes` and
+  // `late-transfer`, which end at the app. The window cuts no text of the 2 tables. At `swept`
+  // the ledger does not change, and the window has the full table of the holds only. `by-amount` and
+  // `expiry` end at the merchant: there the window has the last 2 rows of the holds.
+  for (const position of [3, 7, 8, 10, 11, 12, 14, 15, 17]) {
     const cut = await page.evaluate((p) => {
       (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(p);
       const frame = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
       const of = (id: string) => [
         ...document.querySelectorAll(`.ls-scene [data-id="node:${id}"] text`),
       ];
-      const texts = p === 15 ? of('holds') : [...of('ledger'), ...of('holds').slice(-6)];
-      // The slip of the release, and that of the capture with its amount tag, are whole too.
+      const holds = p === 11 || p === 14 ? of('holds').slice(-6) : of('holds');
+      const texts = p === 15 ? holds : [...of('ledger'), ...holds];
+      // The slip of the release is whole too. The figures come before the slip of the capture.
       const tags = [...document.querySelectorAll('.ls-scene .ls-packet')]
-        .filter((e) => /CAPTURE|RELEASE/.test(e.textContent))
+        .filter((e) => /RELEASE/.test(e.textContent))
         .filter((e) => {
           const box = e.getBoundingClientRect();
           return (
