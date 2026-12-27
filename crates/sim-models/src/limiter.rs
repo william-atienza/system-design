@@ -12,7 +12,8 @@
 //!
 //! The API decides each request the moment it arrives, so checking and counting it is one
 //! step: two requests can never both take the last place (the atomic limit counter of lesson
-//! B3 is out of scope here). Every decision goes to the `limits` table and back to the client.
+//! B3 is out of scope here). Every decision goes back to the client. The `limits` table keeps
+//! only what a limiter stores: a limit and what remains of it.
 //!
 //! The `variant` parameter picks the design:
 //!
@@ -36,8 +37,10 @@
 //! # Response values
 //!
 //! Each decision ([`Decision`]) carries four values. Their header names are data, set by the
-//! lesson. In the trace they are the fields of the client's row in the `limits` table,
-//! updated in the same handler call that sends the reply.
+//! lesson. In the trace, `limit` and `remaining` are the fields of a row in the `limits` table,
+//! updated in the same handler call that sends the reply. `reset` and `retry-after` are values of
+//! the reply only: the limiter works them out and does not store them. So no row has them.
+//! A row shows its two counts as numbers with no unit.
 //!
 //! | Field | Unit | Meaning |
 //! | --- | --- | --- |
@@ -53,7 +56,7 @@
 //! | `third-party` | `client` | A third-party provider calling the API |
 //! | `bank-app` | `client` | The bank's own channel calling the same API |
 //! | `api` | `service` | The API with its limiter |
-//! | `limits` | `store` | The limiter's table: one row per client |
+//! | `limits` | `store` | The limiter's table: one row per client, or the one row `all-clients` in `shared-limit` |
 //!
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
@@ -66,8 +69,8 @@
 //!
 //! - A client: `idle`, `waiting` from its first request, then, when every reply is in,
 //!   `done` if the last reply admitted its request or `rejected` if it refused it.
-//! - A `limits` row's `status`: `ready` at the start, then `allowed` or `rejected`, the last
-//!   decision.
+//! - A `limits` row has no status: "allowed" and "rejected" are replies, and no limiter stores
+//!   them (<https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html>).
 //!
 //! # Parameters
 //!
@@ -111,7 +114,7 @@
 //! | --- | --- |
 //! | `normal-start` | the other client's first request |
 //! | `burst` | the noisy client's first request of the burst |
-//! | `first-rejected` | the `limits` row of the first refusal |
+//! | `first-rejected` | a `marker` event on `api`: the first refusal |
 //! | `normal-rejected` | the reply refusing the other client for the first time |
 //! | `follow-up-allowed` | the reply admitting the noisy client's first admitted follow-up |
 //! | `follow-up-rejected` | the reply refusing the noisy client's first refused follow-up |
@@ -124,7 +127,7 @@ use alloc::vec::Vec;
 use sim_core::model::{
     Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Quantity, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
 use sim_core::{
     ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Next, Outcome, Slug, Text, Time,
 };
@@ -179,6 +182,8 @@ pub const MARKERS: &[&str] = &[
 
 const API: &str = "api";
 const LIMITS: &str = "limits";
+/// The one row of `shared-limit`: all clients use one count.
+pub const ALL_CLIENTS: &str = "all-clients";
 const CLIENTS: [&str; 2] = [THIRD_PARTY, BANK_APP];
 const REQUESTS: &str = "requests";
 const MILLISECONDS: &str = "milliseconds";
@@ -597,35 +602,14 @@ fn millis(params: &Params, name: &str) -> Result<u64, Error> {
     Ok(params.duration(name)?.as_millis())
 }
 
-fn value(qty: u64, unit: &str) -> Result<Value, Error> {
-    Ok(Value::Quantity(Quantity::new(
-        i128::from(qty),
-        Slug::new(unit)?,
-    )))
+fn number(n: u64) -> Result<Value, Error> {
+    Ok(Value::Text(Text::new(&format!("{n}"))?))
 }
 
-fn row(status: &str, limit: u64, remaining: u64, reset: u64, retry: u64) -> Result<Fields, Error> {
-    let mut fields = Fields::new();
-    for (name, v) in row_values(status, limit, remaining, reset, retry)? {
-        fields.insert(Slug::new(name)?, v)?;
-    }
-    Ok(fields)
-}
-
-fn row_values(
-    status: &str,
-    limit: u64,
-    remaining: u64,
-    reset: u64,
-    retry: u64,
-) -> Result<[(&'static str, Value); 5], Error> {
-    Ok([
-        ("status", Value::Text(Text::new(status)?)),
-        ("limit", value(limit, REQUESTS)?),
-        ("remaining", value(remaining, REQUESTS)?),
-        ("reset", value(reset, MILLISECONDS)?),
-        ("retry-after", value(retry, MILLISECONDS)?),
-    ])
+/// The fields of a row: what the limiter keeps. Each one is a count of requests with no unit, as
+/// the attempt of lesson B3 is, so that a table of three columns is whole on a phone.
+fn row_values(limit: u64, remaining: u64) -> Result<[(&'static str, Value); 2], Error> {
+    Ok([("limit", number(limit)?), ("remaining", number(remaining)?)])
 }
 
 fn client_to_api(client: &str) -> Result<EdgeId, Error> {
@@ -741,14 +725,17 @@ impl RateLimiter {
     /// The API decides a request, records it and answers.
     fn answer(state: &mut State, ctx: &mut Ctx<Msg>, n: usize, number: u32) -> Result<(), Error> {
         let d = state.decide(n, number, ctx.now())?;
-        let word = if d.allowed { "allowed" } else { "rejected" };
-        let row_marker = if d.allowed {
-            Annotations::NONE
+        let row = if state.variant == Variant::SharedLimit {
+            ALL_CLIENTS
         } else {
-            ctx.marker("first-rejected")?
+            d.client
         };
-        let values = row_values(word, d.limit, d.remaining, d.reset, d.retry_after)?;
-        state.table.update(ctx, d.client, &values, row_marker)?;
+        let values = row_values(d.limit, d.remaining)?;
+        state.table.update(ctx, row, &values, Annotations::NONE)?;
+        // A refusal takes nothing from the limit, so the row can stay as it is.
+        if !d.allowed {
+            ctx.record_marker(Some(state.api.clone()), "first-rejected")?;
+        }
         let follow_up = n == state.noisy && number > state.burst;
         let reply_marker = match (d.allowed, follow_up) {
             (true, true) => ctx.marker("follow-up-allowed")?,
@@ -756,7 +743,7 @@ impl RateLimiter {
             (false, false) if n != state.noisy => ctx.marker("normal-rejected")?,
             _ => Annotations::NONE,
         };
-        let op = if d.allowed { "ok" } else { word };
+        let op = if d.allowed { "ok" } else { "rejected" };
         ctx.send(
             Message::new(api_to_client(d.client)?, Slug::new(op)?, Msg::Reply(d))
                 .latency(state.latency)
@@ -836,9 +823,17 @@ impl Model for RateLimiter {
     fn init(&self, params: &Params, ctx: &mut Ctx<Msg>) -> Result<State, Error> {
         let mut state = Self::state(params)?;
         let limit = state.enforced_limit()?;
-        for client in CLIENTS {
-            let ready = row("ready", limit, limit, 0, 0)?;
-            state.table.insert(ctx, client, ready, Annotations::NONE)?;
+        let rows: &[&str] = if state.variant == Variant::SharedLimit {
+            &[ALL_CLIENTS]
+        } else {
+            &CLIENTS
+        };
+        for key in rows {
+            let mut row = Fields::new();
+            for (name, v) in row_values(limit, limit)? {
+                row.insert(Slug::new(name)?, v)?;
+            }
+            state.table.insert(ctx, key, row, Annotations::NONE)?;
         }
         Self::schedule(&state, params, ctx)?;
         Ok(state)

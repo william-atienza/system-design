@@ -24,9 +24,9 @@ mod limiter {
     use sim_core::trace::{FaultEcho, InvariantPayload, InvariantStatus, Payload, Quantity, Value};
     use sim_core::{Slug, Text, Trace};
     use sim_models::limiter::{
-        BANK_APP, BURST, BURST_AT, Decision, FOLLOW_UP_GAP, FOLLOW_UPS, LIMIT, MARKERS, NOISY,
-        NORMAL, QUOTA_NOT_REDUCED, RateLimiter, State, THIRD_PARTY, VARIANT, Variant, WINDOW,
-        WITHIN_QUOTA,
+        ALL_CLIENTS, BANK_APP, BURST, BURST_AT, Decision, FOLLOW_UP_GAP, FOLLOW_UPS, LIMIT,
+        MARKERS, NOISY, NORMAL, QUOTA_NOT_REDUCED, RateLimiter, State, THIRD_PARTY, VARIANT,
+        Variant, WINDOW, WITHIN_QUOTA,
     };
 
     const SEED: u64 = 7;
@@ -266,17 +266,24 @@ mod limiter {
         }
     }
 
-    /// The row the player shows carries the same four values as the decision.
+    /// A row has what a limiter keeps, and nothing that only a reply has.
     #[test]
-    fn the_limits_row_holds_the_values_of_the_last_decision() {
+    fn a_limits_row_holds_the_limit_and_what_remains() {
         let f = run_with(SLIDING, &[(FOLLOW_UPS, requests(0))]);
         let row = f.state.limits().get(THIRD_PARTY).unwrap();
-        let field = |name: &str| row.get(&slug(name)).unwrap().clone();
-        assert_eq!(field("status"), word("rejected"));
-        assert_eq!(field("limit"), requests(5));
-        assert_eq!(field("remaining"), requests(0));
-        assert_eq!(field("reset"), ms(1_000));
-        assert_eq!(field("retry-after"), ms(1_000));
+        let fields: Vec<_> = row.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+        assert_eq!(fields, [("limit", word("5")), ("remaining", word("0"))]);
+    }
+
+    /// The shared limit has one count, so its table has one row.
+    #[test]
+    fn the_shared_limit_is_one_row_for_all_clients() {
+        let f = run_with(SHARED, &[(FOLLOW_UPS, requests(0))]);
+        let limits = f.state.limits();
+        assert_eq!(limits.len(), 1);
+        let row = limits.get(ALL_CLIENTS).unwrap();
+        assert_eq!(row.get(&slug("limit")), Some(&word("10")));
+        assert_eq!(row.get(&slug("remaining")), Some(&word("0")));
     }
 
     /// A client that waits exactly `retry-after` is admitted, and one millisecond sooner is
