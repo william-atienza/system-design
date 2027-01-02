@@ -25,23 +25,24 @@ Step 7, `no-file`. The table of the orders has 4 rows with the date `2027-06-14`
 | Actor id     | Name on the node   | Icon               | Zone     | Kind          | Centre x, y |
 | ------------ | ------------------ | ------------------ | -------- | ------------- | ----------- |
 | `app`        | Mobile app         | `mobile-app`       | customer | node          | 200, 64     |
-| `payments-1` | Payments service 1 | `payments-service` | services | node          | 600, 248    |
-| `payments-2` | Payments service 2 | `payments-service` | services | node          | 200, 248    |
-| `job`        | End-of-day job     | `scheduler`        | services | store, 1 row  | 1000, 280   |
-| `orders`     | Payment orders     | `database`         | data     | store, 4 rows | 600, 488    |
-| `calendar`   | Business calendar  | `database`         | data     | store, 1 row  | 1000, 480   |
+| `payments-1` | Payments service 1 | `payments-service` | services | node          | 600, 312    |
+| `payments-2` | Payments service 2 | `payments-service` | services | node          | 200, 264    |
+| `job`        | End-of-day job     | `scheduler`        | services | store, 1 row  | 1000, 312   |
+| `orders`     | Payment orders     | `database`         | data     | store, 4 rows | 600, 520    |
+| `calendar`   | Business calendar  | `database`         | data     | store, 1 row  | 1000, 504   |
 
 | Box                | Left to right | Top to bottom |
 | ------------------ | ------------- | ------------- |
 | Mobile app         | 64 to 336     | 32 to 96      |
-| Payments service 1 | 464 to 736    | 216 to 280    |
-| Payments service 2 | 64 to 336     | 216 to 280    |
-| End-of-day job     | 824 to 1176   | 220 to 340    |
-| Payment orders     | 424 to 776    | 392 to 584    |
-| Business calendar  | 824 to 1176   | 420 to 540    |
+| Payments service 1 | 464 to 736    | 280 to 344    |
+| Payments service 2 | 64 to 336     | 232 to 296    |
+| End-of-day job     | 824 to 1176   | 252 to 372    |
+| Payment orders     | 424 to 776    | 424 to 616    |
+| Business calendar  | 824 to 1176   | 444 to 564    |
 
-- **The services and the job write the tables in place** (ST-17), as the wallet service of D4 does. So the scene has one pair of rails: the app and Payments service 2. The rails are at x 192 and x 208, from y 96 to y 216. They are 120 px long, so 3 packets with their amounts have room, one below the other.
+- **The services and the job write the tables in place** (ST-17), as the wallet service of D4 does. So the scene has one pair of rails: the app and Payments service 2. The rails are at x 192 and x 208, from y 96 to y 232. They are 136 px long, so 3 packets with their amounts have room, one below the other.
 - **Why only one service has a rail.** One app above 2 services has no straight place for the second pair. Rule 3c of NEP-18 is for 2 boxes above one box. So the payments of the other customers start in Payments service 1, and their apps are not in the scene. The model of C3 does the same.
+- **Payments service 2 is 48 px above the other boxes of Services.** So the zone label is not below the chip `CLOSED` of the job. The long rail keeps the amount of a packet away from the chip `SKEWED`, at each width.
 - **Three columns, at x 200, x 600 and x 1000.** They use the full width of the scene at 1280 px. In the 2 limit runs, the orders stay in the centre column, so no half of the scene is empty.
 - The orders are below Payments service 1, and the calendar is below the job, which changes it. The path of our payment is at the left.
 - The tags of a packet end at about x 440. Payments service 1 starts at x 464.
