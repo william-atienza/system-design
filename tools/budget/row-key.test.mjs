@@ -137,8 +137,8 @@ test('a key: a changed harness file and a changed browser give each row a new ke
     'tools/budget/perf.mjs',
     'tools/budget/fixtures/x.tsv',
     'packages/site/playwright.perf.config.ts',
-    'packages/site/e2e/support/more.ts',
     'packages/site/e2e/support/deep.ts',
+    'packages/site/e2e/support/more.ts',
     'packages/site/e2e/perf/new.spec.ts',
   ]) {
     const before = f.keys();
