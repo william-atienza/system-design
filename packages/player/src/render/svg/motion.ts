@@ -391,7 +391,10 @@ export function motionKeyframes(
   return out;
 }
 
-/** Bind animations to their elements; an animation whose element is not drawn is dropped. */
+/**
+ * Bind animations to their elements; an animation whose element is not drawn is dropped. So is a
+ * node's new look: it is a cut, so it does not count toward the animated elements of MOT-13.
+ */
 export function bindMotion(
   animations: readonly MotionKeyframes[],
   elements: ReadonlyMap<string, MotionSpec['target']>,
@@ -399,7 +402,7 @@ export function bindMotion(
   const specs: MotionSpec[] = [];
   for (const a of animations) {
     const target = elements.get(a.id);
-    if (!target) continue;
+    if (!target || a.attrs) continue;
     specs.push({ intent: a.intent, target, keyframes: a.keyframes, timing: a.timing });
   }
   return specs;
