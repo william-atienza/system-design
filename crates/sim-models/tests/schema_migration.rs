@@ -290,7 +290,12 @@ mod schema_migration {
     #[test]
     fn one_version_writes_each_amount_as_paid() {
         let f = one_version_quiet();
-        check(&f, &[lines(&ONE_COLUMN), paid_in_euros(20, "")]);
+        // The good day has its own names for 2 markers.
+        let paid = paid_in_euros(20, "").into_iter().map(|l| {
+            l.replace("[pay-sent]", "[quiet-pay-sent]")
+                .replace("[done-sent]", "[quiet-done-sent]")
+        });
+        check(&f, &[lines(&ONE_COLUMN), paid.collect()]);
         assert_eq!(breaks(&f), []);
     }
 
@@ -506,7 +511,9 @@ mod schema_migration {
     #[test]
     fn the_amounts_of_the_app_views() {
         let runs = six();
-        for (f, balance) in runs.iter().zip([38_000, 49_880, 38_000, 38_000, 50_000]) {
+        assert_eq!(amount_at(&runs[0], "quiet-pay-sent"), 12_000);
+        assert_eq!(amount_at(&runs[0], "balance-sent"), 38_000);
+        for (f, balance) in runs[1..].iter().zip([49_880, 38_000, 38_000, 50_000]) {
             assert_eq!(amount_at(f, "pay-sent"), 12_000);
             assert_eq!(amount_at(f, "balance-sent"), balance);
         }

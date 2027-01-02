@@ -365,6 +365,8 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | copy               | a request that comes again with the same idempotency key             | repeat                             |
 | inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
+| schema             | the list of the columns of a table                                   | data structure, DDL                |
+| schema migration   | a change of a schema                                                 | schema evolution                   |
 | version (service)  | one release of the code of a service; v1 is the old one              | build, revision                    |
 | in service         | a version gets requests                                              | live, deployed, rolled out         |
 | change in place    | to change the type or the unit of a column in one step               | in-place migration, big bang       |

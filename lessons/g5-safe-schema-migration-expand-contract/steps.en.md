@@ -67,12 +67,12 @@ The check finds 1 row: version 1 wrote it with no AMOUNT MINOR. The job fills th
 
 Indicative (verify with SME).
 
-| Dimension   | Expand and contract                                       |
-| ----------- | --------------------------------------------------------- |
-| Consistency | 2 columns must agree until the contract                   |
-| Latency     | Each write has one more column                            |
-| Storage     | 2 columns for days or weeks                               |
-| Operations  | 3 releases or more, a fill job and a check                |
+| Dimension   | Expand and contract                                             |
+| ----------- | --------------------------------------------------------------- |
+| Consistency | 2 columns must agree until the contract                         |
+| Latency     | Each write has one more column                                  |
+| Storage     | 2 columns for days or weeks                                     |
+| Operations  | 3 releases or more, a fill job and a check                      |
 | Failure     | After the contract, the way back is a new column and a new fill |
 
 ## early-contract: A contract that comes too early

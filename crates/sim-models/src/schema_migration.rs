@@ -133,10 +133,12 @@ pub const MARKERS: &[&str] = &[
     "convert-sent",
     "converted",
     "new-post-sent",
+    "quiet-pay-sent",
     "pay-sent",
     "post-sent",
     "posted",
     "post-refused",
+    "quiet-done-sent",
     "done-sent",
     "failed-sent",
     "read-sent",
@@ -278,6 +280,16 @@ impl Step {
     /// `true` if the readers use `amount-minor`.
     const fn reads_minor(self) -> bool {
         matches!(self, Self::ContractEarly | Self::Contract)
+    }
+
+    /// The good day has its own markers for the payment. Compare mode goes forward through the
+    /// markers of the lesson: with one name, the good day would already play the break.
+    const fn or_quiet(self, marker: &'static str, quiet: &'static str) -> &'static str {
+        if matches!(self, Self::Quiet) {
+            quiet
+        } else {
+            marker
+        }
     }
 
     /// `true` if the table has the column `amount-minor`.
@@ -629,7 +641,7 @@ impl SchemaMigration {
     }
 
     fn pay(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        let note = ctx.marker("pay-sent")?;
+        let note = ctx.marker(state.step.or_quiet("pay-sent", "quiet-pay-sent"))?;
         let pay = message(state, APP_TO_V1, "pay", Msg::Pay)?
             .reference(Text::new(OURS)?)
             .amount(state.amount)
@@ -689,7 +701,7 @@ impl SchemaMigration {
     /// Version 1 tells the app the result.
     fn answer(state: &State, ctx: &mut Ctx<Msg>, done: bool) -> Result<(), Error> {
         let (op, marker) = if done {
-            ("done", "done-sent")
+            ("done", state.step.or_quiet("done-sent", "quiet-done-sent"))
         } else {
             ("failed", "failed-sent")
         };

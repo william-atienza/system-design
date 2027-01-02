@@ -132,6 +132,7 @@ for (const [lesson, scenario, moves, amount] of [
   // "Forwarder" is too long for a column of three: the two cards show the forwarder and region A.
   ['g3-active-passive-disaster-recovery', 'slow-fenced', 2, '120.00 EUR'],
   ['g4-active-active-regions', 'home-region', 2, '300.00 EUR'],
+  ['g5-safe-schema-migration-expand-contract', 'expand-two-versions', 5, '120.00 EUR'],
   // No message of the rate limiting lesson carries an amount, so its card shows none.
   ['e2-rate-limiting-open-banking', 'token-bucket-burst', 5, ''],
 ] as const) {
@@ -193,6 +194,7 @@ void test('every recorded run of every lesson has a preview', () => {
     'g1',
     'g3',
     'g4',
+    'g5',
   ])
     assert.ok(
       files.some((f) => f.startsWith(`${id}-`)),

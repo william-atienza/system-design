@@ -465,6 +465,11 @@ const CARDS: readonly (readonly [id: string, name: string, slug: string, amount?
   ['g1', 'Reconciliation', 'g1-reconciliation'],
   ['g3', 'Active-passive disaster recovery', 'g3-active-passive-disaster-recovery'],
   ['g4', 'Active-active regions', 'g4-active-active-regions', '300.00 EUR'],
+  [
+    'g5',
+    'Safe schema migration with expand and contract',
+    'g5-safe-schema-migration-expand-contract',
+  ],
 ];
 for (const [id, name, slug, amount = '120.00 EUR'] of CARDS) {
   test(`the card of ${id} links to its lesson, with a preview and its badge`, async ({ page }) => {

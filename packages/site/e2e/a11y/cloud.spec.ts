@@ -310,6 +310,11 @@ const LESSONS = [
       gcp: 'Spanner: a write needs a majority of the replicas, so region B sees the first debit and refuses the second.',
     },
   },
+  {
+    url: '/en/lessons/g5-safe-schema-migration-expand-contract/',
+    boxes: { 'Wallet ledger': DATABASE },
+    sentence: undefined,
+  },
 ] as const;
 
 const control = (page: Page) => page.getByRole('navigation', { name: 'Cloud', exact: true });

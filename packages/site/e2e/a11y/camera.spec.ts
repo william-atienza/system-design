@@ -29,6 +29,7 @@ const E5 = '/en/lessons/e5-stand-in-processing/';
 const G1 = '/en/lessons/g1-reconciliation/';
 const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
 const G4 = '/en/lessons/g4-active-active-regions/';
+const G5 = '/en/lessons/g5-safe-schema-migration-expand-contract/';
 const TOY = '/en/lessons/toy-request-response/';
 
 type Host = SdPlayerElement & HTMLElement;
@@ -153,6 +154,12 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [G4]: [
     'region-a', 'region-a', 'forwarder', 'region-b', 'region-b', 'forwarder', 'app', null,
     null, null, 'region-b', 'packet:m9', 'packet:m13', 'region-b', null, null, null,
+  ],
+  // The stills `options` and `costs` are null. The last run is `contract-after-check`.
+  // prettier-ignore
+  [G5]: [
+    'ledger', 'payments-v1', 'app', 'job', 'payments-v1', 'app', 'ledger', 'payments-v1', 'app',
+    'ledger', 'job', null, 'app', 'job', null, 'job', 'app', 'app', 'payments-v2',
   ],
 };
 
