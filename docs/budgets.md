@@ -94,7 +94,7 @@ P0-41 slice 13. Before it, each pull request played each row again, also the row
 - The built page, with the lesson data and the icon sprite that are in it.
 - Each file that the page loads: the scripts of row 2, the styles, the fonts, the images and the WASM bundle. Today only the toy lesson loads a bundle.
 - The `kill` value of `version.json`. The build id in that file does not count, because it changes with each change of the site.
-- The harness: `tools/budget/`, `packages/site/e2e/perf/`, `playwright.perf.config.ts`, and the repository files that the frame spec imports.
+- The harness: `tools/budget/`, `packages/site/e2e/perf/`, `playwright.perf.config.ts`, and the repository files whose code the frame spec imports.
 - The lines of the row in `frame-baseline.json`, and the tolerance.
 - The version of Playwright and its Chromium builds.
 

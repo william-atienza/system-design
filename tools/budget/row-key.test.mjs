@@ -65,7 +65,11 @@ function fixture(t) {
   put(root, 'tools/budget/frame-baseline.json', '{}');
   put(root, 'packages/site/playwright.perf.config.ts', '1');
   put(root, 'packages/site/e2e/perf/frame-work.spec.ts', "import { a } from '../support/more.ts';");
-  put(root, 'packages/site/e2e/support/more.ts', "import './deep.ts';");
+  put(
+    root,
+    'packages/site/e2e/support/more.ts',
+    "import './deep.ts';\nimport type { T } from './built-later.ts';\n",
+  );
   put(root, 'packages/site/e2e/support/deep.ts', '1');
   put(root, 'packages/site/e2e/support/other.ts', '1');
   const state = {
@@ -138,9 +142,12 @@ test('a key: a changed harness file and a changed browser give each row a new ke
     'packages/site/e2e/perf/new.spec.ts',
   ]) {
     const before = f.keys();
-    put(f.root, file, "import './deep.ts'; // 2");
+    put(f.root, file, '2');
     assert.deepEqual(changed(before, f.keys()), ALL, file);
   }
+  put(f.root, 'packages/site/e2e/support/more.ts', "export {\n  a,\n} from './gone.ts';");
+  assert.throws(() => f.keys(), /imports \.\/gone\.ts, which is missing/);
+  put(f.root, 'packages/site/e2e/support/more.ts', '1');
   const before = f.keys();
   f.state.browser[1] = 'chromium 2 2';
   assert.deepEqual(changed(before, f.keys()), ALL);
@@ -178,8 +185,10 @@ test('this repository: the harness files and the browser of the frame rows', () 
     'packages/site/e2e/perf/support.ts',
     'packages/site/e2e/support/more.ts',
     'packages/player/src/player/prefetch.ts',
+    'packages/player/src/player/frames.ts',
   ])
     assert.ok(files.includes(file), file);
+  assert.ok(!files.some((f) => f.includes('/generated/')), 'no file that only a build makes');
   assert.ok(!files.includes('tools/budget/frame-baseline.json'), 'a key holds its own lines only');
   const browser = browserVersion(repo);
   assert.match(browser[0], /^playwright \d/);

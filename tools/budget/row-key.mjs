@@ -64,9 +64,13 @@ const HARNESS_ENTRY = [
 ];
 const BASELINE = 'tools/budget/frame-baseline.json';
 
+// An import of a repository file, at the start of a line. `import type` and `export type` do not
+// count: they are gone when the code runs, and some name files that only a build makes.
+const IMPORT = /^(?:import|export)\s+(?!type\b)(?:[^'";]*?\bfrom\s*)?['"](\.[^'"]+)['"]/gm;
+
 /**
  * The harness files, relative to `root`: each file of the two harness folders, the Playwright
- * configuration, and each repository file that the frame spec imports. The baseline file is not one
+ * configuration, and each repository file whose code the frame spec imports. The baseline file is not one
  * of them: the key of a row holds its own lines only (`baselineLines`).
  */
 export function harnessFiles(root) {
@@ -83,9 +87,11 @@ export function harnessFiles(root) {
     seen.add(file);
     files.add(file);
     const source = readFileSync(join(root, file), 'utf8');
-    for (const [, ref] of source.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+    for (const [, ref] of source.matchAll(IMPORT)) {
       const next = slash(relative(root, join(root, dirname(file), ref)));
-      if (existsSync(join(root, next))) queue.push(next);
+      if (!existsSync(join(root, next)))
+        throw new Error(`${file} imports ${ref}, which is missing`);
+      queue.push(next);
     }
   }
   return [...files].sort();
