@@ -17,6 +17,8 @@
 
 mod common;
 
+#[cfg(feature = "module-d6")]
+mod batch_cutoff;
 #[cfg(feature = "module-e")]
 mod breaker;
 #[cfg(feature = "module-c")]

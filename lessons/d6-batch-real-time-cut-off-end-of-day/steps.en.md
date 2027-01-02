@@ -59,9 +59,13 @@ At 08:10 the customer pays 450.00 EUR more. The UTC date is new, so the count of
 | Stop the intake before the file        | Simple                      | The customer loses those minutes |
 | A real-time rail                       | The payee has the money in seconds | The books still have an end of day |
 
-## limit-day: The stored date also corrects the limit
+## limit-day: Each order keeps 2 fields
 
-Each order keeps 2 fields: the instant in UTC, and the business date from the calendar. The limit counts the orders of one business date. The payment of 07:50 passes. The payment of 08:10 makes 900.00 EUR for 15 June, so the service refuses it. The wallet has 550.00 EUR.
+Each order keeps the instant in UTC and the business date from the calendar. The limit counts the orders of one business date. At 07:50 the customer pays 450.00 EUR. The calendar has 15 June, so the order gets this date. Its instant has the date 14 June, because UTC is 8 hours behind the bank.
+
+## limit-refused: The stored date also corrects the limit
+
+At 08:10 the customer pays 450.00 EUR more. The 2 payments are 900.00 EUR for 15 June, and the limit is 500.00 EUR. So the service refuses the second payment. The app shows "failed", and the wallet has 550.00 EUR.
 
 ## holiday: A day with no business
 

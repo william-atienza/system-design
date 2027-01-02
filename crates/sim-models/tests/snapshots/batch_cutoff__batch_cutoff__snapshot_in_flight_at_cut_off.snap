@@ -1,0 +1,27 @@
+---
+source: crates/sim-models/tests/batch_cutoff.rs
+expression: "story(&in_flight_at_cut_off()).join(\"\\n\")"
+---
+0 marker [ready]
+0 calendar insert EUR, business-date 2027-06-14, cut-off 17:00 [date-stored]
+60 payments-1 idle to processing
+62 orders insert p-1, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:56:02Z (order-1) [others-paid]
+62 payments-1 processing to idle (order-1)
+120 payments-1 idle to processing
+122 orders insert p-2, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:57:02Z (order-2)
+122 payments-1 processing to idle (order-2)
+180 payments-1 idle to processing
+182 orders insert p-3, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:58:02Z (order-3)
+182 payments-1 processing to idle (order-3)
+297 send pay 120.00 p-4 [pay-sent]
+297 app idle to waiting
+299 receive pay
+300 files insert file-14, business-date 2027-06-14, payments 3 payments, total 360.00 (close-14) [day-closed]
+300 calendar, business-date 2027-06-14 to 2027-06-15 (close-14) [date-changed]
+300 job waiting to closed (close-14)
+301 orders insert p-4, amount 120.00, business-date 2027-06-15, instant 2027-06-14T09:00:01Z [order-written]
+301 send done 120.00 p-4 [done-sent]
+303 receive done
+303 app waiting to done
+303 send balance 380.00 [balance-sent]
+305 receive balance

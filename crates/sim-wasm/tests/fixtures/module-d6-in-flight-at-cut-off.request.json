@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"batch-cutoff","scenario":"in-flight-at-cut-off","seed":"42","params":{"pay-at":{"qty":"297","unit":"milliseconds"}},"faults":[]}

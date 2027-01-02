@@ -1,0 +1,25 @@
+---
+source: crates/sim-models/tests/batch_cutoff.rs
+expression: "story(&before_cut_off_quiet()).join(\"\\n\")"
+---
+0 marker [ready]
+60 payments-1 idle to processing
+62 orders insert p-1, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:56:02Z (order-1) [others-paid]
+62 payments-1 processing to idle (order-1)
+120 payments-1 idle to processing
+122 orders insert p-2, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:57:02Z (order-2)
+122 payments-1 processing to idle (order-2)
+180 send pay 120.00 p-3 [pay-sent]
+180 app idle to waiting
+182 receive pay
+184 orders insert p-3, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:58:04Z [order-written]
+184 send done 120.00 p-3 [done-sent]
+186 receive done
+186 app waiting to done
+186 send balance 380.00 [balance-sent]
+188 receive balance
+300 files insert file-14, business-date 2027-06-14, payments 3 payments, total 360.00 (close-14) [day-closed]
+300 job waiting to closed (close-14)
+480 payments-1 idle to processing
+482 orders insert p-4, amount 120.00, business-date 2027-06-15, instant 2027-06-14T09:03:02Z (order-4) [after-cut-off]
+482 payments-1 processing to idle (order-4)

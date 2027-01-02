@@ -195,6 +195,17 @@ fn random_fault(
                 ("by", ms(pick(rng, 1, 3_000))),
             ],
         ),
+        K::ClockSkew => {
+            let by = pick(rng, 1, 3_000);
+            (
+                actor,
+                vec![
+                    ("at", ms(pick(rng, 0, 600))),
+                    ("for", ms(pick(rng, 1, 2_000))),
+                    ("by", ms(if rng.below(2).unwrap() == 0 { by } else { -by })),
+                ],
+            )
+        }
         K::DependencyDown => (
             actor,
             vec![

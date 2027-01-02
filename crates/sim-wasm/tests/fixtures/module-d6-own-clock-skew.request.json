@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"batch-cutoff","scenario":"own-clock-skew","seed":"42","params":{"date-from":"own-clock"},"faults":[{"id":"late-clock","kind":"clock-skew","target":"payments-2","params":{"by":{"qty":"-90","unit":"milliseconds"}}}]}

@@ -15,6 +15,8 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
+#[cfg(feature = "module-d6")]
+pub mod batch_cutoff;
 #[cfg(feature = "module-e")]
 pub mod breaker;
 #[cfg(feature = "module-c")]
@@ -106,6 +108,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &queue_log::QueueLog,
     #[cfg(feature = "module-d4")]
     &inbox::Inbox,
+    #[cfg(feature = "module-d6")]
+    &batch_cutoff::BatchCutoff,
     #[cfg(feature = "module-e")]
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]

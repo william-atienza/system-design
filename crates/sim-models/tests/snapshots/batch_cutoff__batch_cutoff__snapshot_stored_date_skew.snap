@@ -1,0 +1,28 @@
+---
+source: crates/sim-models/tests/batch_cutoff.rs
+expression: "story(&stored_date_skew()).join(\"\\n\")"
+---
+0 payments-2 in-sync to skewed (fault)
+0 marker [ready]
+0 calendar insert EUR, business-date 2027-06-14, cut-off 17:00 [date-stored]
+60 payments-1 idle to processing
+62 orders insert p-1, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:56:02Z (order-1) [others-paid]
+62 payments-1 processing to idle (order-1)
+120 payments-1 idle to processing
+122 orders insert p-2, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:57:02Z (order-2)
+122 payments-1 processing to idle (order-2)
+180 payments-1 idle to processing
+182 orders insert p-3, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:58:02Z (order-3)
+182 payments-1 processing to idle (order-3)
+300 files insert file-14, business-date 2027-06-14, payments 3 payments, total 360.00 (close-14) [day-closed]
+300 calendar, business-date 2027-06-14 to 2027-06-15 (close-14) [date-changed]
+300 job waiting to closed (close-14)
+338 send pay 120.00 p-4 [pay-sent]
+338 app idle to waiting
+340 receive pay
+342 orders insert p-4, amount 120.00, business-date 2027-06-15, instant 2027-06-14T09:00:42Z [order-written]
+342 send done 120.00 p-4 [done-sent]
+344 receive done
+344 app waiting to done
+344 send balance 380.00 [balance-sent]
+346 receive balance

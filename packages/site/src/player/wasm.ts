@@ -36,6 +36,7 @@ export function moduleOf(lessonId: string): string {
   if (lessonId === 'b3') return 'module-b3';
   if (lessonId === 'b5') return 'module-b5';
   if (lessonId === 'd4') return 'module-d4';
+  if (lessonId === 'd6') return 'module-d6';
   const letter = /^([a-k])[1-9][0-9]*$/.exec(lessonId)?.[1];
   if (letter === undefined) throw new Error(`lesson ${lessonId} belongs to no simulation module`);
   return `module-${letter}`;

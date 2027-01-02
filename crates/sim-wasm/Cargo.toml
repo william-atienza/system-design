@@ -22,7 +22,7 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 # limiter and the circuit breaker) and `module-g` is curriculum module G (the reconciliation
 # model). All are on by default so the workspace's standard `cargo test` covers them.
 [features]
-default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-d4", "module-e", "module-g"]
+default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-d4", "module-d6", "module-e", "module-g"]
 toy = ["sim-models/toy"]
 module-a = ["sim-models/module-a"]
 module-b = ["sim-models/module-b"]
@@ -31,6 +31,7 @@ module-b5 = ["sim-models/module-b5"]
 module-c = ["sim-models/module-c"]
 module-d = ["sim-models/module-d"]
 module-d4 = ["sim-models/module-d4"]
+module-d6 = ["sim-models/module-d6"]
 module-e = ["sim-models/module-e"]
 module-g = ["sim-models/module-g"]
 

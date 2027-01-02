@@ -1,0 +1,23 @@
+---
+source: crates/sim-models/tests/batch_cutoff.rs
+expression: "story(&utc_date_limit()).join(\"\\n\")"
+---
+0 marker [ready]
+60 send pay 450.00 p-1 [pay-sent]
+60 app idle to waiting
+62 receive pay
+64 orders insert p-1, amount 450.00, business-date 2027-06-14, instant 2027-06-14T23:50:04Z [order-written]
+64 send done 450.00 p-1 [done-sent]
+66 receive done
+66 app waiting to done
+66 send balance 550.00 [balance-sent]
+68 receive balance
+1260 send pay 450.00 p-2 [second-pay-sent]
+1260 app done to waiting
+1262 receive pay
+1264 orders insert p-2, amount 450.00, business-date 2027-06-15, instant 2027-06-15T00:10:04Z [second-order-written]
+1264 send done 450.00 p-2 [second-done-sent]
+1266 receive done
+1266 app waiting to done
+1266 send balance 100.00 [second-balance-sent]
+1268 receive balance

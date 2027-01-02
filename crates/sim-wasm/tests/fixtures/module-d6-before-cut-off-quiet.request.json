@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"batch-cutoff","scenario":"before-cut-off-quiet","seed":"42","params":{"date-from":"own-clock","others-before":{"qty":"2","unit":"payments"},"other-after":"yes","pay-at":{"qty":"180","unit":"milliseconds"}},"faults":[]}

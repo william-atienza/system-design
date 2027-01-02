@@ -43,7 +43,7 @@ id = "d6"
 slug = "batch-real-time-cut-off-end-of-day"
 title = "Batch versus real time, cut-off and end of day"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["a2", "b2"]
@@ -65,12 +65,12 @@ supported_faults = ["clock-skew"]
 # the 2 limit runs.
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 480, y = 64 },
-  { id = "payments-1", name = "Payments service 1", icon = "payments-service", zone = "services", x = 160, y = 224 },
-  { id = "payments-2", name = "Payments service 2", icon = "payments-service", zone = "services", x = 480, y = 224 },
-  { id = "job", name = "End-of-day job", icon = "scheduler", zone = "services", x = 1000, y = 224, columns = [{ table = "files", fields = ["payments", "total"] }] },
-  { id = "orders", name = "Payment orders", icon = "database", zone = "data", x = 320, y = 432, columns = [{ table = "orders", fields = ["amount", "business-date"] }] },
-  { id = "calendar", name = "Business calendar", icon = "database", zone = "data", x = 1000, y = 432, columns = [{ table = "calendar", fields = ["business-date", "cut-off"] }] },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments-1", name = "Payments service 1", icon = "payments-service", zone = "services", x = 600, y = 248 },
+  { id = "payments-2", name = "Payments service 2", icon = "payments-service", zone = "services", x = 200, y = 248 },
+  { id = "job", name = "End-of-day job", icon = "scheduler", zone = "services", x = 1000, y = 296, columns = [{ table = "files", fields = ["payments", "total"] }] },
+  { id = "orders", name = "Payment orders", icon = "database", zone = "data", x = 600, y = 504, columns = [{ table = "orders", fields = ["amount", "business-date"] }] },
+  { id = "calendar", name = "Business calendar", icon = "database", zone = "data", x = 1000, y = 480, columns = [{ table = "calendar", fields = ["cut-off", "business-date"] }] },
 ]
 edges = [
   { id = "app-to-payments-2", from = "app", to = "payments-2", style = "sync" },
@@ -110,14 +110,14 @@ faults = [{ id = "late-clock", kind = "clock-skew", target = "payments-2", param
 id = "utc-date-limit"
 model = "batch-cutoff"
 seed = "42"
-params = { date-from = "utc-clock", start = "2027-06-15T07:49:00", opening = { minor = "100000", currency = "EUR" }, amount = { minor = "45000", currency = "EUR" }, others-before = { qty = "0", unit = "payments" }, pay-at = { qty = "60", unit = "milliseconds" }, second-pay-at = { qty = "1260", unit = "milliseconds" }, end-of-day = "no" }
+params = { date-from = "utc-clock", start-day = { qty = "15", unit = "day-of-june" }, start-at = { qty = "469", unit = "minutes" }, opening = { minor = "100000", currency = "EUR" }, amount = { minor = "45000", currency = "EUR" }, others-before = { qty = "0", unit = "payments" }, pay-at = { qty = "60", unit = "milliseconds" }, second-pay-at = { qty = "1260", unit = "milliseconds" }, end-of-day = "no" }
 
 # The same 2 payments, with the date from the calendar. The service refuses the second one.
 [[scenarios]]
 id = "business-date-limit"
 model = "batch-cutoff"
 seed = "42"
-params = { date-from = "calendar", start = "2027-06-15T07:49:00", opening = { minor = "100000", currency = "EUR" }, amount = { minor = "45000", currency = "EUR" }, others-before = { qty = "0", unit = "payments" }, pay-at = { qty = "60", unit = "milliseconds" }, second-pay-at = { qty = "1260", unit = "milliseconds" }, end-of-day = "no" }
+params = { date-from = "calendar", start-day = { qty = "15", unit = "day-of-june" }, start-at = { qty = "469", unit = "minutes" }, opening = { minor = "100000", currency = "EUR" }, amount = { minor = "45000", currency = "EUR" }, others-before = { qty = "0", unit = "payments" }, pay-at = { qty = "60", unit = "milliseconds" }, second-pay-at = { qty = "1260", unit = "milliseconds" }, end-of-day = "no" }
 
 # The limit of the fix: the service gets the payment at 16:59:59, and the commit is at 17:00:01.
 # The first cut of the plan: this run becomes one card.
@@ -293,26 +293,35 @@ part = "alternatives"
 card = "decision"
 marker = "second-pay-sent"
 
-# 6. Trade-offs (business-date-limit): the full run, from `ready`. `holiday` and `costs` are stills.
+# 6. Trade-offs (business-date-limit). `ready`: the payment of 07:50. `second-pay-sent`: the payment
+# of 08:10, which the service refuses. One step for the 2 payments has 6 messages on one pair of
+# rails, and the picture is not clear. `holiday` and `costs` are stills.
 [[steps]]
 id = "limit-day"
 part = "trade-offs"
 card = "mechanism"
 marker = "ready"
+app = { screen = "done", amounts = ["large-payment"] }
+
+[[steps]]
+id = "limit-refused"
+part = "trade-offs"
+card = "mechanism"
+marker = "second-pay-sent"
 app = { screen = "failed", amounts = ["large-payment"] }
 
 [[steps]]
 id = "holiday"
 part = "trade-offs"
 card = "trade-off"
-marker = "ready"
+marker = "second-pay-sent"
 app = { screen = "balance", amounts = ["balance-one"] }
 
 [[steps]]
 id = "costs"
 part = "trade-offs"
 card = "trade-off"
-marker = "ready"
+marker = "second-pay-sent"
 
 # 7. When not to use (in-flight-at-cut-off): the full run, from `ready`. `when-not` is a still.
 [[steps]]
