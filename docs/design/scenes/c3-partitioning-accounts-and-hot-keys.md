@@ -102,7 +102,7 @@ A step that binds a marker that is already used is a still (ST-29).
 - State colours (PAL-8): 2 at most in a step. In-flight for a packet, and Failed for a violated invariant row.
 - The rows, the answer and the chip of one posting change together: they are one `concurrent` group of the model.
 - The full play takes 83 s at 1x. Step 5 and step 6 are the longest.
-- A scene in motion has 331 elements at most, and 334 on each cloud page (the limit is 400).
+- A scene in motion has 335 elements at most, and 338 on each cloud page (the limit is 400).
 
 ## Reduced motion and small screens
 

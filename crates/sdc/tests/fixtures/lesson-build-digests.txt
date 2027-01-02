@@ -244,10 +244,10 @@ d227dfbb2aaa8188   5614 traces/d4/inbox-ack-lost.json
 # the columns of its broker.
 # P1-110.C3 (batch 28) added the lesson C3: its `lesson.json` and six traces are the lines below, and no
 # other line changed.
-a6be2e6d5eccf6b1  35207 lessons/c3/lesson.json
+c5e4e8d9e5f596db  34937 lessons/c3/lesson.json
 99a868ec084867fa  14868 traces/c3/hot-merchant.json
 17ccf268182be900  15632 traces/c3/hot-six-partitions.json
 a3e524fe3c0b8528  14873 traces/c3/hot-sub-accounts.json
-4ad7840adbb58acd   7590 traces/c3/payout-after-sweep.json
-4cf47b98c58eb746   3742 traces/c3/payout-one-part.json
+bd96743e96028695   6717 traces/c3/payout-after-sweep.json
+59be945c50f38563   2873 traces/c3/payout-one-part.json
 3f2cb8f0e4ecc859  10090 traces/c3/spread-quiet.json

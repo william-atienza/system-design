@@ -97,7 +97,7 @@ The service sends the payout to the main row `m7`. The ledger posts it, and 180.
 - Few writes: one row is sufficient.
 - Nobody reads the balance during the day: post entries only.
 - A check needs the exact total now: do not divide it.
-- The database keeps rows in key order, and the keys grow with time, such as a date: all new rows go to one partition. Put a hash in the key.
+- The database keeps rows in key order, and the keys grow with time: all new rows go to one partition. Put a hash in the key.
 
 ## audit: What an auditor can check
 
