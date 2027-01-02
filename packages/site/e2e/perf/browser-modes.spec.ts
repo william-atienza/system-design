@@ -19,11 +19,15 @@ const ROWS = {
   b1: '/en/lessons/b1-idempotency-keys/',
   d3: '/en/lessons/d3-saga-for-transfers/',
 } as const;
+// A machine with a different Chromium build than the pinned one names its two browsers.
+const SHELL = process.env['MODE_SHELL'];
+const FULL = process.env['MODE_FULL'];
+const full = FULL ? { executablePath: FULL } : { channel: 'chromium' };
 const MODES = {
-  shell: { headless: true },
-  headless: { headless: true, channel: 'chromium' },
-  window: { headless: false, channel: 'chromium' },
-} as const;
+  shell: { headless: true, ...(SHELL ? { executablePath: SHELL } : {}) },
+  headless: { headless: true, ...full },
+  window: { headless: false, ...full },
+};
 type Mode = keyof typeof MODES;
 const NAMES = Object.keys(MODES) as Mode[];
 const MACHINE = Number(process.env['MACHINE'] ?? '1');
