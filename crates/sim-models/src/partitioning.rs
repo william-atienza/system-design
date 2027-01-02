@@ -7,7 +7,7 @@
 //!
 //! The accounts of a wallet ledger are on partitions. The payments service calculates the
 //! partition of an account from a hash of its key ([`hash`]). `payments` customers pay `amount`
-//! each, one each `gap`. The last one is the customer with the phone, who has the account `c-1`.
+//! each, one each `gap`. The last one is the customer with the phone, who has the account `c1`.
 //! The payments of the other customers start in the service: their apps are not in the run.
 //!
 //! A partition works on many rows at one time, and on one write at a time for each row. A write
@@ -15,18 +15,18 @@
 //! `answer-limit`, or the app shows `unknown` (lesson A2).
 //!
 //! The run draws from the seed the payment IDs, the order of the merchants, and the payments that
-//! go to the hot merchant `m-7`: each one with the chance `hot-share`.
+//! go to the hot merchant `m7`: each one with the chance `hot-share`.
 //!
 //! - **`design`** = `one-row`: each merchant has one row.
 //! - **`design`** = `sub-accounts` (the fix, default): the hot merchant has [`PARTS`] more rows,
-//!   `m-7/1` to `m-7/3`. A hash of the payment ID selects the row, so a second try of a payment
+//!   `m7/1` to `m7/3`. A hash of the payment ID selects the row, so a second try of a payment
 //!   goes to the same row (lesson B1). With `part-from` = `random` it does not, and the merchant
 //!   can get the money two times.
-//! - **`partitions`** = `six`: three more partitions. One box shows partitions 4 to 6.
+//! - **`partitions`** = `six`: three more partitions. Two boxes show three partitions each.
 //!
 //! The `payout` parameter starts a different story: the payments are posted, and the merchant
 //! asks for `payout-amount`. With `one-part`, the payout debits the first sub-account. With
-//! `after-sweep`, a sweep moves each sub-account to the row `m-7` first.
+//! `after-sweep`, a sweep moves each sub-account to the row `m7` first.
 //!
 //! # Double entry
 //!
@@ -38,14 +38,14 @@
 //! | --- | --- | --- |
 //! | Opening | `bank` | the customer |
 //! | Payment | the customer | the merchant, or its sub-account |
-//! | Sweep | the sub-account | `m-7` |
-//! | Payout | `m-7`, or a sub-account | `payouts` |
+//! | Sweep | the sub-account | `m7` |
+//! | Payout | `m7`, or a sub-account | `payouts` |
 //!
 //! # Simplifications
 //!
 //! The two entries of a posting can be on two partitions, and the model posts them together. A
 //! real system needs a saga for this (lesson D3). Only the row of the merchant has a line: the row
-//! of a customer, and the row `m-7` in a sweep, do not wait. The app closes its connection at its time limit, so the
+//! of a customer, and the row `m7` in a sweep, do not wait. The app closes its connection at its time limit, so the
 //! service does not answer it later. A table shows four rows at most.
 //!
 //! # Parameters
@@ -57,10 +57,10 @@
 //! | `payout` | choice | `none` | `none`, `one-part`, `after-sweep` |
 //! | `part-from` | choice | `payment-id` | `payment-id`, `random` |
 //! | `payments` | quantity, `payments` | 9 | 1 to 9 |
-//! | `hot-share` | quantity, `percent` | 100 | 0 to 100; the chance of a payment to go to `m-7` |
+//! | `hot-share` | quantity, `percent` | 100 | 0 to 100; the chance of a payment to go to `m7` |
 //! | `opening` | money | 500.00 EUR | 1 to 10^12 minor units; EUR, PHP, JPY or KWD |
 //! | `amount` | money | 120.00 EUR | 1 to 10^12 minor units; the currency of `opening` |
-//! | `payout-amount` | money | 1,000.00 EUR | 1 to 10^13 minor units; the currency of `opening` |
+//! | `payout-amount` | money | 900.00 EUR | 1 to 10^13 minor units; the currency of `opening` |
 //! | `latency` | quantity, `milliseconds` | 4 | 1 to 60,000; every edge |
 //! | `gap` | quantity, `milliseconds` | 4 | 1 to 60,000; from one payment to the next |
 //! | `row-work` | quantity, `milliseconds` | 40 | 1 to 60,000; one write of one row |
@@ -141,7 +141,7 @@ pub const PAYOUT_COVERED: &str = "payout-covered";
 pub const PARTS: u8 = 3;
 /// When the payout, or its sweep, starts.
 const PAYOUT_AT: u64 = 20;
-/// The number of the hot merchant. The other merchants are `m-1` to `m-6`.
+/// The number of the hot merchant. The other merchants are `m1` to `m6`.
 const HOT: u8 = 7;
 /// The posting with the marker `...-half`: the middle of 9.
 const HALF: usize = 5;
@@ -192,9 +192,11 @@ const SERVICE: &str = "payments";
 const APP_TO_PAYMENTS: &str = "app-to-payments";
 const PAYMENTS_TO_APP: &str = "payments-to-app";
 
-/// The boxes of the partitions: actor, edge to it, edge from it. The last one is in a run with six
-/// partitions only, and it shows three of them.
-const BOXES: [(&str, &str, &str); 4] = [
+/// The box of one or more partitions: actor, edge to it, edge from it.
+type Site = (&'static str, &'static str, &'static str);
+
+/// The boxes of a run with three partitions.
+const THREE: [Site; 3] = [
     (
         "partition-1",
         "payments-to-partition-1",
@@ -209,6 +211,16 @@ const BOXES: [(&str, &str, &str); 4] = [
         "partition-3",
         "payments-to-partition-3",
         "partition-3-to-payments",
+    ),
+];
+
+/// The boxes of a run with six partitions. Each one shows three of them. The service has one side
+/// for each pair of rails, and the app uses one of the four.
+const SIX: [Site; 2] = [
+    (
+        "partitions-1-to-3",
+        "payments-to-partitions-1-to-3",
+        "partitions-1-to-3-to-payments",
     ),
     (
         "partitions-4-to-6",
@@ -273,7 +285,7 @@ const PARAMS: &[ParamSpec] = &[
     quantity(HOT_SHARE, "percent", (0, 100), 100),
     money(OPENING, 1_000_000_000_000, 50_000),
     money(AMOUNT, 1_000_000_000_000, 12_000),
-    money(PAYOUT_AMOUNT, 10_000_000_000_000, 100_000),
+    money(PAYOUT_AMOUNT, 10_000_000_000_000, 90_000),
     milliseconds(LATENCY, 1, 4),
     milliseconds(GAP, 1, 4),
     milliseconds(ROW_WORK, 1, 40),
@@ -306,11 +318,11 @@ fn slot(key: &str, of: u8) -> u8 {
 /// An account. Each one is a row on a partition, but the two of the bank are not in the picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Row {
-    /// A customer, from 1: `c-1`.
+    /// A customer, from 1: `c1`.
     Customer(u8),
-    /// A merchant, from 1: `m-7`.
+    /// A merchant, from 1: `m7`.
     Merchant(u8),
-    /// A sub-account of the hot merchant, from 1: `m-7/1`.
+    /// A sub-account of the hot merchant, from 1: `m7/1`.
     Part(u8),
     /// The money of the bank: the other side of the opening balances.
     Bank,
@@ -323,9 +335,9 @@ impl Row {
     #[must_use]
     pub fn key(self) -> String {
         match self {
-            Self::Customer(n) => format!("c-{n}"),
-            Self::Merchant(n) => format!("m-{n}"),
-            Self::Part(n) => format!("m-{HOT}/{n}"),
+            Self::Customer(n) => format!("c{n}"),
+            Self::Merchant(n) => format!("m{n}"),
+            Self::Part(n) => format!("m{HOT}/{n}"),
             Self::Bank => String::from("bank"),
             Self::Payouts => String::from("payouts"),
         }
@@ -444,6 +456,9 @@ pub struct State {
     balances: BTreeMap<Row, Money>,
     /// How many postings there are. Each one has two entries.
     postings: u32,
+    sites: &'static [Site],
+    /// The merchants that have a row in a table.
+    shown: Vec<u8>,
     /// The table and the chip of each box.
     boxes: Vec<(Table, Status)>,
     /// The rows that a partition writes now.
@@ -543,9 +558,19 @@ impl State {
             .ok_or(Error::UnknownRow)
     }
 
-    /// The box that has `row`. Partitions 4 to 6 have one box.
+    /// The box that has `row`. With six partitions, a box has three of them.
     fn place_of(&self, row: Row) -> usize {
-        usize::from(slot(&row.key(), self.partitions)).min(3)
+        let partition = usize::from(slot(&row.key(), self.partitions));
+        if self.partitions == 6 {
+            usize::from(partition >= 3)
+        } else {
+            partition
+        }
+    }
+
+    /// The actor and the edges of the box that has `row`.
+    fn site(&self, row: Row) -> Option<&'static Site> {
+        self.sites.get(self.place_of(row))
     }
 }
 
@@ -601,9 +626,8 @@ fn has_six(params: &Params) -> Result<bool, Error> {
 }
 
 /// The boxes of a run.
-fn boxes(params: &Params) -> Result<&'static [(&'static str, &'static str, &'static str)], Error> {
-    let count = if has_six(params)? { 4 } else { 3 };
-    BOXES.get(..count).ok_or(Error::UnknownRow)
+fn boxes(params: &Params) -> Result<&'static [Site], Error> {
+    Ok(if has_six(params)? { &SIX } else { &THREE })
 }
 
 /// The accounts that a run can post to.
@@ -614,6 +638,18 @@ fn accounts(has_parts: bool) -> Vec<Row> {
     rows.extend((1..=HOT).map(Row::Merchant));
     rows.extend((1..=parts).map(Row::Part));
     rows
+}
+
+/// The merchants that the tables show. A good day has the 6 merchants that get a payment. A run with
+/// the hot merchant has it, and one or two others on each partition. So the tables are short.
+fn shown(params: &Params) -> Result<Vec<u8>, Error> {
+    Ok(if count(params, HOT_SHARE)? == 0 {
+        (1..HOT).collect()
+    } else if has_six(params)? {
+        (1..=HOT).collect()
+    } else {
+        vec![2, 3, 4, 6, HOT]
+    })
 }
 
 /// A count from a quantity parameter.
@@ -693,7 +729,8 @@ impl AccountPartitioning {
                 Account::new(&row.id(), kind, currency)
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let boxes = boxes(params)?
+        let sites = boxes(params)?;
+        let boxes = sites
             .iter()
             .map(|(id, _, _)| {
                 let table = Table::new(ActorId::new(id)?, TABLE)?;
@@ -730,6 +767,8 @@ impl AccountPartitioning {
             books: Ledger::new(ActorId::new(SERVICE)?, Chart::from_accounts(chart)?),
             balances: BTreeMap::new(),
             postings: 0,
+            sites,
+            shown: shown(params)?,
             boxes,
             busy: BTreeSet::new(),
             line: Vec::new(),
@@ -775,13 +814,14 @@ impl AccountPartitioning {
     }
 
     /// Posts, and shows the new balance of each row that a table has. The debit is the first.
+    /// Gives the `concurrent` group of the rows: the answer and the new line are in it too.
     fn post_and_show(
         state: &mut State,
         ctx: &mut Ctx<Msg>,
         (from, to): (Row, Row),
         amount: Money,
         mut note: Annotations,
-    ) -> Result<(), Error> {
+    ) -> Result<Option<Slug>, Error> {
         Self::post(state, from, to, amount)?;
         let mut shown: Vec<(usize, Row)> = Vec::new();
         for row in [from, to] {
@@ -791,7 +831,7 @@ impl AccountPartitioning {
                 shown.push((at, row));
             }
         }
-        let group = (shown.len() > 1)
+        let group = (!shown.is_empty())
             .then(|| Slug::new(&format!("posting-{}", state.postings)))
             .transpose()?;
         for (at, row) in shown {
@@ -802,7 +842,7 @@ impl AccountPartitioning {
             }
             note = Annotations::NONE;
         }
-        Ok(())
+        Ok(group)
     }
 
     /// The rows of the tables at the start. A table has room for four.
@@ -812,8 +852,20 @@ impl AccountPartitioning {
         } else {
             ctx.marker("payout-ready")?
         };
-        for row in accounts(state.part_from != PartFrom::None) {
-            let shows = matches!(row, Row::Customer(1) | Row::Merchant(_) | Row::Part(_));
+        // All the rows are there at the same moment.
+        let group = Some(Slug::new("opening")?);
+        // The partition of the hot merchant is the first: the picture of a phone goes to it.
+        let mut rows = accounts(state.part_from != PartFrom::None);
+        if state.shown.contains(&HOT) {
+            let hot = state.place_of(Row::Merchant(HOT));
+            rows.sort_by_key(|row| state.place_of(*row) != hot);
+        }
+        for row in rows {
+            let shows = match row {
+                Row::Customer(1) | Row::Part(_) => true,
+                Row::Merchant(n) => state.shown.contains(&n),
+                _ => false,
+            };
             let balance = Value::Money(state.balance(row).to_wire());
             let at = state.place_of(row);
             if let Some((table, _)) = state.boxes.get_mut(at)
@@ -822,6 +874,7 @@ impl AccountPartitioning {
             {
                 let mut cells = Fields::new();
                 cells.insert(Slug::new(BALANCE)?, balance)?;
+                note.concurrent.clone_from(&group);
                 table.insert(ctx, &row.key(), cells, note)?;
                 note = Annotations::NONE;
             }
@@ -912,11 +965,12 @@ impl AccountPartitioning {
     ) -> Result<(), Error> {
         let row = work.row();
         let (op, amount) = match work {
-            Work::Credit(..) => ("post", Some(state.amount)),
+            // The picture shows the key. The amount is that of `pay`.
+            Work::Credit(..) => ("post", None),
             Work::Sweep(_) => ("sweep", None),
             Work::Payout(_) => ("payout", Some(state.payout)),
         };
-        let (_, edge, _) = BOXES.get(state.place_of(row)).ok_or(Error::UnknownEdge)?;
+        let (_, edge, _) = state.site(row).ok_or(Error::UnknownEdge)?;
         let message = Self::message(state, (edge, op, work), amount, Msg::Write(work))?;
         ctx.send(message.key(Text::new(&row.key())?).on_send(note))
             .map(|_| ())
@@ -1005,66 +1059,74 @@ impl AccountPartitioning {
     fn take(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
         if state.busy.contains(&work.row()) {
             state.line.push(work);
-            return Self::show_line(state, ctx, work.row());
+            return Self::show_line(state, ctx, work.row(), None);
         }
         Self::start(state, ctx, work)
     }
 
     fn start(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
         state.busy.insert(work.row());
-        let (id, _, _) = BOXES
-            .get(state.place_of(work.row()))
-            .ok_or(Error::UnknownRow)?;
+        let (id, _, _) = state.site(work.row()).ok_or(Error::UnknownRow)?;
         timer(ctx, id, state.row_work, Msg::WriteDone(work))
     }
 
     fn done(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
         let row = work.row();
-        let (done, op, amount, note) = match work {
+        let (done, op, amount, mut note, group) = match work {
             Work::Credit(place, _) => {
-                let done = Self::credit(state, ctx, place, row)?;
+                let (done, group) = Self::credit(state, ctx, place, row)?;
                 let op = if done { "posted" } else { "refused" };
-                (done, op, None, Annotations::NONE)
+                (done, op, None, Annotations::NONE, group)
             }
             Work::Sweep(_) => {
                 let amount = state.balance(row);
-                if !amount.is_zero() {
+                let group = if amount.is_zero() {
+                    None
+                } else {
                     let note = ctx.marker("sweep-posted")?;
-                    Self::post_and_show(state, ctx, (row, Row::Merchant(HOT)), amount, note)?;
-                }
-                (true, "swept", Some(amount), Annotations::NONE)
-            }
-            Work::Payout(_) if Self::pay_out(state, ctx, row)? => {
-                let note = ctx.marker("payout-done")?;
-                (true, "paid-out", Some(state.payout), note)
+                    Self::post_and_show(state, ctx, (row, Row::Merchant(HOT)), amount, note)?
+                };
+                (true, "swept", Some(amount), Annotations::NONE, group)
             }
             Work::Payout(_) => {
-                // The refusal gives the balance of the row.
-                let note = ctx.marker("payout-refused")?;
-                (false, "refused", Some(state.balance(row)), note)
+                if let (true, group) = Self::pay_out(state, ctx, row)? {
+                    let note = ctx.marker("payout-done")?;
+                    (true, "paid-out", Some(state.payout), note, group)
+                } else {
+                    // The refusal gives the balance of the row.
+                    let note = ctx.marker("payout-refused")?;
+                    (false, "refused", Some(state.balance(row)), note, None)
+                }
             }
         };
-        let (_, _, edge) = BOXES.get(state.place_of(row)).ok_or(Error::UnknownEdge)?;
+        note.concurrent.clone_from(&group);
+        let (_, _, edge) = state.site(row).ok_or(Error::UnknownEdge)?;
         let answer = Self::message(state, (edge, op, work), amount, Msg::Answer(work, done))?;
         ctx.send(answer.on_send(note))?;
         state.busy.remove(&row);
         if let Some(next) = state.line.iter().position(|w| w.row() == row) {
             let next = state.line.remove(next);
             Self::start(state, ctx, next)?;
-            return Self::show_line(state, ctx, row);
+            return Self::show_line(state, ctx, row, group);
         }
         Ok(())
     }
 
     /// Posts a payment, one time for each row. `false` if the customer has too little money.
-    fn credit(state: &mut State, ctx: &mut Ctx<Msg>, place: u8, row: Row) -> Result<bool, Error> {
+    fn credit(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        place: u8,
+        row: Row,
+    ) -> Result<(bool, Option<Slug>), Error> {
         if let Some(done) = state.results.get(&(place, row)) {
-            return Ok(*done);
+            return Ok((*done, None));
         }
         let customer = state.customer(place);
         let amount = state.amount;
         let done = !state.balance(customer).checked_sub(amount)?.is_negative();
         state.results.insert((place, row), done);
+        let mut group = None;
         if done {
             let posted = state.results.values().filter(|done| **done).count();
             let note = if place == state.own() {
@@ -1074,29 +1136,39 @@ impl AccountPartitioning {
             } else {
                 Self::mark(state, ctx, "posted")?
             };
-            Self::post_and_show(state, ctx, (customer, row), amount, note)?;
+            group = Self::post_and_show(state, ctx, (customer, row), amount, note)?;
         }
-        Ok(done)
+        Ok((done, group))
     }
 
     /// Pays the merchant from `row`, one time, if the row has sufficient money.
-    fn pay_out(state: &mut State, ctx: &mut Ctx<Msg>, row: Row) -> Result<bool, Error> {
+    fn pay_out(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        row: Row,
+    ) -> Result<(bool, Option<Slug>), Error> {
         if let Some(done) = state.payout_result {
-            return Ok(done);
+            return Ok((done, None));
         }
         let amount = state.payout;
+        let mut group = None;
         let done = !state.balance(row).checked_sub(amount)?.is_negative();
         state.payout_result = Some(done);
         if done {
             state.paid_out = amount;
             let note = ctx.marker("payout-posted")?;
-            Self::post_and_show(state, ctx, (row, Row::Payouts), amount, note)?;
+            group = Self::post_and_show(state, ctx, (row, Row::Payouts), amount, note)?;
         }
-        Ok(done)
+        Ok((done, group))
     }
 
     /// The state word of the partition of `row`: `in-line-5` when 5 writes wait, or `idle`.
-    fn show_line(state: &mut State, ctx: &mut Ctx<Msg>, row: Row) -> Result<(), Error> {
+    fn show_line(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        row: Row,
+        group: Option<Slug>,
+    ) -> Result<(), Error> {
         let at = state.place_of(row);
         let here = |work: &&Work| state.place_of(work.row()) == at;
         let word = match state.line.iter().filter(here).count() {
@@ -1104,7 +1176,9 @@ impl AccountPartitioning {
             waiting => format!("in-line-{waiting}"),
         };
         if let Some((_, chip)) = state.boxes.get_mut(at) {
-            chip.set(ctx, &word, Annotations::NONE)?;
+            let mut note = Annotations::NONE;
+            note.concurrent = group;
+            chip.set(ctx, &word, note)?;
         }
         Ok(())
     }

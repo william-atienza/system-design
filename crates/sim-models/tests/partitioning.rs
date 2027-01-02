@@ -258,7 +258,7 @@ mod partitioning {
         assert_eq!(load(&f), two);
         // 6 different merchants get 120.00 EUR each.
         for n in 1..=6 {
-            assert_eq!(balance(&f, Row::Merchant(n)), 12_000, "m-{n}");
+            assert_eq!(balance(&f, Row::Merchant(n)), 12_000, "m{n}");
         }
         assert_eq!(f.state.app_state(), "done");
         assert_eq!(amount(&f, "quiet-paid"), 12_000);
@@ -291,7 +291,7 @@ mod partitioning {
         assert_eq!(results(&f, ANSWER_IN_TIME), [(0, 0), (328, 1), (332, 2)]);
         // One partition does all the work.
         assert_eq!(load(&f), loads(&[("partition-3", 9)]));
-        assert!(sends(&f, "post").iter().all(|(_, _, key)| key == "m-7"));
+        assert!(sends(&f, "post").iter().all(|(_, _, key)| key == "m7"));
         // One write each 40 ms.
         let times: Vec<u64> = sends(&f, "posted").iter().map(|s| s.0).collect();
         assert_eq!(times, [48, 88, 128, 168, 208, 248, 288, 328, 368]);
@@ -317,12 +317,12 @@ mod partitioning {
             results(&six, ANSWER_IN_TIME),
             results(&three, ANSWER_IN_TIME)
         );
-        assert_eq!(load(&six), loads(&[("partitions-4-to-6", 9)]));
-        // It is partition 6: the remainder is 5.
-        assert_eq!(hash("m-7") % 6, 5);
-        assert_eq!(hash("m-7") % 3, 2);
-        assert_eq!(six.run.trace.actors().len(), 6);
-        assert_eq!(six.run.trace.edges().len(), 10);
+        assert_eq!(load(&six), loads(&[("partitions-1-to-3", 9)]));
+        // It is partition 3 again: the remainder is 2.
+        assert_eq!(hash("m7") % 6, 2);
+        assert_eq!(hash("m7") % 3, 2);
+        assert_eq!(six.run.trace.actors().len(), 4);
+        assert_eq!(six.run.trace.edges().len(), 6);
     }
 
     #[test]
@@ -359,7 +359,7 @@ mod partitioning {
     fn a_payout_from_one_part_is_refused() {
         let f = payout_one_part();
         assert_eq!(broken(&f), BTreeSet::new());
-        assert_eq!(amount(&f, "payout-sent"), 100_000);
+        assert_eq!(amount(&f, "payout-sent"), 90_000);
         // The part has 360.00 EUR, and the total is sufficient.
         assert_eq!(amount(&f, "payout-refused"), 36_000);
         assert_eq!(f.state.merchant_total().unwrap().minor(), 108_000);
@@ -378,28 +378,31 @@ mod partitioning {
         assert_eq!(
             changes,
             [
-                line(64, "partition-3", "m-7/1", 0),
-                line(64, "partition-3", "m-7", 36_000),
-                line(68, "partition-1", "m-7/2", 0),
-                line(68, "partition-3", "m-7", 72_000),
-                line(72, "partition-2", "m-7/3", 0),
-                line(72, "partition-3", "m-7", 108_000),
-                line(120, "partition-3", "m-7", 8_000),
+                line(64, "partition-3", "m7/1", 0),
+                line(64, "partition-3", "m7", 36_000),
+                line(68, "partition-1", "m7/2", 0),
+                line(68, "partition-3", "m7", 72_000),
+                line(72, "partition-2", "m7/3", 0),
+                line(72, "partition-3", "m7", 108_000),
+                line(120, "partition-3", "m7", 18_000),
             ]
         );
         let events = f.run.trace.events().iter();
         let groups: Vec<_> = events
+            .filter(|e| e.t.as_millis() > 0)
             .filter_map(|e| e.annotations.concurrent.as_ref())
             .map(|g| g.as_str().to_owned())
             .collect();
-        assert_eq!(groups.len(), 6);
-        assert!(groups.chunks(2).all(|pair| pair[0] == pair[1]));
+        // Three sweeps with two rows and an answer, then the payout with one row and an answer.
+        assert_eq!(groups.len(), 11);
+        assert!(groups[..9].chunks(3).all(|g| g[0] == g[1] && g[1] == g[2]));
+        assert_eq!(groups[9], groups[10]);
         // The total is the same until the payout.
         let total = results(&f, MERCHANT_TOTAL);
-        assert_eq!(total, [(0, 108_000), (120, 8_000)]);
-        assert_eq!(results(&f, PAYOUT_COVERED), [(0, 0), (120, 100_000)]);
-        assert_eq!(amount(&f, "payout-sent"), 100_000);
-        assert_eq!(amount(&f, "payout-done"), 100_000);
+        assert_eq!(total, [(0, 108_000), (120, 18_000)]);
+        assert_eq!(results(&f, PAYOUT_COVERED), [(0, 0), (120, 90_000)]);
+        assert_eq!(amount(&f, "payout-sent"), 90_000);
+        assert_eq!(amount(&f, "payout-done"), 90_000);
     }
 
     /// With one row, a payout needs no sweep.
@@ -407,7 +410,7 @@ mod partitioning {
     fn a_payout_from_one_row_needs_no_sweep() {
         for payout in ["one-part", "after-sweep"] {
             let f = run(&[(DESIGN, word("one-row")), (PAYOUT, word(payout))]);
-            assert_eq!(balance(&f, Row::Merchant(7)), 8_000);
+            assert_eq!(balance(&f, Row::Merchant(7)), 18_000);
             assert_eq!(sends(&f, "sweep").len(), 0);
         }
     }
@@ -493,7 +496,7 @@ mod partitioning {
             ("a", 97),
             ("Aa", 2_112),
             ("BB", 2_112),
-            ("m-7", 106_199),
+            ("m7", 3_434),
         ] {
             assert_eq!(hash(key), expected, "{key}");
         }
@@ -526,7 +529,7 @@ mod partitioning {
                 assert_eq!(balance(&f, Row::Customer(1)), 38_000, "{edge} {nth}");
                 assert_eq!(f.state.app_state(), "done", "{edge} {nth}");
                 let f = try_run(SEED, &[(PAYOUT, word("after-sweep"))], &twice).unwrap();
-                assert_eq!(balance(&f, Row::Merchant(7)), 8_000, "{edge} {nth}");
+                assert_eq!(balance(&f, Row::Merchant(7)), 18_000, "{edge} {nth}");
             }
         }
     }

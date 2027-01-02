@@ -1,0 +1,5 @@
+---
+source: crates/sdc/tests/golden.rs
+extension: json
+snapshot_kind: binary
+---

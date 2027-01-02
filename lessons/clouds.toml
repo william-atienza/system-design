@@ -1873,9 +1873,8 @@ boxes = [
   { actor = "partition-1", job = "partitioned-store" },
   { actor = "partition-2", job = "partitioned-store" },
   { actor = "partition-3", job = "partitioned-store" },
-  { actor = "partition-4", job = "partitioned-store" },
-  { actor = "partition-5", job = "partitioned-store" },
-  { actor = "partition-6", job = "partitioned-store" },
+  { actor = "partitions-1-to-3", job = "partitioned-store" },
+  { actor = "partitions-4-to-6", job = "partitioned-store" },
 ]
 
 [[lessons.behaviours]]
@@ -1911,7 +1910,7 @@ gcp   = { claim = "same", setting = "Your code adds the part to the key. Spanner
 [[lessons.behaviours]]
 name = "A payout and the sweep"
 runs = ["payout-one-part", "payout-after-sweep"]
-step = "sweep"
+step = "options"
 aws   = { claim = "same", setting = "The sweep is your code. TransactWriteItems does 100 write actions or fewer, all or nothing.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html", checked = "2027-01-02" }
 azure = { claim = "differs", sentence = "Azure Cosmos DB: a transactional batch is for one partition key. A sweep over 3 parts is not one batch.", setting = "The sweep is your code: one write for each part, each with the reference of the sweep.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch", checked = "2027-01-02" }
 gcp   = { claim = "same", setting = "The sweep is your code: one read-write transaction. If Spanner aborts it, the client runs it again.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
