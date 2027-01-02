@@ -93,13 +93,13 @@ lessonPageTests({
       step: 'good-day',
       count: 12,
       newest: 'Payments service → Mobile app BALANCE 380.00 EUR 5 ms',
-      meters: ['175 ms', '240.00 EUR'],
+      meters: ['195 ms', '240.00 EUR'],
     },
     {
       step: 'unknown',
-      count: 20,
-      newest: 'Payments service → Core banking ledger DEBIT 120.00 EUR 20 ms',
-      meters: ['425 ms', '480.00 EUR'],
+      count: 19,
+      newest: 'Payments service → Mobile app DONE 120.00 EUR in flight',
+      meters: ['405 ms', '480.00 EUR'],
     },
     {
       step: 'refused',
@@ -180,30 +180,34 @@ lessonPageTests({
   ],
 });
 
-test('at 768 px no box or packet is cut, reduce', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+// The window at 768 px is smaller than the scene. It goes to the ledger when the debit of our customer
+// posts, so the 2 lines of the entry show whole, with their amounts.
+test('at 768 px the lines of the late debit are whole when they post', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto(PAGE);
   await expect(page.locator('[data-player-mount]')).toHaveAttribute('data-state', 'ready');
-  for (let position = 1; position <= 22; position++) {
-    const cut = await page.evaluate((p) => {
-      (document.querySelector('sd-player') as unknown as { seek(p: number): void }).seek(p);
-      const frame = document.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
-      if (!frame) return ['no scene'];
-      return [...document.querySelectorAll('.ls-scene .ls-node__box, .ls-scene .ls-packet')]
-        .filter((e) => {
-          const box = e.getBoundingClientRect();
-          return (
-            box.left < frame.left - 0.5 ||
-            box.right > frame.right + 0.5 ||
-            box.top < frame.top - 0.5 ||
-            box.bottom > frame.bottom + 0.5
-          );
-        })
-        .map((e) => e.closest('[data-id]')?.getAttribute('data-id') ?? e.textContent);
-    }, position);
-    expect(cut, `step ${String(position)}`).toEqual([]);
-  }
+  const whole = await page.evaluate(async () => {
+    const el = document.querySelector('sd-player') as unknown as HTMLElement & {
+      seek(p: number): void;
+      step(): Promise<void>;
+      player: { status: string };
+    };
+    el.seek(4);
+    void el.step();
+    let most = 0;
+    while (el.player.status === 'playing') {
+      await new Promise(requestAnimationFrame);
+      const frame = el.querySelector('.ls-scene-scroll')?.getBoundingClientRect();
+      const box = el.querySelector('[data-id="node:ledger"] .ls-node__box');
+      const at = box?.getBoundingClientRect();
+      if (!frame || !at || !box?.parentElement?.textContent.includes('wallet')) continue;
+      if (at.left >= frame.left && at.right <= frame.right && at.bottom <= frame.bottom) most++;
+    }
+    return most;
+  });
+  // Half a second or more, at 30 frames or more in a second.
+  expect(whole).toBeGreaterThan(15);
 });
 
 // The main picture: the line grows to 5 in the break, and it stops at 2 in the fix. The chip of the

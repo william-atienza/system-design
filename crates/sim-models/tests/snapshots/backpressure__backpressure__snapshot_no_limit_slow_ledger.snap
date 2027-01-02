@@ -72,7 +72,7 @@ expression: render(&no_limit())
   67   405ms receive payments via ledger-to-payments Receive(ReceivePayload { msg: MsgId(Slug("m17")), delayed_by: Some(Duration(60)), duplicate: false, reordered: false })
   68   405ms send payments via payments-to-app Send(SendPayload { msg: MsgId(Slug("m19")), op: Slug("done"), reference: Some(Text("pay-4")), key: None, amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
   69   405ms state payments State(StatePayload { from: Slug("in-line-3"), to: Slug("in-line-2"), caused_by_fault: false, reference: None, key: None })
-  70   405ms send payments via payments-to-ledger Send(SendPayload { msg: MsgId(Slug("m20")), op: Slug("debit"), reference: Some(Text("pay-5")), key: Some(Text("pay-5")), amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
+  70   405ms send payments via payments-to-ledger [our-debit] Send(SendPayload { msg: MsgId(Slug("m20")), op: Slug("debit"), reference: Some(Text("pay-5")), key: Some(Text("pay-5")), amount: Some(WireMoney { minor: 12000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None })
   71   410ms receive app via payments-to-app Receive(ReceivePayload { msg: MsgId(Slug("m19")), delayed_by: None, duplicate: false, reordered: false })
   72   410ms marker app [late-answer] Marker
   73   425ms receive ledger via payments-to-ledger Receive(ReceivePayload { msg: MsgId(Slug("m20")), delayed_by: None, duplicate: false, reordered: false })

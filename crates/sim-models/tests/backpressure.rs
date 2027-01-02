@@ -83,7 +83,7 @@ mod backpressure {
                 (DESIGN, word("no-limit")),
                 (PAYMENTS, qty(2, "payments")),
                 (OURS, qty(2, "payments")),
-                (GAP, qty(35, "milliseconds")),
+                (GAP, qty(60, "milliseconds")),
             ],
             &[],
         )
@@ -214,17 +214,17 @@ mod backpressure {
     }
 
     #[test]
-    fn with_a_quiet_ledger_the_line_has_one_request_at_most() {
+    fn with_a_quiet_ledger_no_request_waits() {
         let f = quiet();
         assert_eq!(broken(&f), BTreeSet::new());
-        assert_eq!(f.state.largest_line(), 1);
+        assert_eq!(f.state.largest_line(), 0);
         assert_eq!((late(&f), refused(&f)), (vec![], vec![]));
         assert_eq!(f.state.app_state(), "done");
         assert_eq!(balance(&f, "wallet"), 38_000);
         assert_eq!(balance(&f, "merchant"), 24_000);
         assert_eq!(last_to_app(&f), ("balance".to_owned(), Some(38_000)));
         // The ledger answers in 40 ms.
-        assert_eq!(at(&f, "our-answered") - at(&f, "our-sent"), 50);
+        assert_eq!(at(&f, "our-answered") - at(&f, "our-sent"), 45);
     }
 
     #[test]

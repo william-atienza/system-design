@@ -8,7 +8,7 @@ The wallet has 500.00 EUR. Core banking posts a debit in 40 ms.
 
 ## good-day: The naive design: a line with no limit
 
-A request that the service cannot start waits in a line. The line has no limit. 2 customers pay 120.00 EUR each, and the line never has more than 1 request. Each app waits 300 ms for a reply: its timeout (lesson A2). Each reply comes in time. Our customer has 380.00 EUR.
+A request that the service cannot start waits in a line. The line has no limit. Today 2 customers pay 120.00 EUR each, and no request waits. Each app waits 300 ms for a reply: its timeout (lesson A2). Each reply comes in time. Our customer has 380.00 EUR.
 
 ## payday: Payday: core banking is slow
 
@@ -51,7 +51,7 @@ The line has no room, so the service refuses the payment. A limit protects the s
 | Design                     | Use it for                   | Cost                                      |
 | -------------------------- | ---------------------------- | ----------------------------------------- |
 | Line with no limit         | Nothing on a busy day        | Late replies, and work for nobody         |
-| Limit and refusal          | Senders that you cannot slow | Each refused app must send again          |
+| Limit and refusal          | Senders that you cannot slow | Refused apps must try later               |
 | Backpressure               | Your own senders             | The sender takes longer                   |
 | Accept, store, reply later | Orders that can wait         | The reply does not say "paid" (lesson D2) |
 
@@ -90,9 +90,9 @@ The service must refuse a payment. Refuse it before the debit, or after it? Befo
 
 The line is full. The senders are the payroll job, the mobile app and a third-party provider. Which one gets backpressure? The payroll job: you own it. You cannot slow the other 2, so refuse them with one rule. A lower limit for third parties only can be an obstacle (lesson E2, verify with SME).
 
-## decide-send-again: Decide: when the app sends again
+## decide-send-again: Decide: what the app does after "try later"
 
-The app gets "try later" with a wait time. Send again at once, after the wait time with the same key, or after it with a new key? After the wait time, with the same key. At once, all refused apps come back together. The same key is safe if the first request did post.
+The app gets "try later" with a wait time. Send the payment again at once, let the customer pay again after the wait time, or show "unknown"? Let the customer pay again after the wait time. At once, all refused apps come back together, and the line is full again. "Unknown" is false: the service refused before the debit.
 
 ## decide-slow-hour: Decide: core banking is slow for 1 hour
 
@@ -134,4 +134,4 @@ Core banking is slow for 1 hour. Refuse payments, make the line longer, or appro
 ## Fields
 
 - status: 503 says that the service cannot do the request now.
-- Retry-After: The service sets this wait time. The app sends the request again only after it.
+- Retry-After: The service sets this wait time. The app sends no new request before it ends.

@@ -132,13 +132,11 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'third-party', null, null, null, null, 'bank-app', 'third-party',
   ],
   // The stills `options` and `when-not` are null. The last run is `job-backpressure`.
-  // `stakes` ends with the first `OK` on the rail. At 320 px the window has that slip in the middle,
-  // and the last 16 px of the ledger are below it.
-  // `reads-first` ends with the line at its limit: at 375 px the ledger is also whole.
+  // `reads-first` ends with the third read at the service, and the line at its limit.
   // prettier-ignore
   [E3]: [
-    { 375: 'ledger', 320: 'packet:m3' }, 'app', 'app', 'ledger', 'app', 'app', 'app', 'app', 'app',
-    { 375: 'ledger', 320: 'payments' }, 'app', null, 'app', 'app', 'payments', 'payroll', null,
+    'app', 'app', 'app', 'app', 'app', 'app', 'app', 'app', 'app',
+    { 375: 'app', 320: 'payments' }, 'app', null, 'app', 'app', 'payroll', 'payroll', null,
   ],
   // The still `options` is null. The last run is `stand-in-replay-first`.
   // prettier-ignore

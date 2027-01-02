@@ -183,6 +183,7 @@ pub const MARKERS: &[&str] = &[
     "our-refused-shown",
     "old-served",
     "first-answered",
+    "our-debit",
     "our-posted",
     "our-answered",
     "our-done",
@@ -965,10 +966,14 @@ impl Backpressure {
                 (op, item.reference.clone(), amount, Msg::Call(t))
             }
         };
+        let note = match work {
+            Work::Request(t) if state.is_ours(t.item) => joined(ctx.marker("our-debit")?, &group),
+            _ => group,
+        };
         let mut message = Message::new(EdgeId::new(PAYMENTS_TO_LEDGER)?, Slug::new(op)?, data)
             .latency(state.latency)
             .reference(reference.clone())
-            .on_send(group)
+            .on_send(note)
             .on_receive(on_receive);
         if let Some(amount) = amount {
             message = message.amount(amount);
