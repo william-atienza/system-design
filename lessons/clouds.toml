@@ -1772,15 +1772,18 @@ gcp   = { claim = "same", setting = "A job can run 2 times for one scheduled tim
 # The gateway and the key cache of C4 (pages read on 2026-12-27, as stored copies):
 # - API Gateway, cache settings for REST APIs (copy of 2026-12-26): "only GET methods have caching
 #   enabled by default"; "Caching is best-effort."
-# - Powertools for AWS Lambda (Python), Redis persistence, the code of the page: "set(name=...,
-#   value=encoded_item, ex=ttl, nx=True)"; "The nx parameter, if True, sets the value only if the key
-#   does not exist."
+# - Powertools for AWS Lambda (Python) 3.29.0, idempotency persistence (read on 2027-01-02): "The
+#   `nx` parameter, if True, sets the value only if the key does not exist."; "The `ex` parameter
+#   represents the expiration time in seconds".
 # - API Management, caching overview (copy of 2026-11-22): cache-lookup-value "Retrieve a specific
 #   value from the cache"; cache-store-value "Store a specific value in the cache". 2 policies.
 # - Azure Architecture Center, Idempotent Consumer (copy of 2026-12-01): "Avoid check-then-set races
 #   in caches"; "Use an atomic conditional write, such as an insert that fails on conflict or a
 #   set-if-absent operation, to make claiming the key a single atomic step."
-# - Memorystore for Valkey, supported commands (copy of 2026-12-16): the list has SET and SETNX.
+# - Memorystore for Valkey, supported commands (copy of 2026-12-16, read on 2027-01-02): the list has
+#   SET. It names no option.
+# - Valkey, the SET command (read on 2027-01-02): NX "Only set the key if it does not already
+#   exist."; EX "Set the specified expire time, in seconds".
 # Not found on a page that was read: whether an Apigee policy can write a key only if it is absent.
 # So the Apigee row says only that your code does the check. The gateway is "Your code" on each cloud.
 # ---------------------------------------------------------------------------------------------
@@ -1876,9 +1879,9 @@ gcp   = { claim = "same", setting = "The random part and the single fill are you
 [[lessons.behaviours]]
 name = "A key is written only if it is absent"
 runs = ["gateway-key-cache"]
-aws   = { claim = "same", setting = "Your code: one SET command with NX and an expiry time. NX writes only if the key does not exist.", source = "https://docs.aws.amazon.com/powertools/python/stage/api/utilities/idempotency/persistence/redis.html", checked = "2026-12-27" }
+aws   = { claim = "same", setting = "Your code: one SET command with NX and an expiry time. NX writes only if the key does not exist.", source = "https://docs.aws.amazon.com/powertools/python/3.29.0/api_doc/idempotency/persistence/", checked = "2027-01-02" }
 azure = { claim = "same", setting = "Your code: one set-if-absent operation. A check and then a write in 2 steps lets 2 copies pass.", source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/idempotent-consumer", checked = "2026-12-27" }
-gcp   = { claim = "same", setting = "Your code: SETNX, or SET with NX. Memorystore for Valkey supports the 2 commands.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/supported-commands", checked = "2026-12-27" }
+gcp   = { claim = "same", setting = "Your code: one SET command with NX and EX. NX writes only a new key, and EX sets an expiry time.", source = "https://docs.cloud.google.com/memorystore/docs/valkey/supported-commands", checked = "2027-01-02" }
 
 [[lessons.notes]]
 cloud = "aws"

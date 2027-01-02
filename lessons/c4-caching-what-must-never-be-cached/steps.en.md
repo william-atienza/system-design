@@ -12,7 +12,7 @@ The customer pays 120.00 EUR. The cache has 500.00 EUR: a hit. The service appro
 
 ## debit: The ledger posts the debit, and the key is deleted
 
-The debit has no condition, so the ledger posts it: 380.00 EUR. Then the service deletes the key, so the cache cannot keep the old 500.00 EUR. The app shows the payment as paid.
+The debit has no condition, so the ledger posts it: 380.00 EUR. Then the service deletes the key, to remove the old 500.00 EUR. The app shows the payment as paid.
 
 ## next-read: The next read shows 380.00 EUR
 
@@ -48,7 +48,7 @@ The service deleted the key after the reply of the ledger. So this read gets 50.
 
 ## restart: The limit of the fix: 9 keys with one expiry time
 
-A restart on payday morning empties the cache. The next reads fill 9 keys together, so all 9 get the same expiry time. Later, the time is after the expiry time of all 9: each value is old. The table shows 4 of them. Then 9 customers open the app.
+A restart on payday morning empties the cache. The next reads fill 9 keys together, so all 9 get the same expiry time. Later, all 9 expire: each value is old. The table shows 4 of them. Then 9 customers open the app.
 
 ## herd: The thundering herd: 9 reads at one time
 
