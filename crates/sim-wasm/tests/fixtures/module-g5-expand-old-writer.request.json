@@ -1,0 +1,1 @@
+{"schema_version":"1.2","model":"schema-migration","scenario":"expand-old-writer","seed":"42","params":{"design":"expand-contract","step":"old-writer"},"faults":[]}

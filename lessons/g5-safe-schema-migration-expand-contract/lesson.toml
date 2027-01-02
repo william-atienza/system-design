@@ -2,18 +2,9 @@
 # content of P1-110.G5; batch 29 lane G). It follows the B1 template (docs/authoring-guide.md,
 # "Template notes from B1").
 #
-# Status `draft`: the model `schema-migration` (P1-40 slice G5, bundle `module-g5`) is not built.
-# The contract of the model is /home/user/briefs/g5-model.md, which the script writer wrote first
-# (2027-01-02). EACH PARAMETER NAME, MARKER NAME, ACTOR ID, OP AND ROW FIELD IN THIS FILE IS A
-# NAME OF THAT CONTRACT. The model builder follows the contract. The wiring (P1-110.G5) compares
-# each name with docs/models/schema-migration.md, adds the golden traces, and then sets the
-# status `unreviewed`. No person has read the lesson.
-#
-# Numbers that the plan of batch 29 gives: 500.00, 120.00 and 380.00 EUR; the cells `120.00`,
-# `12000` and `120`; 1.20 EUR; 498.80 EUR; 118.80 EUR; 1 row in the check; 500.00 EUR after the
-# early contract.
-# Numbers that the contract adds: the job fills 2 rows at a time; `50000` for 500.00 EUR; the
-# times of each run.
+# Status `unreviewed`: no person has read the lesson. The model is `schema-migration` (P1-40 slice
+# G5) in the bundle `module-g5`. Each parameter, marker, actor, op and row field of this file is in
+# docs/models/schema-migration.md, and the golden traces prove each number.
 #
 # One step has the payload inspector: `wrong-amount`. It has the write of version 2 with `12000`
 # and the write of version 1 with `120.00` (questions 2 and 3 of the authoring guide: the failure
@@ -24,9 +15,8 @@
 # column, and that each run starts with the columns that it needs. `columns` is one list for all
 # runs. With no list, the player shows the first 2 fields of the rows in name order: `amount` and
 # `credit` in the runs with one amount column, `amount` and `amount-minor` in the runs with 2.
-# The contract keeps the field names in that order. If the lead wants a fixed list, it is
-# `columns = [{ table = "postings", fields = ["amount", "amount-minor"] }]`. The good day then
-# shows an empty column AMOUNT MINOR.
+# The model keeps the field names in that order. A fixed list would show an empty column
+# AMOUNT MINOR in the good day.
 #
 # Sources of the sentences that the model does not show:
 # - BK-43 (docs/plan/research/book-insights.md): old code does not know a new field; put the code
@@ -44,28 +34,27 @@ id = "g5"
 slug = "safe-schema-migration-expand-contract"
 title = "Safe schema migration with expand and contract"
 kind = "design"
-status = "draft"
+status = "unreviewed"
 duration_minutes = 10
 difficulty = "intermediate"
 prerequisites = ["b2", "b7"]
 mitigates = []
 supported_faults = []
 
-# Scene: docs/design/scenes/g5-safe-schema-migration-expand-contract.md. One column: the app,
-# version 1, the ledger and the job, at x 200. Version 2 is at the right of version 1. Its pair
-# goes down and into the right side of the ledger (NEP-18 rule 3c: 2 boxes above one box).
-# The ledger has 4 rows at most: 192 px. Its box is from y 296 to y 488.
-# Zones (ST-10): the app is in Customer, the 2 versions are in Services, and the ledger is in
-# Data. The job is below the ledger, so it is in Data too.
+# Scene: docs/design/scenes/g5-safe-schema-migration-expand-contract.md. Three columns, at x 184,
+# 600 and 1016. The 3 writers of the ledger are in one row: the job, version 1 and version 2. The
+# ledger is below version 1. The pairs of version 2 and of the job go down, and then into the 2
+# sides of the ledger (NEP-18 rule 3c). Our payment is one line, from the app to the ledger.
+# Zones (ST-10): the app is in Customer, the 3 writers are in Services, the ledger is in Data.
 # `app` and `payments-v1` are not in the run `contract-after-check`. `payments-v2` and `job` are
 # not in the run `one-version-quiet`.
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
-  { id = "payments-v1", name = "Payments service v1", icon = "payments-service", zone = "services", x = 200, y = 184 },
-  { id = "payments-v2", name = "Payments service v2", icon = "payments-service", zone = "services", x = 520, y = 184 },
-  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 392 },
-  { id = "job", name = "Migration job", icon = "worker", zone = "data", x = 200, y = 616 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 600, y = 64 },
+  { id = "payments-v1", name = "Payments service v1", icon = "payments-service", zone = "services", x = 600, y = 232 },
+  { id = "payments-v2", name = "Payments service v2", icon = "payments-service", zone = "services", x = 1016, y = 232 },
+  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 600, y = 472 },
+  { id = "job", name = "Migration job", icon = "worker", zone = "services", x = 184, y = 232 },
 ]
 edges = [
   { id = "app-to-payments-v1", from = "app", to = "payments-v1", style = "sync" },
@@ -126,16 +115,16 @@ model = "schema-migration"
 seed = "42"
 params = { design = "expand-contract", step = "contract" }
 
-# The model has a third invariant, "No version in service uses a removed column"
-# (`no-removed-column`). Only the run `contract-early` violates it, and the phone shows that
-# failure. With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2).
+# The model has a third invariant, "The last check found 0 rows that differ" (`columns-agree`).
+# The lesson does not show it: in the steps before the first check it would say "Holds" beside
+# rows that differ. The chip of the job shows the result of each check.
 [[invariants]]
 id = "amount-as-paid"
 label = "Each posting has the amount that the customer paid"
 
 [[invariants]]
-id = "columns-agree"
-label = "The two amount columns agree for each row"
+id = "no-removed-column"
+label = "No version in service uses a removed column"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
@@ -181,7 +170,7 @@ questions = [
 ]
 
 # Steps, in part order. Each binds to a marker of the scenario that its part plays
-# (/home/user/briefs/g5-model.md has each marker with its time). A step holds the events from its
+# (docs/models/schema-migration.md has each marker with its time). A step holds the events from its
 # marker up to the marker of the next step in the same run. The first step of a run opens at the
 # first event of the run.
 #
@@ -196,20 +185,20 @@ card = "situation"
 marker = "ready"
 app = { screen = "idle" }
 
-# 2. Naive design (one-version-quiet). `pay-sent`: the payment, the row and `done`.
-# `balance-sent`: the balance.
+# 2. Naive design (one-version-quiet). `pay-sent`: the payment and the row.
+# `done-sent`: `done` and the balance.
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
 marker = "pay-sent"
-app = { screen = "done", amounts = ["payment"] }
+app = { screen = "sending", amounts = ["payment"] }
 
 [[steps]]
 id = "one-unit"
 part = "naive"
 card = "situation"
-marker = "balance-sent"
+marker = "done-sent"
 app = { screen = "balance", amounts = ["balance-paid"] }
 
 # 3. Break it (in-place-two-versions). `ready`: 0 to 39 ms, with `convert`. `new-post-sent`: the
@@ -239,7 +228,8 @@ marker = "done-sent"
 app = { screen = "balance", amounts = ["balance-wrong"] }
 
 # 4. The fix (expand-two-versions). `ready`: the rows with the 2 columns. `new-post-sent`: the 2
-# writes, `done` and the balance. `fill-sent`: the 2 groups of the fill. `check-sent`: the check.
+# writes. `done-sent`: `done` and the balance. `fill-sent`: the 2 groups of the fill. `fill-ended`:
+# the reply to the last fill, and the check. So at 375 px the step `fill` ends on the filled rows.
 [[steps]]
 id = "expand"
 part = "fix"
@@ -252,6 +242,13 @@ id = "two-columns"
 part = "fix"
 card = "mechanism"
 marker = "new-post-sent"
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "old-column"
+part = "fix"
+card = "mechanism"
+marker = "done-sent"
 app = { screen = "balance", amounts = ["balance-fixed"] }
 
 [[steps]]
@@ -264,7 +261,7 @@ marker = "fill-sent"
 id = "check"
 part = "fix"
 card = "mechanism"
-marker = "check-sent"
+marker = "fill-ended"
 
 # 5. Alternatives: a still on the last frame of the change in place.
 [[steps]]
@@ -296,7 +293,7 @@ card = "trade-off"
 marker = "check-sent"
 
 # 7. When not to use (contract-early). `ready`: the job removes AMOUNT. `pay-sent`: the payment,
-# the error, `failed` and the balance. `when-not` is a still.
+# the error and `failed`. `read-sent`: the balance, which did not change.
 [[steps]]
 id = "early-contract"
 part = "when-not"
@@ -316,7 +313,7 @@ app = { screen = "failed", amounts = ["payment"] }
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "pay-sent"
+marker = "read-sent"
 app = { screen = "balance", amounts = ["balance-kept"] }
 
 # 8. Compliance notes (contract-after-check): the full run, from `ready`.
@@ -331,25 +328,25 @@ marker = "ready"
 id = "decide-first"
 part = "decide"
 card = "decision"
-marker = "check-sent"
+marker = "fill-ended"
 
 [[steps]]
 id = "decide-contract"
 part = "decide"
 card = "decision"
-marker = "check-sent"
+marker = "fill-ended"
 
 [[steps]]
 id = "decide-window"
 part = "decide"
 card = "decision"
-marker = "check-sent"
+marker = "fill-ended"
 
 [[steps]]
 id = "decide-posted-rows"
 part = "decide"
 card = "decision"
-marker = "check-sent"
+marker = "fill-ended"
 
 # The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
 [[outcomes]]
@@ -380,8 +377,8 @@ step = "payments-stop"
 id = "name-the-limits"
 step = "when-not"
 
-# The amounts of the app views. `sdc check` proves each amount against a golden trace, when the
-# wiring adds the traces. `pay-sent` is the `pay` that leaves the app. `balance-sent` is the
+# The amounts of the app views. `sdc check` proves each amount against a golden trace.
+# `pay-sent` is the `pay` that leaves the app. `balance-sent` is the
 # `balance` that version 1 sends to the app.
 [[run_values]]
 name = "payment"

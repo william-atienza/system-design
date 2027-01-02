@@ -56,5 +56,7 @@ mod reconciliation;
 mod replication;
 #[cfg(feature = "module-d")]
 mod saga;
+#[cfg(feature = "module-g5")]
+mod schema_migration;
 #[cfg(feature = "module-e")]
 mod stand_in;

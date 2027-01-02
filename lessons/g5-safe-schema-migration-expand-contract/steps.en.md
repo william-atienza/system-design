@@ -2,7 +2,7 @@
 
 ## stakes: A change of one column can change each amount
 
-A schema change during a release can record 1.20 EUR for a payment of 120.00 EUR. The ledger shows no error.
+A schema is the list of the columns of a table. A schema migration changes it. During a release, such a change can record a wrong amount for each payment, with no error.
 
 The wallet ledger keeps each amount in euros, with 2 decimals. The team wants whole cents (lessons B2 and B7). Each wallet starts with 500.00 EUR.
 
@@ -12,7 +12,7 @@ Only version 1 of the payments service is in service. Our customer pays 120.00 E
 
 ## one-unit: The column does not store its unit
 
-The ledger reads AMOUNT as euros. 500.00 EUR minus 120.00 EUR is 380.00 EUR. The column does not store its unit. Each system that reads or writes AMOUNT must know it. This lesson uses EUR only: some currencies have 0 or 3 minor digits (lesson B7).
+The app shows "done". The ledger reads AMOUNT as euros. 500.00 EUR minus 120.00 EUR is 380.00 EUR. The column does not store its unit. Each system that reads or writes AMOUNT must know it. This lesson uses EUR only: some currencies have 0 or 3 minor digits (lesson B7).
 
 ## in-place: A change in place, with 2 versions in service
 
@@ -20,19 +20,23 @@ The team releases version 2, which sends cents. For some minutes, version 1 and 
 
 ## wrong-amount: Version 1 sends euros to a column of cents
 
-Version 2 sends 12000 for a payment of 120.00 EUR. Then our customer pays 120.00 EUR through version 1. Version 1 sends 120.00, because its code did not change. The column holds whole numbers now, so the ledger stores 120. Each reader reads 120 as cents: 1.20 EUR.
+The second customer pays 120.00 EUR through version 2, which sends 12000. Then our customer pays 120.00 EUR through version 1. Version 1 sends 120.00, because its code did not change. The column holds whole numbers now, so the ledger stores 120. Each reader reads 120 as cents: 1.20 EUR.
 
 ## short: The ledger records 1.20 EUR for 120.00 EUR
 
-The app shows "done". The customer paid 120.00 EUR in the shop, and the wallet has 498.80 EUR. The ledger is short by 118.80 EUR for each payment of version 1. No system reports an error. This breaks "Each posting has the amount that the customer paid".
+The app shows "done". The customer paid 120.00 EUR in the shop, and the wallet has 498.80 EUR. The ledger is short by 118.80 EUR for this payment. No system reports an error. This breaks "Each posting has the amount that the customer paid".
 
 ## expand: The fix: expand first
 
-Do not change the old column. Expand: the migration job adds a second column, AMOUNT MINOR, for whole cents. AMOUNT stays in euros. No code reads the new column, so version 1 and version 2 work. The picture starts after this step.
+Do not change the old column. Expand means: the job adds a new column beside it. Here the new column is AMOUNT MINOR, for whole cents. AMOUNT stays in euros. No code reads the new column, so version 1 and version 2 work. The picture starts after this step.
 
 ## two-columns: Version 2 writes the 2 columns
 
-Version 2 writes the 2 columns for a payment of 120.00 EUR: 120.00 and 12000. Version 1 writes only AMOUNT, so its row has no AMOUNT MINOR. Each version reads AMOUNT, in euros. Our customer pays 120.00 EUR through version 1, and the wallet has 380.00 EUR.
+The second customer pays 120.00 EUR through version 2. It writes the 2 columns: 120.00 and 12000. Then our customer pays 120.00 EUR through version 1. Version 1 writes only AMOUNT, so its row has a dash in AMOUNT MINOR.
+
+## old-column: Each version reads the old column
+
+The 2 versions read AMOUNT, which is still in euros. So the dash does no harm. The app shows "done", and the wallet of our customer has 380.00 EUR. Each posting has the amount that the customer paid.
 
 ## fill: The job fills the old rows
 
@@ -40,7 +44,7 @@ The job fills AMOUNT MINOR in each row that does not have it, 2 rows at a time. 
 
 ## check: The check must find 0 rows
 
-A check counts the rows where the 2 columns differ. It must find 0 rows. Then a later version reads AMOUNT MINOR. Contract is the last step: the job removes AMOUNT when no version and no job reads it. Each step before the contract can go back with no loss.
+A check counts the rows where the 2 columns differ. It must find 0 rows: DIFFER 0. Then a later version reads AMOUNT MINOR. Contract is the last step: the job removes AMOUNT, when no version and no job uses it. While each version writes AMOUNT, a step can go back with no loss.
 
 ## options: 4 ways to change a column
 
@@ -53,11 +57,11 @@ A check counts the rows where the 2 columns differ. It must find 0 rows. Then a 
 
 ## old-writer: The cost: old code does not know the new column
 
-The fill is complete. Version 1 is still in service, and our customer pays 120.00 EUR through it. Version 1 writes AMOUNT only. Its row has no AMOUNT MINOR, and no system reports an error.
+The fill is complete: each row has a value in the 2 columns. Version 1 is still in service, and its code does not change. Our customer pays 120.00 EUR through it.
 
 ## check-finds: The check finds 1 row
 
-The check finds 1 row: the row of version 1. This breaks "The two amount columns agree for each row". The job fills the row, and the next check finds 0 rows. Do the check before each next step. Put the code that keeps a field into service before the code that needs it.
+The check finds 1 row: version 1 wrote it with no AMOUNT MINOR. The job fills the row, and the next check finds 0 rows. Do the check before each next step. Put the code that keeps a field into service before the code that needs it.
 
 ## costs: What expand and contract costs
 
@@ -69,7 +73,7 @@ Indicative (verify with SME).
 | Latency     | Each write has one more column                            |
 | Storage     | 2 columns for days or weeks                               |
 | Operations  | 3 releases or more, a fill job and a check                |
-| Failure     | Before the contract, each step can go back. After it, none can |
+| Failure     | After the contract, the way back is a new column and a new fill |
 
 ## early-contract: A contract that comes too early
 
@@ -77,14 +81,14 @@ The check found 0 rows, and version 2 now uses only AMOUNT MINOR. One instance o
 
 ## payments-stop: The payments of version 1 stop
 
-Our customer pays 120.00 EUR through version 1. Version 1 sends AMOUNT, and the ledger has no such column. The write gets an error, and the app shows "failed". No money moves: that is safe. But each payment through version 1 fails. After the contract there is no way back.
+Our customer pays 120.00 EUR through version 1. Version 1 sends AMOUNT, and the ledger has no such column. The write gets an error, and the app shows "failed". No money moves: that is safe. But each payment through version 1 fails. To go back, the team must add AMOUNT again and fill it.
 
 ## when-not: When expand and contract is the wrong design
 
 The wallet of our customer stays at 500.00 EUR.
 
 - The bank has a maintenance window, and a stop is acceptable: change in place, with the service stopped.
-- Only one version is in service, and the table is small: one step is sufficient.
+- The change only adds a column: expand is sufficient, and there is no contract.
 - You do not know each reader of the column: do not contract. A report can still read AMOUNT.
 
 ## audit: What an auditor can check

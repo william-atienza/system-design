@@ -19,10 +19,10 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 # `module-c` is curriculum module C (the replication and consistency models), `module-d` is
 # curriculum module D (the outbox and saga models), `module-d4` is lesson D4 (the inbox model),
 # `module-e` is curriculum module E (the rate
-# limiter and the circuit breaker) and `module-g` is curriculum module G (the reconciliation
-# model). All are on by default so the workspace's standard `cargo test` covers them.
+# limiter and the circuit breaker), `module-g` is curriculum module G (the reconciliation
+# model) and `module-g5` is lesson G5 (the schema migration model). All are on by default so the workspace's standard `cargo test` covers them.
 [features]
-default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-d4", "module-e", "module-g"]
+default = ["toy", "module-a", "module-b", "module-b3", "module-b5", "module-c", "module-d", "module-d4", "module-e", "module-g", "module-g5"]
 toy = ["sim-models/toy"]
 module-a = ["sim-models/module-a"]
 module-b = ["sim-models/module-b"]
@@ -33,6 +33,7 @@ module-d = ["sim-models/module-d"]
 module-d4 = ["sim-models/module-d4"]
 module-e = ["sim-models/module-e"]
 module-g = ["sim-models/module-g"]
+module-g5 = ["sim-models/module-g5"]
 
 [lints]
 workspace = true

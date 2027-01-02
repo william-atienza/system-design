@@ -15,12 +15,13 @@
 #   module-d4  the inbox model (P1-100), lesson D4 only
 #   module-e   the rate limiter (P1-08), the circuit breaker (P1-07) and the stand-in and backpressure models (P1-101)
 #   module-g   the reconciliation model (P1-09) and the two disaster recovery models (P1-36)
+#   module-g5  the schema migration model (P1-40), lesson G5 only
 # Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check
 # runs the bundle on the committed fixtures and compares the bytes with the native output.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-modules=(toy module-a module-b module-b3 module-b5 module-c module-d module-d4 module-e module-g)
+modules=(toy module-a module-b module-b3 module-b5 module-c module-d module-d4 module-e module-g module-g5)
 out=target/wasm
 mkdir -p "$out"
 # Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.

@@ -50,7 +50,8 @@ pub mod inbox;
     feature = "module-d",
     feature = "module-d4",
     feature = "module-e",
-    feature = "module-g"
+    feature = "module-g",
+    feature = "module-g5"
 ))]
 pub mod ledger;
 // The isolation model has a bundle of its own (lesson B3). It posts to the ledger component, so
@@ -73,6 +74,8 @@ pub mod reconciliation;
 pub mod replication;
 #[cfg(feature = "module-d")]
 pub mod saga;
+#[cfg(feature = "module-g5")]
+pub mod schema_migration;
 #[cfg(feature = "module-e")]
 pub mod stand_in;
 #[cfg(feature = "toy")]
@@ -124,6 +127,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &dr_active_passive::DrActivePassive,
     #[cfg(feature = "module-g")]
     &dr_active_active::DrActiveActive,
+    #[cfg(feature = "module-g5")]
+    &schema_migration::SchemaMigration,
 ];
 
 /// Every model built in with the enabled features, in a fixed order.

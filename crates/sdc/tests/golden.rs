@@ -229,7 +229,8 @@ fn needed_version(v: &Value) -> &'static str {
 /// Every golden says the lowest version it needs, so a minor version adds no byte to a trace
 /// that does not use it: the toy goldens still say 1.0 (and the byte-for-byte test above shows
 /// them unchanged). Only the lessons with the payload inspector have message content, and each of
-/// their messages has it (P1-285). They say 1.3, and so does D4, which has a link.
+/// their messages has it (P1-285). In G5, only the requests with a body and their replies have
+/// it. They say 1.3, and so does D4, which has a link.
 #[test]
 fn every_golden_is_stamped_with_the_lowest_version_it_needs() {
     let mut seen = BTreeSet::new();
@@ -243,13 +244,21 @@ fn every_golden_is_stamped_with_the_lowest_version_it_needs() {
             if folder.starts_with("toy-") {
                 assert_eq!(stamped, "1.0", "{folder}/{name}");
             }
-            let inspected = ["a1-", "a2-", "b1-"].iter().any(|l| folder.starts_with(l));
+            let inspected = ["a1-", "a2-", "b1-", "g5-"]
+                .iter()
+                .any(|l| folder.starts_with(l));
             // D4 has no content. Its answer has a link to the read (`reply_to`).
             let linked = folder.starts_with("d4-");
             assert_eq!(stamped == "1.3", inspected || linked, "{folder}/{name}");
             for e in v["events"].as_array().unwrap() {
                 let has = e["payload"].get("content").is_some();
-                assert_eq!(has, inspected && e["kind"] == "send", "{folder}/{name}");
+                // G5: the messages that carry no more than their name, a reference and an amount.
+                let plain = folder.starts_with("g5-")
+                    && !["post", "posted", "error", "filled", "checked"]
+                        .iter()
+                        .any(|op| e["payload"]["op"] == *op);
+                let expected = inspected && e["kind"] == "send" && !plain;
+                assert_eq!(has, expected, "{folder}/{name}");
             }
             seen.insert(stamped.to_owned());
         }
