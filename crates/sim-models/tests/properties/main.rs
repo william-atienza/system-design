@@ -43,6 +43,8 @@ mod ledger;
 mod limiter;
 #[cfg(feature = "module-d")]
 mod outbox;
+#[cfg(feature = "module-c3")]
+mod partitioning;
 #[cfg(feature = "module-a")]
 mod payment_path;
 #[cfg(feature = "module-d")]

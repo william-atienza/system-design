@@ -1,0 +1,251 @@
+# Partitioning model (C3)
+
+Model id: `account-partitioning`. Source: `crates/sim-models/src/partitioning.rs` (P1-38, slice C3). Bundle: `module-c3`, which lesson C3 has for itself. The module documentation has the full rules.
+
+It reproduces MF-17 (hot account contention). It also shows BK-27: more partitions do not help one hot key.
+
+**Review state:** the SME has not reviewed this page.
+
+## The model is simplified
+
+- The debit of the customer and the credit of the merchant can be on two partitions. The model posts them together. A real system needs a saga for that (lesson D3).
+- A partition works on many rows at one time. For one row it does one write at a time. So the line is the line of a row, not of a partition.
+- Only the row of the merchant has a line. The row of a customer does not wait. In a sweep, the row `m-7` does not wait.
+- There are no replicas. Lesson C1 has them.
+- The payments of 8 customers start in the payments service. Their apps are not in the run.
+- The app closes its connection at its time limit. So the service does not answer it later. The ledger still posts the payment.
+- A partition keeps the result of each payment, so a second copy moves no money. The tables do not show these results.
+- The merchants start the day with 0.00 EUR.
+- Three sub-accounts are an example and not a rule. A real number comes from a measurement of the writes.
+- The times are short and are examples.
+
+## Actors and edges
+
+| Actor               | Kind      | Role                                                                   |
+| ------------------- | --------- | ---------------------------------------------------------------------- |
+| `app`               | `client`  | Mobile app of our customer, who has the account `c-1`                  |
+| `payments`          | `service` | Payments service. It selects the partition, and it does the sweep      |
+| `partition-1`       | `store`   | Table `accounts`: the key is the account, and the field is `balance`   |
+| `partition-2`       | `store`   | The same                                                               |
+| `partition-3`       | `store`   | The same                                                               |
+| `partitions-4-to-6` | `store`   | The same. One box for three partitions, only with `partitions` = `six` |
+
+A scene has 12 edges at most. Six boxes with two edges each are 14 edges with the two of the app. So partitions 4 to 6 have one box.
+
+| Edge                                                               | Messages                                      |
+| ------------------------------------------------------------------ | --------------------------------------------- |
+| `app-to-payments`                                                  | `pay` 120.00 EUR                              |
+| `payments-to-app`                                                  | `paid` or `refused` 120.00 EUR, and `balance` |
+| `payments-to-partition-1` to `-3`, `payments-to-partitions-4-to-6` | `post`, `sweep`, `payout`                     |
+| `partition-1-to-payments` to `3`, `partitions-4-to-6-to-payments`  | `posted`, `swept`, `paid-out`, `refused`      |
+
+The field `key` of a message to a partition is the partition key: the account. It is not an idempotency key. The field `ref` is the payment ID, such as `p-4402`.
+
+## Where an account is
+
+The service calculates a hash of the key. The remainder after a division by the number of partitions gives the partition. Remainder 0 is partition 1. The hash is the `hashCode` of a Java string: for each character, 31 times the hash plus the character.
+
+| Account | With 3 partitions | With 6 partitions |
+| ------- | ----------------: | ----------------: |
+| `c-1`   |                 2 |                 2 |
+| `m-1`   |                 3 |                 6 |
+| `m-2`   |                 1 |                 1 |
+| `m-3`   |                 2 |                 2 |
+| `m-4`   |                 3 |                 3 |
+| `m-5`   |                 1 |                 4 |
+| `m-6`   |                 2 |                 5 |
+| `m-7`   |                 3 |                 6 |
+| `m-7/1` |                 3 |                 6 |
+| `m-7/2` |                 1 |                 1 |
+| `m-7/3` |                 2 |                 2 |
+
+So the 6 merchants of a good day are two on each partition, with each seed. With 6 partitions, `m-7` moves to partition 6. It is still one row. With 6 partitions and sub-accounts, the table of partitions 4 to 6 has no room for `m-7/1`. No run of the lesson has both.
+
+The number of a sub-account is not the number of its partition.
+
+## Designs
+
+| `design`       | A payment to the hot merchant `m-7`                                           |
+| -------------- | ----------------------------------------------------------------------------- |
+| `one-row`      | One row, `m-7`. Each payment waits for the one before it                      |
+| `sub-accounts` | Three more rows: `m-7/1`, `m-7/2` and `m-7/3`. The payment ID selects the row |
+
+Only the hot merchant has sub-accounts. The hash of the payment ID selects the sub-account. So a second try of the payment goes to the same row, and the partition finds its result.
+
+With `part-from` = `random`, a second try can go to a different row. That row does not know the payment, and the customer pays two times. A test shows this: `merchant-total` is then violated. No run of the lesson has it.
+
+## The postings
+
+Each change of a balance is one posting of two entries, Dr = Cr. The ledger component of P1-03 checks each posting. The Fintech SME must review this table.
+
+| Event       | Dr                      | Cr                                   |
+| ----------- | ----------------------- | ------------------------------------ |
+| The opening | `bank`                  | Each customer, 500.00 EUR            |
+| A payment   | The customer            | The merchant, or its sub-account     |
+| A sweep     | The sub-account         | `m-7`                                |
+| A payout    | `m-7`, or a sub-account | `payouts`: owed to the bank of `m-7` |
+
+The tables show balances and not entries. The player draws a box as entries or as rows, not as both. When a table has the two accounts of a posting, their two changes are one `concurrent` group. The debit is first. The accounts of the other 8 customers, `bank` and `payouts` are not in a table.
+
+A sweep has its own reference for each posting: `sweep-1` to `sweep-3`. It is not a payment of a customer.
+
+## Parameters
+
+| Name            | Default        | Values                                                                  |
+| --------------- | -------------- | ----------------------------------------------------------------------- |
+| `design`        | `sub-accounts` | `one-row`, `sub-accounts`                                               |
+| `partitions`    | `three`        | `three`, `six`                                                          |
+| `payout`        | `none`         | `none`, `one-part`, `after-sweep`                                       |
+| `part-from`     | `payment-id`   | `payment-id`, `random`                                                  |
+| `payments`      | 9 payments     | 1 to 9                                                                  |
+| `hot-share`     | 100 percent    | 0 to 100. The chance that a payment goes to `m-7`                       |
+| `opening`       | 500.00 EUR     | 1 to 10^12 minor units, in EUR, PHP, JPY or KWD                         |
+| `amount`        | 120.00 EUR     | 1 to 10^12 minor units                                                  |
+| `payout-amount` | 1,000.00 EUR   | 1 to 10^13 minor units                                                  |
+| `latency`       | 4 ms           | 1 to 60,000. One way, on every edge                                     |
+| `gap`           | 4 ms           | 1 to 60,000. From one payment to the next                               |
+| `row-work`      | 40 ms          | 1 to 60,000. One write of one row                                       |
+| `answer-limit`  | 300 ms         | 1 to 60,000. From the payment of the app                                |
+| `retry-after`   | 0 ms           | 0 to 60,000. 0: the app does not send again. Each try has its own limit |
+
+Amounts are integer minor units. All amounts have the currency of `opening`.
+
+The run draws from the seed the payment IDs, the order of the merchants, and the payments that go to `m-7`. The seed decides how many payments each sub-account gets. In the first 199 seeds, 13 give 3 payments to each of them. Seed 35 is the first.
+
+## The six runs
+
+Each run has the seed **35**. No run has a fault: the traffic causes the failure.
+
+| Run                  | Set                                            | Messages | Ends at | Result                                   |
+| -------------------- | ---------------------------------------------- | -------: | ------: | ---------------------------------------- |
+| `spread-quiet`       | `one-row`, `hot-share` 0 percent, `payments` 6 |       15 |   80 ms | All hold                                 |
+| `hot-merchant`       | `one-row`                                      |       19 |  372 ms | MF-17. `answer-in-time`: 2 of 9 are late |
+| `hot-six-partitions` | `one-row`, `partitions` `six`                  |       19 |  372 ms | The same: 2 of 9 are late                |
+| `hot-sub-accounts`   | None                                           |       21 |  140 ms | All hold                                 |
+| `payout-one-part`    | `payout` `one-part`                            |        2 |   68 ms | The payout is refused. All hold          |
+| `payout-after-sweep` | `payout` `after-sweep`                         |        8 |  124 ms | The payout is posted. All hold           |
+
+Our customer is always the last to pay. Each message takes 4 ms. Each write takes 40 ms. With no line, the app has its answer 56 ms after it pays: 4 messages and one write.
+
+Payment _n_ of a hot row has its answer 20 + 36 _n_ ms after its app sends it. Payment 7 needs 272 ms, payment 8 needs 308 ms and payment 9 needs 344 ms. The limit is 300 ms. So payments 8 and 9 are late.
+
+In the tables below, each line is: time, event, **marker**.
+
+### `spread-quiet`
+
+| ms       | Event                                                                                | Marker                         |
+| -------- | ------------------------------------------------------------------------------------ | ------------------------------ |
+| 0        | The rows. `c-1` has 500.00. Each merchant has 0.00                                   | **quiet-ready**                |
+| 4 to 20  | payments sends 5 `post` for the other customers, one each 4 ms                       | **quiet-sent** (first)         |
+| 20       | app sends `pay` 120.00; chip `waiting`                                               | **quiet-pay**                  |
+| 24       | payments sends `post` with the key `m-5`                                             |                                |
+| 48       | partition 3: `m-4` has 120.00. It sends `posted`                                     | **quiet-posted**               |
+| 52 to 60 | `m-2`, `m-6` and `m-3` have 120.00                                                   |                                |
+| 64       | `m-1` has 120.00                                                                     | **quiet-half** (fifth posting) |
+| 68       | partition 2: `c-1` 500.00 → 380.00. Partition 1: `m-5` has 120.00. It sends `posted` | **quiet-debited**              |
+| 72       | payments sends `paid` 120.00                                                         | **quiet-paid** (send)          |
+| 76       | app chip `done`; payments sends `balance` 380.00                                     | **quiet-balance** (send)       |
+
+Each partition has 2 payments.
+
+### `hot-merchant` and `hot-six-partitions`
+
+The two runs have the same times. In `hot-six-partitions`, the box is `partitions-4-to-6` and the markers start with `six-`.
+
+| ms        | Event                                                                                    | Marker                    |
+| --------- | ---------------------------------------------------------------------------------------- | ------------------------- |
+| 0         | The rows                                                                                 | **hot-ready**             |
+| 4 to 32   | payments sends 8 `post` for the other customers, one each 4 ms, each with the key `m-7`  | **hot-sent** (first)      |
+| 12 to 40  | The line of `m-7` grows: chip `in-line-1` to `in-line-8`                                 |                           |
+| 32        | app sends `pay` 120.00; chip `waiting`                                                   | **hot-pay**               |
+| 36        | payments sends `post` for our customer                                                   |                           |
+| 48        | `m-7` has 120.00; `posted`; `in-line-7`                                                  | **hot-posted**            |
+| 88 to 168 | One posting each 40 ms: 240.00, 360.00, 480.00                                           |                           |
+| 208       | `m-7` has 600.00; `posted`; `in-line-3`                                                  | **hot-half** (fifth)      |
+| 248, 288  | 720.00, 840.00; `in-line-1`                                                              |                           |
+| 328       | The time limit of payment 8 ends. `answer-in-time` is violated: 1. Then `m-7` has 960.00 | **hot-late** (`payments`) |
+| 332       | The time limit of our customer ends: a timeout, then chip `unknown`. `answer-in-time`: 2 | **hot-unknown**           |
+| 368       | `c-1` 500.00 → 380.00; `m-7` has 1,080.00; `posted`. The app gets no answer              | **hot-debited**           |
+
+The app says `unknown`, and the payment is posted 36 ms later (lesson A2). Partitions 1 and 2 get no message. Partition 2 has the account of our customer, so one row changes there at the end.
+
+### `hot-sub-accounts`
+
+The customers pay at the same times as in `hot-merchant`. The markers have the same names, so Compare mode puts the steps beside one another.
+
+| ms         | Event                                                                                       | Marker                 |
+| ---------- | ------------------------------------------------------------------------------------------- | ---------------------- |
+| 0          | The rows, with `m-7/1`, `m-7/2` and `m-7/3` at 0.00                                         | **hot-ready**          |
+| 4 to 32    | payments sends 8 `post`, with the keys `/3`, `/1`, `/2`, `/3`, `/2`, `/1`, `/2`, `/1`       | **hot-sent** (first)   |
+| 32         | app sends `pay` 120.00                                                                      | **hot-pay**            |
+| 36         | payments sends `post` for our customer, with the key `m-7/3`                                |                        |
+| 20 to 40   | Each partition has 2 writes in line: `in-line-2`                                            |                        |
+| 48         | partition 2: `m-7/3` has 120.00                                                             | **hot-posted**         |
+| 52, 56, 88 | `m-7/1` and `m-7/2` have 120.00. `m-7/3` has 240.00                                         |                        |
+| 92         | `m-7/1` has 240.00                                                                          | **hot-half** (fifth)   |
+| 96         | `m-7/2` has 240.00                                                                          |                        |
+| 128        | partition 2: `c-1` 500.00 → 380.00 and `m-7/3` has 360.00                                   | **hot-debited**        |
+| 132        | `m-7/1` has 360.00. payments sends `paid` 120.00                                            | **hot-paid** (send)    |
+| 136        | `m-7/2` has 360.00: the total is 1,080.00. app chip `done`; payments sends `balance` 380.00 | **hot-balance** (send) |
+
+Our customer has the answer in 104 ms. `m-7` stays at 0.00. `hot-late` and `hot-unknown` are not in this run. `hot-paid` and `hot-balance` are not in `hot-merchant`.
+
+### `payout-one-part`
+
+The run starts after the payments of `hot-sub-accounts`: each sub-account has 360.00 EUR, `m-7` has 0.00 and `c-1` has 380.00.
+
+| ms  | Event                                                                              | Marker                    |
+| --- | ---------------------------------------------------------------------------------- | ------------------------- |
+| 0   | The rows                                                                           | **payout-ready**          |
+| 20  | payments sends `payout` 1,000.00 with the key `m-7/1` to partition 3               | **payout-sent**           |
+| 64  | partition 3 sends `refused` with the balance of the row, 360.00. Nothing is posted | **payout-refused** (send) |
+
+### `payout-after-sweep`
+
+| ms         | Event                                                                           | Marker                                         |
+| ---------- | ------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 0          | The rows, as in `payout-one-part`                                               | **payout-ready**                               |
+| 20, 24, 28 | payments sends 3 `sweep`, with the keys `m-7/1`, `m-7/2` and `m-7/3`            | **sweep-sent** (first)                         |
+| 64         | `m-7/1` 360.00 → 0.00 and `m-7` 0.00 → 360.00; partition 3 sends `swept` 360.00 | **sweep-posted** (first)                       |
+| 68         | `m-7/2` 360.00 → 0.00 and `m-7` has 720.00; partition 1 sends `swept` 360.00    |                                                |
+| 72         | `m-7/3` 360.00 → 0.00 and `m-7` has 1,080.00; partition 2 sends `swept` 360.00  |                                                |
+| 76         | payments sends `payout` 1,000.00 with the key `m-7` to partition 3              | **payout-sent**                                |
+| 120        | `m-7` 1,080.00 → 80.00; partition 3 sends `paid-out` 1,000.00                   | **payout-posted**, then **payout-done** (send) |
+
+The sweep does not change the total: 1,080.00. After the payout it is 80.00.
+
+## Run values
+
+A money run value reads `amount` from the first event with a marker.
+
+| Marker                            | `amount` | In                                 |
+| --------------------------------- | -------: | ---------------------------------- |
+| `quiet-pay`, `hot-pay`, `six-pay` |   120.00 | The runs with payments             |
+| `quiet-paid`, `hot-paid`          |   120.00 | `spread-quiet`, `hot-sub-accounts` |
+| `quiet-balance`, `hot-balance`    |   380.00 | `spread-quiet`, `hot-sub-accounts` |
+| `payout-sent`                     | 1,000.00 | The two payout runs                |
+| `payout-refused`                  |   360.00 | `payout-one-part`                  |
+| `payout-done`                     | 1,000.00 | `payout-after-sweep`               |
+
+## Invariants
+
+| Id               | Name                                             | Measured                     | Expected                                          |
+| ---------------- | ------------------------------------------------ | ---------------------------- | ------------------------------------------------- |
+| `answer-in-time` | Each payment has its answer in its time limit    | The number of late payments  | 0 payments                                        |
+| `merchant-total` | The merchant total equals the sum of its credits | The sum of all merchant rows | 120.00 EUR for each payment, less the payouts     |
+| `payout-covered` | A payout is never more than the merchant total   | The money paid out           | The same, or the sum of the credits if it is less |
+
+- A payment is late if its time limit ends and its app has no answer.
+- On the good day, `merchant-total` is the total of the 6 merchants: 720.00 EUR.
+- After the payout, `merchant-total` is 80.00 EUR on both sides.
+- `payout-covered` holds in each run, because each payout compares its amount with one row in the same write.
+
+A lesson can show 2 of them on a page (INV-2).
+
+## Faults
+
+The model supports `drop`, `delay` and `duplicate`. A second copy of a message changes no balance. No run of the lesson has a fault.
+
+## Chips
+
+`in-line-1` and up is the number of writes that wait at a partition. The highest number is 8. There is no chip when no write waits: the state is `idle`. The app has `waiting`, then `done`, `failed` or `unknown`.
