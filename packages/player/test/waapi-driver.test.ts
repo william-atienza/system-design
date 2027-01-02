@@ -231,3 +231,63 @@ void test('the browser clock waits in its delay, so it asks for no frame before 
       else g[k] = v;
   }
 });
+
+/** A driver on a fake timeline whose clocks tell their end, as a real Animation does. */
+function timed(rate = 1) {
+  const timeline = new FakeTimeline();
+  const waits: { at: number; onfinish?: (() => void) | null; readonly playState: string }[] = [];
+  const driver = createWaapiDriver({
+    clock: (ms) => {
+      const a = timeline.make(ms);
+      waits.push(Object.assign(a, { at: ms }));
+      return a;
+    },
+  });
+  const batch = driver.play([], 1000, rate);
+  const told = new Set<unknown>();
+  const advance = (ms: number): void => {
+    timeline.advance(ms);
+    for (const w of waits)
+      if (w.playState === 'finished' && !told.has(w)) {
+        told.add(w);
+        w.onfinish?.();
+      }
+  };
+  return { batch, advance };
+}
+
+void test('at: a call waits for its time in the step, at the speed of the step, and through a pause', () => {
+  const { batch, advance } = timed(2);
+  const seen: string[] = [];
+  batch.at?.(300, () => seen.push('event'));
+  advance(100);
+  assert.deepEqual(seen, [], '200 ms of the step have played');
+  batch.pause();
+  advance(1000);
+  assert.deepEqual(seen, [], 'no time passes in a pause');
+  batch.resume();
+  batch.setRate(0.5);
+  advance(100);
+  assert.deepEqual(seen, []);
+  advance(100);
+  assert.deepEqual(seen, ['event']);
+  advance(100);
+  assert.deepEqual(seen, ['event'], 'once');
+});
+
+void test('at: a step that is left, or that has ended, calls nothing', async () => {
+  const left = timed();
+  const seen: string[] = [];
+  left.batch.at?.(300, () => seen.push('left'));
+  left.batch.cancel();
+  left.advance(1000);
+  const ended = timed();
+  ended.advance(1000);
+  await ended.batch.finished;
+  ended.batch.at?.(0, () => seen.push('ended'));
+  ended.advance(10);
+  await flush();
+  assert.deepEqual(seen, []);
+  // A driver that plays nothing has no event to wait for.
+  assert.ok(!('at' in nullDriver.play([], 500, 1)));
+});

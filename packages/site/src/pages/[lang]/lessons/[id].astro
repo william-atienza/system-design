@@ -26,6 +26,8 @@ import TradeOffTable from '../../../components/TradeOffTable.astro';
 import WhenNotToUse from '../../../components/WhenNotToUse.astro';
 import { LOCALES, strings, type Locale, type StringKey } from '../../../i18n/index.ts';
 import { appPane } from '../../../lib/app-pane.ts';
+import { appWaits } from '../../../lib/app-times.ts';
+import { lessonsDir } from '../../../player/data.ts';
 import { CLOUD_NAMES, type Cloud } from '../../../lib/cloud.ts';
 import {
   buildClouds,
@@ -196,7 +198,7 @@ const label = (index: number, stage: SiteLesson['steps'][number]['stage']) =>
       {/* The rail after the step card, in reading order: question, then pane (LAY-2). */}
       {predicts.length > 0 && <Predict lang={lang} predicts={predicts} scenarios={predictScenarios} />}
       {predicts.length > 0 && <p class="visually-hidden" role="status" data-predict-status />}
-      {pane && <AppPane lang={lang} model={pane} />}
+      {pane && <AppPane lang={lang} model={pane} waits={appWaits(lesson, pane, lessonsDir())} />}
     </div>
     {pane && <AppScript />}
     {/* PERF-10: the page with the re-run script has no hop list and no meters. */}

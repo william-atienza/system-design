@@ -175,11 +175,46 @@ test('the view follows step-start in play, after the step starts, and a design c
   expect(await shown(page)).toContain(VIEWS[1]);
 });
 
-test('in play the pane changes in the frame of the card, strictly after sd-step-start', async ({
+test('in play a screen that comes from an event waits for it, and is said then (PANE-11)', async ({
   page,
 }) => {
   await open(page);
   await seek(page, 2);
+  await listen(page);
+  const at = await page.evaluate(async () => {
+    const pane = document.querySelector<HTMLElement>('[data-app-pane]');
+    const time = Number((pane?.dataset['wait'] ?? '').split(',')[2]?.split(':')[1]);
+    const el = document.querySelector('sd-player') as HTMLElement & {
+      player: Player & { at(ms: number, run: () => void): void };
+    };
+    const seen: string[] = [];
+    const look = () => {
+      seen.push((document.querySelector('.app-view[data-on]')?.textContent ?? '').trim());
+    };
+    el.addEventListener(
+      'sd-step-start',
+      () => {
+        el.player.at(time - 100, look);
+        el.player.at(time + 100, look);
+      },
+      { once: true },
+    );
+    await el.player.step();
+    return { time, seen };
+  });
+  expect(at.time).toBeGreaterThan(480);
+  expect(at.seen).toHaveLength(2);
+  expect(at.seen[0]).toContain(VIEWS[1]);
+  expect(at.seen[1]).toContain(VIEWS[2]);
+  expect(await said(page)).toEqual([LIVE[2]]);
+});
+
+test('in play the pane changes in the frame of the card, strictly after sd-step-start', async ({
+  page,
+}) => {
+  await open(page);
+  // Steps 6 to 8 have no event, so their screens do not wait for one (PANE-11).
+  await seek(page, 5);
   // Frame times by the document timeline (one value per frame): the event that starts the step,
   // the first change of the card (its element is refilled) and the change of the view.
   await page.evaluate(() => {

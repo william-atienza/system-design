@@ -12,7 +12,7 @@ import type { MotionSpec, StepTransition } from '../renderer.ts';
 import { clampScale, makeContext, type DrawContext } from './context.ts';
 import { badgeId } from './edge.ts';
 import { along, ease } from './edge-router.ts';
-import { chipId, nodeChip } from './node.ts';
+import { chipId, drawNode, nodeChip } from './node.ts';
 import { placeOf } from './packet.ts';
 import { packetFromMessage, restingPackets } from './rest.ts';
 import { groupColumns, storeRow, tableGroups, type TableGroup } from './store-table.ts';
@@ -45,7 +45,13 @@ interface Move {
   readonly to: PacketState['place'];
 }
 
-type Segment = Fade | Move;
+/** A node takes the outline and the name of a new state, as a cut, in the frame of its event. */
+interface Turn extends MotionKeyframes {
+  readonly kind: 'look';
+  readonly start: number;
+}
+
+type Segment = Fade | Move | Turn;
 
 /** The last place a packet reaches in this step, for reduced motion (A11Y-1: shown at rest at its end). */
 function finalPlace(
@@ -128,7 +134,7 @@ export function stageTree(
   const resting = new Set(restingPackets(after, step, tr.motion).map((p) => p.id));
   const kept = (id: string) => resting.has(id) || after.packets.has(id);
   const extraPackets: { packet: PacketState; id: string }[] = [];
-  const chips = new Map<string, VNode[]>();
+  const chips = new Map<string, (VNode | null)[]>();
   const segments = new Map<string, Segment[]>();
   const add = (id: string, seg: Segment) => {
     segments.set(id, [...(segments.get(id) ?? []), seg]);
@@ -162,13 +168,17 @@ export function stageTree(
   const held = new Map<string, ReturnType<typeof updatedRow> | Chip>();
   const work = thaw(before);
   let seq = step.first;
-  step.intents.forEach((i, n) => {
-    if (!isChange(i)) return;
-    for (; seq < i.seq; seq++) {
+  /** Play the events before the seq `end`. */
+  const apply = (end: number): void => {
+    for (; seq < end; seq++) {
       const event = events[seq];
       if (event)
         applyEvent(work, event, tr.timeline.index, tr.timeline.checked.unknown[seq] === true);
     }
+  };
+  step.intents.forEach((i, n) => {
+    if (!isChange(i)) return;
+    apply(i.seq);
     const node = i.target.slice('node:'.length);
     const isRow = i.target.startsWith('row:');
     const id = isRow ? i.target : chipId(node);
@@ -180,19 +190,38 @@ export function stageTree(
       held.set(id, old);
       return;
     }
+    const spec = ctx.nodes.get(node);
+    if (spec && !reduce) {
+      // The tree has the node in its last state. It starts in its first one, and changes with its chip.
+      const look = (start: number, { nodes }: Pick<SceneState, 'nodes'>): void => {
+        const { attrs } = drawNode({ ...ctx, state: { ...after, nodes } }, spec);
+        add(i.target, {
+          kind: 'look',
+          id: i.target,
+          intent: n,
+          start,
+          keyframes: [],
+          timing: { delay: start, duration: 0, easing: 'linear' },
+          attrs,
+        });
+      };
+      if (!segments.has(i.target)) look(0, before);
+      apply(i.seq + 1);
+      look(i.start, work);
+    }
+    let chip: VNode | null = null;
     if (old) {
       let twin = 'old:';
       while (segments.has(twin + id)) twin += 'old:';
       const shown = segments.get(id);
       if (shown) segments.set(twin + id, shown);
       fade(twin + id, n, i, 1, 0);
-      const spec = ctx.nodes.get(node);
       if ('row' in old) {
         oldRows.push({ ...old, twin });
         twinRows.set(old.node, [...(twinRows.get(old.node) ?? []), old.row]);
-      } else if (spec)
-        chips.set(node, [...(chips.get(node) ?? []), nodeChip(ctx, spec, old, twin + id)]);
+      } else if (spec) chip = nodeChip(ctx, spec, old, twin + id, true);
     }
+    if (spec) chips.set(node, [...(chips.get(node) ?? []), chip]);
     segments.delete(id);
     fade(id, n, i, 0, 1);
   });
@@ -276,6 +305,8 @@ export interface MotionKeyframes {
   readonly intent: number;
   readonly keyframes: MotionKeyframe[];
   readonly timing: MotionSpec['timing'];
+  /** With no keyframes: the attributes that the element takes when the delay ends. */
+  readonly attrs?: VNode['attrs'];
 }
 
 /**
@@ -301,8 +332,11 @@ export function motionKeyframes(
   const curve = easings(tr.motion);
   const out: MotionKeyframes[] = [];
   for (const [id, segs] of segments) {
+    for (const s of segs) if (s.kind === 'look') out.push(s);
     for (const kind of ['opacity', 'transform'] as const) {
-      const list = segs.filter((s) => s.kind === kind).sort((a, b) => a.start - b.start);
+      const list = segs
+        .filter((s): s is Fade | Move => s.kind === kind)
+        .sort((a, b) => a.start - b.start);
       const first = list[0];
       if (!first) continue;
       const t0 = first.start;

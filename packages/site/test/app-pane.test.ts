@@ -308,7 +308,7 @@ void test('a held line and a posted line of one amount are two views, and digits
 void test('the script is emitted only on a lesson with an app view, and sets no HTML and no style', () => {
   const page = read('../src/pages/[lang]/lessons/[id].astro');
   assert.match(page, /\{pane && <AppScript \/>\}/);
-  assert.match(page, /pane &&[\s\S]*<AppPane lang=\{lang\} model=\{pane\} \/>/);
+  assert.match(page, /pane &&[\s\S]*<AppPane lang=\{lang\} model=\{pane\} waits=/);
   assert.match(
     read('../src/components/AppScript.astro'),
     /<script>\s+import '..\/player\/app-pane\.ts';\s+<\/script>/,

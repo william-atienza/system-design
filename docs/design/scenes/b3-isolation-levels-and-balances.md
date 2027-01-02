@@ -193,9 +193,9 @@ Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 4
 
 - **Window 8, 94** holds Payments service with its two tables: the state of each transaction, and what it read and wrote. `both-read`, `second-waits`, `replaced`, `snapshot`, `first-writer`, `alt-row-lock`, `alt-deadlock`, `both-check` and `skew` end on it. The name of Wallet database is cut at the lower edge, and its rows are not in view.
 - **Window 0, 201** holds Wallet database, and the rows of Payments service above it. `stakes`, `lost-update`, `retry` and `alt-lock-cost` end on it: after the last reply, the camera goes back to the final balances.
-- **Window 0, 272** is the same place for the two-wallet runs, whose database has two rows. `two-wallets`, `limit-broken` and `serializable-rejects` end on it. The upper part of Payments service is not in view.
+- **Window 0, 272** is the same place for the two-wallet runs, whose database has two rows. `two-wallets` and `limit-broken` end on it. The upper part of Payments service is not in view.
 - **Window 0, 0** holds Mobile app and most of Payments service. `one-at-a-time`, `version-check` and `serializable-aborts` end on it. Each still shows it (RSP-7). In `version-check` the rows of the service are in view, with `aborted` and `v1`.
-- **Window 617, 0** holds Online banking. `good-day` ends on it. In a pair run, the camera shows it when its reply arrives.
+- **Window 617, 0** holds Online banking. `good-day` ends on it. `serializable-rejects` ends on window 624, 0, with the chip `REJECTED` (CAM-14). In a pair run, the camera shows it when its reply arrives.
 - No window holds both channels. The camera goes from one to the other in a step (CAM-14).
 - Wallet ledger is in no end window. The cards and the invariant strip give its balance in words.
 - With motion, no edge cuts a chip, a slip or a tag at the end of a step (RSP-10). In `both-read` and `snapshot`, with reduced motion, the two `DEBIT` slips at rest are whole. The word `WITHDRAW` was 5 scene px too wide for the window. In `serializable-aborts`, the edge cuts the end of the `DEBIT` slip of w-2.

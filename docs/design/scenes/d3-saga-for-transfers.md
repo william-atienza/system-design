@@ -174,10 +174,10 @@ Known gap: in step 9 the `NO` slip covers the lower edge of the box of Transfers
 Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. The built page gives these results:
 
 - No text is on other text.
-- The windows are in [`r1-actor-positions.md`](../r1-actor-positions.md#lessons-on-the-saga-model). Steps 2, 6 and 10 end on SA: the column, whole. Steps 9 and 12 to 14 end on SB. Steps 5, 17 and 19 end on SC: Receiver wallet and Saga log, whole. Each still ends on SD.
+- The windows are in [`r1-actor-positions.md`](../r1-actor-positions.md#lessons-on-the-saga-model). Steps 2, 6 and 10 end on SA: the column, whole. Steps 9 and 12 to 14 end on SB. Steps 3 to 5 end on SE: the app, and Transfers service with its chip. So the window of step 5 has `CRASHED` (CAM-14), and the last row of Saga log is outside it. Steps 17 and 19 end on SC: Receiver wallet and Saga log, whole. Each still ends on SD.
 - Step 18 ends on the lost `REFUND`, whole, between Sender wallet and the column. The edge cuts the two boxes, which are dimmed.
 - With motion, no edge cuts a chip, a slip or a tag that the step shows (RSP-10).
-- With reduced motion, the edge cuts the amount tag of an earlier slip in 8 steps, by 12 to 57 px. Each step shows all its slips at once, and the window holds the last. The hop list and the step list give each amount.
+- With reduced motion, the edge cuts the amount tag of an earlier slip in 10 steps, by 18 to 78 px. Each step shows all its slips at once, and the window holds the last. The hop list and the step list give each amount.
 - The table of `costs` has two columns, as in each other lesson (LSN-13). It fits at 320 px.
 - At 1280 px with motion, the camera goes nearer in steps 4, 14, 17, 18 and 19, and its edge cuts Sender wallet, which is dimmed (CAM-5). With reduced motion the frame cuts no text.
 
