@@ -14,7 +14,7 @@
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_SHARD=i/n (one part
 // of the frame lessons: CI runs the shards side by side), PERF_PLAN (the plan of frame-plan.mjs: the
 // frame rows that it names as passed on `main` do not play), PERF_PASSES (a file: the keys of the
-// rows that passed go there, and only a run of `main` stores it), PERF_NEGATIVE=interval
+// rows that played go there, with their results, and only the first attempt of `main` stores it), PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
 import {
@@ -111,8 +111,8 @@ for (const name of names) {
   }
 }
 
-// The rows that passed, by key. A row whose page asked for a file that its key does not hold stores
-// nothing: the key would not tell when that file changes.
+// The rows that this shard played, by key, and which of them passed. A row whose page asked for a file that its key does not hold has
+// no pass: the key would not tell when that file changes.
 const passFile = process.env.PERF_PASSES ?? '';
 if (plan !== undefined && passFile !== '') {
   const files = join(out, 'frame-files.json');
@@ -125,7 +125,11 @@ if (plan !== undefined && passFile !== '') {
     if (paths.length > 0)
       console.log(`::warning::${row} stores no pass: its key does not hold ${paths.join(', ')}`);
   mkdirSync(dirname(passFile), { recursive: true });
-  writeFileSync(passFile, `${JSON.stringify(passRecord(passed, plan.rows, outside), null, 2)}\n`);
+  // The spec writes this list before its first play, so a spec that died has its rows here too.
+  const list = join(out, 'frame-played.json');
+  const played = existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : [];
+  const stored = passRecord(played, passed, plan.rows, outside);
+  writeFileSync(passFile, `${JSON.stringify(stored, null, 2)}\n`);
 }
 
 const rows = judge(results, budgets, baseline);

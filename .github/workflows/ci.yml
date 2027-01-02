@@ -299,8 +299,9 @@ jobs:
           PERF_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           PERF_PLAN: ${{ github.workspace }}/target/frame-plan/frame-plan.json
           PERF_PASSES: ${{ github.workspace }}/target/frame-passes/frame-passes.json
-      # Only a push to main stores passes. A row that failed is not in the file.
-      - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # Only the first attempt of a push to main stores results: a second play of a failed row must not
+      # give a pass. The file names each row that played, and if it passed.
+      - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frame-passes-${{ matrix.shard }}

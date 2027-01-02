@@ -215,6 +215,11 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     `frame shard ${process.env['PERF_SHARD'] ?? 'all'}: ${String(measured.length)} rows, ` +
       `${String(planned)} s planned: ${measured.map(([lesson]) => lesson).join(', ')}`,
   );
+  // For the store of passes: a row that is in this list and did not pass ends an older pass.
+  record(
+    'frame-played',
+    measured.map(([lesson]) => lesson),
+  );
   // Each lesson plays in real time, six times (nine times with a profile). The longest, G3, plays
   // for about 87 s, and its row takes more than 10 minutes. A balanced shard can hold one row, so
   // the limit of the test is also at least two times the planned time.

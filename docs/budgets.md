@@ -79,14 +79,14 @@ Before a change of the rows, run `node --test tools/budget/perf.test.mjs tools/b
 
 ### Which rows play
 
-P0-41 slice 13. Before it, each pull request played each row again, also the rows that it did not change. Each play is a new chance of a false alarm ([#234](https://github.com/william-atienza/system-design/issues/234)). Now a row plays only when something that its verdict comes from changed. **This changes no rule of a row that plays:** the limit, the baseline, the tolerance and the three runs are as before. It is no retry: a row that failed has no stored pass.
+P0-41 slice 13. Before it, each pull request played each row again, also the rows that it did not change. Each play is a new chance of a false alarm ([#234](https://github.com/william-atienza/system-design/issues/234)). Now a row plays only when something that its verdict comes from changed. **This changes no rule of a row that plays:** the limit, the baseline, the tolerance and the three runs are as before. It is no retry: a row that failed has no pass.
 
-| Run                                                                   | Rows that play                                |
-| --------------------------------------------------------------------- | --------------------------------------------- |
-| `main` and the merge queue                                            | Each row                                      |
-| A pull request that changes CI, the harness or a lock file            | Each row                                      |
-| Each other pull request                                               | Each row whose key has no stored pass         |
-| `make budget-perf-frame` and `pnpm budget:perf:frame` on your machine | Each row, because there is no plan of the run |
+| Run                                                                                           | Rows that play                                |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `main` and the merge queue                                                                    | Each row                                      |
+| A pull request that changes CI, the harness, a lock file, `.nvmrc` or the root `package.json` | Each row                                      |
+| Each other pull request                                                                       | Each row whose key has no stored pass         |
+| `make budget-perf-frame` and `pnpm budget:perf:frame` on your machine                         | Each row, because there is no plan of the run |
 
 **The key.** `tools/budget/row-key.mjs` makes one SHA-256 hash for each row. The hash is of these parts:
 
@@ -94,17 +94,18 @@ P0-41 slice 13. Before it, each pull request played each row again, also the row
 - The built page, with the lesson data and the icon sprite that are in it.
 - Each file that the page loads: the scripts of row 2, the styles, the fonts, the images and the WASM bundle. Today only the toy lesson loads a bundle.
 - The `kill` value of `version.json`. The build id in that file does not count, because it changes with each change of the site.
-- The harness: `tools/budget/`, `packages/site/e2e/perf/`, `playwright.perf.config.ts`, and the repository files whose code the frame spec imports.
+- The harness: `tools/budget/`, `packages/site/e2e/perf/`, `playwright.perf.config.ts`, and the repository files whose code the frame spec imports, also through an `import()`.
+- The name and the version of each package that this code imports. An import that the key cannot hold is an error: an `import()` with a computed name, or a package of this repository by its name.
 - The lines of the row in `frame-baseline.json`, and the tolerance.
 - The version of Playwright and its Chromium builds.
 
-**A file that the key does not hold.** Each play also lists the files that the page asked for. When one of them is not in the key, the job prints a warning and the row stores no pass. So the row plays on each pull request until the key is correct.
+**A file that the key does not hold.** Each play also lists the files that the page asked for. When one of them is not in the key, the job prints a warning and the row has no pass. So the row plays on each pull request until the key is correct.
 
 **The plan.** The job `frame-plan` makes the keys from the `site-preview` artefact, one time for each run. It prints one line for each row. For a row that does not play, the line is "same bytes as `main` at `<sha>`, passed in run `<id>`". All shards use this one plan, and they divide only the rows that play. A shard with no row passes and installs no browser.
 
-**The diff decides for CI and the harness.** The flag `frames` of `tools/ci/changed-paths.sh` is true when a path changes in `.github/`, `tools/ci/`, `tools/budget/` or `packages/site/e2e/perf/`, or when a lock file changes. Then each row plays, whatever its key is.
+**The diff decides for CI and the harness.** The flag `frames` of `tools/ci/changed-paths.sh` is true when a path changes in `.github/`, `tools/ci/`, `tools/budget/` or `packages/site/e2e/perf/`, or when a lock file, `.nvmrc` or the root `package.json` changes. Then each row plays, whatever its key is.
 
-**The store.** A push to `main` uploads the artefacts `frame-passes-<shard>`, with the key of each row that played and passed. They stay for 90 days. A pull request reads the last five runs of `ci.yml` on `main`. When it cannot read them, each row plays.
+**The store.** A push to `main` uploads the artefacts `frame-passes-<shard>`, with the key of each row that played, and if it passed. They stay for 90 days. Only the first attempt of a run stores them, so a second play of a failed row cannot give a pass. The newest run of `main` that played the same bytes decides: when the row failed there, an older pass does not count. A pull request reads the last five runs of `ci.yml` on `main`. When it cannot read them, each row plays.
 
 **Why a pull request cannot write a pass that a different branch reads.**
 
@@ -119,7 +120,9 @@ P0-41 slice 13. Before it, each pull request played each row again, also the row
 - A change of the player code changes the scripts of each page, so each row plays.
 - A new lesson adds its link to each lesson page, so each row plays.
 - An old row with the same bytes is measured again only on `main`. Before, each pull request measured it too. So a slow-down that passed one time by chance can stay hidden longer on pull requests. A red row on `main` goes to #234, as before.
-- One pass is sufficient. When a later run of `main` fails on the same bytes, the earlier pass stays in the store.
+- A shard that stops before its end, for example at its time limit, stores nothing. Then the next older run of `main` decides for its rows.
+
+**Weak point: the runner image.** The key does not hold the image of the hosted runner (`ubuntu-24.04`). GitHub changes this image with no change in this repository. So a pass from an older image counts on a newer image. The machine of the runner is not in the key for the same reason. `main` plays each row on each push, so it measures the new image, and a row that fails there has no pass.
 
 **Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
 

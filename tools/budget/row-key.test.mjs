@@ -2,14 +2,14 @@
 // and a small site in a temporary folder. No network, no browser, no build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadParser } from './lib.mjs';
 import {
   browserVersion,
-  harnessFiles,
+  harness,
   isMainRun,
   mayReuse,
   outsideKey,
@@ -132,7 +132,7 @@ test('a key: each file that the page loads gives a new key', (t) => {
 
 test('a key: a changed harness file and a changed browser give each row a new key', (t) => {
   const f = fixture(t);
-  assert.ok(!harnessFiles(f.root).includes('packages/site/e2e/support/other.ts'));
+  assert.ok(!harness(f.root).files.includes('packages/site/e2e/support/other.ts'));
   for (const file of [
     'tools/budget/perf.mjs',
     'tools/budget/fixtures/x.tsv',
@@ -151,6 +151,55 @@ test('a key: a changed harness file and a changed browser give each row a new ke
   const before = f.keys();
   f.state.browser[1] = 'chromium 2 2';
   assert.deepEqual(changed(before, f.keys()), ALL);
+});
+
+test('a key: the harness follows import() and holds the version of each package', (t) => {
+  const f = fixture(t);
+  const more = 'packages/site/e2e/support/more.ts';
+  const pkg = (dir, version) => put(f.root, `${dir}/package.json`, JSON.stringify({ version }));
+  const steps = {
+    'an import()': () => put(f.root, more, "const l = () => import('./other.ts');"),
+    'the file of the import()': () => put(f.root, 'packages/site/e2e/support/other.ts', '2'),
+    'a package': () => {
+      pkg('packages/site/node_modules/@scope/tool', '1.0.0');
+      pkg('node_modules/late', '1.0.0');
+      put(f.root, more, "import { a } from '@scope/tool/file.js';\nawait import('late');");
+    },
+    'a new version of a package': () => pkg('packages/site/node_modules/@scope/tool', '1.0.1'),
+    'a new version of a package of an import()': () => pkg('node_modules/late', '1.0.1'),
+  };
+  for (const [name, change] of Object.entries(steps)) {
+    const before = f.keys();
+    change();
+    assert.deepEqual(changed(before, f.keys()), ALL, name);
+  }
+  assert.deepEqual(harness(f.root).packages, ['@scope/tool 1.0.1', 'late 1.0.1']);
+  // A built-in module, a type and a comment name nothing that runs.
+  put(
+    f.root,
+    more,
+    "import 'node:fs';\nimport type { T } from 'gone';\n// an `import()` or import(x)\n",
+  );
+  assert.deepEqual(harness(f.root).packages, []);
+});
+
+test('a key: an import that it cannot hold is an error', (t) => {
+  const f = fixture(t);
+  const more = 'packages/site/e2e/support/more.ts';
+  put(f.root, more, 'await import(name);');
+  assert.throws(() => f.keys(), /no fixed name/);
+  put(f.root, more, 'await import(`./${name}.ts`);');
+  assert.throws(() => f.keys(), /no fixed name/);
+  put(f.root, more, "await import('./gone.ts');");
+  assert.throws(() => f.keys(), /imports \.\/gone\.ts, which is missing/);
+  put(f.root, more, "import 'gone';");
+  assert.throws(() => f.keys(), /gone, which is not installed/);
+  // A package of this repository is a link to its folder, and its version does not change.
+  put(f.root, 'packages/own/package.json', '{"version":"0.0.0"}');
+  mkdirSync(join(f.root, 'node_modules'), { recursive: true });
+  symlinkSync(join(f.root, 'packages', 'own'), join(f.root, 'node_modules', 'own'));
+  put(f.root, more, "import 'own';");
+  assert.throws(() => f.keys(), /a package of this repository/);
 });
 
 test('a key: a changed baseline line gives that row a new key, and the tolerance each row', (t) => {
@@ -178,7 +227,7 @@ test('a key: a page with no player, or with a bundle that is not there, is an er
 });
 
 test('this repository: the harness files and the browser of the frame rows', () => {
-  const files = harnessFiles(repo);
+  const { files, packages } = harness(repo);
   for (const file of [
     'tools/budget/budgets.json',
     'tools/budget/perf-lib.mjs',
@@ -190,6 +239,7 @@ test('this repository: the harness files and the browser of the frame rows', () 
     assert.ok(files.includes(file), file);
   assert.ok(!files.some((f) => f.includes('/generated/')), 'no file that only a build makes');
   assert.ok(!files.includes('tools/budget/frame-baseline.json'), 'a key holds its own lines only');
+  assert.ok(packages.some((p) => /^@playwright\/test \d/.test(p)));
   const browser = browserVersion(repo);
   assert.match(browser[0], /^playwright \d/);
   assert.ok(browser.some((b) => /^chromium-headless-shell \d+ \d/.test(b)));
@@ -204,7 +254,7 @@ const baseline = {
   },
 };
 
-test('a failed row stores nothing, and the other rows of its shard store their keys', () => {
+test('a row that did not pass is stored as not passed, and the other rows of its shard as passed', () => {
   const results = {
     frameWork1x: {
       good: runs(5, 5, 5),
@@ -226,11 +276,12 @@ test('a failed row stores nothing, and the other rows of its shard store their k
   const passed = passedRows(results, budgets, baseline);
   assert.deepEqual(passed, ['good', 'new-full']);
   const keys = { good: { key: 'k1' }, 'new-full': { key: 'k2' }, slow: { key: 'k3' } };
-  assert.deepEqual(passRecord(passed, keys), {
-    schema: 1,
-    passed: [
-      { row: 'good', key: 'k1' },
-      { row: 'new-full', key: 'k2' },
+  assert.deepEqual(passRecord(['good', 'new-full', 'slow', 'no-key'], passed, keys), {
+    schema: 2,
+    played: [
+      { row: 'good', key: 'k1', passed: true },
+      { row: 'new-full', key: 'k2', passed: true },
+      { row: 'slow', key: 'k3', passed: false },
     ],
   });
   results.compareCommit['cmp at 4x'] = [0, 0, 0];
@@ -238,12 +289,14 @@ test('a failed row stores nothing, and the other rows of its shard store their k
   assert.deepEqual(passedRows({}, budgets, baseline), []);
 });
 
-test('a page that asks for a file that its key does not hold stores nothing', () => {
+test('a page that asks for a file that its key does not hold has no pass', () => {
   const files = ['en/one/index.html', 'a/entry.js', 'index.html'];
   assert.deepEqual(outsideKey(files, ['/en/one/', '/a/entry.js', '/']), []);
   const outside = { one: outsideKey(files, ['/en/one/', '/a/late.js', '/a/late.js']) };
   assert.deepEqual(outside.one, ['/a/late.js']);
-  assert.deepEqual(passRecord(['one'], { one: { key: 'k' } }, outside).passed, []);
+  assert.deepEqual(passRecord(['one'], ['one'], { one: { key: 'k' } }, outside).played, [
+    { row: 'one', key: 'k', passed: false },
+  ]);
 });
 
 const REPO = 'owner/repo';
@@ -276,7 +329,10 @@ function github(list, commits = [sha('a'), sha('b'), sha('c')]) {
     download: (id, name) => JSON.stringify(list.find(([r]) => r.id === id)[1][name]),
   };
 }
-const record = (...passed) => ({ schema: 1, passed: passed.map(([row, k]) => ({ row, key: k })) });
+const record = (...played) => ({
+  schema: 2,
+  played: played.map(([row, k, passed = true]) => ({ row, key: k, passed })),
+});
 
 test('a key that passed on main does not play; a key with no stored pass plays', () => {
   const keys = { a: { key: key('1') }, b: { key: key('2') }, c: { key: key('3') } };
@@ -309,6 +365,42 @@ test('the newest pass is the one that is named, and no older run is read after t
   assert.ok(!hub.asked.some((p) => p.includes('/runs/11/')));
 });
 
+test('the newest run of main that played the bytes of a row decides its pass', () => {
+  const keys = { a: { key: key('1') }, b: { key: key('2') }, c: { key: key('3') } };
+  const all = record(['a', key('1')], ['b', key('2')], ['c', key('3')]);
+  const hub = github([
+    // a failed with the same bytes. b failed with other bytes. This run has no result for c.
+    [
+      mainRun(12, sha('b')),
+      { 'frame-passes-1': record(['a', key('1'), false], ['b', key('9'), false]) },
+    ],
+    [mainRun(11, sha('a')), { 'frame-passes-1': all }],
+  ]);
+  const old = { sha: sha('a'), run: 11 };
+  assert.deepEqual(readPasses({ keys, ...hub }), { b: old, c: old });
+  // A later pass of a counts again.
+  const later = [mainRun(13, sha('c')), { 'frame-passes-1': record(['a', key('1')]) }];
+  const again = github([
+    later,
+    [mainRun(12, sha('b')), { 'frame-passes-1': record(['a', key('1'), false]) }],
+  ]);
+  assert.deepEqual(readPasses({ keys, ...again }), { a: { sha: sha('c'), run: 13 } });
+});
+
+test('CI stores the results of the first attempt of a push to main only', () => {
+  const ci = readFileSync(join(repo, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const [, condition] =
+    /- if: (\$\{\{.*\}\})\n\s+uses: actions\/upload-artifact\S+.*\n\s+with:\n\s+name: frame-passes-/.exec(
+      ci,
+    );
+  for (const part of [
+    "github.event_name == 'push'",
+    "github.ref == 'refs/heads/main'",
+    'github.run_attempt == 1',
+  ])
+    assert.ok(condition.includes(`&& ${part}`), part);
+});
+
 test('only a run of main gives a pass: no pull request, fork, other branch, tag or workflow', () => {
   const keys = { a: { key: key('1') } };
   const pass = { 'frame-passes-1': record(['a', key('1')]) };
@@ -333,8 +425,12 @@ test('only a run of main gives a pass: no pull request, fork, other branch, tag 
 
 test('an artefact that is not a record of passes is an error, so each row plays', () => {
   const keys = { a: { key: key('1') } };
-  const bad = github([[mainRun(1, sha('a')), { 'frame-passes-1': { schema: 2, passed: [] } }]]);
+  const bad = github([[mainRun(1, sha('a')), { 'frame-passes-1': { schema: 3, played: [] } }]]);
   assert.throws(() => readPasses({ keys, ...bad }), /not a record of passes/);
+  // A record of slice 13 is not an error, and it gives no pass.
+  const first = { schema: 1, passed: [{ row: 'a', key: key('1') }] };
+  const before = github([[mainRun(1, sha('a')), { 'frame-passes-1': first }]]);
+  assert.deepEqual(readPasses({ keys, ...before }), {});
   // A different artefact name is not read, and an undefined key never matches.
   const other = github([
     [

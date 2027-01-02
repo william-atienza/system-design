@@ -47,6 +47,10 @@ check .prettierignore web
 check tools/budget/frame-baseline.json web,frames
 check packages/site/e2e/perf/support.ts web,frames
 check packages/site/playwright.perf.config.ts web,frames
+# The Node version and the root package.json set how the harness starts. Only the root file counts.
+check .nvmrc web,frames
+check package.json web,frames
+check packages/site/package.json web
 check packages/site/e2e/a11y/axe.spec.ts web
 # Plan site.
 check docs/plan/tasks/tasks.json web,docs,plan

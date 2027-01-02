@@ -57,9 +57,10 @@ lint='^\.github/(workflows|actions)/|\.sh$'
 # lesson:check and site test build the toy lesson and load it (P0-82, #117).
 web_always='^(tools/|crates/lesson-schema/|crates/sdc/|lessons/|Cargo\.lock$)'
 
-# Each frame row plays (P0-41 slice 13): CI, the frame harness or a lock file changed. When this is
+# Each frame row plays (P0-41 slice 13): CI, the frame harness, a lock file, the Node version or the
+# root package.json changed. When this is
 # false, a row whose key passed on main does not play (docs/budgets.md, Which rows play).
-frames='^(\.github/|tools/budget/|packages/site/e2e/perf/|packages/site/playwright\.perf\.config\.ts$)|(^|/)(pnpm-lock\.yaml|Cargo\.lock)$'
+frames='^(\.github/|tools/budget/|packages/site/e2e/perf/|packages/site/playwright\.perf\.config\.ts$|\.nvmrc$|package\.json$)|(^|/)(pnpm-lock\.yaml|Cargo\.lock)$'
 
 web_any() { # true when some changed path is not on the web skip list, or always matches
   if [[ "$(match "$always|$web_always")" == true ]]; then echo true; return; fi
