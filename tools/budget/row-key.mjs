@@ -1,16 +1,16 @@
 // When a frame row plays (P0-41 slice 13, docs/budgets.md, Which rows play). Each frame row has a
 // key: a hash of everything that its verdict comes from. On `main` each row plays, and a row that
-// passes stores its key. On a pull request, a row whose key passed on `main` does not play. Nothing
-// here starts a browser or a network call, except `readPasses`, which calls the `gh` it is given.
+// passes stores its key. On a pull request, a row whose key passed on `main` does not play. The newest
+// run of `main` that played the key decides. Nothing here starts a browser or a network call, except `readPasses`, which calls the `gh` it is given.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { createRequire, isBuiltin } from 'node:module';
 import { dirname, join, relative, sep } from 'node:path';
 import { measurePage, resolveRef } from './lib.mjs';
 import { judge } from './perf-lib.mjs';
 
 /** Raise it when the content of a key changes: each old key is then unknown, and each row plays. */
-const KEY_VERSION = 1;
+const KEY_VERSION = 2;
 const KEY = /^[0-9a-f]{64}$/;
 const SHA = /^[0-9a-f]{40}$/;
 const RATE_KEYS = ['frameWork1x', 'frameWork4x'];
@@ -64,17 +64,45 @@ const HARNESS_ENTRY = [
 ];
 const BASELINE = 'tools/budget/frame-baseline.json';
 
-// An import of a repository file, at the start of a line. `import type` and `export type` do not
+// An import of a file or of a package, at the start of a line. `import type` and `export type` do not
 // count: they are gone when the code runs, and some name files that only a build makes.
-const IMPORT = /^(?:import|export)\s+(?!type\b)(?:[^'";]*?\bfrom\s*)?['"](\.[^'"]+)['"]/gm;
+const IMPORT = /^(?:import|export)\s+(?!type\b)(?:[^'";]*?\bfrom\s*)?['"]([^'"]+)['"]/gm;
+/** An `import()` of a name that the source holds. */
+const DYNAMIC = /\bimport\(\s*(['"`])([^'"`$]+)\1\s*[,)]/g;
+/** An `import()` of a name that only the running code knows. */
+const COMPUTED = /\bimport\(\s*(?!(['"`])[^'"`$]+\1\s*[,)])/;
+const COMMENT = /^\s*(?:\/\/|\/?\*).*$/gm;
+
+/** The name of the package of an import, such as `@scope/name` for `@scope/name/file.js`. */
+const packageName = (ref) => ref.split('/', ref.startsWith('@') ? 2 : 1).join('/');
 
 /**
- * The harness files, relative to `root`: each file of the two harness folders, the Playwright
- * configuration, and each repository file whose code the frame spec imports. The baseline file is not one
- * of them: the key of a row holds its own lines only (`baselineLines`).
+ * `name version` of a package that `file` imports. Its code is not in the repository, so its version
+ * stands for it. A package of this repository has no version that changes with its code, so it is an
+ * error: import its file by a relative path, and the file is then a harness file.
  */
-export function harnessFiles(root) {
+function packageVersion(root, file, name) {
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    const home = join(root, dir, 'node_modules', name);
+    if (existsSync(join(home, 'package.json'))) {
+      if (!realpathSync(home).split(sep).includes('node_modules'))
+        throw new Error(`${file} imports ${name}, a package of this repository: use its path`);
+      const { version } = JSON.parse(readFileSync(join(home, 'package.json'), 'utf8'));
+      return `${name} ${version}`;
+    }
+    if (dir === '.') throw new Error(`${file} imports ${name}, which is not installed`);
+  }
+}
+
+/**
+ * The harness. `files`, relative to `root`: each file of the two harness folders, the Playwright
+ * configuration, and each repository file whose code the frame spec imports, also through an
+ * `import()`. `packages`: the name and version of each package that this code imports. The baseline
+ * file is not one of the files: the key of a row holds its own lines only (`baselineLines`).
+ */
+export function harness(root) {
   const files = new Set();
+  const packages = new Set();
   for (const dir of HARNESS_DIRS)
     for (const e of readdirSync(join(root, dir), { recursive: true, withFileTypes: true }))
       if (e.isFile()) files.add(slash(relative(root, join(e.parentPath, e.name))));
@@ -86,15 +114,26 @@ export function harnessFiles(root) {
     if (seen.has(file)) continue;
     seen.add(file);
     files.add(file);
-    const source = readFileSync(join(root, file), 'utf8');
-    for (const [, ref] of source.matchAll(IMPORT)) {
+    const source = readFileSync(join(root, file), 'utf8').replace(COMMENT, '');
+    // Each file of tools/budget/ is in the key, and its one computed import is the HTML parser.
+    if (!file.startsWith('tools/budget/') && COMPUTED.test(source))
+      throw new Error(`${file} has an import() with no fixed name, so a key cannot hold its file`);
+    const refs = [
+      ...[...source.matchAll(IMPORT)].map((m) => m[1]),
+      ...[...source.matchAll(DYNAMIC)].map((m) => m[2]),
+    ];
+    for (const ref of refs) {
+      if (!ref.startsWith('.')) {
+        if (!isBuiltin(ref)) packages.add(packageVersion(root, file, packageName(ref)));
+        continue;
+      }
       const next = slash(relative(root, join(root, dirname(file), ref)));
       if (!existsSync(join(root, next)))
         throw new Error(`${file} imports ${ref}, which is missing`);
       queue.push(next);
     }
   }
-  return [...files].sort();
+  return { files: [...files].sort(), packages: [...packages].sort() };
 }
 
 /** What frame-baseline.json says of one row: its entry at each rate, and the tolerance. */
@@ -123,7 +162,8 @@ export function browserVersion(root) {
  * Returns `{ [name]: { key, files } }`, with `files` the files of the page (`pageFiles`).
  */
 export function rowKeys({ root, dist, parser, rows, baseline, browser }) {
-  const harness = hashes(root, harnessFiles(root));
+  const { files: code, packages } = harness(root);
+  const harnessHashes = hashes(root, code);
   const out = {};
   for (const [name, path, kind] of rows) {
     const files = pageFiles(parser, dist, `${path.slice(1)}index.html`);
@@ -132,7 +172,8 @@ export function rowKeys({ root, dist, parser, rows, baseline, browser }) {
         version: KEY_VERSION,
         row: [name, path, kind],
         page: hashes(dist, files, (file) => siteBytes(dist, file)),
-        harness,
+        harness: harnessHashes,
+        packages,
         baseline: baselineLines(baseline, name),
         browser,
       }),
@@ -174,16 +215,21 @@ export function passedRows(results, budgets, baseline) {
 }
 
 /**
- * What a shard of `main` stores: the key of each row that passed. `outside` maps a row to the files
- * that its page asked for and that its key does not hold. Such a row stores nothing, because its
- * key does not tell when its page changes.
+ * What a shard of `main` stores: the key of each row that it played, and if the row passed. A row
+ * that did not pass is there too, so that it ends an older pass of the same bytes. `outside` maps a
+ * row to the files that its page asked for and that its key does not hold. Such a row has no pass,
+ * because its key does not tell when its page changes.
  */
-export function passRecord(passed, keys, outside = {}) {
+export function passRecord(played, passed, keys, outside = {}) {
   return {
-    schema: 1,
-    passed: passed
-      .filter((row) => keys[row] !== undefined && (outside[row] ?? []).length === 0)
-      .map((row) => ({ row, key: keys[row].key })),
+    schema: 2,
+    played: played
+      .filter((row) => keys[row] !== undefined)
+      .map((row) => ({
+        row,
+        key: keys[row].key,
+        passed: passed.includes(row) && (outside[row] ?? []).length === 0,
+      })),
   };
 }
 
@@ -206,12 +252,14 @@ export function isMainRun(run, repository, commits) {
 }
 
 /**
- * The rows of `keys` whose key passed on `main`: `{ [row]: { sha, run } }`. `api(path)` gives the
+ * The rows of `keys` whose key passed on `main`: `{ [row]: { sha, run } }`. The newest run that
+ * played a row with this key decides: when it did not pass there, an older pass does not count. `api(path)` gives the
  * JSON of a GitHub API path, and `download(run, name)` the text of the one file of an artefact. The
  * commit and the run number come from GitHub, never from the artefact.
  */
 export function readPasses({ keys, repository, api, download }) {
   const same = {};
+  const decided = new Set();
   const repo = `repos/${repository}`;
   const commits = new Set(
     api(`${repo}/commits?sha=refs/heads/main&per_page=100`).map((c) => c.sha),
@@ -220,17 +268,21 @@ export function readPasses({ keys, repository, api, download }) {
     `${repo}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=${String(RUNS_READ)}`,
   );
   for (const run of runs) {
-    if (Object.keys(same).length === Object.keys(keys).length) break;
+    if (decided.size === Object.keys(keys).length) break;
     if (!isMainRun(run, repository, commits)) continue;
     const { artifacts } = api(`${repo}/actions/runs/${String(run.id)}/artifacts?per_page=100`);
     for (const a of artifacts) {
       if (!PASS_ARTIFACT.test(a.name) || a.expired) continue;
       const record = JSON.parse(download(run.id, a.name));
-      if (record.schema !== 1 || !Array.isArray(record.passed))
+      // A record of slice 13 has keys of version 1, which no row has now.
+      if (record.schema === 1) continue;
+      if (record.schema !== 2 || !Array.isArray(record.played))
         throw new Error(`run ${String(run.id)}: ${a.name} is not a record of passes`);
-      for (const { row, key } of record.passed) {
-        if (!Object.hasOwn(keys, row) || same[row] !== undefined) continue;
-        if (KEY.test(key) && key === keys[row].key) same[row] = { sha: run.head_sha, run: run.id };
+      for (const { row, key, passed } of record.played) {
+        if (!Object.hasOwn(keys, row) || decided.has(row)) continue;
+        if (!KEY.test(key) || key !== keys[row].key) continue;
+        decided.add(row);
+        if (passed === true) same[row] = { sha: run.head_sha, run: run.id };
       }
     }
   }
