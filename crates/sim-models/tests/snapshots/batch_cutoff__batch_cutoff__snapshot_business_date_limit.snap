@@ -4,7 +4,7 @@ expression: "story(&business_date_limit()).join(\"\\n\")"
 ---
 0 marker [ready]
 0 calendar insert EUR, business-date 2027-06-15, cut-off 17:00 [date-stored]
-60 send pay 450.00 p-1 [pay-sent]
+60 send pay 450.00 p-1 [early-pay-sent]
 60 app idle to waiting
 62 receive pay
 64 orders insert p-1, amount 450.00, business-date 2027-06-15, instant 2027-06-14T23:50:04Z [order-written]

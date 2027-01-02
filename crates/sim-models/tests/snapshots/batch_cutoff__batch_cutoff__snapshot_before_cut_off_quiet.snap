@@ -9,7 +9,7 @@ expression: "story(&before_cut_off_quiet()).join(\"\\n\")"
 120 payments-1 idle to processing
 122 orders insert p-2, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:57:02Z (order-2)
 122 payments-1 processing to idle (order-2)
-180 send pay 120.00 p-3 [pay-sent]
+180 send pay 120.00 p-3 [early-pay-sent]
 180 app idle to waiting
 182 receive pay
 184 orders insert p-3, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:58:04Z [order-written]

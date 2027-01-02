@@ -22,6 +22,7 @@ const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D2 = '/en/lessons/d2-queues-and-logs/';
 const D3 = '/en/lessons/d3-saga-for-transfers/';
 const D4 = '/en/lessons/d4-inbox-idempotent-consumer/';
+const D6 = '/en/lessons/d6-batch-real-time-cut-off-end-of-day/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
@@ -113,6 +114,14 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [D4]: [
     'app', 'ledger', 'app', 'notifications', 'ledger', 'app', 'ledger', 'notifications', 'wallet',
     'app', 'inbox', 'app', null, 'broker', 'inbox', 'ledger', 'app', null,
+  ],
+  // The stills `options`, `holiday` and `costs` are null. The last run is `in-flight-at-cut-off`.
+  // `late-clock` and `one-date` start with the chip of the late clock, so they end on that service.
+  // At 320 px one window cannot hold the other service and the 4 orders.
+  // prettier-ignore
+  [D6]: [
+    { 375: 'orders', 320: 'payments-1' }, 'app', 'job', 'payments-2', 'orders', 'app', 'app',
+    'payments-2', 'calendar', 'app', 'app', 'app', null, 'app', 'app', null, null, 'app',
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore

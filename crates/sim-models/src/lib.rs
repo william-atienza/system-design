@@ -15,10 +15,10 @@ extern crate alloc;
 
 use sim_core::AnyModel;
 
-#[cfg(feature = "module-d6")]
-pub mod batch_cutoff;
 #[cfg(feature = "module-e")]
 pub mod backpressure;
+#[cfg(feature = "module-d6")]
+pub mod batch_cutoff;
 #[cfg(feature = "module-e")]
 pub mod breaker;
 #[cfg(feature = "module-c")]

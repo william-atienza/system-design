@@ -318,7 +318,7 @@ mod batch_cutoff {
                 &OPEN,
                 &OTHERS[..6],
                 &[
-                    "180 send pay 120.00 p-3 [pay-sent]",
+                    "180 send pay 120.00 p-3 [early-pay-sent]",
                     "180 app idle to waiting",
                     "182 receive pay",
                     "184 orders insert p-3, amount 120.00, business-date 2027-06-14, instant 2027-06-14T08:58:04Z [order-written]",
@@ -452,7 +452,7 @@ mod batch_cutoff {
     /// The payment of 07:50. `date` is in its order.
     fn first_payment(date: &str) -> Vec<String> {
         vec![
-            "60 send pay 450.00 p-1 [pay-sent]".to_owned(),
+            "60 send pay 450.00 p-1 [early-pay-sent]".to_owned(),
             "60 app idle to waiting".to_owned(),
             "62 receive pay".to_owned(),
             format!(
@@ -527,12 +527,15 @@ mod batch_cutoff {
             stored_date_skew(),
             in_flight_at_cut_off(),
         ];
-        for f in &cut_off {
-            assert_eq!(amount_at(f, "pay-sent"), 12_000);
+        for (f, pay) in cut_off
+            .iter()
+            .zip(["early-pay-sent", "pay-sent", "pay-sent", "pay-sent"])
+        {
+            assert_eq!(amount_at(f, pay), 12_000);
             assert_eq!(amount_at(f, "balance-sent"), 38_000);
         }
         for (f, second) in [(utc_date_limit(), 10_000), (business_date_limit(), 55_000)] {
-            assert_eq!(amount_at(&f, "pay-sent"), 45_000);
+            assert_eq!(amount_at(&f, "early-pay-sent"), 45_000);
             assert_eq!(amount_at(&f, "balance-sent"), 55_000);
             assert_eq!(amount_at(&f, "second-balance-sent"), second);
         }

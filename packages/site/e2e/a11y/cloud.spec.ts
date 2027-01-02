@@ -262,6 +262,20 @@ const LESSONS = [
     },
   },
   {
+    url: '/en/lessons/d6-batch-real-time-cut-off-end-of-day/',
+    boxes: { 'End-of-day job': SCHEDULER, 'Payment orders': DATABASE },
+    // The calendar is in the runs with a stored date.
+    later: {
+      open: 'one-date',
+      boxes: {
+        'End-of-day job': SCHEDULER,
+        'Payment orders': DATABASE,
+        'Business calendar': DATABASE,
+      },
+    },
+    sentence: undefined,
+  },
+  {
     url: '/en/lessons/d7-data-formats/',
     boxes: { 'Schema registry': REGISTRY, 'Message broker': LOG, 'Fee records': DATABASE },
     sentence: {

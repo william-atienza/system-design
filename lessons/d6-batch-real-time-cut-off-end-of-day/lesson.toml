@@ -2,18 +2,14 @@
 # content of P1-110.D6; batch 29 lane D). It follows the B1 template (docs/authoring-guide.md,
 # "Template notes from B1") and the layout of D4.
 #
-# Status `draft`: the model `batch-cutoff` (P1-100 slice D6, bundle `module-d6`) is not built.
-# The contract of the model is /home/user/briefs/d6-model.md, which the script writer wrote first
-# (2027-01-02). EACH PARAMETER NAME, MARKER NAME, ACTOR ID, OP AND ROW FIELD IN THIS FILE IS A
-# NAME OF THAT CONTRACT. The model builder follows the contract. The wiring (P1-110.D6) compares
-# each name with docs/models/batch-cutoff.md, adds the golden traces, and then sets the status
-# `unreviewed`. No person has read the lesson.
+# Status `unreviewed`: no person has read the lesson. Each parameter name, marker name, actor id,
+# op and row field in this file is from docs/models/batch-cutoff.md (bundle `module-d6`).
 #
 # Numbers that the plan of batch 29 gives: the cut-off 17:00; 3 payments of 120.00 EUR; 360.00
 # and 480.00 EUR; 16:58, 17:03 and 17:00:40; the clock that is 90 s late; 500.00 and 380.00 EUR;
 # UTC+8; the limit 500.00 EUR; the wallet 1 000.00 EUR; 450.00 EUR at 07:50 and 08:10; 900.00,
 # 100.00 and 550.00 EUR; 16:59:59 and 17:00:01.
-# Numbers that the contract adds: 1 ms of the run is 1 s of the day; a message takes 2 s and a
+# Numbers that the model adds: 1 ms of the run is 1 s of the day; a message takes 2 s and a
 # commit takes 2 s; so the clock of service 2 reads 16:59:12 at the commit of 17:00:42
 # (342 ms - 90 ms = 252 ms after 16:55:00). The days are 14 and 15 June 2027 (a Monday and a
 # Tuesday).
@@ -56,8 +52,8 @@ supported_faults = ["clock-skew"]
 # The app can be in line with one service only (SDC092). So the payments of the other customers
 # start in payments service 1, and their apps are not in the scene (as in the model of C3).
 # The job has a table (its file), so its box is a store: 352 px wide. It is in Services. The
-# calendar is below the job, which changes it. The orders are below and between the 2 services,
-# which write them.
+# calendar is below the job, which changes it. The orders are below payments service 1. The scene
+# has 3 columns, at x 200, 600 and 1000, so it uses the full width at 1280 px.
 # Heights: a store with 1 row is 120 px, and the orders with 4 rows are 192 px.
 # Zones (ST-10): the app is in Customer. The 2 services and the job are in Services. The 2 tables
 # are in Data.
@@ -68,8 +64,8 @@ actors = [
   { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
   { id = "payments-1", name = "Payments service 1", icon = "payments-service", zone = "services", x = 600, y = 248 },
   { id = "payments-2", name = "Payments service 2", icon = "payments-service", zone = "services", x = 200, y = 248 },
-  { id = "job", name = "End-of-day job", icon = "scheduler", zone = "services", x = 1000, y = 296, columns = [{ table = "files", fields = ["payments", "total"] }] },
-  { id = "orders", name = "Payment orders", icon = "database", zone = "data", x = 600, y = 504, columns = [{ table = "orders", fields = ["amount", "business-date"] }] },
+  { id = "job", name = "End-of-day job", icon = "scheduler", zone = "services", x = 1000, y = 280, columns = [{ table = "files", fields = ["payments", "total"] }] },
+  { id = "orders", name = "Payment orders", icon = "database", zone = "data", x = 600, y = 488, columns = [{ table = "orders", fields = ["amount", "business-date"] }] },
   { id = "calendar", name = "Business calendar", icon = "database", zone = "data", x = 1000, y = 480, columns = [{ table = "calendar", fields = ["cut-off", "business-date"] }] },
 ]
 edges = [
@@ -120,7 +116,6 @@ seed = "42"
 params = { date-from = "calendar", start-day = { qty = "15", unit = "day-of-june" }, start-at = { qty = "469", unit = "minutes" }, opening = { minor = "100000", currency = "EUR" }, amount = { minor = "45000", currency = "EUR" }, others-before = { qty = "0", unit = "payments" }, pay-at = { qty = "60", unit = "milliseconds" }, second-pay-at = { qty = "1260", unit = "milliseconds" }, end-of-day = "no" }
 
 # The limit of the fix: the service gets the payment at 16:59:59, and the commit is at 17:00:01.
-# The first cut of the plan: this run becomes one card.
 [[scenarios]]
 id = "in-flight-at-cut-off"
 model = "batch-cutoff"
@@ -152,8 +147,7 @@ scenario = "own-clock-skew"
 scenario = "stored-date-skew"
 
 # The part plays its second design, the date from UTC. So compare mode pairs the first design
-# with it (as in C4): `business-date-limit` and `utc-date-limit` have the same 2 payments. The
-# wiring checks the pair.
+# with it (as in C4): `business-date-limit` and `utc-date-limit` have the same 2 payments.
 [parts.alternatives]
 scenario = "utc-date-limit"
 designs = [
@@ -182,7 +176,7 @@ questions = [
 ]
 
 # Steps, in part order. Each binds to a marker of the scenario that its part plays
-# (/home/user/briefs/d6-model.md has each marker with its time). A step holds the events from its
+# (docs/models/batch-cutoff.md has each marker with its time). A step holds the events from its
 # marker up to the marker of the next step in the same run. The first step of a run opens at the
 # first event of the run.
 #
@@ -197,12 +191,12 @@ card = "situation"
 marker = "ready"
 app = { screen = "idle" }
 
-# 2. Naive design (before-cut-off-quiet). `pay-sent`: 180 to 299 ms. `day-closed`: 300 to 482 ms.
+# 2. Naive design (before-cut-off-quiet). `early-pay-sent`: 180 to 299 ms. `day-closed`: 300 to 482 ms.
 [[steps]]
 id = "good-day"
 part = "naive"
 card = "situation"
-marker = "pay-sent"
+marker = "early-pay-sent"
 app = { screen = "done", amounts = ["payment"] }
 
 [[steps]]
@@ -398,14 +392,15 @@ step = "in-flight"
 id = "name-the-limits"
 step = "when-not"
 
-# The amounts of the app views. `sdc check` proves each amount against a golden trace, when the
-# wiring adds the traces. `pay-sent` is the first `pay` that leaves the app. `balance-sent` and
+# The amounts of the app views. `sdc check` proves each amount against a golden trace. The first
+# `pay` has `early-pay-sent` if the service stores it before the cut-off, and `pay-sent` if not. So
+# Compare mode does not start the payment of the break at step 2. `balance-sent` and
 # `second-balance-sent` are the `balance` messages that payments service 2 sends to the app.
 [[run_values]]
 name = "payment"
 money = { minor = "12000", currency = "EUR" }
 scenario = "before-cut-off-quiet"
-marker = "pay-sent"
+marker = "early-pay-sent"
 field = "amount"
 
 [[run_values]]
@@ -426,7 +421,7 @@ field = "amount"
 name = "large-payment"
 money = { minor = "45000", currency = "EUR" }
 scenario = "utc-date-limit"
-marker = "pay-sent"
+marker = "early-pay-sent"
 field = "amount"
 
 [[run_values]]

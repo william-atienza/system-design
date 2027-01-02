@@ -3,7 +3,7 @@ source: crates/sim-models/tests/batch_cutoff.rs
 expression: "story(&utc_date_limit()).join(\"\\n\")"
 ---
 0 marker [ready]
-60 send pay 450.00 p-1 [pay-sent]
+60 send pay 450.00 p-1 [early-pay-sent]
 60 app idle to waiting
 62 receive pay
 64 orders insert p-1, amount 450.00, business-date 2027-06-14, instant 2027-06-14T23:50:04Z [order-written]

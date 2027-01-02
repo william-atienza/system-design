@@ -153,6 +153,7 @@ pub const MARKERS: &[&str] = &[
     "others-paid",
     "day-closed",
     "date-changed",
+    "early-pay-sent",
     "pay-sent",
     "order-written",
     "not-in-file",
@@ -650,7 +651,18 @@ impl BatchCutoff {
             state.pending = state.pending.checked_add(1).ok_or(Error::CounterOverflow)?;
             return timer(ctx, PAYMENTS_1, state.work, Msg::Commit(payment));
         }
-        let note = ctx.marker(ours(payer, "pay-sent", "second-pay-sent"))?;
+        // The good day has its own marker, so a comparison of two late payments starts at theirs.
+        let wait = state
+            .latency
+            .as_millis()
+            .saturating_add(state.work.as_millis());
+        let commit = add(state.now(ctx)?, i64::try_from(wait).unwrap_or(i64::MAX))?;
+        let first = if commit < state.close_at {
+            "early-pay-sent"
+        } else {
+            "pay-sent"
+        };
+        let note = ctx.marker(ours(payer, first, "second-pay-sent"))?;
         let reference = format!("p-{number}");
         let content = Content::new(Format::HttpRequest)
             .with(Part::Line, "method", text("POST")?)?
