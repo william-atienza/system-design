@@ -1775,6 +1775,165 @@ text = "Memorystore for Valkey supports only a subset of the Valkey commands."
 source = "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
 checked = "2026-12-26"
 
+# ---------------------------------------------------------------------------------------------
+# C3 Partitioning accounts and hot keys: a claim for each run (P1-110.C3). The new job
+# `partitioned-store` is a database that divides its rows by key. Each partition box of the
+# scene has this job. The payments service, the sub-accounts and the sweep are your code.
+# No row needs a new run: one sentence on a card corrects each difference.
+#
+# Words of each source, read on 2027-01-02. The read tool gave a stored copy of each page, and a
+# summary model gave the words: a person must compare them with the live page.
+# - DynamoDB, best practices for partition keys (copy of 2026-12-31): a partition is "designed to
+#   deliver a maximum capacity of 3,000 read units per second and 1,000 write units per second";
+#   "You should design your application for uniform activity across all partition keys".
+# - DynamoDB, key range throughput exceeded (copy of 2026-12-11): "When individual partitions
+#   exceed their throughput limits, DynamoDB returns a KeyRangeThroughputExceeded throttling
+#   reason type in the throttling exception."; "This throttling can occur even when your table
+#   or GSI has sufficient overall capacity."; "DynamoDB often adapts to hot partitions through
+#   its automatic split-for-heat mechanism."
+# - DynamoDB, burst and adaptive capacity (copy of 2027-01-02): "a partition contains only that
+#   single, frequently accessed item."; "up to the partition maximum of 3,000 RCUs and 1,000
+#   WCUs".
+# - DynamoDB, write sharding (copy of 2026-12-09): "use a number that you can calculate based
+#   upon something that you want to query on"; for all items "you still must Query each of the"
+#   keys, and "your application then has to merge all the results".
+# - DynamoDB, transactions (copy of 2027-01-01): "groups up to 100 write actions in a single
+#   all-or-nothing operation".
+# - Azure Cosmos DB, partitioning (copy of 2026-12-12): "A logical partition is a set of items
+#   that share the same partition key."; "Each logical partition can store up to 20 GB of data.";
+#   "each individual physical partition can provide a throughput of up to 10,000 request units
+#   per second."; "Azure Cosmos DB automatically creates new physical partitions by splitting
+#   existing ones."; "each logical partition is only mapped to one physical partition."; "uses
+#   hash-based partitioning to distribute logical partitions across physical partitions."
+# - Azure Cosmos DB, request rate too large (copy of 2026-10-30): "one or a few logical partition
+#   keys consume a disproportionate amount of the total RU/s"; "your problem partition could
+#   return a large number of 429 errors while the overall rate might be low."
+# - Azure Cosmos DB, synthetic partition keys (no copy date): "Use a number that is calculated
+#   based on something that you want to query."; "the writes are evenly spread across the
+#   partition key values, and across the partitions."
+# - Azure Cosmos DB, transactional batch (copy of 2026-11-24): "a group of point operations that
+#   need to either succeed or fail together with the same partition key".
+# - Spanner, schemas overview (copy of 2026-12-31): "Spanner divides your data into chunks called
+#   splits."; "A split holds a range of contiguous rows."; "Spanner can add split boundaries
+#   between any of the rows."; throughput improves "until Spanner can't add more split
+#   boundaries", "for example, when a split covers a single row with no interleaved children."
+# - Spanner, schema design best practices (copy of 2026-12-27): "Monotonic keys cause all new
+#   entries to write to the same range of your key space."; "a monotonic key directs all insert
+#   traffic to a single server"; "We recommend using UUID Version 4"; "create a column that
+#   contains the hash of the actual unique key".
+# - Spanner, transactions overview (copy of 2026-12-30): "Spanner applies locks at the
+#   row-and-column granularity."; "Spanner aborts one transaction to let the other proceed.";
+#   "Spanner client libraries retry such transactions automatically."; transactions "can modify
+#   data across multiple tables within that database."
+# Inference, not a quotation:
+# - "They do not wait in a line" (DynamoDB). The page says that the request gets a throttling
+#   exception. It does not say that no request waits.
+# - "A sweep over 3 parts is not one batch" (Azure Cosmos DB). The page says that a batch is for
+#   one partition key. It does not say what 2 keys do.
+# - The Spanner settings of the sub-accounts and of the sweep: the pages do not name them.
+# - A box of the scene is one partition, with 4 accounts or fewer. A real partition has many keys.
+# Not read: a relational service with partitions on each cloud. So this lesson has no group of
+# options for `partitioned-store`.
+# Not decided: if a ledger with double entry fits these 3 services. The SME key checks it.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "partitioned-store"
+cloud = "aws"
+label = "DynamoDB"
+official = "Amazon DynamoDB"
+icon = "aws-dynamodb"
+setting = "One table. The account key is the partition key. Each box is one partition."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+checked = "2027-01-02"
+
+[[services]]
+job = "partitioned-store"
+cloud = "azure"
+label = "Azure Cosmos DB"
+official = "Azure Cosmos DB"
+icon = "azure-cosmos-db"
+setting = "One container. The account key is the partition key. Each box is one physical partition."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning"
+checked = "2027-01-02"
+
+[[services]]
+job = "partitioned-store"
+cloud = "gcp"
+label = "Spanner"
+official = "Spanner"
+setting = "One table. The account key is the primary key. Each box is one split: a range of rows."
+source = "https://docs.cloud.google.com/spanner/docs/schema-and-data-model"
+checked = "2027-01-02"
+
+[[lessons]]
+id = "c3"
+treatment = "existing-runs"
+boxes = [
+  { actor = "partition-1", job = "partitioned-store" },
+  { actor = "partition-2", job = "partitioned-store" },
+  { actor = "partition-3", job = "partitioned-store" },
+  { actor = "partition-4", job = "partitioned-store" },
+  { actor = "partition-5", job = "partitioned-store" },
+  { actor = "partition-6", job = "partitioned-store" },
+]
+
+[[lessons.behaviours]]
+name = "The keys go to different partitions"
+runs = ["spread-quiet"]
+step = "good-day"
+aws   = { claim = "same", setting = "Design for the same activity on each partition key.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "A hash of the partition key puts each logical partition on one physical partition.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning", checked = "2027-01-02" }
+gcp   = { claim = "differs", sentence = "Spanner: a split holds a range of rows in key order, not a hash. Spanner adds split boundaries between rows.", setting = "Use a key that does not only grow, such as a hash or UUID version 4.", source = "https://docs.cloud.google.com/spanner/docs/schema-and-data-model", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "Many writes for one key"
+runs = ["hot-merchant"]
+step = "one-row"
+aws   = { claim = "differs", sentence = "DynamoDB: a write above the limit of one partition gets a throttling error. It does not wait in a line.", setting = "The error has the reason KeyRangeThroughputExceeded, also when the table has capacity.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/throttling-key-range-limit-exceeded-mitigation.html", checked = "2027-01-02" }
+azure = { claim = "differs", sentence = "Azure Cosmos DB: the hot partition replies with status 429, also when the rate of the container is low.", setting = "The SDK sends a request with status 429 again.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/troubleshoot-request-rate-too-large", checked = "2027-01-02" }
+gcp   = { claim = "differs", sentence = "Spanner: 2 transactions that lock one row are in conflict. Spanner aborts one, and the client runs it again.", setting = "Read-write transactions. The locks are for each row and column.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "More partitions for one key"
+runs = ["hot-six-partitions"]
+aws   = { claim = "same", setting = "DynamoDB can give a hot item its own partition. That item still has the limit of one partition.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/burst-adaptive-capacity.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "Cosmos DB divides a physical partition. One logical partition stays on one physical partition.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "Spanner cannot add a split boundary in a split that covers one row.", source = "https://docs.cloud.google.com/spanner/docs/schema-and-data-model", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "Sub-accounts from the payment ID"
+runs = ["hot-sub-accounts"]
+aws   = { claim = "same", setting = "Write sharding: your code adds a suffix to the key. It calculates the suffix from a value of the item.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "A synthetic partition key: your code adds a suffix that it calculates from a property of the item.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/synthetic-partition-keys", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "Your code adds the part to the key. Spanner can add a split boundary between 2 rows.", source = "https://docs.cloud.google.com/spanner/docs/schema-and-data-model", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "A payout and the sweep"
+runs = ["payout-one-part", "payout-after-sweep"]
+step = "sweep"
+aws   = { claim = "same", setting = "The sweep is your code. TransactWriteItems does 100 write actions or fewer, all or nothing.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html", checked = "2027-01-02" }
+azure = { claim = "differs", sentence = "Azure Cosmos DB: a transactional batch is for one partition key. A sweep over 3 parts is not one batch.", setting = "The sweep is your code: one write for each part, each with the reference of the sweep.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "The sweep is your code: one read-write transaction. If Spanner aborts it, the client runs it again.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "DynamoDB: one partition gives 3,000 read units and 1,000 write units each second at most."
+source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Azure Cosmos DB: one logical partition stores 20 GB at most, and it is on one physical partition."
+source = "https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Spanner: a key that only grows sends each new row to one server. Google recommends UUID version 4."
+source = "https://docs.cloud.google.com/spanner/docs/schema-design"
+checked = "2027-01-02"
+
 # =============================================================================================
 # Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
 # rows with the same `jobs` and `cloud`. The first row, `lesson = true`, is the service on the box.

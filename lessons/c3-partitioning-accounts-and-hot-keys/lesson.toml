@@ -1,0 +1,391 @@
+# C3 Partitioning accounts and hot keys (P1-103.C3, with the scene of P1-106 and the content of
+# P1-110.C3; batch 28 lane C). It follows the B1 template (docs/authoring-guide.md, "Template
+# notes from B1") and the layout of D4.
+#
+# Status `draft`: the model `partitioning` (P1-38 slice C3, bundle `module-c3`) is built at the
+# same time, and no file of it was there to read on 2027-01-02. The run ids, the invariants and
+# the amounts are those of the plan of batch 28. EACH PARAMETER NAME, MARKER NAME, ACTOR ID AND
+# ROW FIELD IN THIS FILE IS A REQUEST TO THE MODEL. The wiring (P1-110.C3) replaces each one with
+# the name of docs/models/partitioning.md, and then sets the status `unreviewed`.
+# No person has read the lesson.
+#
+# Numbers that the plan gives: 500.00, 120.00 and 380.00 EUR; 3 and 6 partitions; 6 and 9
+# payments; 2 payments on each partition; 40 ms; the timeout of 300 ms; partition 3; the key
+# `m-7` and its 3 parts; 360.00 EUR in each part; 1 080.00 EUR; the payout of 1 000.00 EUR.
+# 80.00 EUR after the payout is 1 080.00 minus 1 000.00.
+# Numbers that the run decides, and that no card gives: how many payments are late in the 2 runs
+# with one row, and the time of each reply.
+#
+# No step has a stage and no step has the payload inspector (plan: "the key is on the packet").
+# No lens notes: the site has no lens.
+#
+# Sources of the sentences that the model does not show:
+# - MF-17 of the failure catalogue (docs/plan/full-plan.md): the failure, and "looks like a
+#   capacity problem".
+# - BK-27 (docs/plan/research/book-insights.md): a better hash does not divide one key; divide
+#   the few hot accounts only; a read of the total sums the parts.
+# - Spanner, schema design best practices (read 2027-01-02): a key that only grows sends each
+#   new row to one place (card `when-not`).
+# - The other sources are in docs/design/scenes/c3-partitioning-accounts-and-hot-keys.md.
+#
+# New words, also in the word list of the authoring guide: "partition (data)", "sub-account"
+# (also "part"), "sweep", "payout". "Hot key" now includes writes.
+schema_version = "1.2"
+id = "c3"
+slug = "partitioning-accounts-and-hot-keys"
+title = "Partitioning accounts and hot keys"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["a2", "b2"]
+mitigates = ["mf-17"]
+supported_faults = ["concurrent-pair"]
+
+# Scene: docs/design/scenes/c3-partitioning-accounts-and-hot-keys.md. REQUEST: the payments
+# service writes each partition in place, as the wallet service of D4 writes its 2 tables. So a
+# partition has no rail (ST-17), and the run with 6 partitions can show 6 boxes: with a pair of
+# rails for each partition, 6 partitions need 14 edges, and the limit is 12.
+# The app is above the payments service at x 200. The partitions are 2 rows of 3 boxes, 8 px
+# apart. Partitions 4 to 6 are only in the run `hot-six-partitions`.
+# Each partition shows the account key, the count of its postings and its balance. They are
+# tables of the bank, so the author selects the columns. The line for a row is the chip of its
+# partition, `IN LINE n`, as in C4.
+# The lesson shows partitions, not replicas. So no box has a place in its name (lesson C1).
+# Zones (ST-10): the app is in Customer, the payments service is in Services, and each partition
+# is in Data.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 176 },
+  { id = "partition-1", name = "Partition 1", icon = "database", zone = "data", x = 200, y = 352, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+  { id = "partition-2", name = "Partition 2", icon = "database", zone = "data", x = 600, y = 352, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+  { id = "partition-3", name = "Partition 3", icon = "database", zone = "data", x = 1000, y = 352, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+  { id = "partition-4", name = "Partition 4", icon = "database", zone = "data", x = 200, y = 552, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+  { id = "partition-5", name = "Partition 5", icon = "database", zone = "data", x = 600, y = 552, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+  { id = "partition-6", name = "Partition 6", icon = "database", zone = "data", x = 1000, y = 552, columns = [{ table = "accounts", fields = ["postings", "balance"] }] },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+]
+
+# One story, one seed: the wallet of our customer has 500.00 EUR, and each payment is 120.00 EUR.
+# The timeout of each app is 300 ms. Only the design, the load and the count of partitions change
+# between the runs. REQUEST: the parameters `design`, `load` and `partitions`.
+#
+# The good day: 6 customers pay 6 different merchants. 2 payments for each partition.
+[[scenarios]]
+id = "spread-quiet"
+model = "partitioning"
+seed = "42"
+params = { design = "one-row", load = "six-merchants" }
+
+# The break (MF-17): 9 customers pay `m-7` in one moment. The 9 credits wait for one row.
+[[scenarios]]
+id = "hot-merchant"
+model = "partitioning"
+seed = "42"
+params = { design = "one-row", load = "one-merchant" }
+
+# The fix that does not help: 6 partitions. The key `m-7` selects one partition again (BK-27).
+[[scenarios]]
+id = "hot-six-partitions"
+model = "partitioning"
+seed = "42"
+params = { design = "one-row", load = "one-merchant", partitions = { qty = "6", unit = "partitions" } }
+
+# The fix: 3 sub-accounts for `m-7`. A hash of the payment ID selects the part.
+[[scenarios]]
+id = "hot-sub-accounts"
+model = "partitioning"
+seed = "42"
+params = { design = "sub-accounts", load = "one-merchant" }
+
+# The limit of the fix: each part has 360.00 EUR, and a payout of 1 000.00 EUR debits one part.
+[[scenarios]]
+id = "payout-one-part"
+model = "partitioning"
+seed = "42"
+params = { design = "sub-accounts", load = "payout" }
+
+# A sweep moves each part to the main row. Then the payout debits the main row only.
+[[scenarios]]
+id = "payout-after-sweep"
+model = "partitioning"
+seed = "42"
+params = { design = "sub-accounts-sweep", load = "payout" }
+
+# The model has a third invariant, "A payout is never more than the merchant total". It holds in
+# each run, and the golden traces check it. With 3 rows, the controls are below the edge of a
+# window of 1280 x 800 px (INV-2), as in D4.
+# The plan writes "has its answer in its time limit". The word list has "reply" and "timeout".
+# REQUEST: the 2 ids.
+[[invariants]]
+id = "reply-in-time"
+label = "Each payment gets its reply before the timeout"
+
+[[invariants]]
+id = "total-is-sum"
+label = "The merchant total equals the sum of its credits"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "spread-quiet"
+
+[parts.naive]
+scenario = "spread-quiet"
+
+[parts.break]
+scenario = "hot-merchant"
+
+[parts.fix]
+scenario = "hot-sub-accounts"
+
+# The part plays its second design, 6 partitions. So compare mode puts the run with 3 partitions
+# at its left (`defaultPair`): the 2 runs have the same late payments.
+[parts.alternatives]
+scenario = "hot-six-partitions"
+designs = [
+  { id = "three-partitions", scenario = "hot-merchant" },
+  { id = "six-partitions", scenario = "hot-six-partitions" },
+]
+
+[parts.trade-offs]
+scenario = "payout-one-part"
+
+# The part plays the sweep and the payout, and ends with the list of the cases.
+[parts.when-not]
+scenario = "payout-after-sweep"
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "which", options = ["all-accounts", "hot-accounts"], answer = "hot-accounts" },
+  { id = "part", options = ["at-random", "in-turn", "payment-id"], answer = "payment-id" },
+  { id = "payout", options = ["debit-parts", "sweep-first"], answer = "sweep-first" },
+  { id = "fee", options = ["more-partitions", "sub-accounts", "postings-only"], answer = "postings-only" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+# MARKER REQUESTS. Each run: `start` (the first event). The other names are below.
+#
+# The app views: the phone of our customer. The 2 payout runs have no phone step: the merchant
+# has no phone in the scene.
+
+# 1. Stakes (spread-quiet): the payment of our customer, from `start`.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+
+# 2. Naive design (spread-quiet). Requests: `others-sent` (payment 2 leaves its app; the step
+# has payments 2 to 6), and `balance-read` (the payments service sends the balance to the app,
+# field `amount`).
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "others-sent"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "two-rows"
+part = "naive"
+card = "situation"
+marker = "balance-read"
+app = { screen = "balance", amounts = ["balance-paid"], as_of = "balance-read" }
+
+# 3. Break it (hot-merchant). Requests: `row-waits` (the second credit waits for the row of
+# `m-7`: the chip of partition 3 reads `IN LINE 1`), and `timer-out` (the timer of the app of our
+# customer runs out).
+[[steps]]
+id = "one-merchant"
+part = "break"
+card = "failure"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+predict = { options = ["all-three", "one", "two"], answer = "one", reveal = "one-row" }
+
+[[steps]]
+id = "one-row"
+part = "break"
+card = "failure"
+marker = "row-waits"
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "late"
+part = "break"
+card = "failure"
+marker = "timer-out"
+app = { screen = "unknown", amounts = ["payment"] }
+
+# 4. The fix (hot-sub-accounts). Requests: `part-selected` (the first credit to a part of
+# `m-7`), `total-read` (the service sums the 3 parts: 1 080.00 EUR; the step also has the balance
+# read of the app, `balance-read`).
+[[steps]]
+id = "parts"
+part = "fix"
+card = "mechanism"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "payment-id"
+part = "fix"
+card = "mechanism"
+marker = "part-selected"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "in-time"
+part = "fix"
+card = "mechanism"
+marker = "total-read"
+app = { screen = "balance", amounts = ["balance-fixed"], as_of = "balance-read" }
+
+# 5. Alternatives (hot-six-partitions), with the markers of the break. `options` is a still.
+[[steps]]
+id = "six-partitions"
+part = "alternatives"
+card = "decision"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+predict = { options = ["none", "half", "the-same"], answer = "the-same", reveal = "same-line" }
+
+[[steps]]
+id = "same-line"
+part = "alternatives"
+card = "decision"
+marker = "row-waits"
+app = { screen = "unknown", amounts = ["payment"] }
+
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "row-waits"
+
+# 6. Trade-offs (payout-one-part). The run starts with 360.00 EUR in each part. Requests:
+# `payout-sent` is `start`; `payout-rejected` (the ledger rejects the debit of `m-7/1`). `costs`
+# is a still.
+[[steps]]
+id = "payout"
+part = "trade-offs"
+card = "trade-off"
+marker = "start"
+predict = { options = ["accepts", "rejects"], answer = "rejects", reveal = "payout-rejected" }
+
+[[steps]]
+id = "payout-rejected"
+part = "trade-offs"
+card = "trade-off"
+marker = "payout-rejected"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "payout-rejected"
+
+# 7. When not to use (payout-after-sweep): the full run, from `start`. `when-not` is a still.
+[[steps]]
+id = "sweep"
+part = "when-not"
+card = "mechanism"
+marker = "start"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "start"
+
+# 8. Compliance notes. The steps of parts 8 and 9 show the last frame of the fix.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "total-read"
+
+# 9. Decide.
+[[steps]]
+id = "decide-which"
+part = "decide"
+card = "decision"
+marker = "total-read"
+
+[[steps]]
+id = "decide-part"
+part = "decide"
+card = "decision"
+marker = "total-read"
+
+[[steps]]
+id = "decide-payout"
+part = "decide"
+card = "decision"
+marker = "total-read"
+
+[[steps]]
+id = "decide-fee"
+part = "decide"
+card = "decision"
+marker = "total-read"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-hot-key"
+step = "late"
+
+[[outcomes]]
+id = "explain-more-partitions"
+step = "same-line"
+
+[[outcomes]]
+id = "apply-sub-accounts"
+step = "in-time"
+
+[[outcomes]]
+id = "select-design"
+step = "options"
+
+[[outcomes]]
+id = "explain-sweep"
+step = "sweep"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+# The amounts of the app views. `sdc check` proves each amount against a golden trace. REQUEST:
+# `payment` is the `amount` of the first payment that leaves the app. Each balance is the `amount`
+# of the balance that the payments service sends to the app.
+[[run_values]]
+name = "payment"
+money = { minor = "12000", currency = "EUR" }
+scenario = "spread-quiet"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "balance-paid"
+money = { minor = "38000", currency = "EUR" }
+scenario = "spread-quiet"
+marker = "balance-read"
+field = "amount"
+
+[[run_values]]
+name = "balance-fixed"
+money = { minor = "38000", currency = "EUR" }
+scenario = "hot-sub-accounts"
+marker = "balance-read"
+field = "amount"
