@@ -10,7 +10,7 @@ import type {
 import type { Frame, MotionSpec, PreparedStage, Renderer, StepTransition } from '../renderer.ts';
 import { motionKeyframes, stageTree, type MotionKeyframes } from './motion.ts';
 import type { VNode } from './vtree.ts';
-import { build, buildAhead, patch, type PatchDocument } from './patch.ts';
+import { build, buildAhead, dress, patch, type PatchDocument } from './patch.ts';
 import { sceneTree, type SceneOptions } from './scene.ts';
 import { renderFrameSvg } from './frame-svg.ts';
 import { SCENE_SCALE_MAX, SCENE_SCALE_MIN } from './constants.ts';
@@ -39,8 +39,8 @@ export interface SvgRendererOptions extends SceneOptions {
  * no target, during the hold before the step; `play` gives it its element and plays it, in the
  * commit frame. Together they do what `el.animate(keyframes, options)` does, with the same
  * keyframes and options, so the frames drawn are the same; the commit only skips the work of
- * reading the keyframes. An effect is played only when the driver asks for exactly the keyframes
- * and options it was built from (SvgPrepared.target).
+ * reading the keyframes. An effect is played only when the driver passes the keyframes
+ * object it was built from (SvgPrepared.target).
  */
 export interface EffectBuilder {
   build(keyframes: readonly MotionKeyframe[], options: MotionAnimationOptions): unknown;
@@ -98,40 +98,7 @@ export function sceneScale(width: number): number {
 
 /** The options the driver passes to `animate` for an animation of `timing` (waapi-driver.ts). */
 function animationOptions(timing: MotionKeyframes['timing']): MotionAnimationOptions {
-  return { delay: timing.delay, duration: timing.duration, easing: timing.easing, fill: 'both' };
-}
-
-/** Whether keyframes hold the same values, key by key: the driver passes copies, never the same objects. */
-function sameKeyframes(a: readonly MotionKeyframe[], b: readonly MotionKeyframe[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i] as MotionKeyframe;
-    const y = b[i] as MotionKeyframe;
-    if (
-      x.transform !== y.transform ||
-      x.opacity !== y.opacity ||
-      x.offset !== y.offset ||
-      x.easing !== y.easing ||
-      Object.keys(x).length !== Object.keys(y).length
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** Whether the driver asks for what an animation's effect was built from (animationOptions). */
-function builtFrom(
-  a: MotionKeyframes,
-  keyframes: readonly MotionKeyframe[],
-  options: MotionAnimationOptions,
-): boolean {
-  return (
-    options.delay === a.timing.delay &&
-    options.duration === a.timing.duration &&
-    options.easing === a.timing.easing &&
-    sameKeyframes(keyframes, a.keyframes)
-  );
+  return { ...timing, fill: 'both' };
 }
 
 /**
@@ -146,62 +113,55 @@ class SvgPrepared implements PreparedStage {
   readonly transition: StepTransition;
   readonly options: SceneOptions;
   readonly #builder: EffectBuilder | null;
-  /** Builds the elements of a tree that are not drawn yet; null once it has run. */
-  #elements: ((tree: VNode) => void) | null;
+  /** The work that is left, in order. */
+  readonly #units: (() => void)[];
   tree: VNode | null = null;
-  #segments: ReturnType<typeof stageTree>['segments'] | null = null;
-  animations: MotionKeyframes[] | null = null;
+  animations: readonly MotionKeyframes[] | null = null;
   /**
    * One effect per animation, by index, built from that animation's keyframes and options. An
    * effect is played at most once: its slot is cleared when it is played.
    */
-  #effects: unknown[] | null = null;
+  #effects: unknown[] = [];
 
+  /** `elements` builds the elements of a tree that are not drawn yet. */
   constructor(
     transition: StepTransition,
     options: SceneOptions,
     builder: EffectBuilder | null,
-    elements: ((tree: VNode) => void) | null = null,
+    elements?: (tree: VNode) => void,
   ) {
-    this.#elements = elements;
     this.transition = transition;
     this.options = options;
     this.#builder = builder;
+    let segments: ReturnType<typeof stageTree>['segments'];
+    this.#units = [
+      () => {
+        ({ tree: this.tree, segments } = stageTree(transition, options));
+      },
+      () => {
+        this.animations = motionKeyframes(transition, options, segments);
+      },
+    ];
+    if (builder)
+      this.#units.push(() => {
+        this.#effects = (this.animations ?? []).map((a) =>
+          builder.build(a.keyframes, animationOptions(a.timing)),
+        );
+      });
+    if (elements)
+      this.#units.push(() => {
+        elements(this.tree as VNode);
+      });
   }
 
   get done(): boolean {
-    return (
-      this.animations !== null &&
-      (this.#builder === null || this.#effects !== null) &&
-      this.#elements === null
-    );
+    return !this.#units[0];
   }
 
   advance(): boolean {
-    if (this.tree === null) {
-      const staged = stageTree(this.transition, this.options);
-      this.tree = staged.tree;
-      this.#segments = staged.segments;
-      return true;
-    }
-    if (this.animations === null && this.#segments !== null) {
-      this.animations = motionKeyframes(this.transition, this.options, this.#segments);
-      this.#segments = null;
-      return true;
-    }
-    const builder = this.#builder;
-    if (builder !== null && this.#effects === null && this.animations !== null) {
-      this.#effects = this.animations.map((a) =>
-        builder.build(a.keyframes, animationOptions(a.timing)),
-      );
-      return true;
-    }
-    if (this.#elements !== null) {
-      this.#elements(this.tree);
-      this.#elements = null;
-      return true;
-    }
-    return false;
+    const unit = this.#units.shift();
+    unit?.();
+    return !!unit;
   }
 
   /** Run what the commit needs and is not done yet: the stage tree and the keyframes. */
@@ -212,10 +172,13 @@ class SvgPrepared implements PreparedStage {
 
   /**
    * The driver's view of the element of animation `i`. It plays the prepared effect, once, when the
-   * driver asks for exactly the keyframes and options the effect was built from; otherwise
-   * `el.animate` with what the driver asks for. The reduced-motion driver rewrites every spec
-   * (opacity only, at most 120 ms, linear; a11y/reduced-driver.ts), so in reduced motion the effect
-   * is never played.
+   * driver passes the keyframes object that the effect was built from; otherwise `el.animate` with
+   * what the driver asks for. A driver that changes a spec makes new keyframes. The reduced-motion
+   * driver changes every spec (opacity only, at most 120 ms, linear; a11y/reduced-driver.ts), so in
+   * reduced motion the effect is never played.
+   *
+   * An animation with `attrs` has no keyframes: its end is the event of a node's new state, and the
+   * node then takes its outline and its name (NEP-3).
    *
    * What fades out leaves the scene when its fade ends (P1-148, PERF-1): an old row, an old chip, a
    * packet that has arrived. None comes back in its step, because a message is sent once and each
@@ -226,17 +189,19 @@ class SvgPrepared implements PreparedStage {
   target(i: number, el: Element): Animatable {
     return {
       animate: (keyframes, options) => {
-        const effects = this.#effects;
-        const effect = effects?.[i];
+        const effect = this.#effects[i];
         const built = this.animations?.[i] as MotionKeyframes;
         let animation: AnimationHandle;
-        if (effects && effect && builtFrom(built, keyframes, options)) {
-          effects[i] = undefined;
+        if (effect && keyframes === built.keyframes) {
+          this.#effects[i] = undefined;
           animation = (this.#builder as EffectBuilder).play(effect, el);
         } else animation = el.animate(keyframes as Keyframe[], options);
-        if (keyframes.at(-1)?.opacity === 0)
+        const end = built.attrs
+          ? dress.bind(null, el, built.attrs)
+          : keyframes.at(-1)?.opacity === 0 && el.remove.bind(el);
+        if (end)
           animation.onfinish = () => {
-            if (animation.playState === 'finished') el.remove();
+            if (animation.playState === 'finished') end();
           };
         return animation;
       },
@@ -245,14 +210,8 @@ class SvgPrepared implements PreparedStage {
 }
 
 export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
-  const { document: doc, host } = options;
-  const effects = options.effects === undefined ? documentEffects(doc) : options.effects;
-  let scene: SceneOptions = {
-    ...(options.prefix === undefined ? {} : { prefix: options.prefix }),
-    ...(options.scale === undefined ? {} : { scale: options.scale }),
-    ...(options.label === undefined ? {} : { label: options.label }),
-    theme: options.theme,
-  };
+  const { document: doc, host, effects = documentEffects(doc), ...start } = options;
+  let scene: SceneOptions = start;
   let root: Element | null = null;
   /** The still frame drawn now; null in a step. */
   let last: Frame | null = null;
@@ -304,12 +263,15 @@ export function createSvgRenderer(options: SvgRendererOptions): SvgRenderer {
         const el = drawn.get(a.id);
         // An animation whose element is not drawn is dropped (bindMotion).
         if (el === undefined) return;
-        specs.push({
-          intent: a.intent,
-          target: work.target(i, el),
-          keyframes: a.keyframes,
-          timing: a.timing,
-        });
+        // What a node has at the start of the step shows in the commit.
+        if (a.attrs && !a.timing.delay) dress(el, a.attrs);
+        else
+          specs.push({
+            intent: a.intent,
+            target: work.target(i, el),
+            keyframes: a.keyframes,
+            timing: a.timing,
+          });
       });
       return specs;
     },

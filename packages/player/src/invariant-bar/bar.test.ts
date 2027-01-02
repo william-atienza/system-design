@@ -5,7 +5,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Player } from '../player/player.ts';
 import { mountLive } from '../a11y/live.ts';
-import { example, lesson, twoViolations } from '../../test/helpers.ts';
+import { createWaapiDriver } from '../anim/waapi-driver.ts';
+import {
+  example,
+  FakeTimeline,
+  flush,
+  lesson,
+  twoViolations,
+  type FakeAnimation,
+} from '../../test/helpers.ts';
 import { UiDocument, UiElement, html, htmlDoc, ui } from '../../test/ui-fake.ts';
 import { gaugeWords, mountInvariantBar } from './bar.ts';
 import { BAR_MAX, barState, discrepancyOf, violationText } from './state.ts';
@@ -32,6 +40,53 @@ function setup(trace: Trace | string = 'duplicate-without-key.json', withLesson 
   });
   return { doc, host, player, bar, el: ui(bar.element) };
 }
+
+/** A clock whose animations tell their end, as a real Animation does. */
+function ticking() {
+  const line = new FakeTimeline();
+  const told = new Set<unknown>();
+  const tick = async (ms: number): Promise<void> => {
+    line.advance(ms);
+    for (const a of line.animations as (FakeAnimation & { onfinish?: () => void })[])
+      if (a.playState === 'finished' && !told.has(a)) {
+        told.add(a);
+        a.onfinish?.();
+      }
+    await flush();
+  };
+  return { driver: createWaapiDriver({ clock: line.clock }), tick };
+}
+
+for (const motion of ['full', 'reduce'] as const)
+  void test(`in a step, a check changes at its event (${motion} motion)`, async () => {
+    const { driver, tick } = ticking();
+    const s = setup();
+    s.player.setMotion(motion, driver);
+    const check = s.player.timeline?.steps
+      .flatMap((step, index) => step.intents.map((i) => ({ i, index })))
+      .find(({ i }) => i.kind === 'invariant');
+    assert.ok(check && check.i.start > 100);
+    const first = () => {
+      const row = rows(s.el)[0];
+      assert.ok(row);
+      return status(row);
+    };
+    s.player.seek(check.index);
+    assert.equal(first(), 'unknown');
+    void s.player.step();
+    await flush();
+    if (motion === 'full') {
+      await tick(check.i.start - 1);
+      assert.equal(first(), 'unknown', 'before its event');
+    }
+    // In reduced motion the scene has the end of the step at once, and so has the bar.
+    if (motion === 'full') await tick(1);
+    assert.equal(s.player.status, 'playing', 'the step still plays');
+    assert.equal(first(), 'violated');
+    // The step is left: the bar is again that of the position.
+    s.player.seek(check.index);
+    assert.equal(first(), 'unknown');
+  });
 
 const rows = (el: UiElement): UiElement[] => el.children[0]?.children ?? [];
 const status = (row: UiElement): string | null => row.getAttribute('data-status');

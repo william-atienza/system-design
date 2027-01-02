@@ -247,7 +247,18 @@ The pane shows what the customer sees while the system works. It is an illustrat
 ### Which view shows
 
 - **PANE-10** With script on, the pane shows one view: the view of the current step. A step without an app view shows the view of the nearest earlier step that has one and plays the same scenario. Where there is none, the phone shows the sentence "No change on the customer's screen yet." in the control type role and `--ls-color-muted`.
-- **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline in which the new content also rises 8 px, as a card changes (**CARD-5**); in reduced motion it only fades. The outline and the pane's box must not move or resize. A view that stays the same does not fade.
+- **PANE-11** The view must change on the player's `step-start`, `seek` and `design` events, by a crossfade of `--ls-motion-quick` inside the phone outline in which the new content also rises 8 px, as a card changes (**CARD-5**); in reduced motion it only fades. The outline and the pane's box must not move or resize. A view that stays the same does not fade. In play, a view must not show before the event that gives it (P1-144). Until then the phone shows what it had before the step, in the same run. Where it had nothing, it shows the sentence of **PANE-10**. In reduced motion the view changes at the start of the step. The events are:
+
+  | Screen                      | Event                                                                                                                        |
+  | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+  | `sending`                   | The first event of the app                                                                                                   |
+  | `done`, `done-both`         | The message before the last change of the app to a state of the role Committed                                               |
+  | `failed`, `unknown`         | The same, for the roles Failed and Outcome unknown. For `unknown`, a timeout of the app is also such an event                |
+  | Each other screen           | The last message that the app gets in the step                                                                               |
+  | No message comes to the app | For `balance`, the last row or posting that gives the amount. If there is none, the last message, row or posting of the step |
+
+  A view with no event in its step changes at the start of the step, and so does a view whose event is in the first 480 ms.
+
 - **PANE-12** The pane must be a group named by its heading and its `ILLUSTRATION` word with `aria-labelledby` (**COM-13**), so that it reads "Customer's app, illustration". Each view's accessible text is its sentence of **PANE-14**; the glyph is decorative there.
 - **PANE-13** The pane must have one polite live sentence, sent only when the shown view changes and never while the scrubber moves (**A11Y-19**): "The app shows: Pending, 120.00 EUR." A screen with no amount drops the comma and the amount: "The app shows: Ready to pay." A carried view (**PANE-10**) is not announced again.
 - **PANE-14** The text form of a view is one sentence: "The customer's app shows: Pending, 120.00 EUR." A screen with no amount reads "The customer's app shows: Ready to pay." For `statement`: "The customer's app shows account activity: payment taken 120.00 EUR; payment taken 120.00 EUR."; a held line reads "pending 120.00 EUR". With script off, each step that has an app view shows this sentence in its item of the step list, with the screen's glyph and word before it, and the live pane is not shown. With script on, the site script must set the `hidden` attribute on these sentences when it starts, so no app view is read twice.
@@ -474,7 +485,7 @@ P1-150 changed this page on 2026-12-21 for the Live Rails redesign. Each changed
 | **PANE-1**, **PANE-2**                       | The phone is 112 by at least 172 px, beside its caption                                            | P1-152            |
 | **PANE-3** to **PANE-6**                     | Glyph in a disc; `idle` has a glyph; amounts in the data role; a statement entry takes two lines   | P1-152            |
 | **PANE-16**, **PANE-18**                     | The pane is in the rail from 1000 px; the compare sentence is in the phone at every width          | P1-152            |
-| **PANE-11**                                  | The new screen also rises 8 px                                                                     | P1-152            |
+| **PANE-11**                                  | The new screen also rises 8 px. In play it waits for its event                                     | P1-152, P1-144    |
 | **LAY-2** to **LAY-6**, **LAY-8**, **LAY-9** | The companion row is replaced by the rail; the predict question is the lower part of the step card | P1-152            |
 
 Not changed: **STG-3** (the stage stays plain text, with no box), **CARD-3** (only FAILURE takes a state colour), every **PRD** rule but **PRD-16** (outlined, lettered rows), **PANE-7** to **PANE-10**, **PANE-12** to **PANE-15**, **PANE-19**, every **LNS** rule and every **COM** rule. "Predict card" in the **PRD** rules now names the predict part of the step card. `--ls-color-canvas` in **PRD-17** is the stage token, which keeps its name. The amounts of the worked lessons fit 13 characters: A1, A2 and B1 show "120.00 EUR" and B2 shows "500.00 EUR", which are 10 characters each.

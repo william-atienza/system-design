@@ -112,7 +112,7 @@ A step that binds a marker that is already used is a still (ST-29). The phone co
 ## Known gaps
 
 - **375 px.** One window cannot hold the service, the ledger and the inbox: they are 468 px high, and the window has 410 px for them. At step 4 the window follows the messages, so the first credit is outside it. Step 2 shows that change.
-- **375 px, step 11.** The window ends on the inbox row, and the chip `CRASHED` is outside it. The service and the inbox are 468 px high, and the window has 410 px. The camera goes to the first of two changes (CAM-14). The rail to Notifications and the tags of the `EVENT` need the space between the service and the ledger, so no place of the boxes corrects this. A correction needs a change of CAM-14, and the camera script is at its size limit (PERF-8).
+- **375 px, step 11.** The window ends on Wallet service, with the chip `CRASHED` (CAM-14). The inbox row, which changes just before, is outside it. The service and the inbox are 468 px high, and the window has 410 px. The rail to Notifications and the tags of the `EVENT` need the space between the service and the ledger, so no place of the boxes corrects this. The card names the row.
 - **The key tag of a moving `CONFIRM`** covers a part of the key in the broker row, for about 1 s, at steps 3, 6, 10, 12, 14 and 17. When the packet stops, the two are clear. On a horizontal rail the tags are always below the packet (MON-2). So the scene data cannot move the tag above the rail.
 - **A passing `READ`** goes behind the chip `DUPLICATE` at steps 10 and 12, for less than 0.2 s.
 - **`inbox-one-tx-stop` plays in Compare mode only.** The card `short` gives its result in one sentence.

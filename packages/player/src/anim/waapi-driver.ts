@@ -15,6 +15,7 @@ import {
   type AnimationHandle,
   type BatchOutcome,
   type BatchPart,
+  type MotionKeyframe,
 } from './driver.ts';
 
 /** Makes a target-less animation of `duration` ms that only keeps time. */
@@ -41,7 +42,12 @@ export interface WaapiDriverOptions {
 }
 
 /** `clock` spans the whole step; `handles` holds it too, and takes what joins later (`add`). */
-function batchOf(clock: AnimationHandle, started: AnimationHandle[], rate: number): AnimationBatch {
+function batchOf(
+  timer: ClockFactory,
+  clock: AnimationHandle,
+  started: AnimationHandle[],
+  rate: number,
+): AnimationBatch {
   const handles: BatchPart[] = started;
   for (const h of handles) h.playbackRate = rate;
   let paused = false;
@@ -100,6 +106,13 @@ function batchOf(clock: AnimationHandle, started: AnimationHandle[], rate: numbe
       if (settled) h.cancel();
       else if (paused) h.pause();
     },
+    at(ms, run) {
+      const wait = timer(ms);
+      wait.onfinish = () => {
+        if (!settled) run();
+      };
+      this.add?.(wait);
+    },
     get currentTime() {
       const t = clock.currentTime;
       return typeof t === 'number' ? t : 0;
@@ -156,22 +169,17 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): AnimationDr
       const handles = [time];
       for (const spec of specs) {
         handles.push(
-          spec.target.animate(
-            spec.keyframes.map((k) => ({ ...k })),
-            {
-              delay: spec.timing.delay,
-              duration: spec.timing.duration,
-              easing: spec.timing.easing,
-              fill: 'both',
-            },
-          ),
+          spec.target.animate(spec.keyframes as MotionKeyframe[], {
+            ...spec.timing,
+            fill: 'both',
+          }),
         );
       }
-      return batchOf(time, handles, rate);
+      return batchOf(clock, time, handles, rate);
     },
     hold(ms: number, rate: number): AnimationBatch {
       const time = clock(ms);
-      return batchOf(time, [time], rate);
+      return batchOf(clock, time, [time], rate);
     },
   };
 }

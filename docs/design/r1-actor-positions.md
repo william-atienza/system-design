@@ -448,6 +448,7 @@ Phone windows of the saga model at 375 px, each 474 by 403 scene px (RSP-5), as 
 | SB     | 547, 89             | Transfers service, Receiver wallet, the pair between | D3            |
 | SC     | 547, 268            | Receiver wallet, Saga log                            | D3            |
 | SD     | 0, 0                | Sender wallet. Each still step ends here             | D3            |
+| SE     | 481, 7              | Mobile app, Transfers service                        | D3            |
 
 The source is the D3 scene ([`scenes/d3-saga-for-transfers.md`](scenes/d3-saga-for-transfers.md)), which gives the reasons in full.
 
