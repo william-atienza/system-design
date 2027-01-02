@@ -113,6 +113,11 @@ const NEAREST: Readonly<Record<string, Partial<Record<string, readonly [string, 
     azure: ['Traffic Manager', 'azure-traffic-manager'],
     gcp: ['Load Balancing'],
   },
+  'Payments service': {
+    aws: ['API Gateway', 'aws-api-gateway'],
+    azure: ['API Management', 'azure-api-management'],
+    gcp: ['Apigee'],
+  },
   'API gateway': {
     aws: ['API Gateway', 'aws-api-gateway'],
     azure: ['API Management', 'azure-api-management'],
@@ -271,6 +276,13 @@ const LESSONS = [
         'Schema Registry: a schema group has one compatibility mode for its Avro schemas: backward, forward or none.',
       gcp: 'Pub/Sub schema: the topic also refuses each message that matches no permitted revision, and an attribute names the revision.',
     },
+  },
+  {
+    url: '/en/lessons/e3-backpressure-and-load-shedding/',
+    boxes: { 'Payments service': OWN },
+    // Only the last run has the payroll job.
+    later: { open: 'job', boxes: { 'Payments service': OWN, 'Payroll job': SCHEDULER } },
+    sentence: undefined,
   },
   {
     url: E5,

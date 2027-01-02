@@ -1,10 +1,10 @@
 # E3 Backpressure and load shedding: scene and motion specification
 
-Owner: P1-107 (Motion and Visual Designer). Status: draft (P1-110.E3). The model is not built. No person has reviewed it.
+Owner: P1-107 (Motion and Visual Designer). Status: built (P1-110.E3). No person has reviewed it.
 
-It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The places of the boxes are those of C4.
+It follows the [scene template](../scene-template.md) and the [design language](../../design-language.md). The places of the boxes are in [R1 actor positions](../r1-actor-positions.md#lessons-on-the-backpressure-model).
 
-**The model is built at the same time.** Each parameter name, marker name and invariant id on this page is from the model file as it was on 2027-01-02, before its first commit. Each number is from the plan of batch 28. The wiring compares each one with `docs/models/backpressure.md`.
+Each number on this page and on a card is from the golden traces. [`docs/models/backpressure.md`](../../models/backpressure.md) has the full list.
 
 Sources:
 
@@ -20,7 +20,7 @@ Sources:
 
 ## The main picture
 
-Step 4, `unknown`. The chip of the Payments service reads `IN LINE 8`. The timer of the app runs out, and the app gets the chip `UNKNOWN`.
+Step 4, `unknown`. The step before it ends with the chip `IN LINE 5` on the Payments service. Then the timer of the app runs out, and the app gets the chip `UNKNOWN`.
 
 - The line is the chip of the service. It has no table: a line in memory is not a table of a product.
 - The phone shows "unknown" when the timer runs out, not at the start of the step (F PR 2 of batch 28).
@@ -30,19 +30,20 @@ Step 4, `unknown`. The chip of the Payments service reads `IN LINE 8`. The timer
 
 | Actor id   | Name on the node    | Icon               | Zone     | Kind            | Centre x, y |
 | ---------- | ------------------- | ------------------ | -------- | --------------- | ----------- |
-| `app`      | Mobile app          | `mobile-app`       | customer | node            | 200, 64     |
-| `payments` | Payments service    | `payments-service` | services | node            | 200, 240    |
-| `payroll`  | Payroll job         | `scheduler`        | services | node            | 784, 240    |
-| `ledger`   | Core banking ledger | `ledger`           | data     | ledger, 4 lines | 200, 480    |
+| `app`      | Mobile app          | `mobile-app`       | customer | node            | 280, 64     |
+| `payments` | Payments service    | `payments-service` | services | node            | 280, 264    |
+| `payroll`  | Payroll job         | `scheduler`        | services | node            | 840, 264    |
+| `ledger`   | Core banking ledger | `ledger`           | data     | ledger, 4 lines | 280, 520    |
 
-- The app, the service and the ledger are one column at x 200. The payroll job is in the row of the service. So each of the 3 pairs of rails is straight (SDC092).
-- Each box is between x 24 and x 920. The window at 768 px is 997 scene px wide, so it has each box whole.
-- The ledger with 4 lines is 192 px high: from y 384 to y 576. The space between the service and the ledger is 112 px, for the amount tag and the key tag of a `DEBIT`.
-- The space between the service and the payroll job is 312 px, for the tags of a `POST` (ST-18).
+- The app, the service and the ledger are one column at x 280. The payroll job is in the row of the service. So each of the 3 pairs of rails is straight (SDC092).
+- Each box is between x 104 and x 976. The window at 768 px is 997 scene px wide, so it has each box whole.
+- At 375 px a still shows the scene from its left side. With the column at x 280, the app and the service are whole there. With the column in the middle of the scene, a still was empty at 375 px. The cost: at 1280 px the right half of the scene is empty in the 5 runs with no payroll job.
+- The ledger with 4 lines is 192 px high: from y 424 to y 616. The space between the service and the ledger is 128 px, for the amount tag and the key tag of a `DEBIT`. The space between the app and the service is 136 px. 3 `PAY` slips have room there one above the other.
+- The space between the service and the payroll job is 288 px, for the tags of a `POST` (ST-18).
 - The ledger shows postings with `Dr` and `Cr`, as in B5: for each payment, a debit of the customer and a credit of the merchant account. Older lines fold into `+n`.
-- The payroll job is only in the run `job-backpressure`. The other runs do not draw it. The app sends nothing in that run.
-- One badge counts the requests of a burst. A count has one digit: each run has 9 requests or fewer in one line (#404).
-- Each packet label must be a full word (NEP-24). The model file has these `op` values: `pay`, `look`, `done`, `try-later`, `bal`, `old-bal`, `post`, `debit`, `read-balance`, `ok`, `balance`. `bal` and `old-bal` need the full words `BALANCE` and `OLD BALANCE` in the 2 word lists and in `crates/sdc/tests/packet-words.json`.
+- The payroll job is only in the run `job-backpressure`. The other runs do not draw it. The app is not in that run.
+- One badge counts the requests of a burst. A count has one digit: each run has 6 requests or fewer in one line (#404).
+- Each packet label must be a full word (NEP-24). The model has these `op` values: `pay`, `look`, `done`, `try-later`, `balance`, `old-balance`, `post`, `debit`, `read-balance`, `ok`.
 
 Decisions:
 
@@ -51,7 +52,9 @@ Decisions:
 - **Two invariants on the page.** The model has a third, "The line has 2 requests or fewer". With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2). The chip shows the length of the line.
 - **The words of the invariants.** The plan writes "has its answer in its time limit". The word list has "reply" and "timeout", so the label is "Each accepted payment gets its reply before the timeout".
 - **No stage**, as in D4. The run of the payroll job has no stage of the closed list.
-- **The phone (PANE-7)** is the phone of our customer: payment 5 in the runs with payments only, and payment 1 in the 2 runs with balance reads. The model has the phone state of this customer only. The payroll job has no phone.
+- **The phone (PANE-7)** is the phone of our customer: payment 2 in the good day, payment 5 in the break and the fix, and payment 1 in the 2 runs with balance reads. The model has the phone state of this customer only. The payroll job has no phone.
+- **The loads are small.** The plan has 6, 9, 6 + 3 and 9 requests. Then the full play takes 204 s, and the limit is 90 s. The runs have 2, 6, 3 + 1 and 4, and events of one moment play together. The full play is 88 s. So the late payments are 4 to 6, and the line grows to 5.
+- **Step 7 starts at the first refusal** (`refused`), not at the refusal of our customer. So the question of step 6 has its answer in step 7.
 - **One step for the naive design.** The plan has 2. The run `shed-payments-first` needs 2 steps for its messages, and the lesson has 22 steps at most.
 
 ## State words
@@ -60,16 +63,16 @@ Decisions:
 
 ## Runs
 
-| Scenario               | Played by               | Set                                         | What it shows                                            |
-| ---------------------- | ----------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| `quiet`                | stakes, naive           | `no-limit`; 6 payments, `gap` 35 ms         | The line has 1 at most. Balance 380.00 EUR               |
-| `no-limit-slow-ledger` | break                   | `no-limit`; SLOW; 9 payments                | `IN LINE 8`. Payment 5: "unknown", then 380.00 EUR       |
-| `shed-slow-ledger`     | fix, compliance, decide | `shed`, `line-limit` 2; SLOW; 9 payments    | Payment 5 refused after 10 ms: 500.00 EUR. No late reply |
-| `shed-reads-first`     | alternatives            | `shed`; SLOW; 6 reads, 3 payments, `ours` 1 | The first reads fill the line. 3 payments refused        |
-| `shed-payments-first`  | trade-offs              | `shed-payments-first`; SLOW; the same load  | A read gets the kept balance. 3 payments done            |
-| `job-backpressure`     | when-not                | `backpressure`; SLOW; 9 postings            | No refusal. The job sends when a reply comes             |
+| Scenario               | Played by               | Set                                        | What it shows                                            |
+| ---------------------- | ----------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| `quiet`                | stakes, naive           | `no-limit`; 2 payments, `gap` 35 ms        | The line has 1 at most. Balance 380.00 EUR               |
+| `no-limit-slow-ledger` | break                   | `no-limit`; SLOW; 6 payments               | `IN LINE 5`. Payment 5: "unknown", then 380.00 EUR       |
+| `shed-slow-ledger`     | fix, compliance, decide | `shed`, `line-limit` 2; SLOW; 6 payments   | Payment 5 refused after 10 ms: 500.00 EUR. No late reply |
+| `shed-reads-first`     | alternatives            | `shed`; SLOW; 3 reads, 1 payment, `ours` 1 | The reads fill the line. The payment is refused          |
+| `shed-payments-first`  | trade-offs              | `shed-payments-first`; SLOW; the same load | A read gets the kept balance. The payment is done        |
+| `job-backpressure`     | when-not                | `backpressure`; SLOW; 4 postings           | No refusal. The job sends when a reply comes             |
 
-SLOW is the fault `dependency-slow` on `ledger`, from 0 ms. The plan says that a debit takes 200 ms in place of 40 ms (`by` 160 ms). The model file of 2027-01-02 has 100 ms (`by` 60 ms). Each run has seed 42 and ends at 1,200 ms or before.
+SLOW is the fault `dependency-slow` on `ledger`, from 0 ms: a debit takes 100 ms in place of 40 ms (`by` 60 ms). Each run has seed 42 and ends at 855 ms or before.
 
 Compare mode puts `no-limit-slow-ledger` beside `shed-slow-ledger`. At steps 10 to 12 it puts `shed-payments-first` at the left of `shed-reads-first`.
 
@@ -77,49 +80,50 @@ Compare mode puts `no-limit-slow-ledger` beside `shed-slow-ledger`. At steps 10 
 
 A step that binds a marker that is already used is a still (ST-29).
 
-| #     | Step                      | Scenario               | Marker              | Shows                                                                                       | Phone   |
-| ----- | ------------------------- | ---------------------- | ------------------- | ------------------------------------------------------------------------------------------- | ------- |
-| 1     | `stakes`                  | `quiet`                | `start`             | Payments 1 to 4: `PAY` 120.00 EUR, `DEBIT`, the ledger lines, `OK`, `DONE`                  | Sending |
-| 2     | `good-day`                | `quiet`                | `our-sent`          | Payments 5 and 6; the chip reads `IN LINE 1` at most; `LOOK`, `BALANCE` 380.00 EUR          | 380.00  |
-| 3     | `payday`                  | `no-limit-slow-ledger` | `start`             | 9 `PAY` in 100 ms; the chip goes up to `IN LINE 8`. The predict question                    | Sending |
-| 4     | `unknown`                 | `no-limit-slow-ledger` | `our-timeout`       | The app: `UNKNOWN`; the second `PAY` with the same key; the invariant is violated           | Unknown |
-| 5     | `late-debit`              | `no-limit-slow-ledger` | `our-posted`        | The ledger lines of payment 5; `LOOK`, `BALANCE` 380.00 EUR                                 | 380.00  |
-| 6     | `limit`                   | `shed-slow-ledger`     | `start`             | Payments 1 to 4; the chip reads `IN LINE 2`; the first `TRY LATER`. The predict question    | Sending |
-| 7     | `refused`                 | `shed-slow-ledger`     | `our-refused`       | `TRY LATER` to the app of payment 5; no `DEBIT`. The inspector                              | Failed  |
-| 8     | `accepted`                | `shed-slow-ledger`     | `our-refused-shown` | The app: `REJECTED`; the other refusals; the `DONE` of each accepted payment                | Failed  |
-| 9     | `not-charged`             | `shed-slow-ledger`     | `look-sent`         | `LOOK`, `BALANCE` 500.00 EUR                                                                | 500.00  |
-| 10    | `reads-first`             | `shed-reads-first`     | `start`             | 6 `LOOK`; the chip reads `IN LINE 2`; `TRY LATER` for the later reads. The predict question | none    |
-| 11    | `payments-refused`        | `shed-reads-first`     | `our-sent`          | 3 `PAY`, 3 `TRY LATER`                                                                      | Failed  |
-| 12    | `options`                 | `shed-reads-first`     | `our-sent`          | Still                                                                                       | none    |
-| 13    | `old-balance`             | `shed-payments-first`  | `start`             | 6 `LOOK`, 6 `OLD BALANCE` at once; the line is empty                                        | none    |
-| 14    | `payments-first`          | `shed-payments-first`  | `our-sent`          | 3 `PAY`, 3 `DEBIT`, 3 `DONE`; `LOOK`, `OLD BALANCE` 380.00 EUR                              | Done    |
-| 15    | `job`                     | `job-backpressure`     | `start`             | The first `POST` of the payroll job                                                         | none    |
-| 16    | `job-waits`               | `job-backpressure`     | `job-waits`         | The job waits. Then one `POST` for each `DONE`; no `TRY LATER`                              | none    |
-| 17    | `when-not`                | `job-backpressure`     | `job-waits`         | Still                                                                                       | none    |
-| 18-22 | `audit`, the decide steps | `shed-slow-ledger`     | `look-sent`         | Stills                                                                                      | none    |
+| #     | Step                      | Scenario               | Marker              | Shows                                                                                | Phone   |
+| ----- | ------------------------- | ---------------------- | ------------------- | ------------------------------------------------------------------------------------ | ------- |
+| 1     | `stakes`                  | `quiet`                | `start`             | Payment 1: `PAY` 120.00 EUR, `DEBIT`, the ledger lines, `OK`                         | 500.00  |
+| 2     | `good-day`                | `quiet`                | `our-sent`          | Payment 2; the chip reads `IN LINE 1` at most; `LOOK`, `BALANCE` 380.00 EUR          | 380.00  |
+| 3     | `payday`                  | `no-limit-slow-ledger` | `start`             | 6 `PAY` in 60 ms; the chip goes up to `IN LINE 5`. The predict question              | Sending |
+| 4     | `unknown`                 | `no-limit-slow-ledger` | `first-answered`    | 3 `DONE` in time; the app: `UNKNOWN`; the second `PAY`; the invariant is violated    | Unknown |
+| 5     | `late-debit`              | `no-limit-slow-ledger` | `our-posted`        | The ledger lines of payment 5; `LOOK`, `BALANCE` 380.00 EUR                          | 380.00  |
+| 6     | `limit`                   | `shed-slow-ledger`     | `start`             | Payments 1 to 4; the chip reads `IN LINE 2`. The predict question                    | none    |
+| 7     | `refused`                 | `shed-slow-ledger`     | `refused`           | 2 `TRY LATER`, to payments 4 and 5; no `DEBIT`. The inspector                        | Failed  |
+| 8     | `accepted`                | `shed-slow-ledger`     | `our-refused-shown` | The app: `REJECTED`; the last refusal; the `DONE` of each accepted payment           | Failed  |
+| 9     | `not-charged`             | `shed-slow-ledger`     | `look-sent`         | `LOOK`, `BALANCE` 500.00 EUR                                                         | 500.00  |
+| 10    | `reads-first`             | `shed-reads-first`     | `start`             | 3 `LOOK`; the chip reads `IN LINE 2`. The predict question                           | none    |
+| 11    | `payments-refused`        | `shed-reads-first`     | `our-sent`          | `PAY`, `TRY LATER`; then the 3 `BALANCE`                                             | Failed  |
+| 12    | `options`                 | `shed-reads-first`     | `our-sent`          | Still                                                                                | Failed  |
+| 13    | `old-balance`             | `shed-payments-first`  | `start`             | 3 `LOOK`, 3 `OLD BALANCE` at once; the line is empty                                 | none    |
+| 14    | `payments-first`          | `shed-payments-first`  | `our-sent`          | `PAY`, `DEBIT`, `DONE`; `LOOK`, `OLD BALANCE` 380.00 EUR                             | Paid    |
+| 15    | `job`                     | `job-backpressure`     | `start`             | The first 2 `POST` of the payroll job                                                | none    |
+| 16    | `job-waits`               | `job-backpressure`     | `job-waits`         | The third `POST`, then the job waits. The last `POST` after a `DONE`; no `TRY LATER` | none    |
+| 17    | `when-not`                | `job-backpressure`     | `job-waits`         | Still                                                                                | none    |
+| 18-22 | `audit`, the decide steps | `shed-slow-ledger`     | `look-sent`         | Stills                                                                               | 500.00  |
 
 - Focal element: the chip of the Payments service at steps 2, 3, 6 and 10; the app at steps 4 and 8; the `TRY LATER` at steps 7 and 11; the ledger at steps 1, 5 and 9.
 - State colours (PAL-8): 2 at most in a step. In-flight for a packet, and Failed for `UNKNOWN`, `TRY LATER` or a violated invariant row.
-- Steps 1, 3, 8 and 16 have the most messages. If one has more than the player permits (PERF-1, 400 elements), the wiring divides it at a marker of the model, as E5 does. Step 16 can divide at `job-next`.
+- The largest count of scene elements in a step is 277 (PERF-1: 400).
 - The inspector is on at step 7 only (question 2 of the authoring guide). The message is the refusal: `status` 503 and `Retry-After`.
-- The full play must take 90 s or less at 1x. The wiring prints the time.
+- The full play takes 88 s at 1x. The limit is 90 s.
 
 ## Reduced motion and small screens
 
 - Reading order (A11Y-11): Mobile app; Payments service, Payroll job; Core banking ledger.
-- At 375 px the window is 520 by 442 scene px. One window holds the service and the full ledger: 352 by 368 px. The app and the service are 240 px high, so one window holds these 2 also.
-- At 375 px one window cannot hold the service and the payroll job: the rail is 312 px long. The window follows the `POSTING` (RSP-6).
+- At 375 px the window is 520 by 442 scene px. One window holds the service and the full ledger: 352 by 384 px. The app and the service are 264 px high, so one window holds these 2 also.
+- At 375 px one window cannot hold the service and the payroll job: the rail is 288 px long. The window follows the `POST` (RSP-6).
 - At 768 px the window has each box. At 1280 px the scene is whole.
 - In reduced motion each step shows its end state. So each card names the order of the events.
 
 ## Known gaps
 
-- **The model is not merged.** No golden trace proves a number of a card. The script has the numbers of the plan.
+- **The phone at step 4** shows "unknown" from the start of the step, before the timer runs out, until F PR 2 of batch 28 is in.
+- **At 320 px** step 1 ends with the `OK` slip in the middle of the window, and the last 16 px of the ledger are below it. The ledger is whole from 375 px on.
 - **No phone of a customer with an accepted payment.** The plan has "done" and 380.00 EUR for that customer in the fix. The model has one phone.
 - **`shed-payments-first` has no phone view of the old balance.** The card `old-balance` names the age. A `balance` screen with `as_of` needs an earlier event with the same amount in the run.
 - **A queue between the job and the service** is not in the scene. The cloud rows name it as a different design.
-- **The phone at steps 1, 3 and 6** shows "Sending" before our customer sends: payment 5 leaves later in the step.
+- **The phone at step 3** shows "Sending" before our customer sends: payment 5 leaves later in the step.
 
 ## Captures
 
-None. The wiring puts each step at 375 and 1280 px, Compare mode and full screen into `/mnt/project-files/batch28/e3/`.
+Each step at 320, 375, 768, 1280 and 3840 px, Compare mode and full screen: `/mnt/project-files/batch28/e3/`.

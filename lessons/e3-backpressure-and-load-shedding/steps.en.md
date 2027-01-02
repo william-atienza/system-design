@@ -8,15 +8,15 @@ The wallet has 500.00 EUR. Core banking posts a debit in 40 ms.
 
 ## good-day: The naive design: a line with no limit
 
-A request that the service cannot start waits in a line. The line has no limit. 6 customers pay 120.00 EUR each, and the line never has more than 1 request. Each app waits 300 ms for a reply: its timeout (lesson A2). Each reply comes in time. Our customer has 380.00 EUR.
+A request that the service cannot start waits in a line. The line has no limit. 2 customers pay 120.00 EUR each, and the line never has more than 1 request. Each app waits 300 ms for a reply: its timeout (lesson A2). Each reply comes in time. Our customer has 380.00 EUR.
 
 ## payday: Payday: core banking is slow
 
-On payday morning, core banking takes 200 ms for each debit. 9 payments arrive in 100 ms. The service accepts each one, so the line grows to 8 requests.
+On payday morning, core banking takes 100 ms for each debit. 6 payments arrive in 60 ms. The service accepts each one, so the line grows to 5 requests.
 
 ## unknown: Payment 5 has no reply in time
 
-Payment 5 waits in the line for more than 300 ms. The timer of the app runs out, and the app shows "unknown". The app retries with the same idempotency key (lesson B1). This breaks "Each accepted payment gets its reply before the timeout".
+Payments 1 to 3 get their replies in time. Payment 5 waits for more than 300 ms. The timer of the app runs out, and the app shows "unknown". It retries with the same idempotency key (lesson B1). Payments 4 to 6 are late. This breaks "Each accepted payment gets its reply before the timeout".
 
 ## late-debit: The debit posts later, with no message
 
@@ -24,11 +24,11 @@ Later, core banking posts the debit of payment 5. The key prevents a second debi
 
 ## limit: The fix: a line with a limit
 
-The line has a limit of 2 requests. Core banking takes 200 ms for each debit, and 9 payments arrive in 100 ms. The service accepts a payment only if the line has room.
+The line has a limit of 2 requests. Core banking takes 100 ms for each debit, and 6 payments arrive in 60 ms. The service accepts a payment only if the line has room.
 
 ## refused: The service refuses at once, before a debit
 
-Payment 5 finds the line full. The service refuses it at once, before a debit. The reply says "try later" and gives a wait time. Over HTTP, a common form is status 503 with a Retry-After header. This is load shedding: the service refuses the work that it cannot do in time.
+Payments 4 and 5 find the line full. The service refuses each one at once, before a debit. The reply says "try later" and gives a wait time. Over HTTP, a common form is status 503 with a Retry-After header. This is load shedding: the service refuses the work that it cannot do in time.
 
 ## accepted: Each accepted payment gets its reply in time
 
@@ -40,11 +40,11 @@ Our customer looks at the balance: 500.00 EUR. The message was true, because the
 
 ## reads-first: The limit of the fix: one line for all requests
 
-Balance reads and payments use one line. On payday, 6 balance reads arrive first. The first reads fill the line, and the service refuses the others. Then 3 payments arrive.
+Balance reads and payments use one line. On payday, 3 balance reads arrive first. Core banking does the first read, and the other 2 fill the line. Then a payment arrives.
 
-## payments-refused: The service refuses 3 payments
+## payments-refused: The service refuses the payment
 
-The line has no room, so the service refuses the 3 payments. A limit protects the service. It does not select the important work: you must do that.
+The line has no room, so the service refuses the payment. A limit protects the service. It does not select the important work: you must do that.
 
 ## options: 4 ways to treat a full service
 
@@ -57,19 +57,19 @@ The line has no room, so the service refuses the 3 payments. A limit protects th
 
 ## old-balance: Payments first: a read takes no place in the line
 
-Here a balance read takes no place in the line. The service replies at once with the balance that it keeps. That value can be old, so the app shows its age (lesson C4). The 6 reads leave the line free.
+Here a balance read takes no place in the line. The service replies at once with the balance that it keeps. That value can be old, so the app shows its age (lesson C4). The 3 reads leave the line free.
 
-## payments-first: The service does each payment
+## payments-first: The service does the payment
 
-The 3 payments find room. The service does each one, and each reply comes before the timeout. "Payments first" is a business decision: a balance read can be the step before a payment.
+The payment finds room. The service sends the debit at once, and the reply comes before the timeout. "Payments first" is a business decision: a balance read can be the step before a payment.
 
 ## job: A sender that you can slow
 
-The payroll job of the bank sends 9 postings. A refusal is wrong here: the job must not lose a posting. But the bank owns this sender, so the service can slow it.
+The payroll job of the bank sends 4 postings. A refusal is wrong here: the job must not lose a posting. But the bank owns this sender, so the service can slow it.
 
 ## job-waits: Backpressure: the job waits for room
 
-With backpressure, the job sends the next posting only when the service has room. The service refuses nothing, and the line stays in its limit. Core banking posts each of the 9 postings. The cost: the job takes longer.
+With backpressure, the job sends the next posting only when the service has room. The service refuses nothing, and the line stays in its limit. Core banking posts each of the 4 postings. The cost: the job takes longer.
 
 ## when-not: When a limit and a refusal are not sufficient
 
@@ -115,7 +115,7 @@ Core banking is slow for 1 hour. Refuse payments, make the line longer, or appro
 
 ## Predict
 
-- payday: 9 payments arrive, and core banking is slow. What does customer 5 see?
+- payday: 6 payments arrive, and core banking is slow. What does customer 5 see?
   - done: "Done": the line keeps each request.
   - failed: "Failed": the service refuses the payment.
   - unknown: "Unknown": no reply comes in 300 ms.

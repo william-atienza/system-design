@@ -45,10 +45,12 @@
     "lead": "LEAD",
     "line": "LINE",
     "load": "LOAD",
+    "look": "LOOK",
     "miss": "MISS",
     "no": "NO",
     "ok": "OK",
     "old": "OLD",
+    "old-balance": "OLD BALANCE",
     "paid": "PAID",
     "pay": "PAY",
     "ping": "PING",
@@ -70,6 +72,7 @@
     "set-if-absent": "SET IF ABSENT",
     "total": "TOTAL",
     "transfer": "TRANSFER",
+    "try-later": "TRY LATER",
     "void": "VOID",
     "yes": "YES"
   }

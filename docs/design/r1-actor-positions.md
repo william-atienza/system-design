@@ -608,3 +608,21 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 - **RP-94** Each table has one row. The ledger names its columns, `credits` and `balance`, and the broker names `amount` and `sent`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 
 The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.
+
+## Lessons on the backpressure model
+
+E3 plays the backpressure model (P1-101). It has four actors. Each row here is new; no row or rule above changes. The places are those of the built page.
+
+| Actor id   | Name on the node    | Icon               | Zone     | Kind            | Centre x, y | Box at its tallest         | Used by |
+| ---------- | ------------------- | ------------------ | -------- | --------------- | ----------- | -------------------------- | ------- |
+| `app`      | Mobile app          | `mobile-app`       | customer | node            | 280, 64     | x 144 to 416, y 32 to 96   | E3      |
+| `payments` | Payments service    | `payments-service` | services | node            | 280, 264    | x 144 to 416, y 232 to 296 | E3      |
+| `payroll`  | Payroll job         | `scheduler`        | services | node            | 840, 264    | x 704 to 976, y 232 to 296 | E3      |
+| `ledger`   | Core banking ledger | `ledger`           | data     | ledger, 4 lines | 280, 520    | x 104 to 456, y 424 to 616 | E3      |
+
+- **RP-96** The app, the service and the ledger are one column, and the payroll job is in the row of the service. So the 3 pairs of rails are straight. Each box is between x 104 and x 976, and the window at 768 px is 997 px wide.
+- **RP-97** The column is at x 280. At 375 px a still shows the scene from its left side, so the app and the service are whole there.
+- **RP-98** The service and the full ledger are 384 px high together, and the app and the service are 232 px. At 375 px the window is about 400 px high with 2 invariant rows, so it holds each of the 2 groups. The top of the ledger is 360 px below the top of the window with the app. So no edge of the window cuts the chip `SLOW` (RSP-10).
+- **RP-99** The payroll job is only in its own run, and the app is not in that run (CMP-4).
+
+The [E3 scene](scenes/e3-backpressure-and-load-shedding.md) has the edges and the reason for each place.

@@ -37,7 +37,8 @@ function goldens(): [string, Trace][] {
 }
 
 /**
- * The trace version that each lesson's goldens say, by lesson folder. A trace says the lowest
+ * The trace version that each lesson's goldens say, by lesson folder, or by folder and run
+ * where the runs are different. A trace says the lowest
  * version that has what it uses: 1.1 for a quantity amount, 1.2 for an at-most bound, 1.3 for
  * message content. A new lesson adds one line. A folder that is not here must say 1.0.
  */
@@ -58,6 +59,10 @@ const goldenVersions = new Map<string, string>([
   ['d7-data-formats', '1.1'],
   ['e2-rate-limiting-open-banking', '1.1'],
   ['e1-circuit-breaker-bulkhead', '1.1'],
+  // A refusal has message content, and the other runs of E3 have no refusal.
+  ['e3-backpressure-and-load-shedding', '1.1'],
+  ['e3-backpressure-and-load-shedding/shed-reads-first', '1.3'],
+  ['e3-backpressure-and-load-shedding/shed-slow-ledger', '1.3'],
   ['e5-stand-in-processing', '1.1'],
   ['g1-reconciliation', '1.1'],
   ['g3-active-passive-disaster-recovery', '1.2'],
@@ -88,7 +93,9 @@ void test('every trace written before 1.1 still checks and schedules', () => {
   assert.ok(all.length >= 10, `found ${String(all.length)} goldens`);
   for (const [name, trace] of all) {
     const folder = name.slice(0, name.indexOf('/'));
-    assert.equal(trace.schema_version, goldenVersions.get(folder) ?? '1.0', name);
+    const run = `${folder}/${name.slice(name.lastIndexOf('/') + 1).replace(/\..*$/, '')}`;
+    const version = goldenVersions.get(run) ?? goldenVersions.get(folder) ?? '1.0';
+    assert.equal(trace.schema_version, version, name);
     assert.doesNotThrow(() => checkTrace(trace), name);
   }
   for (const name of traceExamples()) {
