@@ -59,7 +59,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [B3]: [
     'accounts', 'app', 'online-banking', 'payments', 'payments', 'payments', 'accounts',
     'payments', 'payments', 'app', 'accounts', 'payments', 'payments', 'accounts', null,
-    'accounts', 'payments', 'payments', 'accounts', null, 'app', 'accounts',
+    'accounts', 'payments', 'payments', 'accounts', null, 'app', 'online-banking',
   ],
   // The still `options` is null. The last run is `hold-late-capture`.
   // prettier-ignore
@@ -90,14 +90,16 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     'ledger', 'app', 'cache', 'app', 'app', null, 'ledger',
     'gateway', 'app', 'gateway', 'app', null,
   ],
+  // At 320 px the window cannot hold the ledger and the service that fails (steps 3 and 6).
   // prettier-ignore
   [D1]: [
-    'payments', 'broker', 'ledger', null, null, 'ledger', 'relay', 'notifications', 'broker',
+    'payments', 'broker', { 375: 'ledger', 320: 'payments' }, null, null,
+    { 375: 'ledger', 320: 'payments' }, 'relay', 'notifications', 'broker',
     'broker', 'notifications', 'broker', null, null, 'relay', 'broker',
   ],
   // prettier-ignore
   [D3]: [
-    'sender', 'app', 'transfers', 'transfers', 'saga-log', 'app', null, null, 'transfers', 'app',
+    'sender', 'app', 'transfers', 'transfers', 'transfers', 'app', null, null, 'transfers', 'app',
     null, 'receiver', 'receiver', 'transfers', null, 'sender', 'saga-log', 'packet:m7', 'saga-log',
   ],
   // The stills `costs`, `which` and `when-not` are null. The last run is `queue-discard`.
@@ -113,7 +115,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   // prettier-ignore
   [D4]: [
     'app', 'ledger', 'app', 'notifications', 'ledger', 'app', 'ledger', 'notifications', 'wallet',
-    'app', 'inbox', 'app', null, 'broker', 'inbox', 'ledger', 'app', null,
+    'app', 'wallet', 'app', null, 'broker', 'inbox', 'ledger', 'app', null,
   ],
   // The stills `conditions`, `costs`, `places` and `limits` are null. The last run is `old-events`.
   // prettier-ignore
@@ -128,7 +130,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   ],
   // prettier-ignore
   [E2]: [
-    'third-party', 'bank-app', 'bank-app', 'api', 'third-party', 'bank-app', null, 'api',
+    'third-party', 'bank-app', 'limits', 'api', 'third-party', 'limits', null, 'api',
     'third-party', null, null, null, null, 'bank-app', 'third-party',
   ],
   // The stills `options` and `when-not` are null. The last run is `job-backpressure`.
@@ -355,6 +357,24 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     expect((await cut(page, '.ls-edge__badge.ls-role--failed')).faults).toEqual([]);
   });
 }
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  for (const [name, url, at, node] of [
+    ['D3 step 5', D3, 5, 'transfers'],
+    ['D4 step 11', D4, 11, 'wallet'],
+  ] as const)
+    test(`${name} at 375 px: CRASHED is whole at its end, ${motion} (CAM-14)`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      await open(page, url, 375);
+      await seek(page, at - 1);
+      await step(page);
+      await rest(page);
+      await expect(page.locator(`.ls-scene [data-id="chip:${node}"]`)).toContainText('CRASHED');
+      // In reduced motion the edge can cut the tag of an earlier message (CAM-14), but not a chip.
+      const parts = motion === 'reduce' ? '.ls-chip' : undefined;
+      expect((await cut(page, parts)).faults).toEqual([]);
+      expect(await outside(page, node)).toBeLessThanOrEqual(0.5);
+    });
 
 for (const motion of ['no-preference', 'reduce'] as const)
   test(`B2 at 375 px: CRASHED is whole, with the table, ${motion} (CAM-14)`, async ({ page }) => {

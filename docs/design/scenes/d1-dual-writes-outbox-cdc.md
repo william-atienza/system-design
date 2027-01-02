@@ -282,6 +282,7 @@ In reduced motion nothing changes position, and no animation is longer than 120 
 5. **Closed: the cell `2 messages` was cut at scale 0.72.** The table now gives a column that would cut a text the free width of the others (NEP-13).
 6. **Closed: the key tag of a `ROW` at rest was cut at scale 0.72.** The Relay is now at y 576, and both tags are inside the scene.
 7. **At 320 px the key tag of `publish-lost` is 28 px over the window edge.** At 375 px each tag is whole.
+8. **At 320 px steps 3 and 6 end on Payments service, with `CRASHED`.** The window cannot hold the ledger with it (CAM-14), so the two postings of the step are outside it. The card names them. At 375 px the window holds both boxes.
 
 ### Reading order and accessible names
 

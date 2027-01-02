@@ -21,7 +21,7 @@ import type { MotionSpec } from '../../src/render/renderer.ts';
 import { FakeDocument, FakeElement, normalise } from './fake-dom.ts';
 import { cases, frameAt, transitionAt } from './cases.ts';
 import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
-import { createReducedDriver, REDUCED_MAX_MS } from '../../src/a11y/reduced-driver.ts';
+import { createReducedDriver, reduceSpecs, REDUCED_MAX_MS } from '../../src/a11y/reduced-driver.ts';
 import type { AnimationDriver } from '../../src/anim/driver.ts';
 import { FakeTimeline } from '../helpers.ts';
 
@@ -68,9 +68,13 @@ function fakeEffects(): EffectBuilder & { built: number; played: number } {
   return builder;
 }
 
+/** Start one animation, as the driver does: with the keyframes of its spec, and not a copy. */
+const start = (s: MotionSpec): AnimationHandle =>
+  s.target.animate(s.keyframes as MotionKeyframe[], { ...s.timing, fill: 'both' });
+
 /** The live tree, then every animation each element was given, by element id, in order. */
 function snapshot(m: Mount, specs: readonly MotionSpec[]): string {
-  for (const s of specs) s.target.animate([...s.keyframes], { ...s.timing, fill: 'both' });
+  for (const s of specs) start(s);
   const played: string[] = [];
   const walk = (el: FakeElement): void => {
     if (el.played.length > 0)
@@ -202,8 +206,8 @@ void test('with an effect builder a preparation has four units; on demand nothin
   // A target plays its effect once; asked again, it falls back to el.animate.
   const first = specs[0];
   assert.ok(first);
-  first.target.animate([...first.keyframes], { ...first.timing, fill: 'both' });
-  first.target.animate([...first.keyframes], { ...first.timing, fill: 'both' });
+  start(first);
+  start(first);
   assert.equal(effects.played, 1);
   // Staged on demand (no preparation), the builder is not used.
   const built = effects.built;
@@ -421,7 +425,7 @@ void test('full motion: the WAAPI driver plays every prepared effect (the commit
   assert.equal(effectsPlayed, animations);
 });
 
-void test('a prepared effect is played only for the keyframes and options it was built from', () => {
+void test('a prepared effect is played only for the keyframes it was built from, and not for a copy', () => {
   const b1 = cases().find((c) => c.name === 'b1');
   assert.ok(b1);
   const probe = mount();
@@ -439,16 +443,11 @@ void test('a prepared effect is played only for the keyframes and options it was
   while (prepared.advance());
   const [first] = m.renderer.stage(tr, prepared);
   assert.ok(first);
-  const options = { ...first.timing, fill: 'both' as const };
-  // Another duration, easing or keyframe list: el.animate with what was asked.
-  first.target.animate([...first.keyframes], { ...options, duration: options.duration + 1 });
-  first.target.animate([...first.keyframes], { ...options, easing: 'steps(2)' });
-  first.target.animate([{ opacity: 0 }, { opacity: 1 }], options);
+  // A driver that changes the keyframes or the timing makes new keyframes (reduced-driver.ts).
+  for (const s of reduceSpecs([first])) start(s);
+  start({ ...first, keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+  start({ ...first, keyframes: [...first.keyframes] });
   assert.equal(effects.played, 0);
-  // The same values in new objects: the effect.
-  first.target.animate(
-    first.keyframes.map((k) => ({ ...k })),
-    options,
-  );
+  start(first);
   assert.equal(effects.played, 1);
 });
