@@ -1,5 +1,5 @@
 // Shared assertions for a published lesson page (P1-18), in real Chromium. The page specs of B3,
-// B5, B7, C1, C2, C4, D1, D2, D3, D4, D7, E1, E2, E5, G1, G3 and G4 call `lessonPageTests` with their lesson's own expectations,
+// B5, B7, C1, C2, C3, C4, D1, D2, D3, D4, D7, E1, E2, E5, G1, G3 and G4 call `lessonPageTests` with their lesson's own expectations,
 // written out by hand, so a change to the lesson file that moves a step, a run, a stage or an invariant fails here.
 //
 // The page shows the `unreviewed` badge and makes no request. Each part plays its own run, and the
@@ -36,6 +36,8 @@ export interface LessonPage extends Omit<Companions, 'steps'> {
   /** What a violated row says, at a step: the measured and the expected value. */
   discrepancy: readonly [step: string, row: 0 | 1, line: string];
   compare: {
+    /** The name of the naive design at the left, where the lesson gives it one of its own. */
+    left?: string;
     /** From each of these steps on, the rows of the naive design at the left. */
     naive: readonly (readonly [step: string, rows: Rows])[];
     /** The design at the right of each step of part 5, and its rows. The fix is at the left. */
@@ -205,7 +207,7 @@ export function lessonPageTests(c: LessonPage): void {
         const pair: readonly (readonly [string, Rows])[] = alternative
           ? [c.compare.first ?? ['Fixed design', base], alternative]
           : [
-              ['Naive design', naive],
+              [c.compare.left ?? 'Naive design', naive],
               ['Fixed design', base],
             ];
         for (const [n, [name, rows]] of pair.entries()) {

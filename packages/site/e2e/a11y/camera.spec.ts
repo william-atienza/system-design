@@ -17,6 +17,7 @@ const B5 = '/en/lessons/b5-holds-and-available-balance/';
 const B7 = '/en/lessons/b7-decimals-and-rounding-in-ledgers/';
 const C1 = '/en/lessons/c1-replication-and-rpo/';
 const C2 = '/en/lessons/c2-consistency-for-balances/';
+const C3 = '/en/lessons/c3-partitioning-accounts-and-hot-keys/';
 const C4 = '/en/lessons/c4-caching-what-must-never-be-cached/';
 const D1 = '/en/lessons/d1-dual-writes-outbox-cdc/';
 const D2 = '/en/lessons/d2-queues-and-logs/';
@@ -81,6 +82,18 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [C2]: [
     'primary', 'app', 'app', 'app', 'primary', 'app', 'app', 'app', 'replica', 'app', 'app',
     null, 'app',
+  ],
+  // The still `costs` is null. The last run is `payout-after-sweep`.
+  // At 320 px one window cannot hold the service and the hot partition, so the steps with the last
+  // `POSTED` and with the payout end on the service.
+  // prettier-ignore
+  [C3]: [
+    'partition-2', 'partition-3', 'app', 'partition-3', 'partition-3',
+    { 375: 'partition-3', 320: 'payments' }, 'partition-3', 'partition-3', 'app',
+    'partitions-1-to-3', 'partitions-1-to-3', 'app',
+    { 375: 'partitions-1-to-3', 320: 'payments' }, 'partition-3', 'payments', null,
+    'partition-3',
+    { 375: 'partition-3', 320: 'payments' },
   ],
   // The stills `options` and `other-customers` are null. The last run is `gateway-key-cache`.
   // prettier-ignore

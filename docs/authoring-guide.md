@@ -357,7 +357,7 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | hit                | the cache has the value that a request asks for                      | cache match                        |
 | miss               | the cache does not have the value that a request asks for            | fault, not found                   |
 | fill (a cache)     | to write a value from the ledger into the cache                      | load, warm, populate               |
-| hot key            | a key that many requests read at one time                            | popular key, hotspot               |
+| hot key            | a key that many requests read or write at one time                   | popular key, hotspot               |
 | herd               | many requests that reach the ledger together, because keys expire    | stampede, avalanche                |
 | in line            | a request waits at the ledger, because the ledger does other work    | queued, backlog                    |
 | interceptor        | code of the gateway that runs before each request                    | middleware, hook                   |
@@ -365,6 +365,10 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | copy               | a request that comes again with the same idempotency key             | repeat                             |
 | inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
+| partition (data)   | one part of a database, with a part of the accounts                  | shard, node                        |
+| sub-account        | one of the rows that a hot account is divided into; also "part"      | shard, bucket, split               |
+| sweep              | to move the balance of each part to the main row, as ledger entries  | roll up, consolidate               |
+| payout             | the bank pays the balance of a merchant to that merchant             | settlement, withdrawal             |
 
 Add a word in the same pull request as the first text that uses it.
 

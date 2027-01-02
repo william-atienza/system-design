@@ -33,6 +33,7 @@ const SCHEDULER = { aws: 'EventBridge', azure: 'Azure Functions', gcp: 'Cloud Sc
 const CACHE = { aws: 'ElastiCache', azure: 'Azure Managed Redis', gcp: 'Memorystore' };
 const LEASE = { aws: 'DynamoDB', azure: 'Blob Storage', gcp: 'Cloud Storage' };
 const COPY = { ...DATABASE, aws: 'Aurora Global DB' };
+const PARTITIONED = { aws: 'DynamoDB', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
 const WRITE = { aws: 'Aurora DSQL', azure: 'Azure Cosmos DB', gcp: 'Spanner' };
 /** The provider icon of each service (ADR-018), written by hand. Google Cloud has none for now. */
 const ICONS: Readonly<Record<string, string>> = {
@@ -200,6 +201,22 @@ const LESSONS = [
       azure:
         'Azure SQL Database: no setting makes a replica reply LATE, so the service must compare the version of the row.',
       gcp: 'Cloud SQL: no setting makes a replica reply LATE, so the service must compare the version of the row.',
+    },
+  },
+  {
+    url: '/en/lessons/c3-partitioning-accounts-and-hot-keys/',
+    boxes: { 'Partition 1': PARTITIONED, 'Partition 2': PARTITIONED, 'Partition 3': PARTITIONED },
+    // The run with 6 partitions has other boxes.
+    later: {
+      open: 'six-partitions',
+      boxes: { 'Partitions 1 to 3': PARTITIONED, 'Partitions 4 to 6': PARTITIONED },
+    },
+    sentence: {
+      step: 'one-row',
+      aws: 'DynamoDB: transactions that write one row at one time are in conflict. DynamoDB cancels one, and your code retries it.',
+      azure:
+        'Azure Cosmos DB: the hot partition replies with status 429, also when the rate of the container is low.',
+      gcp: 'Spanner: 2 writes of one row are in conflict. One waits, or Spanner aborts one and the client retries it.',
     },
   },
   {

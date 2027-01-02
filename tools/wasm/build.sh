@@ -10,6 +10,7 @@
 #   module-b3  the isolation model (P1-04), lesson B3 only
 #   module-b5  the holds model (P1-39), lesson B5 only
 #   module-c   the replication and consistency models (P1-36) and the caching model (P1-38)
+#   module-c3  the partitioning model (P1-38), lesson C3 only
 #   module-d   the outbox (P1-05), saga (P1-06), event format (P1-270) and queue and log (P1-100)
 #              models
 #   module-d4  the inbox model (P1-100), lesson D4 only
@@ -20,7 +21,7 @@
 # runs the bundle on the committed fixtures and compares the bytes with the native output.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-modules=(toy module-a module-b module-b3 module-b5 module-c module-d module-d4 module-e module-g)
+modules=(toy module-a module-b module-b3 module-b5 module-c module-c3 module-d module-d4 module-e module-g)
 out=target/wasm
 mkdir -p "$out"
 # Remove a leftover temp file if a step fails; after a successful `mv` there is nothing to remove.

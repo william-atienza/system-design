@@ -1,0 +1,15 @@
+---
+source: crates/sim-models/tests/partitioning.rs
+expression: render(&payout_one_part())
+---
+0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) payout-ready
+0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/1"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
+0 partition-1 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/2"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
+0 partition-2 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/3"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
+0 - Invariant(InvariantPayload { id: Slug("answer-in-time"), status: Holds, measured: Quantity { qty: 0, unit: Slug("payments") }, expected: Quantity { qty: 0, unit: Slug("payments") }, discrepancy: Quantity { qty: 0, unit: Slug("payments") } }) 
+0 - Invariant(InvariantPayload { id: Slug("merchant-total"), status: Holds, measured: WireMoney { minor: 108000, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 108000, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
+0 - Invariant(InvariantPayload { id: Slug("payout-covered"), status: Holds, measured: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, expected: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) }, discrepancy: WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) } }) 
+20 payments Send(SendPayload { msg: MsgId(Slug("m1")), op: Slug("payout"), reference: Some(Text("payout-1")), key: Some(Text("m7/1")), amount: Some(WireMoney { minor: 90000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) payout-sent
+24 partition-3 Receive(ReceivePayload { msg: MsgId(Slug("m1")), delayed_by: None, duplicate: false, reordered: false }) 
+64 partition-3 Send(SendPayload { msg: MsgId(Slug("m2")), op: Slug("refused"), reference: Some(Text("payout-1")), key: None, amount: Some(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) }), attempt: None, injected: false, duplicate_of: None }) payout-refused
+68 payments Receive(ReceivePayload { msg: MsgId(Slug("m2")), delayed_by: None, duplicate: false, reordered: false })
