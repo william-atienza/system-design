@@ -23,8 +23,14 @@ import { reuse } from './reuse.ts';
 import { codePoints, cut, h, t, type VNode } from './vtree.ts';
 
 /** A node's chip, placed from the node's size at the scene scale (NEP-7a). */
-export function nodeChip(ctx: DrawContext, node: NodeSpec, chip: Chip, id: string): VNode {
-  return drawChip(ctx, chip, px(ctx, nodeBox(node).width), px(ctx, NODE_HEIGHT), id);
+export function nodeChip(
+  ctx: DrawContext,
+  node: NodeSpec,
+  chip: Chip,
+  id: string,
+  hidden?: boolean,
+): VNode {
+  return drawChip(ctx, chip, px(ctx, nodeBox(node).width), px(ctx, NODE_HEIGHT), id, hidden);
 }
 
 /**
@@ -126,7 +132,11 @@ export function nodeName(ctx: DrawContext, node: NodeSpec, chip: Chip | null): s
 const contents = reuse<readonly VNode[]>();
 const nodes = reuse<VNode>();
 
-export function drawNode(ctx: DrawContext, node: NodeSpec, extraChips?: readonly VNode[]): VNode {
+export function drawNode(
+  ctx: DrawContext,
+  node: NodeSpec,
+  extraChips?: readonly (VNode | null)[],
+): VNode {
   const box = nodeBox(node);
   const id = `node:${node.id}`;
   const chip = ctx.state.nodes.get(node.id)?.chip ?? null;
@@ -246,13 +256,11 @@ function wholeNode(
   chip: Chip | null,
   lit: string | null,
   inside: readonly VNode[],
-  extraChips: readonly VNode[] = [],
+  extraChips?: readonly (VNode | null)[],
 ): VNode {
   const role = roleOf(chip);
-  const content = [...inside];
-  // The chip hangs over the outline and is drawn last.
-  if (chip) content.push(nodeChip(ctx, node, chip, chipId(node.id)));
-  content.push(...extraChips);
+  /** The node changes in this step. Its name says the state of each moment, so its chips do not. */
+  const turns = !!extraChips;
   // PAL-15: a double outline is a second 1 px line inside the first, 2 px apart (device px).
   const gap = DOUBLE_OUTLINE_GAP * ctx.sprite;
   return h(
@@ -275,7 +283,8 @@ function wholeNode(
       height: box.height,
     }),
     h('rect', { class: 'ls-node__box', width: box.width, height: box.height }),
-    role === 'compensating'
+    // The style sheet hides it in each other state. A node that changes in the step can need it then.
+    role === 'compensating' || turns
       ? h('rect', {
           class: 'ls-node__inner',
           x: gap,
@@ -284,6 +293,13 @@ function wholeNode(
           height: box.height - 2 * gap,
         })
       : null,
-    h('g', { class: 'ls-node__content', transform: spriteAt(ctx, 0, 0) }, ...content),
+    h(
+      'g',
+      { class: 'ls-node__content', transform: spriteAt(ctx, 0, 0) },
+      ...inside,
+      // The chip hangs over the outline and is drawn last.
+      chip && nodeChip(ctx, node, chip, chipId(node.id), turns),
+      ...(extraChips ?? []),
+    ),
   );
 }

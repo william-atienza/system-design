@@ -103,7 +103,8 @@ void test('an old row is hidden from a screen reader, and the row of the end is 
       const { tree } = stageTree(transitionAt(c.timeline, i), {});
       let hidden = 0;
       walk(tree, (n) => {
-        if (attr(n, 'aria-hidden') === 'true')
+        // The chips of a node that changes have their own test (state-at-event.test.ts).
+        if (attr(n, 'aria-hidden') === 'true' && !attr(n, 'data-id')?.includes('chip:'))
           walk(n, (k) => {
             const id = attr(k, 'data-id');
             if (id === undefined) return;

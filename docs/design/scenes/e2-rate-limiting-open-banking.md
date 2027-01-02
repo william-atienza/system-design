@@ -260,16 +260,17 @@ The card of `four-values` gives the four values of the reply. The row has two of
 
 ### Camera focus for each step
 
-Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. E2 has two end windows, and each one shows its nodes whole:
+Narrower than 864 px the camera shows a window (RSP-5). At 375 px it is 474 by 403 scene px. P1-18 measured the end of each step on the built page, in full and in reduced motion. The two agree. E2 has three end windows, and each one shows its nodes whole:
 
 | Window | Top-left | Shows whole                                   | Steps that end on it                                                           |
 | ------ | -------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| I      | 0, 0     | Mobile app and the API                        | `good-day`, `burst`, `own-bucket`, `same-rule`, and the stills                 |
+| I      | 0, 0     | Mobile app and the API                        | `good-day`, `same-rule`, and the stills                                        |
 | J      | 0, 135   | The API, the third party and both lower rails | `stakes`, `app-rejected`, `payments-stopped`, `app-allowed`, `refill`, `audit` |
+| K      | 419, 135 | Client limits                                 | `burst`, `own-bucket`                                                          |
 
-- No step ends on Client limits. In `app-rejected` and `app-allowed` the last change is the next request of the third party. The count is 0 before and after that request, so its row does not change. The learner drags the scene to see the table, and the cards give the counts in words.
+- In `app-rejected` and `app-allowed` the last change is the next request of the third party. The count is 0 before and after that request, so its row does not change. In these two steps the learner drags the scene to see the table, and the cards give the counts in words.
 - No step needs the pan of RSP-6: each rail pair fits one window with its two nodes.
-- `burst` and `own-bucket` end on the app, because its chip changes to `WAITING` last. The question of the step is about the app.
+- `burst` and `own-bucket` end on Client limits, with the count that the burst left. The chip of the app changes to `WAITING` last, but the app sends only in the next step, so the window does not go to it (CAM-14).
 - A step has 6 camera moves at most: `burst` and `own-bucket`.
 - At 864 px and wider (CAM-5), full motion shows `good-day`, `payments-stopped`, `refill` and `audit` at zoom 1.3. Each other step, and reduced motion, shows the whole scene.
 - The invariant strip, the predict question and the app pane are outside the viewport (LSN-3, CAM-13).

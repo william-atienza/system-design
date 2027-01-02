@@ -55,7 +55,7 @@ export interface SceneOptions {
 /** Extra elements a staging frame adds (crossfade twins and packets that appear in the step). */
 export interface Extras {
   readonly packets?: readonly { packet: PacketState; id: string }[];
-  readonly chips?: ReadonlyMap<string, readonly VNode[]>;
+  readonly chips?: ReadonlyMap<string, readonly (VNode | null)[]>;
   readonly rows?: readonly { readonly node: string; readonly row: VNode }[];
   /** The old rows of the crossfade twins, by store: tables size their columns over them too. */
   readonly twinRows?: ReadonlyMap<string, readonly RowState[]>;

@@ -1,6 +1,8 @@
 // The customer-app pane (P1-144, PANE-10 to PANE-13, PANE-18; markup: components/AppPane.astro).
 // Every view is already in the page. This shows the one of the current step on the player's
-// `step-start`, `seek` and `design` events, and says it politely once per change.
+// `step-start`, `seek` and `design` events, and says it politely once per change. In play, a view that
+// comes from an event of the step waits for that event (PANE-11): the page names the time
+// (lib/app-times.ts). Until then the phone shows what it had before, in the same run.
 //
 // - In the card's frame: a step that changes in play waits for the next frame of the document
 //   timeline, the frame source of the card (`cardFrame` of the element), and never runs in the commit frame
@@ -18,7 +20,9 @@ const el = document.querySelector<SdPlayerElement>(
 const live = pane?.querySelector('[data-app-live]');
 
 if (pane && el && live) {
-  const map = (pane.dataset['map'] ?? '').split(',');
+  const list = (key: string): string[] => (pane.dataset[key] ?? '').split(',');
+  const map = list('map');
+  const waits = list('wait');
   const view = (key: string): HTMLElement | null => pane.querySelector(`[data-v="${key}"]`);
   let on: HTMLElement | null = null;
   let said: HTMLElement | null = null;
@@ -32,9 +36,10 @@ if (pane && el && live) {
       live.textContent = on.dataset['live'] ?? '';
     }
   };
-  const show = (step: number): void => {
+  /** Show the view of `step`, or `key`: what the phone has until the event of the step. */
+  const show = (step: number, key?: string): void => {
     at = Math.max(step, 0);
-    const next = view(el.hasAttribute('data-compare') ? 'off' : (map[at] ?? '') || 'none');
+    const next = view(el.hasAttribute('data-compare') ? 'off' : (key ?? map[at] ?? 'none'));
     if (!next || next === on) return;
     // The view that goes fades out (`data-off`); one that went before it is done.
     pane.querySelector('[data-off]')?.removeAttribute('data-off');
@@ -46,12 +51,19 @@ if (pane && el && live) {
     say();
   };
   const inFrame = el.cardFrame();
-  for (const type of ['step-start', 'seek', 'design'])
+  for (const type of ['step-start', 'step-complete', 'seek', 'design'])
     el.addEventListener(`sd-${type}`, (e) => {
-      // Only a step that starts has an index. After the other two, the player is at the position.
+      // Only a step that starts or ends has an index. After the others, the player is at the position.
       const { index = el.player.position - 1 } = (e as CustomEvent<{ index?: number }>).detail;
+      // In reduced motion the view of the step's end shows at once.
+      const [key, time] =
+        (type === 'step-start' && el.player.motion === 'full' && waits[index]?.split(':')) || [];
       inFrame(() => {
-        show(index);
+        show(index, time && key);
+        if (time)
+          el.player.at(+time, () => {
+            show(index);
+          });
       });
     });
   el.addEventListener('sd-compare', () => {

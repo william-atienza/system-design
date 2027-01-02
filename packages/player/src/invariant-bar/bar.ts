@@ -183,10 +183,11 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
   };
 
   let rows: Row[] = [];
-  const draw = (): void => {
+  /** Draw the bar at the player's position, or once the events before `applied` have occurred. */
+  const show = (applied?: number): void => {
     const timeline = player.timeline;
     const { items, more: rest } = timeline
-      ? barState(timeline, player.position)
+      ? barState(timeline, player.position, applied)
       : { items: [], more: 0 };
     flag(root, 'hidden', items.length === 0);
     if (rows.length !== items.length) {
@@ -211,12 +212,24 @@ export function mountInvariantBar(options: InvariantBarOptions): InvariantBar {
     );
   };
 
+  const draw = (): void => {
+    show();
+  };
+
   const unsubscribe = [
     player.on('load', draw),
     player.on('seek', draw),
     player.on('step-complete', draw),
     // The next step may play another run: its rows must not keep the last run's violation.
     player.on('design', draw),
+    // A check changes at its event. The end of the step draws it again, for a step that has no clock.
+    player.on('step-start', ({ index }) => {
+      for (const i of player.timeline?.steps[index]?.intents ?? [])
+        if (i.kind === 'invariant')
+          player.at(i.start, () => {
+            show(i.seq + 1);
+          });
+    }),
   ];
   draw();
 

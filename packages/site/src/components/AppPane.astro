@@ -8,15 +8,17 @@
 // The whole pane is `hidden` until that script runs, so without script the page carries no live
 // pane and each step's text form reads in its item of the step list instead (PANE-14).
 //
-//   <AppPane lang={lang} model={appPane(lesson, lang)} />
+//   <AppPane lang={lang} model={appPane(lesson, lang)} waits={appWaits(...)} />
 //
 // A view's accessible text is its sentence of PANE-14, as visually hidden text beside the styled
 // words, which are `aria-hidden` (COM-13): no aria-label on a span or a div. The pane is a group
 // named by its heading and its tag with aria-labelledby (PANE-12). Nothing in it is a control
 // (PANE-8), so it adds no tab stop. `data-map` holds, for each step, the view the pane shows (an
-// index into the views, empty for "nothing has changed yet", PANE-10).
+// index into the views, "none" for "nothing has changed yet", PANE-10). `data-wait` holds, for each step
+// whose screen waits for its event, the view before it and the time in ms: "2:3230" (PANE-11).
 import { strings, type Locale } from '../i18n/index.ts';
 import type { AppPaneModel } from '../lib/app-pane.ts';
+import type { AppWait } from '../lib/app-times.ts';
 import Glyph from './Glyph.astro';
 // The pane's style sheet is linked from here, not imported as a module: a module import puts its
 // rules on every page that imports this component, and only a page that renders a pane needs them.
@@ -25,10 +27,12 @@ import paneStyles from '../styles/app-pane.css?url';
 interface Props {
   lang: Locale;
   model: AppPaneModel;
+  waits: readonly AppWait[];
 }
-const { lang, model } = Astro.props;
+const { lang, model, waits } = Astro.props;
 const s = strings(lang);
-const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',');
+const map = model.shown.map((v) => (v === undefined ? 'none' : String(v))).join(',');
+const wait = waits.map((w) => (w ? `${String(w.was ?? 'none')}:${String(w.at)}` : '')).join(',');
 ---
 
 <link rel="stylesheet" href={paneStyles} />
@@ -38,6 +42,7 @@ const map = model.shown.map((v) => (v === undefined ? '' : String(v))).join(',')
   aria-labelledby="app-pane-title app-pane-tag"
   data-app-pane
   data-map={map}
+  data-wait={wait}
   hidden
 >
   <div class="app-phone">

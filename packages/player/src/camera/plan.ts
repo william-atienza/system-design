@@ -127,7 +127,14 @@ export const shows = (f: Frame, view: Area, area: Area): boolean =>
 const fits = (f: Frame, area: Area, z = 1): boolean =>
   both((k) => area[k][1] - area[k][0] <= f.size[k] / z);
 
+/** Whether the two areas have a part in common. */
+const meet = (a: Area, b: Area): boolean => both((k) => a[k][0] < b[k][1] && b[k][0] < a[k][1]);
+
 const idOf = (target: string): string => target.split(/[:/#]/)[1] as string;
+
+/** The rail of a message: nothing for another scene id. */
+const railOf = (ctx: DrawContext, target: string) =>
+  ctx.spec.edges.find((e) => e.id === ctx.state.messages.get(idOf(target))?.edge);
 
 /** A message's slip and its tags at a place of its rail: nothing for another scene id. */
 const slip = (ctx: DrawContext, target: string, place: PacketPlace): Area[] => {
@@ -177,6 +184,8 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
   let free = 0;
   const hold = (...parts: Area[][]): Area => around(parts.flat(), margin);
   const room = (id: string): Area => hold(spot(ctx, id));
+  /** Whether a window can hold the two, with less than the usual space around them. */
+  const join = (a: Area, b: Area): boolean => fits(f, around([a, b], -margin));
   /** Show `seen`, which `want` and `must` place, unless the view shows it already. */
   const go = (start: number, end: number, want: Area, must = want, seen = want): void => {
     if (shows(f, view, seen)) return;
@@ -186,11 +195,21 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
   };
   /** What a window can have to follow. */
   const events = step.intents.filter((i) => still(i) || /travel|absorb|timeout/.test(i.kind));
+  const last = events.at(-1);
+  /**
+   * The change on which a step that ends with a change of state must end. A node that fails comes
+   * before each place that the window cannot hold with it. A node that starts to wait is for the
+   * next step, so the table that changed last stays.
+   */
+  const role = ctx.state.nodes.get(idOf(last?.target ?? ''))?.chip?.role;
+  const final = /failed|unknown/.test(role as string)
+    ? last
+    : role === 'waiting' && events.findLast((i) => /row|post|timeout/.test(i.kind));
   events.forEach((i, n) => {
     const { start, target, kind } = i;
     const end = start + i.duration;
     const early = Math.max(free, start - MOTION.settle);
-    const edge = ctx.spec.edges.find((e) => e.id === ctx.state.messages.get(idOf(target))?.edge);
+    const edge = railOf(ctx, target);
     if (kind === 'travel' && edge) {
       const source = spot(ctx, edge.from);
       const goal = spot(ctx, edge.to);
@@ -238,7 +257,9 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
       const next = rest.find((o) => !still(o));
       const brief =
         still(i) && (still(events[n - 1]) || (next && next.start < start + 2 * MOTION.settle));
-      const place = room(idOf(target));
+      const own = room(idOf(target));
+      const other = room(idOf((final || i).target));
+      const place = next || shows(f, view, own) || join(own, other) ? own : other;
       const middle = lookAt(f, 1, place);
       const [[x0, x1], y] = place;
       let must = place;
@@ -248,13 +269,11 @@ function track(ctx: DrawContext, f: Frame, step: TimelineStep, from: Area): Move
       // edge would cut.
       for (const { id } of ctx.spec.nodes) {
         const near = room(id);
-        const pair = around([must, near]);
         const turns = rest
           .slice(1)
           .some((o) => o.start < (next?.start ?? 1 / 0) && idOf(o.target) === id);
-        const meets = both((k) => middle[k][0] < near[k][1] && near[k][0] < middle[k][1]);
-        if ((turns || meets) && fits(f, around([pair], -margin))) {
-          must = pair;
+        if ((turns || meet(middle, near)) && join(must, near)) {
+          must = around([must, near]);
           if (turns) seen = around([seen, near]);
         }
       }
@@ -284,25 +303,22 @@ function shared(runs: readonly Run[], f: Frame, lit: readonly Area[]): Area {
   };
   const all = lit[0] ? room(lit) : home(f);
   /** In each run, the node that receives last, then the slip that it gets, with its tags. */
-  const ends = [spot, slip].map((of) =>
-    runs.flatMap(({ step, ctx }) => {
-      const last = step.intents.findLast((i) => i.kind === 'travel' && i.to !== 'mid');
-      const { target = '' } = last ?? {};
-      const edge = ctx.spec.edges.find((e) => e.id === ctx.state.messages.get(idOf(target))?.edge);
-      return of === slip ? slip(ctx, target, 'to') : spot(ctx, edge?.to ?? '');
-    }),
-  ) as [Area[], Area[]];
-  const [goal] = ends;
+  const ends = runs.map(({ step, ctx }) => {
+    const target =
+      step.intents.findLast((i) => i.kind === 'travel' && i.to !== 'mid')?.target ?? '';
+    return [spot(ctx, railOf(ctx, target)?.to ?? ''), slip(ctx, target, 'to')] as const;
+  });
+  const goal = ends.flatMap(([node]) => node);
   let must = goal[0]
-    ? ([room(ends.flat()), room(goal)].find((a) => fits(f, a)) ?? around(goal, CROP_PADDING))
+    ? ([room(ends.flat(2)), room(goal)].find((a) => fits(f, a)) ?? around(goal, CROP_PADDING))
     : lit[0] && all;
   let view = lookAt(f, 1, all, must || all);
   for (const { ctx } of runs)
     for (const node of ctx.spec.nodes) {
       const near = room([nodesArea([node])]);
       const pair = must ? around([must, near]) : near;
-      const meets = both((k) => view[k][0] < near[k][1] && near[k][0] < view[k][1]);
-      if (meets && !shows(f, view, near) && fits(f, pair)) view = lookAt(f, 1, all, (must = pair));
+      if (meet(view, near) && !shows(f, view, near) && fits(f, pair))
+        view = lookAt(f, 1, all, (must = pair));
     }
   return view;
 }

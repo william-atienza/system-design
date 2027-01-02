@@ -310,6 +310,17 @@ export class Player {
     this.#emitter.emit('speed', { speed });
   }
 
+  /**
+   * Call `run` when the step that plays now reaches `ms` (1x): a region then shows a state at its
+   * event. In reduced motion the scene has the end of the step from its start, so it calls
+   * `run` at once. A step that ends or is left before that time does not call it, so a region draws the end
+   * of a step too.
+   */
+  at(ms: number, run: () => void): void {
+    if (this.#motion === 'full') this.#active?.batch.at?.(ms, run);
+    else run();
+  }
+
   destroy(): void {
     this.#endFrame = null;
     this.#stopActive();
@@ -481,9 +492,16 @@ export class Player {
       this.#endFrame = null;
       const batch = this.#driver.play(specs, step.duration, this.#speed);
       accents.play?.(transition, batch, this.#renderer);
+      // Before the event: a region that hears it can wait for a time of this step (`at`).
+      const active = (this.#active = {
+        kind: 'step',
+        index,
+        batch,
+        pace: { active: 0, at: 0, rate: this.#speed },
+      });
       this.#emitter.emit('step-start', { index });
       this.#prefetchNext(index);
-      return { kind: 'step', index, batch, pace: { active: 0, at: 0, rate: this.#speed } };
+      return active;
     } catch (e) {
       this.#fail(e);
       return null;
@@ -558,7 +576,6 @@ export class Player {
         }
         active = this.#beginStep(this.#position);
         if (!active) return;
-        this.#active = active;
       } else if (active.batch.paused) {
         active.batch.resume();
         // Resumed mid-step: carry on preparing the next step, keeping what is built.

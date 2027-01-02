@@ -81,6 +81,11 @@ export interface AnimationBatch {
    * and is cancelled with it. The batch does not wait for it.
    */
   add?(handle: BatchPart): void;
+  /**
+   * Call `run` when the step has played for `ms` (1x). The wait pauses, changes speed and is
+   * cancelled with the batch. A driver that plays nothing has no `at`: the step ends at once.
+   */
+  at?(ms: number, run: () => void): void;
   /** How far the step has played, in step ms (1x), so a rate change can be accounted for. */
   readonly currentTime: number;
   /** true while paused. */

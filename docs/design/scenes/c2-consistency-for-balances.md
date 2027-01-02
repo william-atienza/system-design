@@ -64,7 +64,7 @@ The version that `READ` carries is a rule of the model and is not in the trace. 
 
 ## App view
 
-The phone shows what the app has at the end of each step (P1-144). A step with no view keeps the last view of its run.
+The phone shows what the app has at the end of each step (P1-144). In play, it changes when the answer arrives (PANE-11). A step with no view keeps the last view of its run.
 
 | Step                | The phone shows                                              |
 | ------------------- | ------------------------------------------------------------ |

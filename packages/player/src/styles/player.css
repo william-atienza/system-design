@@ -273,6 +273,9 @@ sd-player {
 .ls-node__inner {
   stroke-width: var(--ls-stroke-hair);
 }
+.ls-node:not(.ls-role--compensating) > .ls-node__inner {
+  display: none;
+}
 .ls-node__inner {
   fill: none;
   stroke: var(--ls-color-ink);
