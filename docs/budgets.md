@@ -36,12 +36,12 @@ WASM is measured by bundle and not through the page, because a lesson page does 
 Two CI jobs run the performance checks, for the same changes as `budget-size`:
 
 - `budget-perf` (`make budget-perf`, `pnpm budget:perf`) runs the scene lint, idle, heap and simulation run. It is required: it is in `ci-ok` and must be green.
-- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the frame rows in twelve shards (`PERF_SHARD=i/n`). Each row is in one shard only (see Shards). There are two kinds of row (see Two kinds of frame row). Ten rows are for the toy lesson, B1, A1, A2 and compare mode. The others are for the full play of each published lesson, at 1x and at 4x. The job prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The ten rows, and 21 of the full plays at 1x, are judged on a ratchet (see Ratchet). The other full plays are report only (see Report-only rows). All rows print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
+- `budget-perf-frame` (`make budget-perf-frame`, `pnpm budget:perf:frame`) runs the frame rows in fourteen shards (`PERF_SHARD=i/n`). Each row is in one shard only (see Shards). On a pull request, a row whose bytes passed on `main` does not play (see Which rows play). There are two kinds of row (see Two kinds of frame row). Ten rows are for the toy lesson, B1, A1, A2 and compare mode. The others are for the full play of each published lesson, at 1x and at 4x. The job prints the worst frame and the 95th percentile of each row, then a profile of the frames over the limit (see Profile). It is required: it is in `ci-ok`. The ten rows, and 21 of the full plays at 1x, are judged on a ratchet (see Ratchet). The other full plays are report only (see Report-only rows). All rows print their absolute verdict. Issue [#188](https://github.com/william-atienza/system-design/issues/188) (P0-41 slice 3, batch 10 lane B) took the worst frame at 1x from 9.5 to between 5.1 and 6.4 ms (toy) and from 14.5 to between 7.6 and 9.1 ms (B1), and at 4x from 55 to between 21 and 27 ms (toy) and from 72 to between 31 and 42 ms (B1), over six hosted runs. The rest of a step change is the scene's own staging script, which no further split can spread, so the architecture work moves to P0-41 slice 4. Issue [#234](https://github.com/william-atienza/system-design/issues/234) (batch 12 lane B) took B1 at 1x to between 5.2 and 8.8 ms (eight hosted runs, see Ratchet) and the toy lesson to between 4.0 and 4.5 ms over six hosted runs at 4138774. The limits of 8 ms and 16 ms do not move. It needs Playwright's Chromium (`pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium`), or `E2E_CHROMIUM` set to a browser you have. `pnpm budget:perf --only frame-work|idle|heap|sim-run` runs one check.
 - Compare mode (P1-24, [#226](https://github.com/william-atienza/system-design/issues/226)) is measured on B1, naive against fixed, with both scenes on the page. `budget-perf-frame` adds the rows `b1-idempotency-keys-compare` at 1x and 4x, on the ratchet with a baseline no higher than B1's at 1x (batch 12 ruling 2), and a row per rate that counts the steps whose two commits fell in one frame: side B commits each step three frames after side A (the per-step hold of #234; one frame let two commits start in one 1/60 s window, see Reading a report; the second frame draws side A's bar and the timeline), so any such step fails the run. `budget-perf` watches compare mode in the idle check (entered, paused mid-step, finished) and adds a heap row for ten replays of B1 in compare mode, on the same 50 MB limit. The 400-element scene limit applies per scene; the frame budget applies to the page.
 
 ### Shards
 
-The frame rows play in real time, so CI runs them in twelve shards side by side. Each shard runs on its own machine.
+The frame rows play in real time, so CI runs them in fourteen shards side by side. Each shard runs on its own machine.
 
 - **One build.** The job `preview` builds the site one time. Each shard downloads that `site-preview` artefact, as the `e2e` job does. A shard does not install Rust and does not build.
 - **Balance by play time.** `tools/budget/frame-times.json` gives the seconds of each row on the hosted runner: its six plays, and the profile runs of the toy lesson and B1. `shardOf` gives the longest rows out first, each to the shard with the least time. Each row is in one shard only, and `perf.test.mjs` tests that. Each shard prints its rows and their planned seconds.
@@ -64,7 +64,62 @@ The last two lines are a dry run. B5 plays as D2 (556 s), E5 as E1 (345 s), and 
 
 **After C4 and D4.** Their figures are 525 s for C4 and 302 s for D4 (P0-41 slice 12). The measurement run 51984753540 made the three plays at 1x only. So each figure is two times the median of its six machines. The longest planned shard is still E5, alone with 860 s.
 
-Before a change of the rows, run `node --test tools/budget/perf.test.mjs`. It runs in `budget-perf`, on the same changes as the frame shards.
+**Fourteen shards (P0-41 slice 13).** They are for the full plays of two new lessons. The table gives the planned seconds.
+
+| Rows                                     | Shards | Longest shard, s | Shortest shard, s |
+| ---------------------------------------- | ------ | ---------------- | ----------------- |
+| The rows of today                        | 12     | 860              | 647               |
+| The rows of today                        | 14     | 860              | 517               |
+| With two more lesson rows with no figure | 12     | 860              | 794               |
+| With two more lesson rows with no figure | 14     | 860              | 647               |
+
+With the two new rows, the fourth longest shard goes from 846 s to 719 s. The three longest shards have one row each.
+
+Before a change of the rows, run `node --test tools/budget/perf.test.mjs tools/budget/row-key.test.mjs`. They run in `budget-perf`, on the same changes as the frame shards.
+
+### Which rows play
+
+P0-41 slice 13. Before it, each pull request played each row again, also the rows that it did not change. Each play is a new chance of a false alarm ([#234](https://github.com/william-atienza/system-design/issues/234)). Now a row plays only when something that its verdict comes from changed. **This changes no rule of a row that plays:** the limit, the baseline, the tolerance and the three runs are as before. It is no retry: a row that failed has no stored pass.
+
+| Run                                                                   | Rows that play                                |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| `main` and the merge queue                                            | Each row                                      |
+| A pull request that changes CI, the harness or a lock file            | Each row                                      |
+| Each other pull request                                               | Each row whose key has no stored pass         |
+| `make budget-perf-frame` and `pnpm budget:perf:frame` on your machine | Each row, because there is no plan of the run |
+
+**The key.** `tools/budget/row-key.mjs` makes one SHA-256 hash for each row. The hash is of these parts:
+
+- The name of the row, its page and how it plays.
+- The built page, with the lesson data and the icon sprite that are in it.
+- Each file that the page loads: the scripts of row 2, the styles, the fonts, the images and the WASM bundle. Today only the toy lesson loads a bundle.
+- The `kill` value of `version.json`. The build id in that file does not count, because it changes with each change of the site.
+- The harness: `tools/budget/`, `packages/site/e2e/perf/`, `playwright.perf.config.ts`, and the repository files whose code the frame spec imports.
+- The lines of the row in `frame-baseline.json`, and the tolerance.
+- The version of Playwright and its Chromium builds.
+
+**A file that the key does not hold.** Each play also lists the files that the page asked for. When one of them is not in the key, the job prints a warning and the row stores no pass. So the row plays on each pull request until the key is correct.
+
+**The plan.** The job `frame-plan` makes the keys from the `site-preview` artefact, one time for each run. It prints one line for each row. For a row that does not play, the line is "same bytes as `main` at `<sha>`, passed in run `<id>`". All shards use this one plan, and they divide only the rows that play. A shard with no row passes and installs no browser.
+
+**The diff decides for CI and the harness.** The flag `frames` of `tools/ci/changed-paths.sh` is true when a path changes in `.github/`, `tools/ci/`, `tools/budget/` or `packages/site/e2e/perf/`, or when a lock file changes. Then each row plays, whatever its key is.
+
+**The store.** A push to `main` uploads the artefacts `frame-passes-<shard>`, with the key of each row that played and passed. They stay for 90 days. A pull request reads the last five runs of `ci.yml` on `main`. When it cannot read them, each row plays.
+
+**Why a pull request cannot write a pass that a different branch reads.**
+
+1. An artefact belongs to the run that uploaded it. A run cannot add an artefact to a different run.
+2. The reader takes only a run with these facts: the event is `push`, the branch is `main`, the workflow is `ci.yml`, and the head repository is this one. GitHub sets these facts, and a run cannot change them.
+3. The commit of the run must be one of the last 100 commits of `main`. So a tag or a changed workflow on a different branch gives no pass, also when its name is `main`.
+4. The printed commit and run number come from GitHub, not from the artefact.
+5. The token of the job is read only (`contents: read`, `actions: read`). The actions cache is not used, because a pull request can write to its own cache.
+
+**What it does not do.**
+
+- A change of the player code changes the scripts of each page, so each row plays.
+- A new lesson adds its link to each lesson page, so each row plays.
+- An old row with the same bytes is measured again only on `main`. Before, each pull request measured it too. So a slow-down that passed one time by chance can stay hidden longer on pull requests. A red row on `main` goes to #234, as before.
+- One pass is sufficient. When a later run of `main` fails on the same bytes, the earlier pass stays in the store.
 
 **Method.** The site is served from `packages/site/dist` on the loopback address, and no request leaves it. The viewport is fixed at 1200 by 800 and motion is full. The page is the toy lesson, nine steps over three scenarios. The frame rows also play B1, A1 and A2, and each published lesson to its end (see Two kinds of frame row). A fresh browser context makes each run. Each figure is the median of three runs. Each job fails when a median is over its limit, when a measurement is unstable (see Variance), when a ratchet row is more than 20% worse than its baseline (see Ratchet), or when a check could not run. The Playwright specs under `packages/site/e2e/perf/` measure and record into `target/perf/`, and `tools/budget/perf.mjs` reads the records and judges them with the same code (`perf-lib.mjs`), so a spec run alone gives the same verdict.
 

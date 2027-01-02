@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The one path classifier for CI and `make verify` (P0-39). Prints rust=, web=, docs=, plan=
-# and lint= flags (true or false), one per line.
+# The one path classifier for CI and `make verify` (P0-39). Prints rust=, web=, docs=, plan=,
+# lint= and frames= flags (true or false), one per line.
 #
 #   tools/ci/changed-paths.sh <base-sha>   classify `git diff --name-only <base>...HEAD`
 #   tools/ci/changed-paths.sh --stdin      classify the paths read from standard input
@@ -9,7 +9,7 @@
 # Keep the rules below in step with docs/ci.md (Job map); tools/ci/changed-paths.test.sh checks them.
 set -euo pipefail
 
-all_true() { for f in rust web docs plan lint; do echo "$f=true"; done; }
+all_true() { for f in rust web docs plan lint frames; do echo "$f=true"; done; }
 
 if [[ "${1:-}" == "--stdin" ]]; then
   changed="$(cat)"
@@ -57,6 +57,10 @@ lint='^\.github/(workflows|actions)/|\.sh$'
 # lesson:check and site test build the toy lesson and load it (P0-82, #117).
 web_always='^(tools/|crates/lesson-schema/|crates/sdc/|lessons/|Cargo\.lock$)'
 
+# Each frame row plays (P0-41 slice 13): CI, the frame harness or a lock file changed. When this is
+# false, a row whose key passed on main does not play (docs/budgets.md, Which rows play).
+frames='^(\.github/|tools/budget/|packages/site/e2e/perf/|packages/site/playwright\.perf\.config\.ts$)|(^|/)(pnpm-lock\.yaml|Cargo\.lock)$'
+
 web_any() { # true when some changed path is not on the web skip list, or always matches
   if [[ "$(match "$always|$web_always")" == true ]]; then echo true; return; fi
   local rest rc=0
@@ -65,13 +69,14 @@ web_any() { # true when some changed path is not on the web skip list, or always
   if [[ -n "${rest//[$'\n']/}" ]]; then echo true; else echo false; fi
 }
 
-# Build all five flags first, so a failure in any rule prints nothing (callers fail closed).
+# Build all six flags first, so a failure in any rule prints nothing (callers fail closed).
 out="rust=$(match "$rust|$always")
 web=$(web_any)
 docs=$(match "$docs|$always")
 plan=$(match "$plan|$always")
-lint=$(match "$lint|$always")"
-if [[ "$(grep -cE '^(rust|web|docs|plan|lint)=(true|false)$' <<<"$out")" != 5 ]]; then
+lint=$(match "$lint|$always")
+frames=$(match "$frames|$always")"
+if [[ "$(grep -cE '^(rust|web|docs|plan|lint|frames)=(true|false)$' <<<"$out")" != 6 ]]; then
   echo "changed-paths.sh: malformed flags" >&2
   exit 2
 fi

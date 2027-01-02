@@ -143,7 +143,7 @@ lessonPageTests({
     'done',
     'Balance, 380.00 EUR, updated now.',
     'Balance, 380.00 EUR, updated now.',
-    'Balance, 380.00 EUR, updated now.',
+    'idle',
     'done',
     'done',
     ...Array<'Balance, 380.00 EUR, updated now.'>(5).fill('Balance, 380.00 EUR, updated now.'),

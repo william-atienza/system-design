@@ -68,12 +68,12 @@ f2c1fe3dccc8b4b2   3234 traces/d1/dual-write-good.json
 0b4fa1d273f152cd   6405 traces/d1/outbox-relay-crash.json
 95990bf68c626cc6   4263 traces/d1/polling-relay-crash.json
 3cd02c4a7d8e8a3a   2962 traces/d1/publish-first-crash.json
-6f9d820c037536a4   6539 traces/e2/fixed-quota-burst.json
-03af30036d2ff662   7192 traces/e2/shared-limit-burst.json
-fb8b70f21653c83a   4006 traces/e2/shared-limit-quiet.json
-6fcb64a8e0d3d601   6418 traces/e2/sliding-window-burst.json
-6eb4bd89c5080691   5168 traces/e2/token-bucket-app-burst.json
-86479cb0ff605d0f   6220 traces/e2/token-bucket-burst.json
+9c3fa53a619412b8   6955 traces/e2/fixed-quota-burst.json
+884b7792c6ff7560   7504 traces/e2/shared-limit-burst.json
+2e09a236c205452a   4266 traces/e2/shared-limit-quiet.json
+e10d034b6f47c7af   6782 traces/e2/sliding-window-burst.json
+5c5d311bccd1b409   5480 traces/e2/token-bucket-app-burst.json
+e839827215d554e3   6532 traces/e2/token-bucket-burst.json
 a4cb391559a5cdf6   8266 traces/e1/breaker-bulkhead-slow.json
 aa8d208cf39d34de   8069 traces/e1/bulkhead-only-slow.json
 d6b92b82da5961ff  10248 traces/e1/larger-pool-slow.json
@@ -135,7 +135,7 @@ a81989644b565d38   4821 traces/c1/sync-replica-down.json
 # P1-103.C2 added the lesson C2: its `lesson.json` and five traces are the lines below, and no other
 # line changed.
 # P1-144 (C2 screen) changed the `lesson.json` of C2 (app views) and its five traces (new markers).
-464217732d724bde  27551 lessons/c2/lesson.json
+981b6b3602c0d9c9  27600 lessons/c2/lesson.json
 cc2ba61a11dfa10d   6629 traces/c2/own-write-late.json
 b1c1087f33fe7de7   5256 traces/c2/primary-down.json
 12a475458c91320d   6101 traces/c2/primary-late.json
@@ -184,12 +184,12 @@ ed564d0d47867913   5525 traces/g4/home-region.json
 # other line changed.
 # The review notes of #403 (P1-104, P1-107) updated the D2 `lesson.json`: card text, one invariant label
 # and the places of the scene. Every trace is the same.
-fbe47dff3eab8b36  26845 lessons/d2/lesson.json
+25ae30fea61fdd53  27021 lessons/d2/lesson.json
 adfdba06db02dd71   9480 traces/d2/queue-discard.json
-be94eb4e72e2e2c9   5552 traces/d2/log-event-key-late.json
-46754eaa1d38c6d9   5472 traces/d2/log-late.json
-183ffb2e4f422b19   8640 traces/d2/log-poison.json
-e5a77569abfe8146   6094 traces/d2/log-retry-late.json
+c4f5316c345a13f9   5550 traces/d2/log-event-key-late.json
+6a505b205dcccc77   5470 traces/d2/log-late.json
+15a47b946fd0f01f   8637 traces/d2/log-poison.json
+99cf01dcdbb7b446   6092 traces/d2/log-retry-late.json
 5442f8e5b459adbe   6048 traces/d2/queue-good.json
 4385ceee8e66f5f6   6284 traces/d2/queue-late.json
 # P1-291 and P1-292 changed the lines of G3 and G4 only: the payment router is its parts, in the
@@ -220,7 +220,7 @@ d4d931894237a666  15659 traces/e5/stand-in-live-first.json
 # other line changed.
 # P1-103.C4 added the idempotency gateway to C4: one new trace, `gateway-key-cache`, and new steps and
 # cards in its `lesson.json`. The five older traces of C4 and every other line are the same.
-b83d637b79c480b6  35329 lessons/c4/lesson.json
+2c8a451e6a0f93a3  35284 lessons/c4/lesson.json
 faa9dc71b83884d9   9039 traces/c4/cache-debit-old.json
 933ca7d175039c57   8933 traces/c4/cache-quiet.json
 786c803e2ba72eb5  12013 traces/c4/gateway-key-cache.json

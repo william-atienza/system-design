@@ -250,6 +250,7 @@ id = "alt-fixed-replica"
 part = "alternatives"
 card = "decision"
 marker = "looked"
+app = { screen = "idle" }
 
 [[steps]]
 id = "primary-down"
