@@ -116,7 +116,7 @@ A step that binds a marker that is already used is a still (ST-29).
 | 19    | `when-not`                | `in-flight-at-cut-off` | `ready`           | Still                                                                                                     | none    |
 | 20-24 | `audit`, the decide steps | `stored-date-skew`     | `pay-sent`        | Stills                                                                                                    | none    |
 
-- Focal element: the row `p-4` at steps 5, 10 and 18; the file row at steps 3 and 7; the calendar row at step 9; the 2 rows at step 12; the app at step 15.
+- Focal element: the row `p-4` at steps 5, 10 and 18. It is the file row at steps 3 and 7, and the calendar row at step 9. At step 12 it is the 2 rows, and at step 15 the app.
 - State colours (PAL-8): 2 at most in a step. In-flight for a packet, and Failed for `REFUSED`, `FAILED` or a violated invariant row.
 - No step has more than one packet at a time. The largest run has 6 messages.
 - At step 5 the invariant row changes before the question of step 6. The question asks where the payment is, and the row says only that the file is not complete.
@@ -142,4 +142,4 @@ A step that binds a marker that is already used is a still (ST-29).
 
 ## Captures
 
-`/mnt/project-files/batch29/d6/` of the project files (not in the repository) has each step at 375 and 1280 px, 3 steps at 320, 768 and 3840 px, the cloud pages, Compare mode and full screen.
+`/mnt/project-files/batch29/d6/` of the project files (not in the repository) has each step at 375 and 1280 px. It also has 3 steps at 320, 768 and 3840 px, the cloud pages, Compare mode and full screen.

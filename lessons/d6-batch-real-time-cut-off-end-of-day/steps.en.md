@@ -52,12 +52,12 @@ At 08:10 the customer pays 450.00 EUR more. The UTC date is new, so the count of
 
 ## options: 4 ways to give a payment its date
 
-| Design                                 | Pro                         | Con                              |
-| -------------------------------------- | --------------------------- | -------------------------------- |
-| The clock of each service              | No shared store             | 2 clocks, 2 dates                |
-| One stored business date               | One date for each payment   | Each payment reads the calendar  |
-| Stop the intake before the file        | Simple                      | The customer loses those minutes |
-| A real-time rail                       | The payee has the money in seconds | The books still have an end of day |
+| Design                          | Pro                                | Con                                |
+| ------------------------------- | ---------------------------------- | ---------------------------------- |
+| The clock of each service       | No shared store                    | 2 clocks, 2 dates                  |
+| One stored business date        | One date for each payment          | Each payment reads the calendar    |
+| Stop the intake before the file | Simple                             | The customer loses those minutes   |
+| A real-time rail                | The payee has the money in seconds | The books still have an end of day |
 
 ## limit-day: Each order keeps 2 fields
 
@@ -75,13 +75,13 @@ The calendar also has the days with no business. A payment on a Saturday gets th
 
 Indicative (verify with SME).
 
-| Dimension   | One stored business date                                    |
-| ----------- | ----------------------------------------------------------- |
-| Consistency | One date for each payment, from one row                     |
-| Latency     | One more read in each payment                               |
-| Operations  | A job, or a person, must keep the calendar correct          |
-| Failure     | Calendar down: no payment gets a date (lesson E1)           |
-| Customer    | A payment near the cut-off can get the next day             |
+| Dimension   | One stored business date                           |
+| ----------- | -------------------------------------------------- |
+| Consistency | One date for each payment, from one row            |
+| Latency     | One more read in each payment                      |
+| Operations  | A job, or a person, must keep the calendar correct |
+| Failure     | Calendar down: no payment gets a date (lesson E1)  |
+| Customer    | A payment near the cut-off can get the next day    |
 
 ## in-flight: A payment in flight at the cut-off
 

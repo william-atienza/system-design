@@ -19,7 +19,7 @@ It reproduces MF-28 (clock skew at the cut-off) and MF-29 (the date comes from U
 - The daily limit is for our customer only. The other customers pay one time each.
 - The app has no timer. The model supports no fault that loses a message.
 - The job closes one day. A run is shorter than a day.
-- The business calendar and the payment orders are in one database. So a service reads the date and writes the order in one transaction, and the job writes the file and changes the date in one transaction.
+- The business calendar and the payment orders are in one database. So a service reads the date and writes the order in one transaction. The job writes the file and changes the date in one transaction.
 
 ## Actors and edges
 
@@ -41,7 +41,7 @@ The job has the kind `store`, so that its box has one size before and after the 
 | `app-to-payments-2` | `pay`                        |
 | `payments-2-to-app` | `done`, `refused`, `balance` |
 
-There are 2 edges. The services and the job write the 3 tables in place, as the wallet service of D4 writes its 2 tables. No other edge is in a trace.
+There are 2 edges. The services and the job write the 3 tables in place. The wallet service of D4 does the same. No other edge is in a trace.
 
 ## Ops and message fields
 
@@ -80,9 +80,9 @@ The model has no date library. It accepts a start in June 2027, from day 3 to da
 
 The field `business-date` of an order always has the date that the design gives. In `utc-clock` it is the UTC date. That is the defect.
 
-The job, with `own-clock` and `utc-clock`: at the cut-off on its own clock (which is correct), it writes the file of the day that ends. With `calendar`: at the cut-off, in one transaction, it writes the file of the date in the calendar and adds one day to the date in the calendar.
+With `own-clock` and `utc-clock`, the job uses its own clock, which is correct. At the cut-off it writes the file of the day that ends. With `calendar`, the job does 2 writes at the cut-off, in one transaction. It writes the file of the date in the calendar. Then it adds one day to that date.
 
-**A transaction is one handler at one time.** Its row events are one `concurrent` group. The close of the day has the group `close-14`: first the file row, then the calendar row, then the state `closed` of the job.
+**A transaction is one handler at one time.** Its row events are one `concurrent` group. The close of the day has the group `close-14`. The file row is first. Then come the calendar row and the state `closed` of the job.
 
 A service commits `work` after it receives a payment. So a payment that arrives at 299 ms commits at 301 ms, after the close at 300 ms. It sends `done` or `refused` at the commit, and `balance` one `latency` later.
 
@@ -151,7 +151,7 @@ Each run has the seed **42**. The seed changes nothing: the model draws no value
 | `business-date-limit`  | The same, with `date-from` `calendar`                                                                                                                                                        | None         |        6 | 1,268 ms | All hold. The second payment is refused                          |
 | `in-flight-at-cut-off` | `pay-at` 297 ms                                                                                                                                                                              | None         |        3 |   305 ms | All hold. The order has the date 2027-06-15                      |
 
-Payments service 1 has the state `processing` 2 ms before each of its orders, and `idle` in the group of the order (`order-1`, `order-2` and so on). The tables below do not show it.
+Payments service 1 has the state `processing` 2 ms before each of its orders. The state is `idle` again in the group of the order, such as `order-1`. The tables below do not show it.
 
 In the tables below, each line is: time, time of day, event, **marker**. An event with no marker has none. The first `pay` has the marker `early-pay-sent` if its order commits before the cut-off, and `pay-sent` if not. So Compare mode puts the two late payments beside one another. The order of the lines at one time is the order of the events.
 
@@ -254,7 +254,7 @@ The lines from 0 ms to 182 ms are those of `stored-date-skew`, with no `skewed` 
 | 1,266 | 08:10:06       |                   | app receives it; app `done`. payments-2 sends `balance` 100.00 EUR                                        | **second-balance-sent**  |
 | 1,268 | 08:10:08       |                   | app receives it                                                                                           |                          |
 
-The wallet: 1,000.00 − 450.00 = 550.00 EUR, then 550.00 − 450.00 = 100.00 EUR. The true business date of the two payments is 15 June: they are on the morning of 15 June, before the cut-off. The sum of that day is 900.00 EUR. `limit-one-day` is violated from 1,264 ms: 900.00 EUR, which is 400.00 EUR more than the limit.
+The wallet: 1,000.00 − 450.00 = 550.00 EUR, then 550.00 − 450.00 = 100.00 EUR. The true business date of the two payments is 15 June, because the cut-off of that day comes later. The sum of that day is 900.00 EUR. `limit-one-day` is violated from 1,264 ms: 900.00 EUR, which is 400.00 EUR more than the limit.
 
 ### `business-date-limit`
 
