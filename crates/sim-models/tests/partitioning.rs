@@ -613,7 +613,7 @@ mod partitioning {
     fn each_run_is_short() {
         for f in all() {
             let last = f.run.trace.events().last().unwrap().t.as_millis();
-            assert!(last <= 400, "{last}");
+            assert!(last <= 400);
         }
     }
 
