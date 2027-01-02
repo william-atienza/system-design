@@ -47,7 +47,7 @@ A row has only the fields that a real broker keeps. So no message has a status.
 | Actor           | Table          | Key        | Fields                                                         |
 | --------------- | -------------- | ---------- | -------------------------------------------------------------- |
 | `broker`, queue | `messages`     | `p1`, `r1` | `sent`: the number of deliveries, then `deleted`               |
-| `broker`, log   | `messages`     | `p1`, `r1` | `partition`, `offset`. A delivery or a commit changes no field |
+| `broker`, log   | `records`      | `p1`, `r1` | `partition`, `offset`. A delivery or a commit changes no field |
 | `dead-letters`  | `dead-letters` | `p1`       | `amount`, `sent`                                               |
 
 - A queue deletes a message when a worker confirms it, when it is in the dead-letter store, or when it is discarded. The trace contract has no row delete. So the field `sent` changes to `deleted`, and the player strikes the row through.

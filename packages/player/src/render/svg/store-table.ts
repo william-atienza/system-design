@@ -100,9 +100,14 @@ export function tableGroups(
 /** The space from the text of a named last column to the table's right edge, in px. */
 const END_PAD = 8;
 
-/** A cell writes milliseconds as `ms`, as the invariant bar does (K-27). The row's name has the word. */
+/**
+ * A cell writes milliseconds as `ms`, as the invariant bar does (K-27), and a count of requests as
+ * its number: the column says what it counts. The row's name has the word.
+ */
 const shortText = (v: CellValue): string =>
-  v.type === 'quantity' ? cellText(v).replace(/ milliseconds?$/, ' ms') : cellText(v);
+  cellText(v)
+    .replace(/ milliseconds?$/, ' ms')
+    .replace(/ requests?$/, '');
 
 /** A row's text in a column: its field, and the field after a `+` beside it (`500.00 EUR v1`). */
 function columnText(row: RowState, column: string): { value: CellValue | undefined; text: string } {
@@ -441,7 +446,8 @@ export function storeRow(
   // A dropped amount is always in the accessible name (ruling on #86): it is kept outside the
   // ROW_LABEL_MAX cap, after the rest. At most two fields can be dropped.
   const named = (fs: readonly (readonly [string, CellValue])[]) =>
-    fs.map(([f, v]) => `${f} ${cellText(v)}`);
+    // A deleted message reads "p1, deleted", not "p1, sent deleted".
+    fs.map(([f, v]) => `${f} ${cellText(v)}`.replace(/.* deleted$/, 'deleted'));
   const gone = cols.dropped.flatMap((c) => c.split('+'));
   const kept = row.fields.filter(([f]) => !gone.includes(f));
   const out = row.fields.filter(([f]) => gone.includes(f));

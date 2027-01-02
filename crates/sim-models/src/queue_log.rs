@@ -67,7 +67,7 @@
 //! | Actor | Kind | Role |
 //! | --- | --- | --- |
 //! | `payments` | `service` | Publishes the events |
-//! | `broker` | `queue` | The queue or the log, table `messages` |
+//! | `broker` | `queue` | The queue, table `messages`, or the log, table `records` |
 //! | `worker-1`, `worker-2` | `service` | Read the events and post them |
 //! | `ledger` | `ledger` | Dr the wallet of the payer, Cr `merchant`; a reversal is the opposite |
 //! | `dead-letters` | `store` | Table `dead-letters`; only if a limit is in use with `dead-letter` |
@@ -91,7 +91,7 @@
 //!
 //! # Tables
 //!
-//! - `messages`: key the event ID. It has only what a real broker keeps, so it has no status.
+//! - `messages` (a queue) or `records` (a log): key the event ID. It has only what a real broker keeps, so it has no status.
 //!   A queue shows `sent`, how many times the broker sent the event to a worker. `sent` changes to
 //!   `deleted` when the queue deletes the message: a worker confirmed it, it is in the dead-letter
 //!   store, or it is discarded. The trace contract has no row delete.
@@ -551,7 +551,7 @@ impl State {
         &self.ledger
     }
 
-    /// The `messages` table of the broker.
+    /// The table of the broker: `messages` of a queue, `records` of a log.
     #[must_use]
     pub const fn messages(&self) -> &Table {
         &self.messages
@@ -752,7 +752,14 @@ impl QueueLog {
             events,
             due: 0,
             accepted: 0,
-            messages: Table::new(ActorId::new(BROKER)?, "messages")?,
+            messages: Table::new(
+                ActorId::new(BROKER)?,
+                if matches!(design, Design::Queue) {
+                    "messages"
+                } else {
+                    "records"
+                },
+            )?,
             dead_letters: Table::new(ActorId::new(DEAD_LETTERS)?, DEAD_LETTERS)?,
             ledger: Ledger::new(
                 ActorId::new(LEDGER)?,
