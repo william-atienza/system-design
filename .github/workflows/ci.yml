@@ -36,6 +36,7 @@ jobs:
       docs: ${{ steps.filter.outputs.docs }}
       plan: ${{ steps.filter.outputs.plan }}
       lint: ${{ steps.filter.outputs.lint }}
+      frames: ${{ steps.filter.outputs.frames }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,8 +48,8 @@ jobs:
         run: |
           flags="$(tools/ci/changed-paths.sh "$BASE_SHA")"
           echo "$flags"
-          # Fail closed: exactly the five flags, each true or false.
-          if [ "$(grep -cE '^(rust|web|docs|plan|lint)=(true|false)$' <<<"$flags")" != 5 ]; then
+          # Fail closed: exactly the six flags, each true or false.
+          if [ "$(grep -cE '^(rust|web|docs|plan|lint|frames)=(true|false)$' <<<"$flags")" != 6 ]; then
             echo "::error::path classifier output is malformed"; exit 1
           fi
           echo "$flags" >> "$GITHUB_OUTPUT"
@@ -211,17 +212,20 @@ jobs:
   # is in one shard only. The shard total comes from the matrix, so an edit of the list cannot leave
   # a row out. Slice 8: the shards are balanced by play time (tools/budget/frame-times.json), and all
   # use the one site build of the preview job. perf.test.mjs runs in budget-perf, on the same changes.
-  # Slice 11: twelve shards. The longest planned shard is one row alone, E5 at 860 s.
-  budget-perf-frame:
-    name: budget-perf-frame (frame work at 1x and 4x CPU throttle, shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+  # Slice 11: twelve shards. The longest planned shard is one row alone, E5 at 860 s. Slice 13:
+  # fourteen, for the rows of two new lessons.
+  # Slice 13: the job frame-plan says which rows play. On main and in the merge queue each row plays.
+  # On a pull request, a row whose bytes passed on main does not play (docs/budgets.md, Which rows
+  # play). Each row that plays has the rule of before. Only a run of main stores which rows passed.
+  frame-plan:
+    name: frame-plan (which frame rows play)
     needs: [changes, preview]
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false # a failed shard does not stop the others, so one run shows every failure
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # read the runs of main and the passes that they stored; it can write nothing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -236,11 +240,74 @@ jobs:
           name: site-preview
           path: packages/site/dist
       - run: pnpm install --frozen-lockfile
+      - run: node tools/budget/frame-plan.mjs
+        env:
+          FRAMES: ${{ needs.changes.outputs.frames }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frame-plan
+          path: target/frame-plan/frame-plan.json
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+
+  budget-perf-frame:
+    name: budget-perf-frame (frame work at 1x and 4x CPU throttle, shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+    needs: [changes, preview, frame-plan]
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.rust == 'true'
+    strategy:
+      fail-fast: false # a failed shard does not stop the others, so one run shows every failure
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frame-plan
+          path: target/frame-plan
+      # A shard with no row to play installs nothing and passes. A failure here stops the shard.
+      - id: shard
+        run: |
+          rows="$(node tools/budget/frame-plan.mjs --has-rows)"
+          echo "rows=$rows" >> "$GITHUB_OUTPUT"
+          echo "this shard has rows to play: $rows (the job frame-plan names them)"
+        env:
+          PERF_PLAN: target/frame-plan/frame-plan.json
+          PERF_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-preview
+          path: packages/site/dist
+      - if: steps.shard.outputs.rows != 'false'
+        run: pnpm install --frozen-lockfile
       # The browser build that matches the pinned @playwright/test, from Playwright's own CDN.
-      - run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
-      - run: pnpm budget:perf:frame
+      - if: steps.shard.outputs.rows != 'false'
+        run: pnpm --filter @sda/site exec playwright install --with-deps --only-shell chromium
+      - if: steps.shard.outputs.rows != 'false'
+        run: pnpm budget:perf:frame
         env:
           PERF_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          PERF_PLAN: ${{ github.workspace }}/target/frame-plan/frame-plan.json
+          PERF_PASSES: ${{ github.workspace }}/target/frame-passes/frame-passes.json
+      # Only a push to main stores passes. A row that failed is not in the file.
+      - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frame-passes-${{ matrix.shard }}
+          path: target/frame-passes/frame-passes.json
+          retention-days: 90
+          if-no-files-found: ignore
+          overwrite: true
 
   docs:
     name: docs (plan check, links, prose)
@@ -368,7 +435,7 @@ jobs:
   # and passes when a job was skipped only because its paths did not change.
   # A matrix job has one result here: it is `success` only when every shard passed. The preview and
   # e2e jobs have no path condition, so on a pull request a skip of one of them is a failure too. A
-  # failed preview job skips the frame shards, and its own failure makes this job fail.
+  # failed preview or frame-plan job skips the frame shards, and its own failure makes this job fail.
   ci-ok:
     name: ci-ok
     if: always()
@@ -381,6 +448,7 @@ jobs:
         web,
         budget-size,
         budget-perf,
+        frame-plan,
         budget-perf-frame,
         docs,
         ci-lint,

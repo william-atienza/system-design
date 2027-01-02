@@ -12,13 +12,23 @@
 //   baseline is report only. All of them print their absolute verdict, which is a manual
 //   release check. With neither, everything runs.
 // Environment: E2E_CHROMIUM (a browser to use), PERF_DIST, PERF_PORT, PERF_SHARD=i/n (one part
-// of the frame lessons: CI runs the shards side by side), PERF_NEGATIVE=interval
+// of the frame lessons: CI runs the shards side by side), PERF_PLAN (the plan of frame-plan.mjs: the
+// frame rows that it names as passed on `main` do not play), PERF_PASSES (a file: the keys of the
+// rows that passed go there, and only a run of `main` stores it), PERF_NEGATIVE=interval
 // (the negative test: perf.test.mjs sets it and requires this command to fail).
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatProfileFrame, formatRow, judge } from './perf-lib.mjs';
+import { outsideKey, passRecord, passedRows, rowsToPlay, shardHasRows } from './row-key.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budgets = JSON.parse(readFileSync(join(root, 'tools', 'budget', 'budgets.json'), 'utf8'));
@@ -47,6 +57,22 @@ if (!existsSync(dist)) fail(`${dist} does not exist; run \`pnpm --filter site bu
 // Only the simulation run reads target/wasm. A frame shard of CI has the built site only.
 if (names.includes('sim-run') && !existsSync(join(root, 'target', 'wasm')))
   fail('no target/wasm; run `pnpm wasm:build` first');
+
+// The plan of a CI run (P0-41 slice 13): which frame rows play.
+const planFile = group === 'frame' ? (process.env.PERF_PLAN ?? '') : '';
+const plan = planFile === '' ? undefined : JSON.parse(readFileSync(planFile, 'utf8'));
+if (plan !== undefined) {
+  const all = Object.keys(plan.rows);
+  const play = rowsToPlay(all, plan).length;
+  console.log(
+    `budget:perf: ${String(play)} of ${String(all.length)} frame rows play. The others have the ` +
+      'bytes that passed on main (job frame-plan).',
+  );
+  if (!shardHasRows(process.env.PERF_SHARD, play)) {
+    console.log('budget:perf: this shard has no row to play');
+    process.exit(0);
+  }
+}
 
 let failed = false;
 if (only === undefined && group !== 'frame' && !args.includes('--skip-scene')) {
@@ -83,6 +109,23 @@ for (const name of names) {
     console.error(`budget:perf: the ${name} spec recorded nothing`);
     failed = true;
   }
+}
+
+// The rows that passed, by key. A row whose page asked for a file that its key does not hold stores
+// nothing: the key would not tell when that file changes.
+const passFile = process.env.PERF_PASSES ?? '';
+if (plan !== undefined && passFile !== '') {
+  const files = join(out, 'frame-files.json');
+  const asked = existsSync(files) ? JSON.parse(readFileSync(files, 'utf8')) : {};
+  const passed = passedRows(results, budgets, baseline).filter((row) => asked[row] !== undefined);
+  const outside = Object.fromEntries(
+    passed.map((row) => [row, outsideKey(plan.rows[row].files, asked[row])]),
+  );
+  for (const [row, paths] of Object.entries(outside))
+    if (paths.length > 0)
+      console.log(`::warning::${row} stores no pass: its key does not hold ${paths.join(', ')}`);
+  mkdirSync(dirname(passFile), { recursive: true });
+  writeFileSync(passFile, `${JSON.stringify(passRecord(passed, plan.rows, outside), null, 2)}\n`);
 }
 
 const rows = judge(results, budgets, baseline);

@@ -17,13 +17,13 @@ check() {
   fi
 }
 
-all=rust,web,docs,plan,lint
+all=rust,web,docs,plan,lint,frames
 
 # Rust and content.
 check crates/sim-core/src/lib.rs rust
 check crates/lesson-schema/src/lib.rs rust,web
 check crates/lesson-schema/tests/valid/design-full.toml rust,web
-check Cargo.lock rust,web
+check Cargo.lock rust,web,frames
 check clippy.toml rust
 check lessons/001-intro/lesson.toml rust,web
 check crates/sdc/src/build/emit.rs rust,web
@@ -31,18 +31,23 @@ check kb/patterns/outbox.md rust,web,docs
 # Prettier-checked files outside packages/ (the gap found in review of P0-39).
 check docs/ci.md web,docs
 check README.md web,docs
-check .github/labels.yml web
+check .github/labels.yml web,frames
 check packages/site/src/App.jsx web
 check styles/site.scss web,docs
 check docs/guide.mdx web,docs
-check .github/CODEOWNERS web
-check .github/ISSUE_TEMPLATE/task.yml web
-check .github/dependabot.yml web
+check .github/CODEOWNERS web,frames
+check .github/ISSUE_TEMPLATE/task.yml web,frames
+check .github/dependabot.yml web,frames
 check tools/labels/sync.sh web,lint
 check tools/stub.mjs web
 check packages/player/src/index.ts web
-check pnpm-lock.yaml web
+check pnpm-lock.yaml web,frames
 check .prettierignore web
+# The frame harness makes each frame row play. A lesson and the player do not: their rows get new keys.
+check tools/budget/frame-baseline.json web,frames
+check packages/site/e2e/perf/support.ts web,frames
+check packages/site/playwright.perf.config.ts web,frames
+check packages/site/e2e/a11y/axe.spec.ts web
 # Plan site.
 check docs/plan/tasks/tasks.json web,docs,plan
 check docs/plan/site/index.html web,docs,plan
@@ -63,8 +68,8 @@ check NOTICE ""
 check docs/diagram.png docs
 
 # Fail closed with no usable base.
-if [[ "$("$classify" "" | grep -c '=true$')" != 5 ]]; then echo "FAIL empty base must set every flag"; fail=1; fi
-if [[ "$("$classify" 0000000000000000000000000000000000000000 | grep -c '=true$')" != 5 ]]; then
+if [[ "$("$classify" "" | grep -c '=true$')" != 6 ]]; then echo "FAIL empty base must set every flag"; fail=1; fi
+if [[ "$("$classify" 0000000000000000000000000000000000000000 | grep -c '=true$')" != 6 ]]; then
   echo "FAIL all-zero base must set every flag"
   fail=1
 fi

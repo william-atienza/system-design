@@ -18,6 +18,9 @@
 mod common;
 
 #[cfg(feature = "module-e")]
+mod backpressure;
+
+#[cfg(feature = "module-e")]
 mod breaker;
 #[cfg(feature = "module-c")]
 mod caching;

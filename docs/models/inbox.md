@@ -14,7 +14,8 @@ It reproduces MF-03 (a duplicate deposit notice is credited two times) and MF-05
 - The model does not check who sent the event.
 - The message goes out after the commit, at the same time. The trace has the result of each invariant between the commit and the message. If the service stops between the two, no message goes out. Lesson D1 (the outbox) closes this gap.
 - Notifications sends each message that it gets. It has no check for a duplicate.
-- The broker stops after 10 deliveries. It has no queue for a message that fails (lesson D2).
+- The broker stops its own new deliveries after 10 deliveries. A late replay can add an 11th delivery, if each `ACK` is lost.
+- The broker has no queue for a message that fails (lesson D2).
 - The times are short. The time that a row stays, 300 ms, is an example and not a rule.
 
 ## The broker
