@@ -44,6 +44,7 @@ pub mod inbox;
     feature = "module-b3",
     feature = "module-b5",
     feature = "module-c",
+    feature = "module-c3",
     feature = "module-d",
     feature = "module-d4",
     feature = "module-g"
@@ -57,6 +58,8 @@ pub mod isolation;
 pub mod limiter;
 #[cfg(feature = "module-d")]
 pub mod outbox;
+#[cfg(feature = "module-c3")]
+pub mod partitioning;
 // Module B's idempotency model composes the payment path, so module B builds it too; only
 // module A registers it as a model of its own.
 #[cfg(any(feature = "module-a", feature = "module-b"))]
@@ -96,6 +99,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &consistency::BalanceConsistency,
     #[cfg(feature = "module-c")]
     &caching::BalanceCaching,
+    #[cfg(feature = "module-c3")]
+    &partitioning::AccountPartitioning,
     #[cfg(feature = "module-d")]
     &outbox::TransactionalOutbox,
     #[cfg(feature = "module-d")]
