@@ -24,9 +24,9 @@ mod partitioning {
     };
     use sim_core::{Currency, Error, FaultKind, Money, Slug, Text};
     use sim_models::partitioning::{
-        AMOUNT, ANSWER_IN_TIME, AccountPartitioning, DESIGN, HOT_SHARE, MARKERS, MERCHANT_TOTAL,
-        OPENING, PART_FROM, PARTITIONS, PARTS, PAYMENTS, PAYOUT, PAYOUT_AMOUNT, PAYOUT_COVERED,
-        RETRY_AFTER, Row, State, hash,
+        AMOUNT, ANSWER_IN_TIME, AccountPartitioning, DESIGN, GAP, HOT_SHARE, MARKERS,
+        MERCHANT_TOTAL, OPENING, PART_FROM, PARTITIONS, PARTS, PAYMENTS, PAYOUT, PAYOUT_AMOUNT,
+        PAYOUT_COVERED, RETRY_AFTER, Row, State, hash,
     };
 
     type Params<'a> = &'a [(&'a str, Value)];
@@ -122,7 +122,7 @@ mod partitioning {
     }
 
     fn payout_after_sweep() -> Finished<State> {
-        run(&[(PAYOUT, word("after-sweep"))])
+        run(&[(PAYOUT, word("after-sweep")), (GAP, ms(8))])
     }
 
     fn all() -> [Finished<State>; 6] {
@@ -379,13 +379,13 @@ mod partitioning {
         assert_eq!(
             changes,
             [
-                line(64, "partition-3", "m7/1", 0),
                 line(64, "partition-3", "m7", 36_000),
-                line(68, "partition-1", "m7/2", 0),
-                line(68, "partition-3", "m7", 72_000),
-                line(72, "partition-2", "m7/3", 0),
-                line(72, "partition-3", "m7", 108_000),
-                line(120, "partition-3", "m7", 18_000),
+                line(64, "partition-3", "m7/1", 0),
+                line(72, "partition-3", "m7", 72_000),
+                line(72, "partition-1", "m7/2", 0),
+                line(80, "partition-3", "m7", 108_000),
+                line(80, "partition-2", "m7/3", 0),
+                line(128, "partition-3", "m7", 18_000),
             ]
         );
         let events = f.run.trace.events().iter();
@@ -394,14 +394,17 @@ mod partitioning {
             .filter_map(|e| e.annotations.concurrent.as_ref())
             .map(|g| g.as_str().to_owned())
             .collect();
-        // Three sweeps with two rows and an answer, then the payout with one row and an answer.
-        assert_eq!(groups.len(), 11);
-        assert!(groups[..9].chunks(3).all(|g| g[0] == g[1] && g[1] == g[2]));
-        assert_eq!(groups[9], groups[10]);
+        // Two sweeps with two rows and an answer. The last sweep has its answer out of the group.
+        // Then the payout with one row and an answer.
+        assert_eq!(groups.len(), 10);
+        assert!(groups[..6].chunks(3).all(|g| g[0] == g[1] && g[1] == g[2]));
+        assert!(groups[6..].chunks(2).all(|g| g[0] == g[1]));
+        // A step starts at that answer, after the last change of the sweep.
+        assert_eq!(at(&f, "sweep-done"), Some(80));
         // The total is the same until the payout.
         let total = results(&f, MERCHANT_TOTAL);
-        assert_eq!(total, [(0, 108_000), (120, 18_000)]);
-        assert_eq!(results(&f, PAYOUT_COVERED), [(0, 0), (120, 90_000)]);
+        assert_eq!(total, [(0, 108_000), (128, 18_000)]);
+        assert_eq!(results(&f, PAYOUT_COVERED), [(0, 0), (128, 90_000)]);
         assert_eq!(amount(&f, "payout-sent"), 90_000);
         assert_eq!(amount(&f, "payout-done"), 90_000);
     }

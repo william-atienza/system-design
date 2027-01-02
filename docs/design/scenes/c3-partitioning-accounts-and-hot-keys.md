@@ -27,7 +27,7 @@ Step 5, `one-row`. Partition 3 has the row `m7`, and its chip reads `IN LINE 8`.
 | `app`               | Mobile app        | `mobile-app`       | customer | node               | 520, 64     |
 | `payments`          | Payments service  | `payments-service` | data     | node               | 520, 336    |
 | `partition-1`       | Partition 1       | `database`         | data     | store, 1 or 2 rows | 200, 216    |
-| `partition-2`       | Partition 2       | `database`         | data     | store, 3 or 4 rows | 1000, 336   |
+| `partition-2`       | Partition 2       | `database`         | data     | store, 1 to 4 rows | 1000, 336   |
 | `partition-3`       | Partition 3       | `database`         | data     | store, 2 or 3 rows | 520, 560    |
 | `partitions-1-to-3` | Partitions 1 to 3 | `database`         | data     | store, 4 rows      | 520, 552    |
 | `partitions-4-to-6` | Partitions 4 to 6 | `database`         | data     | store, 4 rows      | 1000, 336   |
@@ -44,6 +44,7 @@ Decisions:
 
 - **Zones (ST-10).** The app is in Customer, and each other box is in Data, as in D4. The lesson teaches no zone boundary.
 - **Tables, not T-accounts.** The lesson is about one row that 9 writes change. A T-account has lines of `Dr` and `Cr`, and no row for an account. Each payment changes 2 rows: a debit of the wallet and a credit of the merchant. The model checks that the 2 sides are equal.
+- **The sweep.** A move shows the main row first, and the next one starts 8 ms later. So at 375 px step 17 ends on `m7` with 1 080.00 EUR (CAM-14).
 - **A table shows some accounts only.** The wallets of the other 8 customers are not in a table. The model page says so.
 - **Two invariants on the page.** The model has a third, "A payout is never more than the merchant total". With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2).
 - **The words of the invariants.** The model has "answer" and "time limit". The page has "reply" and "timeout", the words of the word list.
@@ -88,15 +89,16 @@ A step that binds a marker that is already used is a still (ST-29).
 | 11    | `same-line`               | `hot-six-partitions` | `six-sent`       | 9 `POST` with the key `m7`; `IN LINE 8` on one box                                         | Sending |
 | 12    | `same-late`               | `hot-six-partitions` | `six-posted`     | `m7` has 960.00 EUR; the app: `UNKNOWN`; the invariant is violated                         | Unknown |
 | 13    | `options`                 | `hot-six-partitions` | `six-debited`    | The last posting, and the table of designs                                                 | Unknown |
-| 14    | `payout`                  | `payout-one-part`    | `payout-ready`   | The 3 parts with 360.00 EUR; `PAYOUT` 900.00 EUR with the key `m7/1`. The predict question | none    |
+| 14    | `payout`                  | `payout-one-part`    | `payout-sent`    | The 3 parts with 360.00 EUR; `PAYOUT` 900.00 EUR with the key `m7/1`. The predict question | none    |
 | 15    | `payout-refused`          | `payout-one-part`    | `payout-refused` | `REFUSED` 360.00 EUR; no row changes                                                       | none    |
 | 16    | `costs`                   | `payout-one-part`    | `payout-refused` | Still                                                                                      | none    |
-| 17    | `sweep`                   | `payout-after-sweep` | `payout-ready`   | 3 parts go to 0.00 EUR, and `m7` goes to 1 080.00 EUR                                      | none    |
-| 18    | `payout-posted`           | `payout-after-sweep` | `payout-sent`    | `PAYOUT` with the key `m7`; `m7` goes to 180.00 EUR; `PAID OUT`                            | none    |
-| 19    | `when-not`                | `payout-after-sweep` | `payout-sent`    | Still                                                                                      | none    |
+| 17    | `sweep`                   | `payout-after-sweep` | `sweep-sent`     | 3 parts go to 0.00 EUR, and `m7` goes to 1 080.00 EUR                                      | none    |
+| 18    | `payout-posted`           | `payout-after-sweep` | `sweep-done`     | `PAYOUT` with the key `m7`; `m7` goes to 180.00 EUR; `PAID OUT`                            | none    |
+| 19    | `when-not`                | `payout-after-sweep` | `sweep-done`     | Still                                                                                      | none    |
 | 20-24 | `audit`, the decide steps | `hot-sub-accounts`   | `hot-posted`     | Stills                                                                                     | 380.00  |
 
 - Focal element: the chip of the hot partition at steps 5 and 11; the chips of the 3 partitions at step 8; the app at steps 6 and 12; the row `m7` at step 18.
+- **The marked rows (NEP-15a).** The first step of a run marks each row that the run inserts. So the 2 payout runs show the rows of `m7` only, and each marked row at steps 14 and 17 is a row of the merchant.
 - State colours (PAL-8): 2 at most in a step. In-flight for a packet, and Failed for a violated invariant row.
 - The rows, the answer and the chip of one posting change together: they are one `concurrent` group of the model.
 - The full play takes 83 s at 1x. Step 5 and step 6 are the longest.
@@ -112,10 +114,9 @@ A step that binds a marker that is already used is a still (ST-29).
 ## Known gaps
 
 - **768 px.** The window is 997 scene px wide, and the scene is 1,152 px. So Partition 1 or Partition 2 is cut at the edge, and the window follows the messages.
-- **375 px, step 17.** The window ends on the service, which gets the last `SWEPT`. The row `m7` with 1 080.00 EUR is below the window. Step 18 starts with that row.
 - **320 px, steps 6, 13 and 18.** One window cannot hold the service and the hot partition. The window ends on the service, and the row of `m7` is not in it. The card and the invariant bar have the amount.
-- **375 px, the stills at steps 16 and 19 to 24.** The window shows the top left of the scene (RSP-7): Partition 1.
-- **The debit and the credit of a payment are one posting in the model.** A real ledger with 2 partitions needs a saga (D3). The card `two-rows` says so.
+- **375 px, the stills at steps 16 and 19 to 24.** The window shows the top left of the scene (RSP-7): Partition 1, with the part `m7/2`. No step data can move the window of a still. Partition 3 cannot have this place: the hot rail needs 108 px between the service and the partition, for 3 `POST` and the chip. A correction needs a change of RSP-7.
+- **The debit and the credit of a payment are one posting in the model.** A real ledger with 2 partitions needs one distributed transaction or a saga (D3). The card `two-rows` says so.
 - **The age of the total between 2 sweeps** is on the card `payout-posted` only. No run shows a total with its age.
 - **No cloud options.** No page of a relational service with partitions was read.
 

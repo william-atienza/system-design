@@ -108,12 +108,13 @@ model = "account-partitioning"
 seed = "259"
 params = { design = "sub-accounts", payout = "one-part" }
 
-# A sweep moves each part to the main row. Then the payout debits the main row only.
+# A sweep moves each part to the main row. Then the payout debits the main row only. The gap is 8 ms:
+# each reply but the last comes before the last move, so the step `sweep` has no reply on its way.
 [[scenarios]]
 id = "payout-after-sweep"
 model = "account-partitioning"
 seed = "259"
-params = { design = "sub-accounts", payout = "after-sweep" }
+params = { design = "sub-accounts", payout = "after-sweep", gap = { qty = "8", unit = "milliseconds" } }
 
 # The model has a third invariant, `payout-covered`. It holds in each run, and the golden traces
 # check it. With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2), as in
@@ -124,7 +125,7 @@ label = "Each payment gets its reply before the timeout"
 
 [[invariants]]
 id = "merchant-total"
-label = "The merchant total equals the sum of its credits"
+label = "The merchant total is its credits less its payouts"
 
 [parts.stakes]
 amount = { minor = "12000", currency = "EUR" }
@@ -278,7 +279,7 @@ marker = "six-debited"
 id = "payout"
 part = "trade-offs"
 card = "trade-off"
-marker = "payout-ready"
+marker = "payout-sent"
 predict = { options = ["accepts", "refuses"], answer = "refuses", reveal = "payout-refused" }
 
 [[steps]]
@@ -299,19 +300,19 @@ marker = "payout-refused"
 id = "sweep"
 part = "when-not"
 card = "mechanism"
-marker = "payout-ready"
+marker = "sweep-sent"
 
 [[steps]]
 id = "payout-posted"
 part = "when-not"
 card = "mechanism"
-marker = "payout-sent"
+marker = "sweep-done"
 
 [[steps]]
 id = "when-not"
 part = "when-not"
 card = "decision"
-marker = "payout-sent"
+marker = "sweep-done"
 
 # 8. Compliance notes. The steps of parts 8 and 9 show the last frame of the fix.
 [[steps]]

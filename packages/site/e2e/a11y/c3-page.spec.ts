@@ -51,7 +51,7 @@ lessonPageTests({
     ['sweep', 'a sweep, then the payout'],
     ['audit', 'the fixed design'],
   ],
-  // The rows: each payment gets its reply before the timeout, and the total is the sum of its credits.
+  // The rows: each payment gets its reply before the timeout, and the total is its credits less its payouts.
   rows: 'hh',
   violated: { late: 'vh', 'same-late': 'vh', options: 'vh' },
   discrepancy: ['late', 0, 'Violated · 2 payments, expected 0 payments (+2 payments)'],
@@ -132,7 +132,7 @@ lessonPageTests({
       step: 'payout-posted',
       count: 8,
       newest: 'Partition 3 → Payments service PAID OUT 900.00 EUR 4 ms',
-      meters: ['124 ms', '0'],
+      meters: ['132 ms', '0'],
     },
   ],
   axe: ['late', 'in-time', 'options', 'decide-fee'],
@@ -151,7 +151,7 @@ lessonPageTests({
       question: 'The ledger has 6 partitions now. How many payments are late?',
       answer: 'The same number: the line is the same.',
       other: 'None: each partition has less work.',
-      reason: 'The hash of one key selects one partition. The 9 credits go to the same row again.',
+      reason: 'The 9 credits go to the same row again.',
     },
     {
       step: 13,
@@ -160,8 +160,7 @@ lessonPageTests({
         'Each part has 360.00 EUR. Does the ledger accept a payout of 900.00 EUR from part m7/1?',
       answer: 'No: the part has 360.00 EUR.',
       other: 'Yes: the total is 1\u202f080.00 EUR.',
-      reason:
-        'The debit goes to one row, and that row has 360.00 EUR. The row does not know the other parts.',
+      reason: 'The debit goes to one row, and that row does not know the other parts.',
       options: 2,
     },
   ],

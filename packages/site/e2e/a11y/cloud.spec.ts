@@ -213,10 +213,10 @@ const LESSONS = [
     },
     sentence: {
       step: 'one-row',
-      aws: 'DynamoDB: a write above the limit of one partition gets a throttling error. It does not wait in a line.',
+      aws: 'DynamoDB: transactions that write one row at one time are in conflict. DynamoDB cancels one, and your code retries it.',
       azure:
         'Azure Cosmos DB: the hot partition replies with status 429, also when the rate of the container is low.',
-      gcp: 'Spanner: 2 transactions that lock one row are in conflict. Spanner aborts one, and the client runs it again.',
+      gcp: 'Spanner: 2 writes of one row are in conflict. One waits, or Spanner aborts one and the client retries it.',
     },
   },
   {

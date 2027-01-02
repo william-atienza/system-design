@@ -75,7 +75,7 @@
 //!
 //! - `answer-in-time` ("Each payment has its answer in its time limit"): `measured` is the number
 //!   of payments with no answer in time; `expected` is 0.
-//! - `merchant-total` ("The merchant total equals the sum of its credits"): `measured` is the sum
+//! - `merchant-total` ("The merchant total is its credits less its payouts"): `measured` is the sum
 //!   of all merchant rows. `expected` is `amount` for each payment that is posted, less the payouts.
 //! - `payout-covered` ("A payout is never more than the merchant total"): `measured` is the money
 //!   paid out. `expected` is the same, or the sum of the credits if that is less.
@@ -132,7 +132,7 @@ pub const RETRY_AFTER: &str = "retry-after";
 
 /// The id of the "Each payment has its answer in its time limit" invariant.
 pub const ANSWER_IN_TIME: &str = "answer-in-time";
-/// The id of the "The merchant total equals the sum of its credits" invariant.
+/// The id of the "The merchant total is its credits less its payouts" invariant.
 pub const MERCHANT_TOTAL: &str = "merchant-total";
 /// The id of the "A payout is never more than the merchant total" invariant.
 pub const PAYOUT_COVERED: &str = "payout-covered";
@@ -181,6 +181,7 @@ pub const MARKERS: &[&str] = &[
     "payout-ready",
     "sweep-sent",
     "sweep-posted",
+    "sweep-done",
     "payout-sent",
     "payout-posted",
     "payout-refused",
@@ -591,7 +592,7 @@ impl Invariant<State> for AnswerInTime {
     }
 }
 
-/// "The merchant total equals the sum of its credits".
+/// "The merchant total is its credits less its payouts".
 struct MerchantTotal(Slug);
 
 impl Invariant<State> for MerchantTotal {
@@ -641,12 +642,15 @@ fn accounts(has_parts: bool) -> Vec<Row> {
 }
 
 /// The merchants that the tables show. A good day has the 6 merchants that get a payment. A run with
-/// the hot merchant has it, and one or two others on each partition. So the tables are short.
+/// the hot merchant has it, and one or two others on each partition. So the tables are short. A
+/// payout with sub-accounts has the hot merchant only: each row that the picture marks is of `m7`.
 fn shown(params: &Params) -> Result<Vec<u8>, Error> {
     Ok(if count(params, HOT_SHARE)? == 0 {
         (1..HOT).collect()
     } else if has_six(params)? {
         (1..=HOT).collect()
+    } else if params.choice(DESIGN)? == "sub-accounts" && params.choice(PAYOUT)? != "none" {
+        vec![HOT]
     } else {
         vec![2, 3, 4, 6, HOT]
     })
@@ -813,7 +817,8 @@ impl AccountPartitioning {
         Ok(())
     }
 
-    /// Posts, and shows the new balance of each row that a table has. The debit is the first.
+    /// Posts, and shows the new balance of each row that a table has. The debit is the first, but a
+    /// sweep shows the main row first: the picture of a phone goes to the first row that changes.
     /// Gives the `concurrent` group of the rows: the answer and the new line are in it too.
     fn post_and_show(
         state: &mut State,
@@ -824,7 +829,11 @@ impl AccountPartitioning {
     ) -> Result<Option<Slug>, Error> {
         Self::post(state, from, to, amount)?;
         let mut shown: Vec<(usize, Row)> = Vec::new();
-        for row in [from, to] {
+        let rows = match from {
+            Row::Part(_) if to == Row::Merchant(HOT) => [to, from],
+            _ => [from, to],
+        };
+        for row in rows {
             let at = state.place_of(row);
             let has = |(table, _): &(Table, Status)| table.get(&row.key()).is_some();
             if state.boxes.get(at).is_some_and(has) {
@@ -862,7 +871,9 @@ impl AccountPartitioning {
         }
         for row in rows {
             let shows = match row {
-                Row::Customer(1) | Row::Part(_) => true,
+                // A payout changes the rows of the merchant only.
+                Row::Customer(1) => state.story == Story::Payments,
+                Row::Part(_) => true,
                 Row::Merchant(n) => state.shown.contains(&n),
                 _ => false,
             };
@@ -1086,7 +1097,13 @@ impl AccountPartitioning {
                     let note = ctx.marker("sweep-posted")?;
                     Self::post_and_show(state, ctx, (row, Row::Merchant(HOT)), amount, note)?
                 };
-                (true, "swept", None, Annotations::NONE, group)
+                // When no part has money, the sweep is at its end. That reply is not in the group of
+                // its rows, so a step can start with it.
+                if (1..=PARTS).all(|n| state.balance(Row::Part(n)).is_zero()) {
+                    (true, "swept", None, ctx.marker("sweep-done")?, None)
+                } else {
+                    (true, "swept", None, Annotations::NONE, group)
+                }
             }
             Work::Payout(_) => {
                 if let (true, group) = Self::pay_out(state, ctx, row)? {

@@ -92,7 +92,7 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
     { 375: 'partition-3', 320: 'payments' }, 'partition-3', 'partition-3', 'app',
     'partitions-1-to-3', 'partitions-1-to-3', 'app',
     { 375: 'partitions-1-to-3', 320: 'payments' }, 'partition-3', 'payments', null,
-    'payments',
+    'partition-3',
     { 375: 'partition-3', 320: 'payments' },
   ],
   // The stills `options` and `other-customers` are null. The last run is `gateway-key-cache`.

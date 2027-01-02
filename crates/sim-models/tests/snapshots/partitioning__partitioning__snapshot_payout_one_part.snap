@@ -2,13 +2,8 @@
 source: crates/sim-models/tests/partitioning.rs
 expression: render(&payout_one_part())
 ---
-0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m4"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) payout-ready
-0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) 
+0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) payout-ready
 0 partition-3 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/1"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
-0 partition-2 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("c1"), row: Fields({Slug("balance"): Money(WireMoney { minor: 38000, currency: CurrencyCode([69, 85, 82]) })}) }) 
-0 partition-1 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m2"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) 
-0 partition-2 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m3"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) 
-0 partition-2 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m6"), row: Fields({Slug("balance"): Money(WireMoney { minor: 0, currency: CurrencyCode([69, 85, 82]) })}) }) 
 0 partition-1 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/2"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
 0 partition-2 RowInsert(RowInsertPayload { table: Slug("accounts"), key: Text("m7/3"), row: Fields({Slug("balance"): Money(WireMoney { minor: 36000, currency: CurrencyCode([69, 85, 82]) })}) }) 
 0 - Invariant(InvariantPayload { id: Slug("answer-in-time"), status: Holds, measured: Quantity { qty: 0, unit: Slug("payments") }, expected: Quantity { qty: 0, unit: Slug("payments") }, discrepancy: Quantity { qty: 0, unit: Slug("payments") } }) 

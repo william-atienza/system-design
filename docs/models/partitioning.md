@@ -70,6 +70,7 @@ A table has four rows at most, and it does not show each account:
 | ----------------------- | ------------------------------- |
 | `hot-share` = 0 percent | `m1` to `m6`                    |
 | `partitions` = `six`    | `m1` to `m7`                    |
+| A payout, sub-accounts  | `m7` only, and no `c1`          |
 | Each other run          | `m2`, `m3`, `m4`, `m6` and `m7` |
 
 In a run with `m7`, the first rows of the trace are those of its partition. So the picture of a phone starts there.
@@ -206,7 +207,7 @@ Our customer has the answer in 108 ms. `m7` stays at 0.00. `hot-late` and `hot-u
 
 ### `payout-one-part`
 
-The run starts after the payments of `hot-sub-accounts`: each sub-account has 360.00 EUR, `m7` has 0.00 and `c1` has 380.00.
+The run starts after the payments of `hot-sub-accounts`: each sub-account has 360.00 EUR and `m7` has 0.00. The tables show these 4 rows only. So each row that the picture marks is a row of the merchant.
 
 | ms  | Event                                                                              | Marker                    |
 | --- | ---------------------------------------------------------------------------------- | ------------------------- |
@@ -219,12 +220,16 @@ The run starts after the payments of `hot-sub-accounts`: each sub-account has 36
 | ms         | Event                                                                  | Marker                                         |
 | ---------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
 | 0          | The rows, as in `payout-one-part`                                      | **payout-ready**                               |
-| 20, 24, 28 | payments sends 3 `sweep`, with the keys `m7/1`, `m7/2` and `m7/3`      | **sweep-sent** (first)                         |
-| 64         | `m7/1` 360.00 → 0.00 and `m7` 0.00 → 360.00; partition 3 sends `swept` | **sweep-posted** (first)                       |
-| 68         | `m7/2` 360.00 → 0.00 and `m7` has 720.00; partition 1 sends `swept`    |                                                |
-| 72         | `m7/3` 360.00 → 0.00 and `m7` has 1,080.00; partition 2 sends `swept`  |                                                |
-| 76         | payments sends `payout` 900.00 with the key `m7` to partition 3        | **payout-sent**                                |
-| 120        | `m7` 1,080.00 → 180.00; partition 3 sends `paid-out` 900.00            | **payout-posted**, then **payout-done** (send) |
+| 20, 28, 36 | payments sends 3 `sweep`, with the keys `m7/1`, `m7/2` and `m7/3`      | **sweep-sent** (first)                         |
+| 64         | `m7` 0.00 → 360.00 and `m7/1` 360.00 → 0.00; partition 3 sends `swept` | **sweep-posted** (first)                       |
+| 72         | `m7` has 720.00 and `m7/2` 360.00 → 0.00; partition 1 sends `swept`    |                                                |
+| 80         | `m7` has 1,080.00 and `m7/3` 360.00 → 0.00; partition 2 sends `swept`  | **sweep-done** (last send)                     |
+| 84         | payments sends `payout` 900.00 with the key `m7` to partition 3        | **payout-sent**                                |
+| 128        | `m7` 1,080.00 → 180.00; partition 3 sends `paid-out` 900.00            | **payout-posted**, then **payout-done** (send) |
+
+The `gap` is 8 ms. So each `swept` but the last arrives before the last move.
+
+A sweep shows the main row first, so the picture of a phone goes to that row. The last `swept` is not in the group of its rows: a step can start with it.
 
 The sweep does not change the total: 1,080.00. After the payout it is 180.00.
 
@@ -243,11 +248,11 @@ A money run value reads `amount` from the first event with a marker.
 
 ## Invariants
 
-| Id               | Name                                             | Measured                     | Expected                                          |
-| ---------------- | ------------------------------------------------ | ---------------------------- | ------------------------------------------------- |
-| `answer-in-time` | Each payment has its answer in its time limit    | The number of late payments  | 0 payments                                        |
-| `merchant-total` | The merchant total equals the sum of its credits | The sum of all merchant rows | 120.00 EUR for each payment, less the payouts     |
-| `payout-covered` | A payout is never more than the merchant total   | The money paid out           | The same, or the sum of the credits if it is less |
+| Id               | Name                                               | Measured                     | Expected                                          |
+| ---------------- | -------------------------------------------------- | ---------------------------- | ------------------------------------------------- |
+| `answer-in-time` | Each payment has its answer in its time limit      | The number of late payments  | 0 payments                                        |
+| `merchant-total` | The merchant total is its credits less its payouts | The sum of all merchant rows | 120.00 EUR for each payment, less the payouts     |
+| `payout-covered` | A payout is never more than the merchant total     | The money paid out           | The same, or the sum of the credits if it is less |
 
 - A payment is late if its time limit ends and its app has no answer.
 - On the good day, `merchant-total` is the total of the 6 merchants: 720.00 EUR.

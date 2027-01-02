@@ -1829,10 +1829,11 @@ checked = "2026-12-26"
 #   "Spanner client libraries retry such transactions automatically."; transactions "can modify
 #   data across multiple tables within that database."
 # Inference, not a quotation:
-# - "They do not wait in a line" (DynamoDB). The page says that the request gets a throttling
-#   exception. It does not say that no request waits.
-# - "A sweep over 3 parts is not one batch" (Azure Cosmos DB). The page says that a batch is for
-#   one partition key. It does not say what 2 keys do.
+# - "Your code retries it" (DynamoDB). Nobody compared this with the page on retries.
+# - "One waits" (Spanner). The page says that Spanner applies locks. It names the abort, and it
+#   does not say how long a transaction waits for a lock.
+# - "Each move of a sweep needs 2 batches" (Azure Cosmos DB). The page says that a batch is for one
+#   partition key. A move debits the key of a part and credits the key of the main row: 2 keys.
 # - The Spanner settings of the sub-accounts and of the sweep: the pages do not name them.
 # - A box of the scene is 1 partition, or 3 in the run with 6, with 4 accounts or fewer. A real partition has many keys.
 # Not read: a relational service with partitions on each cloud. So this lesson has no group of
@@ -1892,9 +1893,9 @@ gcp   = { claim = "differs", sentence = "Spanner: a split holds a range of rows 
 name = "Many writes for one key"
 runs = ["hot-merchant"]
 step = "one-row"
-aws   = { claim = "differs", sentence = "DynamoDB: a write above the limit of one partition gets a throttling error. It does not wait in a line.", setting = "The error has the reason KeyRangeThroughputExceeded, also when the table has capacity.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/throttling-key-range-limit-exceeded-mitigation.html", checked = "2027-01-02" }
+aws   = { claim = "differs", sentence = "DynamoDB: transactions that write one row at one time are in conflict. DynamoDB cancels one, and your code retries it.", setting = "TransactWriteItems. A partition also has a write limit: above it, the error is KeyRangeThroughputExceeded.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html", checked = "2027-01-02" }
 azure = { claim = "differs", sentence = "Azure Cosmos DB: the hot partition replies with status 429, also when the rate of the container is low.", setting = "The SDK sends a request with status 429 again.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/troubleshoot-request-rate-too-large", checked = "2027-01-02" }
-gcp   = { claim = "differs", sentence = "Spanner: 2 transactions that lock one row are in conflict. Spanner aborts one, and the client runs it again.", setting = "Read-write transactions. The locks are for each row and column.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
+gcp   = { claim = "differs", sentence = "Spanner: 2 writes of one row are in conflict. One waits, or Spanner aborts one and the client retries it.", setting = "Read-write transactions. The locks are for each row and column.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
 
 [[lessons.behaviours]]
 name = "More partitions for one key"
@@ -1915,7 +1916,7 @@ name = "A payout and the sweep"
 runs = ["payout-one-part", "payout-after-sweep"]
 step = "options"
 aws   = { claim = "same", setting = "The sweep is your code. TransactWriteItems does 100 write actions or fewer, all or nothing.", source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html", checked = "2027-01-02" }
-azure = { claim = "differs", sentence = "Azure Cosmos DB: a transactional batch is for one partition key. A sweep over 3 parts is not one batch.", setting = "The sweep is your code: one write for each part, each with the reference of the sweep.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch", checked = "2027-01-02" }
+azure = { claim = "differs", sentence = "Azure Cosmos DB: a transactional batch is for one partition key. So each move of a sweep needs 2 batches.", setting = "The sweep is your code: a saga (lesson D3). The debit and the credit have the same sweep reference.", source = "https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch", checked = "2027-01-02" }
 gcp   = { claim = "same", setting = "The sweep is your code: one read-write transaction. If Spanner aborts it, the client runs it again.", source = "https://docs.cloud.google.com/spanner/docs/transactions", checked = "2027-01-02" }
 
 [[lessons.notes]]
