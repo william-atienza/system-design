@@ -242,3 +242,12 @@ d227dfbb2aaa8188   5614 traces/d4/inbox-ack-lost.json
 # nine traces of D7. A broker keeps no status for a message and a registry keeps no refused version, so
 # the rows have only fields that a real product keeps. A card of D2 says what an offset is, and D4 names
 # the columns of its broker.
+# P1-110.E3 (batch 28) added the lesson E3: its `lesson.json` and six traces are the lines below. No other
+# line changed.
+512292d9ba98e82e  31738 lessons/e3/lesson.json
+6466a4fbfdab8a98   9714 traces/e3/job-backpressure.json
+dfa39808f181390e  18134 traces/e3/no-limit-slow-ledger.json
+7daed78494a90739   6414 traces/e3/quiet.json
+ee79c42a33e55e06   6087 traces/e3/shed-payments-first.json
+62802236cc762a90   6905 traces/e3/shed-reads-first.json
+9e3bb4ad66604ecf  11280 traces/e3/shed-slow-ledger.json

@@ -25,6 +25,7 @@ const D4 = '/en/lessons/d4-inbox-idempotent-consumer/';
 const D7 = '/en/lessons/d7-data-formats/';
 const E1 = '/en/lessons/e1-circuit-breaker-bulkhead/';
 const E2 = '/en/lessons/e2-rate-limiting-open-banking/';
+const E3 = '/en/lessons/e3-backpressure-and-load-shedding/';
 const E5 = '/en/lessons/e5-stand-in-processing/';
 const G1 = '/en/lessons/g1-reconciliation/';
 const G3 = '/en/lessons/g3-active-passive-disaster-recovery/';
@@ -129,6 +130,13 @@ const ENDS: Readonly<Record<string, readonly End[]>> = {
   [E2]: [
     'third-party', 'bank-app', 'bank-app', 'api', 'third-party', 'bank-app', null, 'api',
     'third-party', null, null, null, null, 'bank-app', 'third-party',
+  ],
+  // The stills `options` and `when-not` are null. The last run is `job-backpressure`.
+  // `reads-first` ends with the third read at the service, and the line at its limit.
+  // prettier-ignore
+  [E3]: [
+    'app', 'app', 'app', 'app', 'app', 'app', 'app', 'app', 'app',
+    { 375: 'app', 320: 'payments' }, 'app', null, 'app', 'app', 'payroll', 'payroll', null,
   ],
   // The still `options` is null. The last run is `stand-in-replay-first`.
   // prettier-ignore

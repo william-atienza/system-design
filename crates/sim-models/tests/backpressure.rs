@@ -22,8 +22,8 @@ mod backpressure {
     use sim_core::trace::{FaultEcho, Fields, InvariantStatus, Payload, Quantity, Side, Value};
     use sim_core::{Slug, Text};
     use sim_models::backpressure::{
-        ANSWER_IN_TIME, Backpressure, DESIGN, GAP, Item, JOBS, LINE_BOUNDED, MARKERS, OURS,
-        PAYMENTS, READS, REFUSED_MOVES_NOTHING, State,
+        ANSWER_IN_TIME, Backpressure, DESIGN, GAP, Item, JOBS, LINE_BOUNDED, LOOK_AFTER, MARKERS,
+        OURS, PAYMENTS, READS, REFUSED_MOVES_NOTHING, State,
     };
 
     /// The seed of each run of the lesson.
@@ -71,8 +71,8 @@ mod backpressure {
 
     fn reads_and_payments() -> [(&'static str, Value); 3] {
         [
-            (PAYMENTS, qty(3, "payments")),
-            (READS, qty(6, "reads")),
+            (PAYMENTS, qty(1, "payments")),
+            (READS, qty(3, "reads")),
             (OURS, qty(1, "payments")),
         ]
     }
@@ -80,23 +80,30 @@ mod backpressure {
     fn quiet() -> Finished<State> {
         run(
             &[
-                (PAYMENTS, qty(6, "payments")),
-                (GAP, qty(35, "milliseconds")),
+                (DESIGN, word("no-limit")),
+                (PAYMENTS, qty(2, "payments")),
+                (OURS, qty(2, "payments")),
+                (GAP, qty(60, "milliseconds")),
             ],
             &[],
         )
     }
 
     fn no_limit() -> Finished<State> {
-        run(&[(DESIGN, word("no-limit"))], &[ledger_slow()])
+        run(
+            &[(DESIGN, word("no-limit")), (PAYMENTS, qty(6, "payments"))],
+            &[ledger_slow()],
+        )
     }
 
     fn shed() -> Finished<State> {
-        run(&[], &[ledger_slow()])
+        run(&[(PAYMENTS, qty(6, "payments"))], &[ledger_slow()])
     }
 
     fn reads_first() -> Finished<State> {
-        run(&reads_and_payments(), &[ledger_slow()])
+        let mut params = reads_and_payments().to_vec();
+        params.push((LOOK_AFTER, qty(0, "milliseconds")));
+        run(&params, &[ledger_slow()])
     }
 
     fn payments_first() -> Finished<State> {
@@ -110,7 +117,7 @@ mod backpressure {
             &[
                 (DESIGN, word("backpressure")),
                 (PAYMENTS, qty(0, "payments")),
-                (JOBS, qty(9, "postings")),
+                (JOBS, qty(4, "postings")),
             ],
             &[ledger_slow()],
         )
@@ -207,30 +214,27 @@ mod backpressure {
     }
 
     #[test]
-    fn with_a_quiet_ledger_the_line_has_one_request_at_most() {
+    fn with_a_quiet_ledger_no_request_waits() {
         let f = quiet();
         assert_eq!(broken(&f), BTreeSet::new());
-        assert_eq!(f.state.largest_line(), 1);
+        assert_eq!(f.state.largest_line(), 0);
         assert_eq!((late(&f), refused(&f)), (vec![], vec![]));
         assert_eq!(f.state.app_state(), "done");
         assert_eq!(balance(&f, "wallet"), 38_000);
-        assert_eq!(balance(&f, "merchant"), 72_000);
-        assert_eq!(last_to_app(&f), ("bal".to_owned(), Some(38_000)));
+        assert_eq!(balance(&f, "merchant"), 24_000);
+        assert_eq!(last_to_app(&f), ("balance".to_owned(), Some(38_000)));
         // The ledger answers in 40 ms.
-        assert_eq!(at(&f, "our-answered") - at(&f, "our-sent"), 65);
+        assert_eq!(at(&f, "our-answered") - at(&f, "our-sent"), 45);
     }
 
     #[test]
     fn a_line_with_no_limit_answers_late() {
         let f = no_limit();
         assert_eq!(broken(&f), BTreeSet::from([ANSWER_IN_TIME, LINE_BOUNDED]));
-        assert_eq!(f.state.largest_line(), 8);
-        assert_eq!(
-            late(&f),
-            ["pay-4", "pay-5", "pay-6", "pay-7", "pay-8", "pay-9"]
-        );
-        // The six late payments, and the second send of our customer.
-        assert_eq!(f.state.late_answers(), 7);
+        assert_eq!(f.state.largest_line(), 5);
+        assert_eq!(late(&f), ["pay-4", "pay-5", "pay-6"]);
+        // The three late payments, and the second send of our customer.
+        assert_eq!(f.state.late_answers(), 4);
         assert_eq!(f.state.repeated_work(), 1);
         // The app stops waiting at 300 ms and sends again with the same key.
         assert_eq!(at(&f, "our-sent"), 48);
@@ -241,8 +245,8 @@ mod backpressure {
         assert_eq!(f.state.app_state(), "unknown");
         // One debit, and each payment one time.
         assert_eq!(balance(&f, "wallet"), 38_000);
-        assert_eq!(balance(&f, "merchant"), 108_000);
-        assert_eq!(last_to_app(&f), ("bal".to_owned(), Some(38_000)));
+        assert_eq!(balance(&f, "merchant"), 72_000);
+        assert_eq!(last_to_app(&f), ("balance".to_owned(), Some(38_000)));
         assert!(end(&f) <= 1_200, "{}", end(&f));
     }
 
@@ -251,27 +255,21 @@ mod backpressure {
         let f = shed();
         assert_eq!(broken(&f), BTreeSet::new());
         assert_eq!(f.state.largest_line(), 2);
-        assert_eq!(
-            refused(&f),
-            ["pay-4", "pay-5", "pay-6", "pay-7", "pay-8", "pay-9"]
-        );
+        assert_eq!(refused(&f), ["pay-4", "pay-5", "pay-6"]);
         assert_eq!(late(&f), Vec::<&str>::new());
         // The refusal reaches the app in 10 ms.
         assert_eq!(at(&f, "our-refused-shown") - at(&f, "our-sent"), 10);
         assert_eq!(f.state.app_state(), "rejected");
         assert_eq!(balance(&f, "wallet"), 50_000);
         assert_eq!(balance(&f, "merchant"), 36_000);
-        assert_eq!(last_to_app(&f), ("bal".to_owned(), Some(50_000)));
+        assert_eq!(last_to_app(&f), ("balance".to_owned(), Some(50_000)));
     }
 
     #[test]
     fn reads_that_come_first_take_the_line() {
         let f = reads_first();
         assert_eq!(broken(&f), BTreeSet::new());
-        assert_eq!(
-            refused(&f),
-            ["read-4", "read-5", "read-6", "pay-1", "pay-2", "pay-3"]
-        );
+        assert_eq!(refused(&f), ["pay-1"]);
         assert_eq!(f.state.app_state(), "rejected");
         assert_eq!(balance(&f, "wallet"), 50_000);
         assert_eq!(balance(&f, "merchant"), 0);
@@ -285,12 +283,12 @@ mod backpressure {
         assert_eq!(late(&f), Vec::<&str>::new());
         assert_eq!(f.state.app_state(), "done");
         assert_eq!(balance(&f, "wallet"), 38_000);
-        assert_eq!(balance(&f, "merchant"), 36_000);
+        assert_eq!(balance(&f, "merchant"), 12_000);
         let sent = answers(&f, "payments-to-app");
-        let old: Vec<_> = sent.iter().filter(|a| a.1 == "old-bal").collect();
-        assert_eq!(old.len(), 7);
-        assert!(old[..6].iter().all(|a| a.3 == Some(50_000)));
-        assert_eq!(last_to_app(&f), ("old-bal".to_owned(), Some(38_000)));
+        let old: Vec<_> = sent.iter().filter(|a| a.1 == "old-balance").collect();
+        assert_eq!(old.len(), 4);
+        assert!(old[..3].iter().all(|a| a.3 == Some(50_000)));
+        assert_eq!(last_to_app(&f), ("old-balance".to_owned(), Some(38_000)));
     }
 
     #[test]
@@ -301,9 +299,9 @@ mod backpressure {
         assert_eq!(refused(&f), Vec::<&str>::new());
         assert!(f.state.items().iter().all(Item::posted));
         assert_eq!(balance(&f, "employer"), 0);
-        assert_eq!(balance(&f, "staff"), 108_000);
+        assert_eq!(balance(&f, "staff"), 48_000);
         assert_eq!(at(&f, "job-waits"), 24);
-        assert_eq!(at(&f, "job-done"), 910);
+        assert_eq!(at(&f, "job-done"), 410);
     }
 
     /// With no room in the sender, the same line refuses postings.
@@ -315,6 +313,29 @@ mod backpressure {
         );
         assert_eq!(refused(&f).len(), 6);
         assert_eq!(broken(&f), BTreeSet::new());
+    }
+
+    /// A longer burst, with no more parameters: 9 payments, and 6 late replies.
+    #[test]
+    fn a_burst_of_nine_has_one_digit_in_line() {
+        let f = run(&[(DESIGN, word("no-limit"))], &[ledger_slow()]);
+        assert_eq!(f.state.largest_line(), 8);
+        assert_eq!(late(&f).len(), 6);
+        assert!(end(&f) <= 1_200, "{}", end(&f));
+    }
+
+    /// A sender with nothing to send is not in the picture.
+    #[test]
+    fn a_run_has_only_the_senders_that_send() {
+        let senders = |f: &Finished<State>| -> Vec<String> {
+            let actors = f.run.trace.actors().iter();
+            actors
+                .map(|a| a.id.as_str().to_owned())
+                .filter(|a| a == "app" || a == "payroll")
+                .collect()
+        };
+        assert_eq!(senders(&shed()), ["app"]);
+        assert_eq!(senders(&job()), ["payroll"]);
     }
 
     #[test]

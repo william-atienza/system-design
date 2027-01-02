@@ -229,7 +229,8 @@ fn needed_version(v: &Value) -> &'static str {
 /// Every golden says the lowest version it needs, so a minor version adds no byte to a trace
 /// that does not use it: the toy goldens still say 1.0 (and the byte-for-byte test above shows
 /// them unchanged). Only the lessons with the payload inspector have message content, and each of
-/// their messages has it (P1-285). They say 1.3, and so does D4, which has a link.
+/// their messages has it (P1-285). They say 1.3, and so does D4, which has a link. In E3
+/// only the refusal has content, so its two runs with a refusal say 1.3.
 #[test]
 fn every_golden_is_stamped_with_the_lowest_version_it_needs() {
     let mut seen = BTreeSet::new();
@@ -246,10 +247,23 @@ fn every_golden_is_stamped_with_the_lowest_version_it_needs() {
             let inspected = ["a1-", "a2-", "b1-"].iter().any(|l| folder.starts_with(l));
             // D4 has no content. Its answer has a link to the read (`reply_to`).
             let linked = folder.starts_with("d4-");
-            assert_eq!(stamped == "1.3", inspected || linked, "{folder}/{name}");
+            // E3 shows the content of one message only: the refusal.
+            let refuses = folder.starts_with("e3-")
+                && v["events"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|e| e["payload"]["op"] == "try-later");
+            assert_eq!(
+                stamped == "1.3",
+                inspected || linked || refuses,
+                "{folder}/{name}"
+            );
             for e in v["events"].as_array().unwrap() {
                 let has = e["payload"].get("content").is_some();
-                assert_eq!(has, inspected && e["kind"] == "send", "{folder}/{name}");
+                let shown = (inspected && e["kind"] == "send")
+                    || (refuses && e["payload"]["op"] == "try-later");
+                assert_eq!(has, shown, "{folder}/{name}");
             }
             seen.insert(stamped.to_owned());
         }

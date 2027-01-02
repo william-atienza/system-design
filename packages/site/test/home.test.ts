@@ -62,16 +62,16 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
   const extra = { ...toy, id: 'z9', slug: 'extra' } as SiteLesson;
   assert.equal(gridRows([extra]).at(-1)?.kind, 'built');
   // A lesson after the ten R1 lessons has its place in the curriculum, not the last one.
-  const [b10, b7, d7, d2, b5, c4, e5, d4] = ['b10', 'b7', 'd7', 'd2', 'b5', 'c4', 'e5', 'd4'].map(
-    (id) => ({
+  const [b10, b7, d7, d2, b5, c4, e5, d4, e3] = 'b10 b7 d7 d2 b5 c4 e5 d4 e3'
+    .split(' ')
+    .map((id) => ({
       ...toy,
       id,
       slug: id,
-    }),
-  );
-  assert.ok(b10 && b7 && d7 && d2 && b5 && c4 && e5 && d4);
+    }));
+  assert.ok(b10 && b7 && d7 && d2 && b5 && c4 && e5 && d4 && e3);
   assert.deepEqual(
-    gridRows([d7, e5, c4, b10, b7, d2, b5, d4]).map((r) =>
+    gridRows([d7, e5, e3, c4, b10, b7, d2, b5, d4]).map((r) =>
       r.kind === 'built' ? r.lesson.id : r.planned.id,
     ),
     [
@@ -91,6 +91,7 @@ void test('a planned row has no lesson; a built lesson takes its row over', () =
       'd7',
       'e1',
       'e2',
+      'e3',
       'e5',
       'g1',
     ],

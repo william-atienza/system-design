@@ -608,3 +608,21 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 - **RP-94** Each table has one row. The ledger names its columns, `credits` and `balance`, and the broker names `amount` and `sent`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 
 The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.
+
+## Lessons on the backpressure model
+
+E3 plays the backpressure model (P1-101). It has four actors. Each row here is new; no row or rule above changes. The places are those of the built page.
+
+| Actor id   | Name on the node    | Icon               | Zone     | Kind            | Centre x, y | Box at its tallest          | Used by |
+| ---------- | ------------------- | ------------------ | -------- | --------------- | ----------- | --------------------------- | ------- |
+| `app`      | Mobile app          | `mobile-app`       | customer | node            | 200, 112    | x 64 to 336, y 80 to 144    | E3      |
+| `payments` | Payments service    | `payments-service` | data     | node            | 200, 344    | x 64 to 336, y 312 to 376   | E3      |
+| `payroll`  | Payroll job         | `scheduler`        | services | node            | 200, 112    | x 64 to 336, y 80 to 144    | E3      |
+| `ledger`   | Core banking ledger | `ledger`           | data     | ledger, 4 lines | 976, 344    | x 800 to 1152, y 248 to 440 | E3      |
+
+- **RP-96** The app is above the service, and the ledger is at the right of the service. So the 3 pairs of rails are straight, and the scene uses the full width at 1280 px. The boxes are between x 64 and x 1152.
+- **RP-97** The service and the ledger are in one row, so both are in Data (SDC091). The payroll job has the place of the app.
+- **RP-98** The sender and the service are 296 px high together. So one window holds the 2 at 375 and at 320 px, with the chip `IN LINE n`. The ledger is at x 976: nearer, the edge of the window at 375 px cuts an `OK` slip (RSP-10). At x 984 or more, the chip `SLOW` covers the word "Data" of the zone.
+- **RP-99** The payroll job is only in its own run, and the app is not in that run (CMP-4).
+
+The [E3 scene](scenes/e3-backpressure-and-load-shedding.md) has the edges and the reason for each place.

@@ -814,6 +814,129 @@ when = "When your code reads the limits and the log only by key."
 source = "https://docs.cloud.google.com/firestore/native/docs/manage-data/transactions"
 checked = "2026-12-26"
 
+# ---------------------------------------------------------------------------------------------
+# E3 Backpressure and load shedding: names only (P1-110.E3). The line and its limit are your
+# code on each cloud. The box of the payments service names the gateway of the cloud as its
+# nearest service: a gateway can reject a request before your code. The payroll job uses the
+# job `scheduler`. Core banking has no row, as in E1 and E5.
+#
+# Words of each source, read on 2027-01-02. The read tool gave a stored copy of each page, and a
+# summary model gave the words: a person must compare them with the live page.
+# - API Gateway, throttle requests to REST APIs (copy of 2027-01-01): "Clients may receive 429 Too
+#   Many Requests error responses at this point."; "Both throttles and quotas are applied on a
+#   best-effort basis and should be thought of as targets"; in the order of the limits,
+#   "Per-method throttling limits that you set for an API stage".
+# - AWS Well-Architected, REL05-BP02 Throttle requests (copy of 2026-10-06): "those over the
+#   defined limit are rejected with a return message indicating the request was throttled";
+#   "Amazon Simple Queue Service (Amazon SQS) and Amazon Kinesis can buffer requests to smooth
+#   out the request rate."
+# - AWS Well-Architected, REL05-BP04 Fail fast and limit queues (copy of 2026-10-14): "When a
+#   service is unable to respond successfully to a request, fail fast."; "processing stale
+#   requests that a client has already given up on."
+# - API Management, limit-concurrency policy (copy of 2026-11-22): "prevents enclosed policies
+#   from executing by more than the specified number of requests at any time"; "new requests will
+#   fail immediately with the 429 Too Many Requests status code."; all tiers; scopes global,
+#   workspace, product, API, operation.
+# - Azure Architecture Center, Throttling pattern (copy of 2026-12-13): "HTTP 429 (Too Many
+#   Requests): The caller exceeds a configured request rate over a defined window."; "HTTP 503
+#   (Service Unavailable): The service can't handle the request right now"; "Include a Retry-After
+#   HTTP header"; "Turn off or degrade nonessential features so that essential features have
+#   enough resources."
+# - Azure Architecture Center, Queue-Based Load Leveling pattern (copy of 2026-11-15): "Use a
+#   queue that acts as a buffer between a task and the service that it invokes."; "the service can
+#   handle the messages at its own pace"; not suitable when "The caller requires a low-latency,
+#   synchronous response."; the example reads from a Service Bus queue.
+# - Google Cloud Well-Architected, Design for graceful degradation (copy of 2026-12-07): "Use
+#   tools like Apigee to control the rate of API requests during high-traffic times."; "Ensure
+#   that your replicas can independently handle overloads and can throttle incoming requests";
+#   "Configure your systems to drop excess requests at the frontend layer to protect backend
+#   components."
+# - Pub/Sub, Handle transient spikes with flow control (copy of 2026-12-25): at the limit "the
+#   subscriber client does not pull more messages."
+# - Pub/Sub, Flow control (copy of 2026-10-29): "configure your publisher client with flow control
+#   to limit the rate of publish requests."
+# Not read: the page of the Apigee SpikeArrest policy, and the Apigee page that compares the rate
+# limit policies. The read tool gave only their menus. So no Apigee row names a status.
+# Inference, not a quotation: each sentence "your code". No provider page says that a line in the
+# memory of a service is your code: no cloud service holds it.
+# A queue between the job and the service is a different design: the row "Accept, store, reply
+# later" of the card `options`. The settings of the run `job-backpressure` say so.
+# ---------------------------------------------------------------------------------------------
+
+[[services]]
+job = "load-shedding"
+cloud = "aws"
+own_code = true
+nearest = { label = "API Gateway", official = "Amazon API Gateway", icon = "aws-api-gateway" }
+setting = "API Gateway can reject requests above a rate with status 429. The line and its limit are your code."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+checked = "2027-01-02"
+
+[[services]]
+job = "load-shedding"
+cloud = "azure"
+own_code = true
+nearest = { label = "API Management", official = "Azure API Management", icon = "azure-api-management" }
+setting = "The policy limit-concurrency fails a request at once with status 429. The line is your code."
+source = "https://learn.microsoft.com/en-us/azure/api-management/limit-concurrency-policy"
+checked = "2027-01-02"
+
+[[services]]
+job = "load-shedding"
+cloud = "gcp"
+own_code = true
+nearest = { label = "Apigee", official = "Apigee" }
+setting = "Apigee can control the rate of the requests. The line and its limit are your code."
+source = "https://docs.cloud.google.com/architecture/framework/reliability/graceful-degradation"
+checked = "2027-01-02"
+
+[[lessons]]
+id = "e3"
+treatment = "names-only"
+boxes = [
+  { actor = "payments", job = "load-shedding" },
+  { actor = "payroll", job = "scheduler" },
+]
+
+[[lessons.behaviours]]
+name = "A refusal at the limit of the line"
+runs = ["quiet", "no-limit-slow-ledger", "shed-slow-ledger"]
+aws   = { claim = "same", setting = "Your code refuses at once. AWS: fail fast, and do no work for a client that stopped its wait.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_fail_fast.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "Your code refuses at once. Microsoft: make the decision quickly, and include a Retry-After header.", source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "Your code refuses at once. Google: drop excess requests at the front to protect the backend.", source = "https://docs.cloud.google.com/architecture/framework/reliability/graceful-degradation", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "Payments before balance reads"
+runs = ["shed-reads-first", "shed-payments-first"]
+aws   = { claim = "same", setting = "Your code selects the work. API Gateway can also have a throttling limit for each method.", source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "Your code selects the work. Microsoft: degrade nonessential features, so that essential features have resources.", source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "Your code selects the work. Google: each replica must throttle its incoming requests at an overload.", source = "https://docs.cloud.google.com/architecture/framework/reliability/graceful-degradation", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "The job waits for room"
+runs = ["job-backpressure"]
+aws   = { claim = "same", setting = "The wait is your code. A different design: Amazon SQS buffers the postings between the job and the service.", source = "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_throttle_requests.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "The wait is your code. A different design: a Service Bus queue, and the service works at its own pace.", source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "The wait is your code. A different design: Pub/Sub, with flow control in the subscriber client.", source = "https://docs.cloud.google.com/pubsub/docs/flow-control", checked = "2027-01-02" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "API Gateway applies a throttling limit on a best-effort basis. Keep the limit of the line in your code."
+source = "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Microsoft names 2 statuses: 429 for a caller above its rate, and 503 for a service with too much load."
+source = "https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Pub/Sub has flow control for a publisher client too: it limits the rate of the publish requests."
+source = "https://docs.cloud.google.com/pubsub/docs/flow-control-messages"
+checked = "2027-01-02"
+
 # =============================================================================================
 # Cloud rollout, part B: lessons D1, D2, D3, G3 and G4 (P1-315, P1-317, and D2 by the owner's
 # word of 2026-12-25).

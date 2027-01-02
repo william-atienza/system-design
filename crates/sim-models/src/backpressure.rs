@@ -16,6 +16,8 @@
 //! The app waits `answer-limit` for the answer to a payment. Then the outcome is unknown. The
 //! app of our customer sends the payment one more time, with the same idempotency key (lesson
 //! B1). When the service has no more work, our customer reads the balance.
+//! The app is not in a run with no payment and no read. The payroll job is not in a run with no
+//! posting.
 //!
 //! The `design` parameter picks how the service takes work:
 //!
@@ -42,7 +44,8 @@
 //!
 //! The ledger is double entry (lesson B2, [`crate::ledger`]). A payment is Dr the wallet of the
 //! customer, Cr `merchant`. A posting of the payroll job is Dr `employer`, Cr `staff`. The
-//! opening balances are postings too, with the transfer `opening`.
+//! opening balance of our customer is a posting too, with the transfer `opening`. The opening
+//! balances of the other customers are not in the run, so `others` shows the changes only.
 //!
 //! # Actors and edges
 //!
@@ -56,7 +59,7 @@
 //! | Edge | From | To | Carries |
 //! | --- | --- | --- | --- |
 //! | `app-to-payments` | `app` | `payments` | `pay`, `look` |
-//! | `payments-to-app` | `payments` | `app` | `done`, `try-later`, `bal`, `old-bal` |
+//! | `payments-to-app` | `payments` | `app` | `done`, `try-later`, `balance`, `old-balance` |
 //! | `payroll-to-payments` | `payroll` | `payments` | `post` |
 //! | `payments-to-payroll` | `payments` | `payroll` | `done`, `try-later` |
 //! | `payments-to-ledger` | `payments` | `ledger` | `debit`, `post`, `read-balance` |
@@ -91,7 +94,7 @@
 //! | `gap` | quantity, `milliseconds` | 12 | 1 to 60,000; from one send to the next |
 //! | `answer-limit` | quantity, `milliseconds` | 300 | 1 to 60,000; from the send to the answer |
 //! | `retry-after` | quantity, `seconds` | 1 | 1 to 3,600; the wait time of a refusal |
-//! | `look-after` | quantity, `milliseconds` | 40 | 1 to 60,000; from the end of the work |
+//! | `look-after` | quantity, `milliseconds` | 40 | 0 to 60,000; from the end of the work; 0 is no read |
 //! | `app-latency` | quantity, `milliseconds` | 5 | 1 to 60,000; app and job, each way |
 //! | `latency` | quantity, `milliseconds` | 20 | 1 to 60,000; service and ledger, each way |
 //!
@@ -106,8 +109,7 @@
 //! - `answer-in-time` ("Each accepted payment has its answer in its time limit"): `measured` is
 //!   the number of accepted payments with no answer in `answer-limit`; `expected` is 0.
 //! - `line-bounded` ("The line has 2 requests or fewer", the default `line-limit`):
-//!   `measured` is the largest number of requests that waited at one time; `expected` is at
-//!   most `line-limit`.
+//!   `measured` is how many requests the largest line had above `line-limit`; `expected` is 0.
 //!
 //! # Markers
 //!
@@ -117,7 +119,6 @@ use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::string::String;
-use alloc::vec;
 use alloc::vec::Vec;
 
 use sim_core::content::{Content, Format, Part};
@@ -181,6 +182,8 @@ pub const MARKERS: &[&str] = &[
     "our-refused",
     "our-refused-shown",
     "old-served",
+    "first-answered",
+    "our-debit",
     "our-posted",
     "our-answered",
     "our-done",
@@ -305,7 +308,7 @@ const PARAMS: &[ParamSpec] = &[
     ms(GAP, 12),
     ms(ANSWER_LIMIT, 300),
     quantity(RETRY_AFTER, "seconds", 1, 3_600, 1),
-    ms(LOOK_AFTER, 40),
+    quantity(LOOK_AFTER, "milliseconds", 0, 60_000, 40),
     ms(APP_LATENCY, 5),
     ms(LATENCY, 20),
 ];
@@ -548,7 +551,7 @@ impl State {
     }
 }
 
-/// One of the three invariants, as a count that has a highest value.
+/// One of the three invariants, as a count that must be 0.
 struct Promise {
     id: Slug,
     which: Which,
@@ -567,16 +570,26 @@ impl Invariant<State> for Promise {
     }
 
     fn check(&self, state: &State) -> Result<Outcome, Error> {
-        let (measured, expected) = match self.which {
-            Which::Refused => (state.count(|i| i.refused() && i.posted)?, 0),
-            Which::Late => (state.count(|i| i.late && i.kind == Kind::Payment)?, 0),
-            Which::Line => {
-                let largest = i128::from(state.largest_line);
-                (largest, largest.min(i128::from(state.line_limit)))
-            }
+        let measured = match self.which {
+            Which::Refused => state.count(|i| i.refused() && i.posted)?,
+            Which::Late => state.count(|i| i.late && i.kind == Kind::Payment)?,
+            Which::Line => i128::from(state.largest_line.saturating_sub(state.line_limit)),
         };
-        Outcome::quantity(measured, expected, Slug::new(UNIT)?)
+        Outcome::quantity(measured, 0, Slug::new(UNIT)?)
     }
+}
+
+/// Events of one moment at one actor: the player starts them together (MOT-5).
+fn together(what: &str, reference: &str, attempt: u16) -> Result<Annotations, Error> {
+    Ok(Annotations::concurrent(Slug::new(&format!(
+        "{what}-{reference}-{attempt}"
+    ))?))
+}
+
+/// `note` in the group of `group`.
+fn joined(mut note: Annotations, group: &Annotations) -> Annotations {
+    note.concurrent.clone_from(&group.concurrent);
+    note
 }
 
 fn number(params: &Params, name: &str) -> Result<u32, Error> {
@@ -589,12 +602,13 @@ fn send(
     latency: Duration,
     amount: Option<Money>,
     data: Msg,
-    note: Annotations,
+    (on_send, on_receive): (Annotations, Annotations),
 ) -> Result<MsgId, Error> {
     let mut message = Message::new(EdgeId::new(edge)?, Slug::new(op)?, data)
         .latency(latency)
         .reference(reference.clone())
-        .on_send(note);
+        .on_send(on_send)
+        .on_receive(on_receive);
     if let Some(amount) = amount {
         message = message.amount(amount);
     }
@@ -667,32 +681,21 @@ impl Backpressure {
         })
     }
 
-    /// Posts the opening balances: the wallet of our customer, the other wallets and the
-    /// account of the employer.
+    /// Posts the opening balance of our customer, and what the employer pays in. The opening
+    /// balances of the other customers are not postings of the run: the table shows the changes.
     fn open(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        let (mut ours, mut others, mut jobs) = (false, 0_u32, 0_u32);
-        for (i, item) in state.items.iter().enumerate() {
-            match item.kind {
-                Kind::Posting => jobs = jobs.saturating_add(1),
-                _ if state.is_ours(i) => ours = true,
-                _ => others = others.saturating_add(1),
-            }
-        }
-        let times = |amount: Money, n: u32| {
-            (0..n).try_fold(Money::zero(amount.currency()), |sum, _| {
-                sum.checked_add(amount)
-            })
-        };
-        let wallet = if ours {
+        let zero = Money::zero(state.opening.currency());
+        let wallet = if state.ours.is_some() {
             state.opening
         } else {
-            Money::zero(state.opening.currency())
+            zero
         };
-        for (account, amount) in [
-            (WALLET, wallet),
-            (OTHERS, times(state.opening, others)?),
-            (EMPLOYER, times(state.amount, jobs)?),
-        ] {
+        let payroll = state
+            .items
+            .iter()
+            .filter(|i| i.kind == Kind::Posting)
+            .try_fold(zero, |sum, _| sum.checked_add(state.amount))?;
+        for (account, amount) in [(WALLET, wallet), (EMPLOYER, payroll)] {
             if !amount.is_zero() {
                 let legs = [
                     Leg::debit(BANK_CASH, amount)?,
@@ -710,13 +713,10 @@ impl Backpressure {
         reference: &str,
         legs: &[Leg],
         note: Annotations,
-    ) -> Result<(), Error> {
+    ) -> Result<Slug, Error> {
         // One positive amount and two accounts of the chart in its currency: it balances.
         let balanced = state.books.check(legs).map_err(|_| Error::AmountOverflow)?;
-        state
-            .books
-            .commit(ctx, reference, balanced, note)
-            .map(|_| ())
+        state.books.commit(ctx, reference, balanced, note)
     }
 
     /// Sets the timer of each send that does not wait for an answer.
@@ -782,20 +782,29 @@ impl Backpressure {
         } else {
             ctx.marker("start")?
         };
-        if ours {
-            state.app.set(
-                ctx,
-                if attempt > 1 { "unknown" } else { "waiting" },
-                Annotations::NONE,
-            )?;
-        }
+        // The app waits from the moment of the send.
+        let note = if ours && attempt == 1 {
+            let group = together("ask", reference.as_str(), attempt)?;
+            state.app.set(ctx, "waiting", joined(note, &group))?;
+            group
+        } else {
+            note
+        };
         if kind == Kind::Posting {
             state.payroll.set(ctx, "waiting", Annotations::NONE)?;
         }
+        // The service does one thing at the moment of arrival. With a limit, the arrival of our
+        // customer plays alone: a payment that it took before can have no reply (`again`).
+        let arrives = if ours && state.design != Design::NoLimit {
+            Annotations::NONE
+        } else {
+            together("take", reference.as_str(), attempt)?
+        };
         let mut message = Message::new(EdgeId::new(edge)?, Slug::new(op)?, Msg::Ask(ticket))
             .latency(state.app_latency)
             .reference(reference.clone())
-            .on_send(note);
+            .on_send(note)
+            .on_receive(arrives);
         if let Some(amount) = amount {
             message = message.amount(amount);
         }
@@ -843,12 +852,19 @@ impl Backpressure {
 
     /// A request arrives: the service starts it, puts it in line or refuses it.
     fn take(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
-        let kind = match work {
-            Work::Request(t) => state.item(t.item)?.kind,
-            Work::Look => Kind::Read,
+        let (kind, group) = match work {
+            Work::Request(t) if state.is_ours(t.item) && state.design != Design::NoLimit => {
+                (Kind::Payment, Annotations::NONE)
+            }
+            Work::Request(t) => {
+                let item = state.item(t.item)?;
+                let group = together("take", item.reference.as_str(), t.attempt)?;
+                (item.kind, group)
+            }
+            Work::Look => (Kind::Read, together("take", "balance", 1)?),
         };
         if state.design == Design::PaymentsFirst && kind == Kind::Read {
-            return Self::serve_kept(state, ctx, work);
+            return Self::serve_kept(state, ctx, work, &group);
         }
         // With a limit, the service keeps what it did for each key (lesson B1). So it never
         // refuses a payment that it took before, and it never takes one that it refused.
@@ -857,7 +873,7 @@ impl Backpressure {
         {
             let item = state.item(ticket.item)?;
             if item.intake == Intake::Refused {
-                return Self::refuse(state, ctx, work);
+                return Self::refuse(state, ctx, work, &group);
             }
             if item.intake == Intake::Accepted {
                 return Self::again(state, ctx, ticket);
@@ -865,11 +881,11 @@ impl Backpressure {
         }
         if state.busy.is_none() {
             Self::accept(state, work)?;
-            return Self::start(state, ctx, work);
+            return Self::start(state, ctx, work, group);
         }
         let waiting = u32::try_from(state.line.len()).map_err(|_| Error::AmountOverflow)?;
         if state.design != Design::NoLimit && waiting >= state.line_limit {
-            return Self::refuse(state, ctx, work);
+            return Self::refuse(state, ctx, work, &group);
         }
         Self::accept(state, work)?;
         state.line.push_back(work);
@@ -882,7 +898,7 @@ impl Backpressure {
         };
         state
             .queue
-            .set(ctx, &format!("in-line-{waiting}"), note)
+            .set(ctx, &format!("in-line-{waiting}"), joined(note, &group))
             .map(|_| ())
     }
 
@@ -906,14 +922,38 @@ impl Backpressure {
             state.app_latency,
             Some(state.amount),
             Msg::Reply(ticket),
-            Annotations::NONE,
+            (Annotations::NONE, Annotations::NONE),
         )
         .map(|_| ())
     }
 
-    /// Calls the ledger for `work`.
-    fn start(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
+    /// Calls the ledger for `work`, in the group of what made room for it.
+    fn start(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        work: Work,
+        group: Annotations,
+    ) -> Result<(), Error> {
         state.busy = Some(work);
+        // The ledger posts at the moment of arrival. It has one call at a time, so the next
+        // entry is the one of this call.
+        let posts = match work {
+            Work::Request(t) => {
+                let item = state.item(t.item)?;
+                item.kind != Kind::Read && !item.posted
+            }
+            Work::Look => false,
+        };
+        let on_receive = if posts {
+            let entry = state
+                .books
+                .entries()
+                .checked_add(1)
+                .ok_or(Error::CounterOverflow)?;
+            Annotations::concurrent(Slug::new(&format!("entry-e{entry}"))?)
+        } else {
+            Annotations::NONE
+        };
         let (op, reference, amount, data) = match work {
             Work::Look => ("read-balance", Text::new("balance")?, None, Msg::LookCall),
             Work::Request(t) => {
@@ -926,9 +966,15 @@ impl Backpressure {
                 (op, item.reference.clone(), amount, Msg::Call(t))
             }
         };
+        let note = match work {
+            Work::Request(t) if state.is_ours(t.item) => joined(ctx.marker("our-debit")?, &group),
+            _ => group,
+        };
         let mut message = Message::new(EdgeId::new(PAYMENTS_TO_LEDGER)?, Slug::new(op)?, data)
             .latency(state.latency)
-            .reference(reference.clone());
+            .reference(reference.clone())
+            .on_send(note)
+            .on_receive(on_receive);
         if let Some(amount) = amount {
             message = message.amount(amount);
         }
@@ -939,7 +985,12 @@ impl Backpressure {
     }
 
     /// The service refuses a request that does not fit, before a call to the ledger.
-    fn refuse(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
+    fn refuse(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        work: Work,
+        group: &Annotations,
+    ) -> Result<(), Error> {
         // The last read of our customer comes when the line is empty, so it is never refused.
         let Work::Request(ticket) = work else {
             return Ok(());
@@ -954,7 +1005,7 @@ impl Backpressure {
             (false, Kind::Payment) => "payment-refused",
             (false, Kind::Posting) => "refused",
         };
-        let note = ctx.marker(label)?;
+        let note = joined(ctx.marker(label)?, group);
         ctx.record_marker(Some(ActorId::new(SERVICE)?), "refused")?;
         let (edge, amount) = match kind {
             Kind::Posting => (PAYMENTS_TO_PAYROLL, Some(state.amount)),
@@ -989,7 +1040,12 @@ impl Backpressure {
     }
 
     /// Answers a read from the balance that the service keeps.
-    fn serve_kept(state: &mut State, ctx: &mut Ctx<Msg>, work: Work) -> Result<(), Error> {
+    fn serve_kept(
+        state: &mut State,
+        ctx: &mut Ctx<Msg>,
+        work: Work,
+        group: &Annotations,
+    ) -> Result<(), Error> {
         let (reference, balance, data) = match work {
             Work::Look => (Text::new("balance")?, state.kept, Msg::Balance),
             Work::Request(t) => {
@@ -1004,11 +1060,11 @@ impl Backpressure {
         })?;
         send(
             ctx,
-            (PAYMENTS_TO_APP, "old-bal", &reference),
+            (PAYMENTS_TO_APP, "old-balance", &reference),
             state.app_latency,
             Some(balance),
             data,
-            note,
+            (joined(note, group), Annotations::NONE),
         )
         .map(|_| ())
     }
@@ -1022,6 +1078,8 @@ impl Backpressure {
             item.posted,
             item.reference.clone(),
         );
+        // The reply leaves with the credit line of the entry.
+        let mut with_entry = Annotations::NONE;
         let (op, amount) = if kind == Kind::Read {
             ("balance", Some(state.opening))
         } else {
@@ -1046,7 +1104,8 @@ impl Backpressure {
                     Leg::debit(debit, state.amount)?,
                     Leg::credit(credit, state.amount)?,
                 ];
-                Self::commit(state, ctx, reference.as_str(), &legs, note)?;
+                let entry = Self::commit(state, ctx, reference.as_str(), &legs, note)?;
+                with_entry = Annotations::concurrent(Slug::new(&format!("entry-{entry}"))?);
                 state.item_mut(ticket.item)?.posted = true;
             }
             ("ok", Some(state.amount))
@@ -1057,7 +1116,10 @@ impl Backpressure {
             state.latency,
             amount,
             Msg::Done(ticket),
-            Annotations::NONE,
+            (
+                with_entry,
+                together("next", reference.as_str(), ticket.attempt)?,
+            ),
         )
         .map(|_| ())
     }
@@ -1074,7 +1136,7 @@ impl Backpressure {
             state.latency,
             Some(balance),
             Msg::LookDone(balance),
-            Annotations::NONE,
+            (Annotations::NONE, together("next", "balance", 1)?),
         )
         .map(|_| ())
     }
@@ -1093,27 +1155,28 @@ impl Backpressure {
         }
         let (edge, op, amount) = match kind {
             Kind::Payment => (PAYMENTS_TO_APP, "done", state.amount),
-            Kind::Read => (PAYMENTS_TO_APP, "bal", state.opening),
+            Kind::Read => (PAYMENTS_TO_APP, "balance", state.opening),
             Kind::Posting => (PAYMENTS_TO_PAYROLL, "done", state.amount),
         };
         let note = if ours {
             ctx.marker("our-answered")?
         } else {
-            Annotations::NONE
+            ctx.marker("first-answered")?
         };
+        let group = together("next", reference.as_str(), ticket.attempt)?;
         send(
             ctx,
             (edge, op, &reference),
             state.app_latency,
             Some(amount),
             Msg::Reply(ticket),
-            note,
+            (joined(note, &group), Annotations::NONE),
         )?;
-        Self::next(state, ctx)
+        Self::next(state, ctx, group)
     }
 
     /// The call to the ledger ended: starts the next request in line.
-    fn next(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
+    fn next(state: &mut State, ctx: &mut Ctx<Msg>, group: Annotations) -> Result<(), Error> {
         state.busy = None;
         let Some(work) = state.line.pop_front() else {
             return Ok(());
@@ -1122,8 +1185,8 @@ impl Backpressure {
             0 => String::from("idle"),
             waiting => format!("in-line-{waiting}"),
         };
-        state.queue.set(ctx, &chip, Annotations::NONE)?;
-        Self::start(state, ctx, work)
+        state.queue.set(ctx, &chip, group.clone())?;
+        Self::start(state, ctx, work, group)
     }
 
     /// An answer arrives at its sender.
@@ -1183,7 +1246,8 @@ impl Backpressure {
     /// Sets the last read of our customer, when each request is sent and the service has no
     /// more work.
     fn settle(state: &mut State, ctx: &mut Ctx<Msg>) -> Result<(), Error> {
-        if state.look_set
+        if state.look_after == Duration::ZERO
+            || state.look_set
             || state.busy.is_some()
             || state.ours.is_none()
             || !state
@@ -1206,23 +1270,33 @@ impl Backpressure {
             state.app_latency,
             None,
             Msg::LookAsk,
-            note,
+            (note, together("take", "balance", 1)?),
         )
         .map(|_| ())
     }
 
     fn show_balance(state: &State, ctx: &mut Ctx<Msg>, balance: Money) -> Result<(), Error> {
-        let note = ctx.marker("balance-shown")?;
+        let group = together("next", "balance", 1)?;
+        let note = joined(ctx.marker("balance-shown")?, &group);
         send(
             ctx,
-            (PAYMENTS_TO_APP, "bal", &Text::new("balance")?),
+            (PAYMENTS_TO_APP, "balance", &Text::new("balance")?),
             state.app_latency,
             Some(balance),
             Msg::Balance,
-            note,
+            (note, Annotations::NONE),
         )
         .map(|_| ())
     }
+}
+
+/// A sender with nothing to send is not in the run.
+fn takes_part(params: &Params, id: &str) -> Result<bool, Error> {
+    Ok(match id {
+        APP => params.quantity(PAYMENTS)? > 0 || params.quantity(READS)? > 0,
+        PAYROLL => params.quantity(JOBS)? > 0,
+        _ => true,
+    })
 }
 
 fn text(word: &str) -> Result<sim_core::trace::Value, Error> {
@@ -1249,18 +1323,29 @@ impl Model for Backpressure {
         FAULTS
     }
 
-    fn actors(&self, _: &Params) -> Result<Vec<Actor>, Error> {
-        Ok(vec![
-            actor(APP, "client")?,
-            actor(SERVICE, "service")?,
-            actor(PAYROLL, "service")?,
-            actor(LEDGER, "ledger")?,
-        ])
+    fn actors(&self, params: &Params) -> Result<Vec<Actor>, Error> {
+        let mut all = Vec::new();
+        for (id, kind) in [
+            (APP, "client"),
+            (SERVICE, "service"),
+            (PAYROLL, "service"),
+            (LEDGER, "ledger"),
+        ] {
+            if takes_part(params, id)? {
+                all.push(actor(id, kind)?);
+            }
+        }
+        Ok(all)
     }
 
-    fn edges(&self, _: &Params) -> Result<Vec<Edge>, Error> {
+    fn edges(&self, params: &Params) -> Result<Vec<Edge>, Error> {
+        let (app, payroll) = (takes_part(params, APP)?, takes_part(params, PAYROLL)?);
         EDGES
             .iter()
+            .filter(|(_, from, to)| {
+                (app || (*from != APP && *to != APP))
+                    && (payroll || (*from != PAYROLL && *to != PAYROLL))
+            })
             .map(|(id, from, to)| edge(id, from, to))
             .collect()
     }
@@ -1307,7 +1392,7 @@ impl Model for Backpressure {
                 }
                 Msg::LookDone(balance) => {
                     Self::show_balance(state, ctx, balance)?;
-                    Self::next(state, ctx)
+                    Self::next(state, ctx, together("next", "balance", 1)?)
                 }
                 Msg::Reply(ticket) => {
                     Self::receive(state, ctx, ticket)?;

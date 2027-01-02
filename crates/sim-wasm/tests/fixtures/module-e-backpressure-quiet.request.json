@@ -1,1 +1,1 @@
-{"schema_version":"1.2","model":"backpressure","scenario":"quiet","seed":"42","params":{"payments":{"qty":"6","unit":"payments"},"gap":{"qty":"35","unit":"milliseconds"}},"faults":[]}
+{"schema_version":"1.2","model":"backpressure","scenario":"quiet","seed":"42","params":{"design":"no-limit","payments":{"qty":"2","unit":"payments"},"ours":{"qty":"2","unit":"payments"},"gap":{"qty":"35","unit":"milliseconds"}},"faults":[]}
