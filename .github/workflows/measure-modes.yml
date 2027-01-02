@@ -1,0 +1,44 @@
+# A measurement, never merged (P0-41 slice 16, #250): B1 and D3 play to the end at 1x in three browser
+# modes, on three machines. It is no gate and judges nothing.
+name: measure-modes
+
+on:
+  push:
+    branches: [task/P0-41.16-browser-modes]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-modes
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plays:
+    name: plays (machine ${{ matrix.machine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: tools/preview/build-site.sh preview
+      # Full Chromium and the headless shell of the pinned @playwright/test, and the virtual display.
+      - run: pnpm --filter @sda/site exec playwright install --with-deps chromium
+      - run: grep -m1 'model name' /proc/cpuinfo
+      - run: xvfb-run -a -s "-screen 0 1400x1000x24" pnpm --filter @sda/site exec playwright test -c playwright.perf.config.ts e2e/perf/browser-modes.spec.ts
+        env:
+          MACHINE: ${{ matrix.machine }}
