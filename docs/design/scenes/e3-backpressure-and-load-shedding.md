@@ -23,8 +23,8 @@ Sources:
 Step 4, `unknown`. The step before it ends with the chip `IN LINE 5` on the Payments service. Then the timer of the app runs out, and the app gets the chip `UNKNOWN`.
 
 - The line is the chip of the service. It has no table: a line in memory is not a table of a product.
-- The phone shows "unknown" when the timer runs out, not at the start of the step (F PR 2 of batch 28).
-- Step 7, `refused`, is the second picture: the chip reads `IN LINE 2`, and one `TRY LATER` goes back to the app with no message to the ledger.
+- The phone shows "unknown" when the timer runs out, not at the start of the step (P1-144).
+- Step 7, `refused`, is the second picture: the chip reads `IN LINE 2`, and 2 `TRY LATER` go back to the app with no message to the ledger.
 
 ## Layout
 
@@ -89,7 +89,7 @@ A step that binds a marker that is already used is a still (ST-29).
 | 4     | `unknown`                 | `no-limit-slow-ledger` | `first-answered`    | 3 `DONE` in time; the app: `UNKNOWN`; the second `PAY`; the invariant is violated    | Unknown |
 | 5     | `late-debit`              | `no-limit-slow-ledger` | `our-debit`         | `DEBIT` and the ledger lines of payment 5; `LOOK`, `BALANCE` 380.00 EUR              | 380.00  |
 | 6     | `limit`                   | `shed-slow-ledger`     | `start`             | Payments 1 to 4; the chip reads `IN LINE 2`. The predict question                    | none    |
-| 7     | `refused`                 | `shed-slow-ledger`     | `refused`           | 2 `TRY LATER`, to payments 4 and 5; no `DEBIT`. The inspector                        | Failed  |
+| 7     | `refused`                 | `shed-slow-ledger`     | `refused`           | 2 `TRY LATER`, to payments 4 and 5; no `DEBIT`. The inspector                        | Sending |
 | 8     | `accepted`                | `shed-slow-ledger`     | `our-refused-shown` | The app: `REJECTED`; the last refusal; the `DONE` of each accepted payment           | Failed  |
 | 9     | `not-charged`             | `shed-slow-ledger`     | `look-sent`         | `LOOK`, `BALANCE` 500.00 EUR                                                         | 500.00  |
 | 10    | `reads-first`             | `shed-reads-first`     | `start`             | 3 `LOOK`; the chip reads `IN LINE 2`. The predict question                           | none    |
@@ -118,7 +118,6 @@ A step that binds a marker that is already used is a still (ST-29).
 
 ## Known gaps
 
-- **The phone at step 4** shows "unknown" from the start of the step, before the timer runs out, until F PR 2 of batch 28 is in.
 - **At 320 px, in reduced motion,** the right edge of the window cuts an `OK` slip or a key tag in the end state of some steps, for example steps 1 and 4. The list of events has each message in full.
 - **At 768 px** the edge of the window cuts the right part of the ledger when the step ends. The postings are whole when they arrive. The list of events has each posting.
 - **No phone of a customer with an accepted payment.** The plan has "done" and 380.00 EUR for that customer in the fix. The model has one phone.

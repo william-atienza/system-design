@@ -877,7 +877,7 @@ job = "load-shedding"
 cloud = "azure"
 own_code = true
 nearest = { label = "API Management", official = "Azure API Management", icon = "azure-api-management" }
-setting = "The policy limit-concurrency fails a request at once with status 429. The line is your code."
+setting = "The policy limit-concurrency fails a request above its limit at once, with status 429. The line is your code."
 source = "https://learn.microsoft.com/en-us/azure/api-management/limit-concurrency-policy"
 checked = "2027-01-02"
 

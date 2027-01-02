@@ -2,7 +2,7 @@
 
 ## stakes: A service that accepts each request replies too late
 
-On a busy day, a service that accepts each request replies too late. A customer sees "unknown" for a payment of 120.00 EUR.
+On a busy day, a service that accepts each request replies too late. What does a customer see for a payment of 120.00 EUR?
 
 The wallet has 500.00 EUR. Core banking posts a debit in 40 ms.
 
@@ -20,11 +20,11 @@ Payments 1 to 3 get their replies in time. Payment 5 waits for more than 300 ms.
 
 ## late-debit: The debit posts later, with no message
 
-Later, core banking posts the debit of payment 5. The key prevents a second debit, so no customer pays 2 times. But no message tells the customer: the balance is 380.00 EUR. The service did this work for a customer who did not wait.
+Later, core banking posts the debit of payment 5. The key prevents a second debit, so no customer pays 2 times. But the replies come after the timeout of each send, and the app ignores them. So no message tells the customer: the balance is 380.00 EUR.
 
 ## limit: The fix: a line with a limit
 
-The line has a limit of 2 requests. Core banking takes 100 ms for each debit, and 6 payments arrive in 60 ms. The service accepts a payment only if the line has room.
+The line has a limit of 2 requests. Core banking takes 100 ms for each debit, and 6 payments arrive in 60 ms.
 
 ## refused: The service refuses at once, before a debit
 
@@ -32,9 +32,9 @@ Payments 4 and 5 find the line full. The service refuses each one at once, befor
 
 ## accepted: Each accepted payment gets its reply in time
 
-The customer sees "failed, not charged" after 10 ms, and can pay later. The line never has more than 2 requests. So each accepted payment gets its reply before the timeout.
+The app shows "Payment failed" after 10 ms. The customer was not charged, and can pay later. The line never has more than 2 requests, so the longest wait here is 286 ms. Each accepted payment gets its reply before the timeout of 300 ms.
 
-## not-charged: "Failed, not charged" is true
+## not-charged: The customer was not charged
 
 Our customer looks at the balance: 500.00 EUR. The message was true, because the refusal came before the debit. "A refused request moves no money" holds.
 
@@ -50,9 +50,9 @@ The line has no room, so the service refuses the payment. A limit protects the s
 
 | Design                     | Use it for                   | Cost                                      |
 | -------------------------- | ---------------------------- | ----------------------------------------- |
-| Line with no limit         | Nothing on a busy day        | Late replies, and work for nobody         |
+| Line with no limit         | Quiet days only              | Late replies, also after a debit          |
 | Limit and refusal          | Senders that you cannot slow | Refused apps must try later               |
-| Backpressure               | Your own senders             | The sender takes longer                   |
+| Backpressure               | Your own senders             | The sender must wait, and keep its work   |
 | Accept, store, reply later | Orders that can wait         | The reply does not say "paid" (lesson D2) |
 
 ## old-balance: Payments first: a read takes no place in the line
@@ -65,16 +65,16 @@ The payment finds room. The service sends the debit at once, and the reply comes
 
 ## job: A sender that you can slow
 
-The payroll job of the bank sends 4 postings. A refusal is wrong here: the job must not lose a posting. But the bank owns this sender, so the service can slow it.
+The payroll job of the bank sends 4 postings. A refusal does not help here: the job must then send the same posting again. But the bank owns this sender, so the service can slow it.
 
 ## job-waits: Backpressure: the job waits for room
 
-With backpressure, the job sends the next posting only when the service has room. The service refuses nothing, and the line stays in its limit. Core banking posts each of the 4 postings. The cost: the job takes longer.
+With backpressure, the job sends the next posting only when the service has room. The service refuses nothing, and the line stays in its limit. Core banking posts each of the 4 postings. The cost: the job must wait, and keep the postings that it did not send.
 
 ## when-not: When a limit and a refusal are not sufficient
 
 - You own the sender: use backpressure.
-- The refusal comes after the debit: then "not charged" is false.
+- The refusal comes after the debit: then "Payment failed" is false.
 - Core banking is slow for a long time: use stand-in limits (lesson E5).
 - A card payment at a till: a refusal is a lost sale. The card scheme sets the reply time (verify with SME).
 
@@ -84,7 +84,7 @@ Record each refusal: the time, the type of request and the state of the line. An
 
 ## decide-before-debit: Decide: where to refuse
 
-The service must refuse a payment. Refuse it before the debit, or after it? Before the debit. Then "failed, not charged" is true. After the debit, the customer paid and sees a failure.
+The service must refuse a payment. Refuse it before the debit, or after it? Before the debit. Then the customer is not charged. After the debit, the customer paid and sees a failure.
 
 ## decide-sender: Decide: which sender gets backpressure
 
@@ -96,7 +96,7 @@ The app gets "try later" with a wait time. Send the payment again at once, let t
 
 ## decide-slow-hour: Decide: core banking is slow for 1 hour
 
-Core banking is slow for 1 hour. Refuse payments, make the line longer, or approve with stand-in limits (lesson E5)? Stand-in limits, where the bank agreed to that risk (verify with SME). A longer line gives late replies. A refusal for 1 hour stops each payment.
+Core banking is slow for 1 hour. Refuse payments, make the line longer, or approve with stand-in limits (lesson E5)? Stand-in limits, where the bank agreed to that risk (verify with SME). A longer line gives late replies. With refusals for 1 hour, many customers cannot pay.
 
 ## Designs
 
@@ -106,7 +106,7 @@ Core banking is slow for 1 hour. Refuse payments, make the line longer, or appro
 
 ## Outcomes
 
-- explain-late-work: Explain how a line with no limit makes a service do work for customers who do not wait.
+- explain-late-work: Explain how a line with no limit makes the replies of a service too late.
 - apply-limit: Refuse a request before the debit, with a true message and a wait time.
 - select-first-work: Select the requests that a full service does first.
 - apply-backpressure: Use backpressure for a sender that you own, and a refusal for the others.
@@ -134,4 +134,4 @@ Core banking is slow for 1 hour. Refuse payments, make the line longer, or appro
 ## Fields
 
 - status: 503 says that the service cannot do the request now.
-- Retry-After: The service sets this wait time. The app sends no new request before it ends.
+- Retry-After: The service sets this wait time. The app sends no new request before it ends. Different wait times keep the apps from a return at the same time.

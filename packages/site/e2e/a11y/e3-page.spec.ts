@@ -160,7 +160,7 @@ lessonPageTests({
     'unknown',
     PAID,
     'none',
-    'failed',
+    'sending',
     'failed',
     NOT_CHARGED,
     'none',

@@ -239,7 +239,8 @@ part = "fix"
 card = "mechanism"
 marker = "refused"
 inspect = true
-app = { screen = "failed", amounts = ["payment"] }
+# The app changes to `rejected` at the start of the next step, and the phone changes with it.
+app = { screen = "sending", amounts = ["payment"] }
 
 [[steps]]
 id = "accepted"

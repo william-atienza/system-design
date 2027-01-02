@@ -244,7 +244,7 @@ d227dfbb2aaa8188   5614 traces/d4/inbox-ack-lost.json
 # the columns of its broker.
 # P1-110.E3 (batch 28) added the lesson E3: its `lesson.json` and six traces are the lines below. No other
 # line changed.
-512292d9ba98e82e  31738 lessons/e3/lesson.json
+e1f91c164cf47c48  31892 lessons/e3/lesson.json
 6466a4fbfdab8a98   9714 traces/e3/job-backpressure.json
 dfa39808f181390e  18134 traces/e3/no-limit-slow-ledger.json
 7daed78494a90739   6414 traces/e3/quiet.json
