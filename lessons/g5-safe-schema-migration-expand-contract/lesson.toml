@@ -42,7 +42,7 @@ mitigates = []
 supported_faults = []
 
 # Scene: docs/design/scenes/g5-safe-schema-migration-expand-contract.md. Three columns, at x 184,
-# 600 and 1016. The 3 writers of the ledger are in one row: the job, version 1 and version 2. The
+# 552 and 1016. The 3 writers of the ledger are in one row: the job, version 1 and version 2. The
 # ledger is below version 1. The pairs of version 2 and of the job go down, and then into the 2
 # sides of the ledger (NEP-18 rule 3c). Our payment is one line, from the app to the ledger.
 # Zones (ST-10): the app is in Customer, the 3 writers are in Services, the ledger is in Data.
@@ -50,10 +50,10 @@ supported_faults = []
 # not in the run `one-version-quiet`.
 [scene]
 actors = [
-  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 600, y = 64 },
-  { id = "payments-v1", name = "Payments v1", icon = "payments-service", zone = "services", x = 600, y = 232 },
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 552, y = 64 },
+  { id = "payments-v1", name = "Payments v1", icon = "payments-service", zone = "services", x = 552, y = 232 },
   { id = "payments-v2", name = "Payments v2", icon = "payments-service", zone = "services", x = 1016, y = 232 },
-  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 600, y = 472 },
+  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 552, y = 472 },
   { id = "job", name = "Migration job", icon = "worker", zone = "services", x = 184, y = 232 },
 ]
 edges = [

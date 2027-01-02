@@ -18,37 +18,38 @@ Sources:
 Step 5, `wrong-amount`. The ledger table has 4 rows. The column AMOUNT reads `50000`, `50000`, `12000` and `120`. The chip of the ledger reads `IN CENTS`. The `POSTED` packet to version 1 has the amount tag `1.20 EUR`.
 
 - Step 8, `two-columns`, is the second picture: the columns AMOUNT and AMOUNT MINOR. The row of version 2 has `120.00` and `12000`. The row of version 1 has `120.00` and a dash.
-- Step 17, `payments-stop`, is the third picture: AMOUNT has a dash in each row, the chip reads `AMOUNT REMOVED`, and an `ERROR` packet goes to version 1.
+- Step 17, `payments-stop`, is the third picture. AMOUNT has a dash in each row, and the chip reads `AMOUNT REMOVED`. An `ERROR` packet goes to version 1.
 
 ## Layout
 
 | Actor id      | Name on the node | Icon               | Zone     | Kind          | Centre x, y |
 | ------------- | ---------------- | ------------------ | -------- | ------------- | ----------- |
-| `app`         | Mobile app       | `mobile-app`       | customer | node          | 600, 64     |
+| `app`         | Mobile app       | `mobile-app`       | customer | node          | 552, 64     |
 | `job`         | Migration job    | `worker`           | services | node          | 184, 232    |
-| `payments-v1` | Payments v1      | `payments-service` | services | node          | 600, 232    |
+| `payments-v1` | Payments v1      | `payments-service` | services | node          | 552, 232    |
 | `payments-v2` | Payments v2      | `payments-service` | services | node          | 1016, 232   |
-| `ledger`      | Wallet ledger    | `database`         | data     | store, 4 rows | 600, 472    |
+| `ledger`      | Wallet ledger    | `database`         | data     | store, 4 rows | 552, 472    |
 
 | Box           | Left to right | Top to bottom |
 | ------------- | ------------- | ------------- |
-| Mobile app    | 464 to 736    | 32 to 96      |
+| Mobile app    | 416 to 688    | 32 to 96      |
 | Migration job | 48 to 320     | 200 to 264    |
-| Payments v1   | 464 to 736    | 200 to 264    |
+| Payments v1   | 416 to 688    | 200 to 264    |
 | Payments v2   | 880 to 1152   | 200 to 264    |
-| Wallet ledger | 424 to 776    | 376 to 568    |
+| Wallet ledger | 376 to 728    | 376 to 568    |
 
 | Pair                     | Route (NEP-18)                                             | Length |
 | ------------------------ | ---------------------------------------------------------- | ------ |
-| The app and version 1    | Straight, x 592 and x 608, from y 96 to y 200              | 104 px |
-| Version 1 and the ledger | Straight, x 592 and x 608, from y 264 to y 376             | 112 px |
-| Version 2 and the ledger | Rule 3c: down from y 264, then left into x 776 near y 472  | 448 px |
-| The job and the ledger   | Rule 3c: down from y 264, then right into x 424 near y 472 | 448 px |
+| The app and version 1    | Straight, x 544 and x 560, from y 96 to y 200              | 104 px |
+| Version 1 and the ledger | Straight, x 544 and x 560, from y 264 to y 376             | 112 px |
+| Version 2 and the ledger | Rule 3c: down from y 264, then left into x 728 near y 472  | 496 px |
+| The job and the ledger   | Rule 3c: down from y 264, then right into x 376 near y 472 | 400 px |
 
 - **Three columns.** The 3 writers of the ledger are in one row: the job, version 1 and version 2. The ledger is below version 1. So the scene uses the full width at 1280 px.
 - **Our payment is one straight line**, from the app to the ledger.
 - **The pairs of the job and of version 2 have one bend each** (rule 3c of NEP-18). They go into the 2 sides of the ledger, so no rail is in a box.
 - **The columns are at x 184 and x 1016.** Nearer to the centre, the arrow heads touched the bend. Farther away, the tag of version 2 was cut at the edge of a window of 1040 px.
+- **The centre column is at x 552, and not at x 600.** At 375 px a window that ends on version 2 starts at x 726. The chip of the ledger ends at x 714, so the edge does not cut it (RSP-10).
 - The draft had one column at x 200, with an empty right half. The lead asks for the full width.
 
 **The table of the ledger.** The scene names no `columns`. The player then shows the key and the first 2 fields in name order. The model gives each run the fields that it needs:

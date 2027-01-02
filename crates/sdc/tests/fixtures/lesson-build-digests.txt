@@ -243,7 +243,7 @@ d227dfbb2aaa8188   5614 traces/d4/inbox-ack-lost.json
 # the rows have only fields that a real product keeps. A card of D2 says what an offset is, and D4 names
 # the columns of its broker.
 # P1-110.G5 (batch 29) added the lesson G5: its `lesson.json` and six traces are the lines below. No other line changed.
-495b05b34cd82352  32236 lessons/g5/lesson.json
+49c57597f3edbda4  32236 lessons/g5/lesson.json
 e49578db41fe3cb8   4924 traces/g5/contract-after-check.json
 2576e33e347233d6   5911 traces/g5/contract-early.json
 b12b7223da2efdaa   6918 traces/g5/expand-old-writer.json

@@ -615,13 +615,13 @@ G5 plays the schema migration model (P1-40). It has five actors, and a run has t
 
 | Actor id      | Name on the node | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
 | ------------- | ---------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
-| `app`         | Mobile app       | `mobile-app`       | customer | node               | 600, 64     | x 464 to 736, y 32 to 96    | G5      |
+| `app`         | Mobile app       | `mobile-app`       | customer | node               | 552, 64     | x 416 to 688, y 32 to 96    | G5      |
 | `job`         | Migration job    | `worker`           | services | node               | 184, 232    | x 48 to 320, y 200 to 264   | G5      |
-| `payments-v1` | Payments v1      | `payments-service` | services | node               | 600, 232    | x 464 to 736, y 200 to 264  | G5      |
+| `payments-v1` | Payments v1      | `payments-service` | services | node               | 552, 232    | x 416 to 688, y 200 to 264  | G5      |
 | `payments-v2` | Payments v2      | `payments-service` | services | node               | 1016, 232   | x 880 to 1152, y 200 to 264 | G5      |
-| `ledger`      | Wallet ledger    | `database`         | data     | table, 2 to 4 rows | 600, 472    | x 424 to 776, y 376 to 568  | G5      |
+| `ledger`      | Wallet ledger    | `database`         | data     | table, 2 to 4 rows | 552, 472    | x 376 to 728, y 376 to 568  | G5      |
 
-- **RP-107** The scene has 3 columns, at x 184, 600 and 1016. The 3 writers of the ledger are in one row, and the ledger is below the centre one. Our payment is one straight line from the app to the ledger.
+- **RP-107** The scene has 3 columns, at x 184, 552 and 1016. The 3 writers of the ledger are in one row, and the ledger is below the centre one. Our payment is one straight line from the app to the ledger.
 - **RP-108** The pairs of the job and of version 2 have one bend each (rule 3c of NEP-18). They go into the 2 sides of the ledger. The job is at the left, so its chip does not cover the zone label.
 - **RP-109** At 375 px, one window holds version 1 and the ledger with 4 rows. The job and version 2 each need a second window, so the camera moves with the packets.
 
