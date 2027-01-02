@@ -38,6 +38,7 @@ void test('a lesson belongs to its curriculum module', () => {
   assert.equal(moduleOf('d2'), 'module-d');
   assert.equal(moduleOf('d3'), 'module-d');
   assert.equal(moduleOf('d4'), 'module-d4');
+  assert.equal(moduleOf('d6'), 'module-d6');
   assert.equal(moduleOf('d7'), 'module-d');
   assert.equal(moduleOf('g3'), 'module-g');
   assert.equal(moduleOf('g4'), 'module-g');

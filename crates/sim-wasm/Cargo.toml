@@ -18,6 +18,7 @@ sim-models = { path = "../sim-models", version = "=0.0.0", default-features = fa
 # `module-b5` is lesson B5 (the holds model),
 # `module-c` is curriculum module C (the replication and consistency models), `module-d` is
 # curriculum module D (the outbox and saga models), `module-d4` is lesson D4 (the inbox model),
+# `module-d6` is lesson D6 (the batch cut-off model),
 # `module-e` is curriculum module E (the rate
 # limiter and the circuit breaker) and `module-g` is curriculum module G (the reconciliation
 # model). All are on by default so the workspace's standard `cargo test` covers them.

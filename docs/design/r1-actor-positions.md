@@ -608,3 +608,22 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 - **RP-94** Each table has one row. The ledger names its columns, `credits` and `balance`, and the broker names `amount` and `sent`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 
 The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.
+
+## Lessons on the batch cut-off model
+
+D6 plays the batch cut-off model (P1-100). It has six actors, and a run has three to six of them. Each row here is new; no row or rule above changes. The places are those of the built page.
+
+| Actor id | Name on the node | Icon | Zone | Kind | Centre x, y | Box at its tallest | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `app` | Mobile app | `mobile-app` | customer | node | 200, 64 | x 64 to 336, y 32 to 96 | D6 |
+| `payments-2` | Payments service 2 | `payments-service` | services | node | 200, 248 | x 64 to 336, y 216 to 280 | D6 |
+| `payments-1` | Payments service 1 | `payments-service` | services | node | 600, 248 | x 464 to 736, y 216 to 280 | D6 |
+| `job` | End-of-day job | `scheduler` | services | table, 0 or 1 row | 1000, 280 | x 824 to 1176, y 220 to 340 | D6 |
+| `orders` | Payment orders | `database` | data | table, 1 to 4 rows | 600, 488 | x 424 to 776, y 392 to 584 | D6 |
+| `calendar` | Business calendar | `database` | data | table, 1 row | 1000, 480 | x 824 to 1176, y 420 to 540 | D6 |
+
+- **RP-104** The scene has 3 columns, at x 200, 600 and 1000. The path of our payment is at the left, the orders are in the centre, and the close of the day is at the right. In a run with no job and no calendar, the orders stay in the centre, so no half of the scene is empty.
+- **RP-105** Only the app and Payments service 2 have a pair of rails. The services and the job write the tables in place (ST-17). The pair is 120 px long, so 3 packets with their amounts have room, one below the other.
+- **RP-106** At 375 px, one window holds Payments service 1 and the orders with 4 rows, with the chip of the service whole. A second one holds the job and the calendar. A larger distance between the boxes of a column cuts the chip (RSP-10).
+
+The [D6 scene](scenes/d6-batch-real-time-cut-off-end-of-day.md) has the edges and the reason for each place.

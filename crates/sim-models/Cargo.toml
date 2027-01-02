@@ -23,6 +23,7 @@ insta = { version = "=1.49.0", default-features = false }
 # module C (data and consistency: the replication, consistency and caching models); `module-d` is curriculum
 # module D (messaging and workflow: the outbox and saga models, which build the ledger in as well);
 # `module-d4` is lesson D4 (the inbox model, which builds the ledger in as well);
+# `module-d6` is lesson D6 (the batch cut-off model);
 # `module-e` is curriculum module E (resilience: the rate limiter, circuit breaker and stand-in
 # models);
 # `module-g` is curriculum module G (operations: the reconciliation model, which builds the ledger

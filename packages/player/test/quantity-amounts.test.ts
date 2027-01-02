@@ -55,6 +55,7 @@ const goldenVersions = new Map<string, string>([
   ['d2-queues-and-logs', '1.1'],
   ['d3-saga-for-transfers', '1.1'],
   ['d4-inbox-idempotent-consumer', '1.3'],
+  ['d6-batch-real-time-cut-off-end-of-day', '1.3'],
   ['d7-data-formats', '1.1'],
   ['e2-rate-limiting-open-banking', '1.1'],
   ['e1-circuit-breaker-bulkhead', '1.1'],
