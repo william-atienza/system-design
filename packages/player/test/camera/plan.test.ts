@@ -168,7 +168,11 @@ void test('at a phone each packet that arrives last ends on its receiving node (
  * The plan at 375 px of one step in which `turns` change in turn, 100 ms apart, with the first
  * three nodes of B1 at `places`. The step starts from a window at the other side of the scene.
  */
-function windowOf(places: readonly (readonly [x: number, y: number])[], turns: readonly number[]) {
+function windowOf(
+  places: readonly (readonly [x: number, y: number])[],
+  turns: readonly number[],
+  roles: readonly (string | undefined)[] = [],
+) {
   const line = player().timelineAt(0);
   const step = line?.steps[0];
   const lit = line?.frames.find((s) => s.lit.size > 0);
@@ -178,6 +182,10 @@ function windowOf(places: readonly (readonly [x: number, y: number])[], turns: r
     assert.ok(node);
     return { ...node, kind: 'node' as const, x, y };
   });
+  const state = {
+    ...lit,
+    nodes: new Map(nodes.map((n, k) => [n.id, { chip: roles[k] ? { role: roles[k] } : null }])),
+  };
   const intents = turns.map((n, k) => ({
     seq: k,
     kind: 'chip' as const,
@@ -192,7 +200,7 @@ function windowOf(places: readonly (readonly [x: number, y: number])[], turns: r
       ...line,
       spec: { ...line.spec, nodes },
       steps: [{ ...step, intents, duration: 1000 }],
-      frames: [lit, lit],
+      frames: [state, state],
     }),
   } as unknown as Player;
   const [only] = plan(stub, PHONE);
@@ -225,6 +233,31 @@ void test('a window holds a node that its edge would cut, where both fit (CAM-14
   const [first, second] = rooms as [Area, Area];
   assert.ok(!shows(PHONE, lookAt(PHONE, 1, first), second));
   for (const room of rooms) assert.ok(shows(PHONE, to, room));
+});
+
+void test('a step that ends with a failure ends on that node, where the window cannot hold both (CAM-14)', () => {
+  const places = [
+    [200, 500],
+    [900, 100],
+  ] as const;
+  for (const role of ['failed', 'unknown']) {
+    const { to, rooms } = windowOf(places, [0, 1], [undefined, role]);
+    assert.ok(shows(PHONE, to, rooms[1] as Area), role);
+    assert.ok(!shows(PHONE, to, rooms[0] as Area), role);
+  }
+  // Another state stays with the place that changes first, as CAM-14 says for places in turn.
+  const { to, rooms } = windowOf(places, [0, 1], [undefined, 'committed']);
+  assert.ok(shows(PHONE, to, rooms[0] as Area));
+  // Where the window can hold both, it holds both.
+  const near = windowOf(
+    [
+      [900, 200],
+      [900, 500],
+    ],
+    [0, 1],
+    [undefined, 'failed'],
+  );
+  for (const room of near.rooms) assert.ok(shows(PHONE, near.to, room));
 });
 
 /** The two runs of compare mode on B1: the naive design and the fixed one. */

@@ -90,6 +90,12 @@ function syncAttrs(el: Element, node: VNode, last: VNode | undefined): void {
   }
 }
 
+/** Give `el` other attributes between two patches. The next patch reads what it has from the DOM. */
+export function dress(el: Element, attrs: VNode['attrs']): void {
+  applied.delete(el);
+  for (const [name, value] of attrs) el.setAttribute(name, value);
+}
+
 /** Elements built before their commit (`buildAhead`), by the virtual node they were built from. */
 const ahead = new WeakMap<VNode, { root: Element; ids: Map<string, Element> }>();
 

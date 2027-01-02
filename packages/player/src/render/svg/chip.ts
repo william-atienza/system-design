@@ -37,7 +37,7 @@ export function chipWidth(chip: Chip): number {
  * (WCAG 1.4.12) cannot push it out of the box. `nodeWidth` is the node's width
  * and `nodeHeight` the height of its name row, in px. The chip's reference (a key hash or a ref)
  * follows it at the right end of that row, under the name, cut to the room beside the icon tile
- * by code point (QA #86).
+ * by code point (QA #86). A `hidden` chip is not for a screen reader.
  */
 export function drawChip(
   ctx: DrawContext,
@@ -45,6 +45,7 @@ export function drawChip(
   nodeWidth: number,
   nodeHeight: number,
   id: string,
+  hidden = false,
 ): VNode {
   const width = chipWidth(chip);
   const y = -CHIP_HEIGHT / 2;
@@ -58,6 +59,7 @@ export function drawChip(
     {
       class: classes('ls-chip', `ls-role--${chip.role ?? 'none'}`, chip.fault && 'ls-chip--fault'),
       'data-id': id,
+      'aria-hidden': hidden && 'true',
       transform: `translate(${num(nodeWidth - CHIP_HANG_INSET - width)} ${num(y)})`,
     },
     h('rect', { class: 'ls-chip__box', width, height: CHIP_HEIGHT }),

@@ -10,7 +10,6 @@
 // Each part is made when its event begins, so no one frame makes them all (MOT-18, PERF-1).
 import type { Accents } from '../anim/accents.ts';
 import type { BatchPart } from '../anim/driver.ts';
-import { documentClock } from '../anim/waapi-driver.ts';
 import { EASING, MOTION } from '../scheduler/motion.ts';
 import { makeContext } from '../render/svg/context.ts';
 import { ease, placeDistance, type Point, type Route } from '../render/svg/edge-router.ts';
@@ -49,7 +48,6 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
   const compare = root.closest('sd-player[data-compare]');
   /** What the end of the step, or leaving it, does: the scene is then the renderer's again. */
   const undo: (() => void)[] = [];
-  let over = false;
   const add = (part: BatchPart): void => batch.add?.(part);
   const make = (parent: Element, tag: string, attrs: Record<string, string | number>): Element => {
     const el = build(document, h(tag, attrs)).root;
@@ -76,13 +74,7 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
    * animation that waits out a delay holds a paint layer for the whole wait, which made every
    * frame of the step dearer (PERF-1).
    */
-  const wait = (start: number, then: () => void): void => {
-    const clock = documentClock(start) as unknown as Animation;
-    clock.onfinish = () => {
-      if (!over) then();
-    };
-    add(clock);
-  };
+  const wait = (start: number, then: () => void): void => batch.at?.(start, then);
   let routes: ReadonlyMap<string, Route>;
   const k = 1 / scale;
   /** The one clip of every line that fills in this step: no strip reaches another rail. */
@@ -205,7 +197,6 @@ export const play: NonNullable<Accents['play']> = (tr, batch, renderer) => {
     // It has ended for the clock: only the end of the step calls it.
     playState: 'finished',
     cancel: () => {
-      over = true;
       for (const back of undo) back();
     },
   };

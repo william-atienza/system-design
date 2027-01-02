@@ -158,8 +158,12 @@ function reading(o: Occurrence): { text: string; keep: readonly string[] } {
   return { text: text.charAt(0).toLowerCase() + text.slice(1), keep: q.keep };
 }
 
-export function barState(timeline: Timeline, position: number): BarState {
-  const applied = timeline.frames[position]?.applied ?? 0;
+/** The bar at a position, or in a step: once the events before the seq `applied` have occurred. */
+export function barState(
+  timeline: Timeline,
+  position: number,
+  applied = timeline.frames[position]?.applied ?? 0,
+): BarState {
   const specs = timeline.spec.invariants;
   const items = specs.slice(0, BAR_MAX).map((spec): BarItem => {
     const list = occurrences(timeline).get(spec.id) ?? [];

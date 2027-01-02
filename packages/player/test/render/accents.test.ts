@@ -12,7 +12,7 @@ import { TAG_HEIGHT } from '../../src/render/svg/constants.ts';
 import { makeContext } from '../../src/render/svg/context.ts';
 import { labels } from '../../src/accents/labels.ts';
 import { play } from '../../src/accents/motion.ts';
-import type { AnimationBatch, BatchPart } from '../../src/anim/driver.ts';
+import { createWaapiDriver } from '../../src/anim/waapi-driver.ts';
 import type { StepTransition } from '../../src/render/renderer.ts';
 import type { PatchDocument } from '../../src/render/svg/patch.ts';
 import { createSvgRenderer, type SvgRenderer } from '../../src/render/svg/renderer.ts';
@@ -70,6 +70,8 @@ before(() => {
   };
   g.Animation = class {
     onfinish: (() => void) | null = null;
+    /** The clock of the step does not end here. */
+    readonly finished = new Promise(() => undefined);
     play(): void {
       // Its finish event comes once pending promise callbacks run.
       void Promise.resolve().then(() => this.onfinish?.());
@@ -138,8 +140,8 @@ async function playStep(timeline: Timeline, index: number): Promise<Played> {
       });
     });
   }
-  const parts: BatchPart[] = [];
-  play(tr, { add: (h: BatchPart) => parts.push(h) } as unknown as AnimationBatch, renderer);
+  const batch = createWaapiDriver().hold(tr.step.duration, 1);
+  play(tr, batch, renderer);
   const committed = host.html;
   walk(host, (el) => {
     assert.equal(el.played.length, 0, 'no accent starts in the commit frame (MOT-18)');
@@ -167,7 +169,7 @@ async function playStep(timeline: Timeline, index: number): Promise<Played> {
     during: host.html,
     committed,
     cancel: () => {
-      for (const p of parts) p.cancel();
+      batch.cancel();
     },
   };
 }
@@ -354,6 +356,8 @@ void test('no accent holds a paint layer while it waits: a clock with no element
   };
   try {
     const p = await playStep(bends(), 1);
+    // The clock of the step is first.
+    assert.equal(waits.shift(), p.tr.step.duration);
     // The first wait is past the frames of the card, the timeline and the bar.
     assert.ok((waits.shift() ?? 0) > (1000 / 60) * Math.max(...Object.values(STEP_FRAMES)));
     const sorted = (all: number[]) => [...new Set(all)].sort((a, b) => a - b);
