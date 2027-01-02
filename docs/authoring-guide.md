@@ -365,6 +365,10 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | copy               | a request that comes again with the same idempotency key             | repeat                             |
 | inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
+| line (of requests) | the requests that wait in the memory of a service                    | queue, backlog                     |
+| load shedding      | a full service refuses a request at once, before it does the work    | drop, throttle                     |
+| backpressure       | a full service makes its sender wait                                 | flow control, push back            |
+| wait time          | how long a refused sender waits before it sends again                | back-off, cool-down                |
 
 Add a word in the same pull request as the first text that uses it.
 

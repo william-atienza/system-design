@@ -1,0 +1,406 @@
+# E3 Backpressure and load shedding (P1-104 slice E3, with the scene of P1-107 and the content of
+# P1-110.E3; batch 28 lane E). It follows the B1 template (docs/authoring-guide.md, "Template
+# notes from B1") and the layout of D4 and C4.
+#
+# Status `draft`: the model `backpressure` (P1-101 slice E3) is built at the same time. The run
+# ids, the invariants and the amounts are those of the plan of batch 28. The parameter names,
+# the marker names and the invariant ids are those of the model file as it was on 2027-01-02,
+# before its first commit. The wiring (P1-110.E3) compares each one with
+# docs/models/backpressure.md, and then sets the status `unreviewed`.
+# No person has read the lesson.
+#
+# Numbers that the plan gives: 500.00, 120.00 and 380.00 EUR; 40 ms and 200 ms at core banking;
+# the timeout of 300 ms; 6 and 9 payments; 100 ms; a line of 8; payment 5; the limit of 2; the
+# refusal after 10 ms; 6 balance reads and 3 payments; 9 postings.
+# Numbers that the run decides, and that no card gives: how many replies are late, how much work
+# the service does for customers who do not wait, and how many payments the fix refuses.
+# THE PLAN SAYS 200 ms AT A SLOW LEDGER. The model file of 2027-01-02 has 100 ms (`by` 60). If
+# the model keeps 100 ms, the cards `payday` and `limit` and the fault `by` change to it.
+#
+# No step has a stage, as in D4. No lens notes: the site has no lens.
+# Schema 1.4: one step has the payload inspector, and the steps file has one field note.
+#
+# Sources of the sentences that the model does not show:
+# - Azure Architecture Center, Throttling pattern (read 2027-01-02): status 503 for a service
+#   that cannot do the request now, with a Retry-After header (card `refused`). The model sends
+#   503. RFC 9110 did not open at its sections 15.6.4 and 10.2.3, so the card cites no RFC.
+# - BK-38 (docs/plan/research/book-insights.md): "accepted" is not "paid" (card `options`).
+# - MF-156 of the failure catalogue: a share of the capacity for the payment routes.
+# - The other sources are in docs/design/scenes/e3-backpressure-and-load-shedding.md.
+#
+# New words, also in the word list of the authoring guide: "line (of requests)", "load
+# shedding", "backpressure", "wait time".
+schema_version = "1.4"
+id = "e3"
+slug = "backpressure-and-load-shedding"
+title = "Backpressure and load shedding"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["a2", "b1"]
+mitigates = ["mf-156"]
+supported_faults = ["dependency-slow"]
+
+# Scene: docs/design/scenes/e3-backpressure-and-load-shedding.md. The places are those of C4: the
+# app, the payments service and the ledger are one column, and the payroll job is in the row of
+# the payments service. So each of the 3 pairs of rails is straight. Each box is between x 24 and
+# x 920, so the window at 768 px shows each box whole. At 375 px one window holds the payments
+# service and the full ledger.
+# The line is in the memory of the payments service. It has no table: the chip of the service
+# shows it, `IN LINE n`, as the ledger of C4 does.
+# The ledger shows postings with Dr and Cr, as in B5. So its name can have the word "ledger".
+# Zones (ST-10): the bank operates core banking, so the ledger is in Data, as in E5.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments", name = "Payments service", icon = "payments-service", zone = "services", x = 200, y = 240 },
+  { id = "payroll", name = "Payroll job", icon = "scheduler", zone = "services", x = 784, y = 240 },
+  { id = "ledger", name = "Core banking ledger", icon = "ledger", zone = "data", x = 200, y = 480 },
+]
+edges = [
+  { id = "app-to-payments", from = "app", to = "payments", style = "sync" },
+  { id = "payments-to-app", from = "payments", to = "app", style = "sync" },
+  { id = "payments-to-ledger", from = "payments", to = "ledger", style = "sync" },
+  { id = "ledger-to-payments", from = "ledger", to = "payments", style = "sync" },
+  { id = "payroll-to-payments", from = "payroll", to = "payments", style = "sync" },
+  { id = "payments-to-payroll", from = "payments", to = "payroll", style = "sync" },
+]
+
+# One story, one seed: the wallet of our customer has 500.00 EUR, and each payment is 120.00 EUR.
+# The timeout of each app is 300 ms. Only the design, the load and the fault change between the
+# runs. Our customer makes payment 5 (`ours`), or payment 1 in the 2 runs with balance reads.
+#
+# The good day: a line with no limit. Core banking posts a debit in 40 ms. 6 payments.
+[[scenarios]]
+id = "quiet"
+model = "backpressure"
+seed = "42"
+params = { design = "no-limit", payments = { qty = "6", unit = "payments" }, gap = { qty = "35", unit = "milliseconds" } }
+
+# The break: core banking takes 200 ms for each debit (the dependency of P1-07). 9 payments
+# arrive in 100 ms. The line grows to 8.
+[[scenarios]]
+id = "no-limit-slow-ledger"
+model = "backpressure"
+seed = "42"
+params = { design = "no-limit" }
+faults = [{ id = "ledger-slow", kind = "dependency-slow", target = "ledger", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "2000", unit = "milliseconds" }, by = { qty = "160", unit = "milliseconds" } } }]
+
+# The fix: the line has a limit of 2. The fault is that of the break.
+[[scenarios]]
+id = "shed-slow-ledger"
+model = "backpressure"
+seed = "42"
+params = { design = "shed" }
+faults = [{ id = "ledger-slow", kind = "dependency-slow", target = "ledger", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "2000", unit = "milliseconds" }, by = { qty = "160", unit = "milliseconds" } } }]
+
+# The limit of the fix: 6 balance reads arrive before 3 payments, and all use one line.
+[[scenarios]]
+id = "shed-reads-first"
+model = "backpressure"
+seed = "42"
+params = { design = "shed", payments = { qty = "3", unit = "payments" }, reads = { qty = "6", unit = "reads" }, ours = { qty = "1", unit = "payments" } }
+faults = [{ id = "ledger-slow", kind = "dependency-slow", target = "ledger", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "2000", unit = "milliseconds" }, by = { qty = "160", unit = "milliseconds" } } }]
+
+# The same load: a read takes no place in the line. It gets the balance that the service keeps.
+[[scenarios]]
+id = "shed-payments-first"
+model = "backpressure"
+seed = "42"
+params = { design = "shed-payments-first", payments = { qty = "3", unit = "payments" }, reads = { qty = "6", unit = "reads" }, ours = { qty = "1", unit = "payments" } }
+faults = [{ id = "ledger-slow", kind = "dependency-slow", target = "ledger", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "2000", unit = "milliseconds" }, by = { qty = "160", unit = "milliseconds" } } }]
+
+# A sender that the bank owns: the payroll job sends 9 postings, one when the service has room.
+[[scenarios]]
+id = "job-backpressure"
+model = "backpressure"
+seed = "42"
+params = { design = "backpressure", payments = { qty = "0", unit = "payments" }, jobs = { qty = "9", unit = "postings" } }
+faults = [{ id = "ledger-slow", kind = "dependency-slow", target = "ledger", params = { at = { qty = "0", unit = "milliseconds" }, for = { qty = "2000", unit = "milliseconds" }, by = { qty = "160", unit = "milliseconds" } } }]
+
+# The model has a third invariant, `line-bounded`: "The line has 2 requests or fewer". The break
+# violates it, and the golden traces check it. With 3 rows, the controls are below the edge of a
+# window of 1280 x 800 px (INV-2), as in D4. The chip `IN LINE 8` shows the same fact.
+# The plan writes "has its answer in its time limit". The word list has "reply" and "timeout".
+[[invariants]]
+id = "refused-moves-nothing"
+label = "A refused request moves no money"
+
+[[invariants]]
+id = "answer-in-time"
+label = "Each accepted payment gets its reply before the timeout"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "quiet"
+
+[parts.naive]
+scenario = "quiet"
+
+[parts.break]
+scenario = "no-limit-slow-ledger"
+
+[parts.fix]
+scenario = "shed-slow-ledger"
+
+# The part plays its second design, one line for all requests. So compare mode puts the run
+# "payments first" at its left (`defaultPair`), as in D4.
+[parts.alternatives]
+scenario = "shed-reads-first"
+designs = [
+  { id = "payments-first", scenario = "shed-payments-first" },
+  { id = "reads-first", scenario = "shed-reads-first" },
+]
+
+[parts.trade-offs]
+scenario = "shed-payments-first"
+
+# The part plays the payroll job, and ends with the list of the cases.
+[parts.when-not]
+scenario = "job-backpressure"
+
+[parts.compliance]
+controls = ["ledger-reconciliation"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "before-debit", options = ["before-debit", "after-debit"], answer = "before-debit" },
+  { id = "sender", options = ["payroll-job", "mobile-app", "third-party"], answer = "payroll-job" },
+  { id = "send-again", options = ["at-once", "after-wait-same-key", "after-wait-new-key"], answer = "after-wait-same-key" },
+  { id = "slow-hour", options = ["refuse", "longer-line", "stand-in-limits"], answer = "stand-in-limits" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays. A step holds
+# the events from its marker up to the marker of the next step in the same run. The first step
+# of a run opens at the first event of the run.
+#
+# The app views: the phone of our customer. Each amount is a run value. The model has the phone
+# state of our customer only, so no step shows the phone of a customer with an accepted payment.
+
+# 1. Stakes (quiet): payments 1 to 4, from `start`. Each has its reply after 65 ms.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+
+# 2. Naive design (quiet): payment 5 of our customer (`our-sent`), payment 6, and the balance
+# read at the end of the run (`look-sent`, `balance-shown`). The plan has 2 steps here. One step
+# keeps the lesson at 22 steps: the trade-offs part needs 2.
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "our-sent"
+app = { screen = "balance", amounts = ["balance-paid"], as_of = "balance-shown" }
+
+# 3. Break it (no-limit-slow-ledger). `payday`: the 9 payments. `unknown`: the timer of the app
+# of payment 5 runs out (`our-timeout`), and the app sends again (`sent-again`, the same time).
+# `late-debit`: the ledger posts the debit of payment 5 (`our-posted`); then the app stops its
+# second wait (`gave-up`) and reads the balance.
+[[steps]]
+id = "payday"
+part = "break"
+card = "failure"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+predict = { options = ["done", "failed", "unknown"], answer = "unknown", reveal = "unknown" }
+
+[[steps]]
+id = "unknown"
+part = "break"
+card = "failure"
+marker = "our-timeout"
+app = { screen = "unknown", amounts = ["payment"] }
+
+[[steps]]
+id = "late-debit"
+part = "break"
+card = "failure"
+marker = "our-posted"
+app = { screen = "balance", amounts = ["balance-late"], as_of = "balance-shown" }
+
+# 4. The fix (shed-slow-ledger). `limit`: payments 1 to 4, and the line is full. `refused`: the
+# service sends `try-later` to our customer (`our-refused`). `accepted`: the app has the refusal
+# (`our-refused-shown`), and the ledger posts the accepted payments. `not-charged`: the balance
+# read at the end of the run (`look-sent`).
+[[steps]]
+id = "limit"
+part = "fix"
+card = "mechanism"
+marker = "start"
+app = { screen = "sending", amounts = ["payment"] }
+predict = { options = ["waits", "refuses", "removes-oldest"], answer = "refuses", reveal = "refused" }
+
+# The inspector, question 2 of the authoring guide: the fix shows in the message. The refusal
+# has the status 503 and a Retry-After header.
+[[steps]]
+id = "refused"
+part = "fix"
+card = "mechanism"
+marker = "our-refused"
+inspect = true
+app = { screen = "failed", amounts = ["payment"] }
+
+[[steps]]
+id = "accepted"
+part = "fix"
+card = "mechanism"
+marker = "our-refused-shown"
+app = { screen = "failed", amounts = ["payment"] }
+
+[[steps]]
+id = "not-charged"
+part = "fix"
+card = "mechanism"
+marker = "look-sent"
+app = { screen = "balance", amounts = ["balance-refused"], as_of = "balance-shown" }
+
+# 5. Alternatives (shed-reads-first). `reads-first`: the 6 reads, from `start`. `payments-refused`:
+# the 3 payments, from the payment of our customer (`our-sent`). `options` is a still.
+[[steps]]
+id = "reads-first"
+part = "alternatives"
+card = "decision"
+marker = "start"
+predict = { options = ["a-read", "a-payment", "none"], answer = "a-payment", reveal = "payments-refused" }
+
+[[steps]]
+id = "payments-refused"
+part = "alternatives"
+card = "decision"
+marker = "our-sent"
+app = { screen = "failed", amounts = ["payment"] }
+
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "our-sent"
+
+# 6. Trade-offs (shed-payments-first), with the same 2 steps. The run has more than 20 messages,
+# so one step is too much for the player (PERF-1), as in E5.
+[[steps]]
+id = "old-balance"
+part = "trade-offs"
+card = "trade-off"
+marker = "start"
+
+[[steps]]
+id = "payments-first"
+part = "trade-offs"
+card = "trade-off"
+marker = "our-sent"
+app = { screen = "done", amounts = ["payment"] }
+
+# 7. When not to use (job-backpressure). `job`: the postings that the job sends before it waits.
+# `job-waits`: the last of them (`job-waits`), and then one posting for each reply. `when-not` is
+# a still. The payroll job has no phone.
+[[steps]]
+id = "job"
+part = "when-not"
+card = "mechanism"
+marker = "start"
+
+[[steps]]
+id = "job-waits"
+part = "when-not"
+card = "mechanism"
+marker = "job-waits"
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "job-waits"
+
+# 8. Compliance notes. The steps of parts 8 and 9 show the last frame of the fix.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "look-sent"
+
+# 9. Decide.
+[[steps]]
+id = "decide-before-debit"
+part = "decide"
+card = "decision"
+marker = "look-sent"
+
+[[steps]]
+id = "decide-sender"
+part = "decide"
+card = "decision"
+marker = "look-sent"
+
+[[steps]]
+id = "decide-send-again"
+part = "decide"
+card = "decision"
+marker = "look-sent"
+
+[[steps]]
+id = "decide-slow-hour"
+part = "decide"
+card = "decision"
+marker = "look-sent"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-late-work"
+step = "late-debit"
+
+[[outcomes]]
+id = "apply-limit"
+step = "not-charged"
+
+[[outcomes]]
+id = "select-first-work"
+step = "payments-first"
+
+[[outcomes]]
+id = "apply-backpressure"
+step = "job-waits"
+
+[[outcomes]]
+id = "select-design"
+step = "options"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+# The amounts of the app views. `sdc check` proves each amount against a golden trace. `payment`
+# is the `amount` of the first `pay`. Each balance is the `amount` of the `bal` that the payments
+# service sends to the app at the end of its run.
+[[run_values]]
+name = "payment"
+money = { minor = "12000", currency = "EUR" }
+scenario = "quiet"
+marker = "start"
+field = "amount"
+
+[[run_values]]
+name = "balance-paid"
+money = { minor = "38000", currency = "EUR" }
+scenario = "quiet"
+marker = "balance-shown"
+field = "amount"
+
+[[run_values]]
+name = "balance-late"
+money = { minor = "38000", currency = "EUR" }
+scenario = "no-limit-slow-ledger"
+marker = "balance-shown"
+field = "amount"
+
+[[run_values]]
+name = "balance-refused"
+money = { minor = "50000", currency = "EUR" }
+scenario = "shed-slow-ledger"
+marker = "balance-shown"
+field = "amount"
