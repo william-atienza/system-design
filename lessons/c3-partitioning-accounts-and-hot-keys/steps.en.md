@@ -4,7 +4,7 @@
 
 One busy merchant account can make each payment to it late. Then a customer sees "unknown" for a payment of 120.00 EUR (MF-17).
 
-The ledger has 3 partitions. A partition is one part of the database, with a part of the accounts. Our customer has the wallet `c1`, with 500.00 EUR.
+The database has 3 partitions, each with a part of the accounts. Our customer has the wallet `c1`, with 500.00 EUR.
 
 ## good-day: The naive design: a hash of the account key
 
@@ -12,13 +12,13 @@ A hash of the account key selects the partition of each account. 6 customers pay
 
 ## two-rows: One payment changes 2 rows
 
-The payment of our customer debits `c1` on partition 2 and credits `m5` on partition 1. The reply comes in 56 ms. This model posts the 2 entries together. A real ledger with 2 partitions needs a saga for that (lesson D3).
+The payment of our customer debits `c1` on partition 2 and credits `m5` on partition 1. The reply comes in 56 ms. This model posts the 2 entries together. A real ledger with 2 partitions needs a saga (lesson D3).
 
-Partitions are not replicas: each account is on one partition only (lesson C1 has the replicas).
+A partition is not a replica: each account is on one partition only (lesson C1).
 
 ## one-merchant: 9 customers pay one merchant
 
-On payday, 9 customers pay merchant `m7` in one moment, 120.00 EUR each. Our customer is the last one. Each payment credits one row: the account of `m7`, on partition 3.
+On payday, 9 customers pay merchant `m7` in one moment, 120.00 EUR each. Our customer is the last one. Each payment credits the row of `m7`, on partition 3.
 
 ## one-row: 8 payments wait for one row
 
@@ -34,7 +34,7 @@ This breaks "Each payment gets its reply before the timeout". It looks like too 
 
 ## parts: The fix: sub-accounts for the hot account
 
-Divide only the hot account into sub-accounts: `m7/1`, `m7/2` and `m7/3`. Each part is a row with its own key, so the hash puts the 3 parts on 3 partitions. The number 3 is an example, not a rule.
+Divide only the hot account into sub-accounts: `m7/1`, `m7/2` and `m7/3`. Each part is a row with its own key, so the hash puts the 3 parts on 3 partitions. The number 3 is an example.
 
 ## payment-id: A hash of the payment ID selects the part
 
@@ -42,11 +42,11 @@ The service selects the part from a hash of the payment ID. So a retry goes to t
 
 ## in-time: Each payment has its reply in time
 
-The 9 credits go to 3 rows, so each line has 2 writes at most. Our customer has the reply in 108 ms, and a balance of 380.00 EUR. The total of `m7` is the sum of its parts: 3 times 360.00 EUR is 1 080.00 EUR.
+The 9 credits go to 3 rows, so each line has 2 writes at most. Our customer has the reply in 108 ms, and a balance of 380.00 EUR. The total of `m7` is 3 times 360.00 EUR: 1 080.00 EUR.
 
 ## six-partitions: Alternative: more partitions
 
-Here the team keeps one row for `m7` and adds 3 partitions. The picture has 2 boxes, with 3 partitions in each. The wallet of our customer moves to partition 5. The hash puts `m7` on partition 3 again.
+The team keeps one row for `m7` and adds 3 partitions. Each box of the picture is 3 partitions. The hash puts `m7` on partition 3 again. The wallet of our customer moves to partition 5.
 
 ## same-line: 6 partitions, and the same line
 
@@ -71,18 +71,18 @@ The merchant requests a payout of 900.00 EUR. The total of `m7` is 1 080.00 EU
 
 ## payout-refused: The ledger refuses the payout
 
-`m7/1` has 360.00 EUR, so the ledger refuses a debit of 900.00 EUR. No balance changes. The merchant has the money and gets no payout, because one part does not know the total.
+`m7/1` has 360.00 EUR, so the ledger refuses a debit of 900.00 EUR. No balance changes. The merchant has the money and gets no payout.
 
 ## costs: What sub-accounts cost
 
 Indicative (verify with SME).
 
-| Dimension  | Sub-accounts and a sweep                             |
-| ---------- | ---------------------------------------------------- |
-| Reads      | A total sums each part, or it has an age             |
-| Payout     | After a sweep, from the main row only                |
-| Operations | A list of the hot accounts, and the sweep job        |
-| Checks     | Reconciliation and limits need the total, not a part |
+| Dimension  | Sub-accounts and a sweep                      |
+| ---------- | --------------------------------------------- |
+| Reads      | A total sums each part, or it has an age      |
+| Payout     | After a sweep, from the main row only         |
+| Operations | A list of the hot accounts, and the sweep job |
+| Checks     | Reconciliation and limits need the total      |
 
 ## sweep: A sweep moves the parts to the main row
 
@@ -95,29 +95,29 @@ The service sends the payout to the main row `m7`. The ledger posts it, and 180.
 ## when-not: When sub-accounts are the wrong design
 
 - An account has few writes: one row is sufficient.
-- Nobody reads the balance during the day: post entries only, and a job calculates the total.
+- Nobody reads the balance during the day: post entries only, with a total by a job.
 - A check needs the exact total now: do not divide the account.
 - The keys grow with time, such as a date: all new rows go to one partition. Use a hash.
 
 ## audit: What an auditor can check
 
-The total of `m7` must equal the sum of its credits, before and after each sweep. Reconciliation, limits and monitoring use the total, not a part (lesson G1). A sweep is a set of ledger entries. Its reference must show that it is not customer activity (verify with SME).
+The total of `m7` must equal the sum of its credits, before and after each sweep. Reconciliation and limits use the total (lesson G1). A sweep is a set of ledger entries. Its reference must show that it is not customer activity (verify with SME).
 
 ## decide-which: Decide: which accounts get sub-accounts
 
-Your ledger has 2 million accounts, and 5 of them have a line of writes. Give sub-accounts to all accounts, or to the 5 hot ones? To the 5 hot ones. Each divided account makes its total more work to read.
+Your ledger has 2 million accounts, and 5 of them have a line of writes. Give sub-accounts to all, or to the 5 hot ones? To the 5 hot ones. Each divided account makes its total more work to read.
 
 ## decide-part: Decide: how to select the part
 
-The service must select a part for each credit: at random, in turn, or from the payment ID? From the payment ID. A retry then goes to the same part (lesson B1). At random or in turn, it can go to a different part.
+The service must select a part for each credit: at random, in turn, or from the payment ID? From the payment ID. A retry then goes to the same part (lesson B1).
 
 ## decide-payout: Decide: the payout needs the total
 
-A payout needs the total of the merchant. Debit each of the 3 parts, or sweep first? Sweep first. The payout is then one debit of one row. A debit of 3 parts is 3 writes. A failure between them leaves a part of the payout (lesson D3).
+A payout needs the total of the merchant. Debit each of the 3 parts, or sweep first? Sweep first. The payout is then one debit of one row. A failure between 3 debits leaves a part of the payout (lesson D3).
 
 ## decide-fee: Decide: the fee account is hot too
 
-Each payment credits the fee account of the bank, and nobody reads its balance during the day. More partitions, sub-accounts, or postings only with a total by a job? Postings only: no write waits for a shared row. Many core systems post such a total at the end of the day (verify with SME).
+Each payment credits the fee account of the bank, and nobody reads its balance during the day. More partitions, sub-accounts, or postings only with a total by a job? Postings only: no write waits for a shared row.
 
 ## Designs
 
@@ -141,7 +141,7 @@ Each payment credits the fee account of the bank, and nobody reads its balance d
   - all-three: 3: the hash divides the payments.
   - one: 1: each credit goes to the row of m7.
   - two: 2: one has too much work, and a second one helps.
-  - Reason: The hash uses the account key. Each of the 9 credits has the key m7, so each one goes to the same row.
+  - Reason: The hash uses the account key, and each of the 9 credits has the key m7.
 - six-partitions: The ledger has 6 partitions now. How many payments are late?
   - none: None: each partition has less work.
   - half: Half: the line is half as long.

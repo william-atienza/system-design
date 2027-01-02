@@ -143,8 +143,7 @@ lessonPageTests({
       question: '9 payments go to one merchant. How many partitions get a credit?',
       answer: '1: each credit goes to the row of m7.',
       other: '3: the hash divides the payments.',
-      reason:
-        'The hash uses the account key. Each of the 9 credits has the key m7, so each one goes to the same row.',
+      reason: 'The hash uses the account key, and each of the 9 credits has the key m7.',
     },
     {
       step: 9,
