@@ -365,6 +365,13 @@ All learner text follows this section. It uses the principles of ASD-STE100 Simp
 | copy               | a request that comes again with the same idempotency key             | repeat                             |
 | inbox              | the table with one row for each event that a service processed       | dedup table, processed events      |
 | keep time          | how long the inbox keeps a row                                       | retention, time to live, TTL       |
+| business date      | the day of the bank to which a payment belongs                       | booking day, processing date       |
+| cut-off            | the time of day at which a business date ends                        | deadline, close time               |
+| end-of-day job     | the job that closes a business date and builds its file              | batch job, EOD                     |
+| file (of payments) | the payments of one business date, which the bank sends together     | batch file, bulk                   |
+| business calendar  | the store with the business date, the cut-off and the closed days    | holiday table                      |
+| instant            | one moment in time, written in UTC                                   | timestamp                          |
+| real-time rail     | a payment system that pays each payment in seconds, at each hour     | instant scheme                     |
 
 Add a word in the same pull request as the first text that uses it.
 

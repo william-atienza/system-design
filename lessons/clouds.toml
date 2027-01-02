@@ -1775,6 +1775,102 @@ text = "Memorystore for Valkey supports only a subset of the Valkey commands."
 source = "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
 checked = "2026-12-26"
 
+# ---------------------------------------------------------------------------------------------
+# D6 Batch versus real time, cut-off and end of day: names only (P1-110.D6). The end-of-day job
+# uses the job `scheduler`: the scheduler service of each cloud starts your code. The orders and
+# the calendar use the job `records`. The 2 payments services, the date rule and the close of
+# the day are your code on each cloud: no row names a service for them.
+#
+# Words of each source, read on 2027-01-02. The read tool gave a stored copy of each page, and a
+# summary model gave the words: a person must compare them with the live page.
+# - EventBridge Scheduler, schedule types (copy of 2026-12-27): "EventBridge Scheduler supports
+#   configuring cron-based and one-time schedules in any time zone that you specify."; "When time
+#   shifts forward in the Spring, if a cron expression falls on a non-existent date and time,
+#   your schedule invocation is skipped."; "When time shifts backwards in the Fall, your schedule
+#   runs only once and does not repeat its invocation."
+# - EventBridge Scheduler, what is (copy of 2026-12-31): "EventBridge Scheduler provides
+#   at-least-once event delivery to targets, meaning that at least one delivery succeeds with a
+#   response from the target."
+# - Azure Functions timer trigger (copy of 2026-12-19): "The default time zone used with the CRON
+#   expressions is Coordinated Universal Time (UTC)."; "To have your CRON expression based on
+#   another time zone, create an app setting for your function app named `WEBSITE_TIME_ZONE`.";
+#   "`WEBSITE_TIME_ZONE` and `TZ` aren't currently supported when running on Linux in a Flex
+#   Consumption or Consumption plan."; "only a single instance of a timer-triggered function is
+#   run across all instances"; "When a function fails, it isn't called again until the next time
+#   on the schedule."
+# - Cloud Scheduler, cron job format and time zone (copy of 2026-12-11): "The default time zone
+#   is `UTC`."; "The value of this field must be the time zone abbreviation used in the tz
+#   database."; "For some time zones, daylight saving time can cause jobs to run or not run
+#   unexpectedly."; "Cloud Scheduler runs on wall clock time."
+# - Cloud Scheduler, overview (copy of 2026-12-17). Paraphrase of the reply: the service gives
+#   at-least-once delivery, and in rare cases a job runs more than one time for one scheduled
+#   time. The page says that a target must be idempotent.
+# - PostgreSQL 17, transactions (copy of 2026-12-31): "it bundles multiple steps into a single,
+#   all-or-nothing operation".
+# - Transactions, Transact-SQL (copy of 2027-01-01): "A transaction is a single unit of work."
+#   The page applies to Azure SQL Database.
+# - PostgreSQL 17, explicit locking (copy of 2027-01-01): "FOR UPDATE causes the rows retrieved
+#   by the SELECT statement to be locked as though for update."
+# - Table hints, Transact-SQL (copy of 2027-01-01): UPDLOCK "Specifies that update locks are to
+#   be taken and held until the transaction completes." The page applies to Azure SQL Database.
+# Inference, not a quotation:
+# - "The date is the key of the close" is advice of the author. The pages say that a target can
+#   get an event more than one time (AWS, Google Cloud). For Azure the page says that one
+#   instance runs. It does not say that a run never occurs 2 times.
+# - That the job reads the cut-off from the calendar, and not from the schedule, is the design
+#   of the lesson. No page says it.
+# Not read: a page of a provider on a business calendar or on bank holidays. No row names one.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "d6"
+treatment = "names-only"
+boxes = [
+  { actor = "job", job = "scheduler" },
+  { actor = "orders", job = "records" },
+  { actor = "calendar", job = "records" },
+]
+
+[[lessons.behaviours]]
+name = "A timer starts the job at the cut-off"
+runs = ["before-cut-off-quiet", "own-clock-skew"]
+aws   = { claim = "same", setting = "A cron schedule with a time zone that you give. Without a stored date, each service uses its own clock.", source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "A timer trigger. Its default time zone is UTC. WEBSITE_TIME_ZONE sets a different zone on some plans.", source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "A cron job with a time zone of the tz database. The default time zone is UTC.", source = "https://docs.cloud.google.com/scheduler/docs/configuring/cron-job-schedules", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "The file and the date: one transaction"
+runs = ["stored-date-skew", "in-flight-at-cut-off"]
+step = "close-and-change"
+aws   = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transactions-transact-sql?view=sql-server-ver17", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "2 tables in one database. A transaction commits all its writes or none.", source = "https://www.postgresql.org/docs/17/tutorial-transactions.html", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "The limit counts the orders of one date"
+runs = ["utc-date-limit", "business-date-limit"]
+aws   = { claim = "same", setting = "Lock the row of the customer with SELECT ... FOR UPDATE. Then sum the orders of the date, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "Lock the row of the customer with the table hint UPDLOCK. Then sum the orders of the date, and write.", source = "https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-table?view=sql-server-ver17", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "Lock the row of the customer with SELECT ... FOR UPDATE. Then sum the orders of the date, and write.", source = "https://www.postgresql.org/docs/17/explicit-locking.html", checked = "2027-01-02" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "EventBridge Scheduler: delivery is at least once. The close of a day needs a key: its date."
+source = "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Azure Functions: on Linux in a Consumption plan, the timer uses UTC. Calculate 17:00 local time in UTC."
+source = "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "Cloud Scheduler: a job can run 2 times for one scheduled time. The close of a day needs a key."
+source = "https://docs.cloud.google.com/scheduler/docs/overview"
+checked = "2027-01-02"
+
 # =============================================================================================
 # Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
 # rows with the same `jobs` and `cloud`. The first row, `lesson = true`, is the service on the box.
