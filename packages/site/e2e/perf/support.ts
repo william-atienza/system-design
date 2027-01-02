@@ -50,6 +50,17 @@ export const FULL_PLAY_LESSONS: Record<string, string> = Object.fromEntries(
 export const COMPARE_LESSONS = {
   'b1-idempotency-keys-compare': '/en/lessons/b1-idempotency-keys/',
 } as const;
+/**
+ * Each frame row: its name, its page and how it plays. `question` stops at the first predict
+ * question, `full` plays to the end, `compare` plays the two sides.
+ */
+export function frameRows(): (readonly [string, string, 'question' | 'full' | 'compare'])[] {
+  return [
+    ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, 'question'] as const),
+    ...Object.entries(FULL_PLAY_LESSONS).map(([l, p]) => [l, p, 'full'] as const),
+    ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, 'compare'] as const),
+  ];
+}
 /** The lessons the frame profile traces (reported): the toy lesson and B1. */
 export const PROFILE_LESSONS = ['toy-request-response', 'b1-idempotency-keys'] as const;
 
