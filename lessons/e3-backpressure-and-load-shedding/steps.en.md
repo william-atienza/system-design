@@ -48,12 +48,12 @@ The line has no room, so the service refuses the payment. A limit protects the s
 
 ## options: 4 ways to treat a full service
 
-| Design                     | Use it for                   | Cost                                 |
-| -------------------------- | ---------------------------- | ------------------------------------ |
-| Line with no limit         | Nothing on a busy day        | Late replies, and work for nobody    |
-| Limit and refusal          | Senders that you cannot slow | Refused customers must send again    |
-| Backpressure               | Your own senders             | The sender takes longer              |
-| Accept, store, reply later | Orders that can wait         | "Accepted" is not "paid" (lesson D2) |
+| Design                     | Use it for                   | Cost                                      |
+| -------------------------- | ---------------------------- | ----------------------------------------- |
+| Line with no limit         | Nothing on a busy day        | Late replies, and work for nobody         |
+| Limit and refusal          | Senders that you cannot slow | Each refused app must send again          |
+| Backpressure               | Your own senders             | The sender takes longer                   |
+| Accept, store, reply later | Orders that can wait         | The reply does not say "paid" (lesson D2) |
 
 ## old-balance: Payments first: a read takes no place in the line
 
