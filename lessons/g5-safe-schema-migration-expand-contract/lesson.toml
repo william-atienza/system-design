@@ -1,0 +1,419 @@
+# G5 Safe schema migration with expand and contract (P1-105.G5, with the scene of P1-107 and the
+# content of P1-110.G5; batch 29 lane G). It follows the B1 template (docs/authoring-guide.md,
+# "Template notes from B1").
+#
+# Status `draft`: the model `schema-migration` (P1-40 slice G5, bundle `module-g5`) is not built.
+# The contract of the model is /home/user/briefs/g5-model.md, which the script writer wrote first
+# (2027-01-02). EACH PARAMETER NAME, MARKER NAME, ACTOR ID, OP AND ROW FIELD IN THIS FILE IS A
+# NAME OF THAT CONTRACT. The model builder follows the contract. The wiring (P1-110.G5) compares
+# each name with docs/models/schema-migration.md, adds the golden traces, and then sets the
+# status `unreviewed`. No person has read the lesson.
+#
+# Numbers that the plan of batch 29 gives: 500.00, 120.00 and 380.00 EUR; the cells `120.00`,
+# `12000` and `120`; 1.20 EUR; 498.80 EUR; 118.80 EUR; 1 row in the check; 500.00 EUR after the
+# early contract.
+# Numbers that the contract adds: the job fills 2 rows at a time; `50000` for 500.00 EUR; the
+# times of each run.
+#
+# One step has the payload inspector: `wrong-amount`. It has the write of version 2 with `12000`
+# and the write of version 1 with `120.00` (questions 2 and 3 of the authoring guide: the failure
+# shows in the message, and the reader needs the wire form). So the schema is 1.4.
+# No step has a stage. No lens notes: the site has no lens.
+#
+# THE SCENE NAMES NO `columns` FOR THE LEDGER. The plan says that a run does not add or remove a
+# column, and that each run starts with the columns that it needs. `columns` is one list for all
+# runs. With no list, the player shows the first 2 fields of the rows in name order: `amount` and
+# `credit` in the runs with one amount column, `amount` and `amount-minor` in the runs with 2.
+# The contract keeps the field names in that order. If the lead wants a fixed list, it is
+# `columns = [{ table = "postings", fields = ["amount", "amount-minor"] }]`. The good day then
+# shows an empty column AMOUNT MINOR.
+#
+# Sources of the sentences that the model does not show:
+# - BK-43 (docs/plan/research/book-insights.md): old code does not know a new field; put the code
+#   that keeps a field into service before the code that needs it.
+# - The 8 points of "Where a banking expert will object" in the plan of batch 29. Each sentence
+#   about practice has "(verify with SME)".
+# - The compliance card names no law and no article (point 5 of the plan).
+# - The provider pages are in lessons/clouds.toml. No card has a claim about a lock of a
+#   database: that is specific to the product (point 7).
+#
+# New words, also in the word list of the authoring guide: "expand", "contract", "fill (a
+# column)", "check (of a migration)", "change in place", "version (of a service)", "in service".
+schema_version = "1.4"
+id = "g5"
+slug = "safe-schema-migration-expand-contract"
+title = "Safe schema migration with expand and contract"
+kind = "design"
+status = "draft"
+duration_minutes = 10
+difficulty = "intermediate"
+prerequisites = ["b2", "b7"]
+mitigates = []
+supported_faults = []
+
+# Scene: docs/design/scenes/g5-safe-schema-migration-expand-contract.md. One column: the app,
+# version 1, the ledger and the job, at x 200. Version 2 is at the right of version 1. Its pair
+# goes down and into the right side of the ledger (NEP-18 rule 3c: 2 boxes above one box).
+# The ledger has 4 rows at most: 192 px. Its box is from y 296 to y 488.
+# Zones (ST-10): the app is in Customer, the 2 versions are in Services, and the ledger is in
+# Data. The job is below the ledger, so it is in Data too.
+# `app` and `payments-v1` are not in the run `contract-after-check`. `payments-v2` and `job` are
+# not in the run `one-version-quiet`.
+[scene]
+actors = [
+  { id = "app", name = "Mobile app", icon = "mobile-app", zone = "customer", x = 200, y = 64 },
+  { id = "payments-v1", name = "Payments service v1", icon = "payments-service", zone = "services", x = 200, y = 184 },
+  { id = "payments-v2", name = "Payments service v2", icon = "payments-service", zone = "services", x = 520, y = 184 },
+  { id = "ledger", name = "Wallet ledger", icon = "database", zone = "data", x = 200, y = 392 },
+  { id = "job", name = "Migration job", icon = "worker", zone = "data", x = 200, y = 616 },
+]
+edges = [
+  { id = "app-to-payments-v1", from = "app", to = "payments-v1", style = "sync" },
+  { id = "payments-v1-to-app", from = "payments-v1", to = "app", style = "sync" },
+  { id = "payments-v1-to-ledger", from = "payments-v1", to = "ledger", style = "sync" },
+  { id = "ledger-to-payments-v1", from = "ledger", to = "payments-v1", style = "sync" },
+  { id = "payments-v2-to-ledger", from = "payments-v2", to = "ledger", style = "sync" },
+  { id = "ledger-to-payments-v2", from = "ledger", to = "payments-v2", style = "sync" },
+  { id = "job-to-ledger", from = "job", to = "ledger", style = "sync" },
+  { id = "ledger-to-job", from = "ledger", to = "job", style = "sync" },
+]
+
+# One story: each wallet has 500.00 EUR, and each payment is 120.00 EUR. Our customer pays
+# through version 1 in each run with the app. Only `design` and `step` change between the runs.
+#
+# The good day: only version 1 is in service. AMOUNT is in euros.
+[[scenarios]]
+id = "one-version-quiet"
+model = "schema-migration"
+seed = "42"
+params = { step = "none" }
+
+# The break: the job changes AMOUNT to cents in one step, with version 1 and version 2 in
+# service. Version 1 writes `120.00`, the column stores `120`, and the ledger reads 1.20 EUR.
+[[scenarios]]
+id = "in-place-two-versions"
+model = "schema-migration"
+seed = "42"
+params = { design = "in-place", step = "change" }
+
+# The fix: a second column, AMOUNT MINOR. Version 2 writes the 2 columns, the job fills the old
+# rows, and the check finds 0 rows.
+[[scenarios]]
+id = "expand-two-versions"
+model = "schema-migration"
+seed = "42"
+params = { design = "expand-contract", step = "change" }
+
+# After the fill, version 1 writes a row with no AMOUNT MINOR. The check finds 1 row (BK-43).
+# The first cut of the plan: this run becomes one card.
+[[scenarios]]
+id = "expand-old-writer"
+model = "schema-migration"
+seed = "42"
+params = { design = "expand-contract", step = "old-writer" }
+
+# The limit of the fix: the job removes AMOUNT when one instance of version 1 is in service.
+[[scenarios]]
+id = "contract-early"
+model = "schema-migration"
+seed = "42"
+params = { design = "expand-contract", step = "contract-early" }
+
+# The contract after the check, with no version 1.
+[[scenarios]]
+id = "contract-after-check"
+model = "schema-migration"
+seed = "42"
+params = { design = "expand-contract", step = "contract" }
+
+# The model has a third invariant, "No version in service uses a removed column"
+# (`no-removed-column`). Only the run `contract-early` violates it, and the phone shows that
+# failure. With 3 rows, the controls are below the edge of a window of 1280 x 800 px (INV-2).
+[[invariants]]
+id = "amount-as-paid"
+label = "Each posting has the amount that the customer paid"
+
+[[invariants]]
+id = "columns-agree"
+label = "The two amount columns agree for each row"
+
+[parts.stakes]
+amount = { minor = "12000", currency = "EUR" }
+scenario = "one-version-quiet"
+
+[parts.naive]
+scenario = "one-version-quiet"
+
+[parts.break]
+scenario = "in-place-two-versions"
+
+[parts.fix]
+scenario = "expand-two-versions"
+
+# The part has one still: the table of the 4 designs, on the last frame of the change in place.
+# It plays its second design, so compare mode pairs the 2 designs (as in C4).
+[parts.alternatives]
+scenario = "in-place-two-versions"
+designs = [
+  { id = "expand-and-contract", scenario = "expand-two-versions" },
+  { id = "in-place", scenario = "in-place-two-versions" },
+]
+
+[parts.trade-offs]
+scenario = "expand-old-writer"
+
+# The part plays the early contract, and ends with the list of the cases.
+[parts.when-not]
+scenario = "contract-early"
+
+# The evidence card plays the contract after the check.
+[parts.compliance]
+scenario = "contract-after-check"
+controls = ["maker-checker"]
+
+# The final questions. Each decide step has one question.
+[parts.decide]
+questions = [
+  { id = "first", options = ["writes-first", "keeps-first"], answer = "keeps-first" },
+  { id = "contract", options = ["after-release", "check-is-zero", "no-reader"], answer = "no-reader" },
+  { id = "window", options = ["in-place", "expand-and-contract"], answer = "in-place" },
+  { id = "posted-rows", options = ["change-amount", "new-column-only"], answer = "new-column-only" },
+]
+
+# Steps, in part order. Each binds to a marker of the scenario that its part plays
+# (/home/user/briefs/g5-model.md has each marker with its time). A step holds the events from its
+# marker up to the marker of the next step in the same run. The first step of a run opens at the
+# first event of the run.
+#
+# The app views: the phone of our customer. The run `contract-after-check` has no phone step: the
+# app is not in that run.
+
+# 1. Stakes (one-version-quiet): 0 to 19 ms. The 2 opening rows.
+[[steps]]
+id = "stakes"
+part = "stakes"
+card = "situation"
+marker = "ready"
+app = { screen = "idle" }
+
+# 2. Naive design (one-version-quiet). `pay-sent`: the payment, the row and `done`.
+# `balance-sent`: the balance.
+[[steps]]
+id = "good-day"
+part = "naive"
+card = "situation"
+marker = "pay-sent"
+app = { screen = "done", amounts = ["payment"] }
+
+[[steps]]
+id = "one-unit"
+part = "naive"
+card = "situation"
+marker = "balance-sent"
+app = { screen = "balance", amounts = ["balance-paid"] }
+
+# 3. Break it (in-place-two-versions). `ready`: 0 to 39 ms, with `convert`. `new-post-sent`: the
+# write of version 2, then the payment and the write of version 1. `done-sent`: `done` and the
+# balance.
+[[steps]]
+id = "in-place"
+part = "break"
+card = "failure"
+marker = "ready"
+app = { screen = "idle" }
+predict = { options = ["full", "cents", "error"], answer = "cents", reveal = "wrong-amount" }
+
+[[steps]]
+id = "wrong-amount"
+part = "break"
+card = "failure"
+marker = "new-post-sent"
+inspect = true
+app = { screen = "sending", amounts = ["payment"] }
+
+[[steps]]
+id = "short"
+part = "break"
+card = "failure"
+marker = "done-sent"
+app = { screen = "balance", amounts = ["balance-wrong"] }
+
+# 4. The fix (expand-two-versions). `ready`: the rows with the 2 columns. `new-post-sent`: the 2
+# writes, `done` and the balance. `fill-sent`: the 2 groups of the fill. `check-sent`: the check.
+[[steps]]
+id = "expand"
+part = "fix"
+card = "mechanism"
+marker = "ready"
+app = { screen = "idle" }
+
+[[steps]]
+id = "two-columns"
+part = "fix"
+card = "mechanism"
+marker = "new-post-sent"
+app = { screen = "balance", amounts = ["balance-fixed"] }
+
+[[steps]]
+id = "fill"
+part = "fix"
+card = "mechanism"
+marker = "fill-sent"
+
+[[steps]]
+id = "check"
+part = "fix"
+card = "mechanism"
+marker = "check-sent"
+
+# 5. Alternatives: a still on the last frame of the change in place.
+[[steps]]
+id = "options"
+part = "alternatives"
+card = "decision"
+marker = "done-sent"
+
+# 6. Trade-offs (expand-old-writer). `ready`: the payment through version 1. `check-sent`: the
+# check finds 1 row, the fill, and the check finds 0 rows. `costs` is a still.
+[[steps]]
+id = "old-writer"
+part = "trade-offs"
+card = "trade-off"
+marker = "ready"
+app = { screen = "done", amounts = ["payment"] }
+predict = { options = ["none", "one", "each-row"], answer = "one", reveal = "check-finds" }
+
+[[steps]]
+id = "check-finds"
+part = "trade-offs"
+card = "trade-off"
+marker = "check-sent"
+
+[[steps]]
+id = "costs"
+part = "trade-offs"
+card = "trade-off"
+marker = "check-sent"
+
+# 7. When not to use (contract-early). `ready`: the job removes AMOUNT. `pay-sent`: the payment,
+# the error, `failed` and the balance. `when-not` is a still.
+[[steps]]
+id = "early-contract"
+part = "when-not"
+card = "trade-off"
+marker = "ready"
+app = { screen = "idle" }
+predict = { options = ["done", "failed", "wrong-amount"], answer = "failed", reveal = "payments-stop" }
+
+[[steps]]
+id = "payments-stop"
+part = "when-not"
+card = "trade-off"
+marker = "pay-sent"
+app = { screen = "failed", amounts = ["payment"] }
+
+[[steps]]
+id = "when-not"
+part = "when-not"
+card = "decision"
+marker = "pay-sent"
+app = { screen = "balance", amounts = ["balance-kept"] }
+
+# 8. Compliance notes (contract-after-check): the full run, from `ready`.
+[[steps]]
+id = "audit"
+part = "compliance"
+card = "evidence"
+marker = "ready"
+
+# 9. Decide. The steps show the last frame of the fix.
+[[steps]]
+id = "decide-first"
+part = "decide"
+card = "decision"
+marker = "check-sent"
+
+[[steps]]
+id = "decide-contract"
+part = "decide"
+card = "decision"
+marker = "check-sent"
+
+[[steps]]
+id = "decide-window"
+part = "decide"
+card = "decision"
+marker = "check-sent"
+
+[[steps]]
+id = "decide-posted-rows"
+part = "decide"
+card = "decision"
+marker = "check-sent"
+
+# The "you will be able to" checklist. Ids are stable once published: stored progress keys on them.
+[[outcomes]]
+id = "explain-in-place"
+step = "short"
+
+[[outcomes]]
+id = "apply-expand"
+step = "two-columns"
+
+[[outcomes]]
+id = "apply-fill-and-check"
+step = "check"
+
+[[outcomes]]
+id = "select-design"
+step = "options"
+
+[[outcomes]]
+id = "explain-old-writer"
+step = "check-finds"
+
+[[outcomes]]
+id = "explain-contract"
+step = "payments-stop"
+
+[[outcomes]]
+id = "name-the-limits"
+step = "when-not"
+
+# The amounts of the app views. `sdc check` proves each amount against a golden trace, when the
+# wiring adds the traces. `pay-sent` is the `pay` that leaves the app. `balance-sent` is the
+# `balance` that version 1 sends to the app.
+[[run_values]]
+name = "payment"
+money = { minor = "12000", currency = "EUR" }
+scenario = "one-version-quiet"
+marker = "pay-sent"
+field = "amount"
+
+[[run_values]]
+name = "balance-paid"
+money = { minor = "38000", currency = "EUR" }
+scenario = "one-version-quiet"
+marker = "balance-sent"
+field = "amount"
+
+[[run_values]]
+name = "balance-wrong"
+money = { minor = "49880", currency = "EUR" }
+scenario = "in-place-two-versions"
+marker = "balance-sent"
+field = "amount"
+
+[[run_values]]
+name = "balance-fixed"
+money = { minor = "38000", currency = "EUR" }
+scenario = "expand-two-versions"
+marker = "balance-sent"
+field = "amount"
+
+[[run_values]]
+name = "balance-kept"
+money = { minor = "50000", currency = "EUR" }
+scenario = "contract-early"
+marker = "balance-sent"
+field = "amount"

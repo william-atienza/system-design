@@ -1775,6 +1775,85 @@ text = "Memorystore for Valkey supports only a subset of the Valkey commands."
 source = "https://docs.cloud.google.com/memorystore/docs/valkey/product-overview"
 checked = "2026-12-26"
 
+# ---------------------------------------------------------------------------------------------
+# G5 Safe schema migration with expand and contract: names only (P1-110.G5). The ledger uses the
+# job `records`. The 2 versions of the payments service and the migration job are your code on
+# each cloud: no row names a service for them. The rows for AWS and Google Cloud are for a
+# managed PostgreSQL. The rows for Azure are for Azure SQL Database.
+#
+# Words of each source, read on 2027-01-02. The read tool gave a stored copy of each page, and a
+# summary model gave the words: a person must compare them with the live page.
+# - PostgreSQL 17, ALTER TABLE: "When a column is added with ADD COLUMN and a non-volatile
+#   DEFAULT is specified, the default value is evaluated at the time of the statement and the
+#   result stored in the table's metadata." ... "In neither case is a rewrite of the table
+#   required."; "changing the type of an existing column will require the entire table and its
+#   indexes to be rewritten"; "An ACCESS EXCLUSIVE lock is acquired unless explicitly noted.";
+#   "The DROP COLUMN form does not physically remove the column, but simply makes it invisible
+#   to SQL operations."
+# - ALTER TABLE, Transact-SQL: "ALTER TABLE acquires a schema modify (Sch-M) lock on the table
+#   to make sure that no other connections reference even the metadata for the table during the
+#   change"; "If the new column allows null values and you don't specify a default, the new
+#   column contains a null value for each row in the table."; ONLINE "Allows many alter column
+#   actions to be carried out while the table remains available. Default is OFF." The page
+#   applies to Azure SQL Database.
+# Inference, not a quotation:
+# - That old code writes a wrong amount after a change of unit is the subject of the lesson. No
+#   page says it: the database does not know the unit of a number.
+# - "Fill in small groups" is advice of the author. The pages do not give a group size.
+# - That an old version gets an error after DROP COLUMN follows from the words "invisible to SQL
+#   operations" (PostgreSQL). For Azure SQL Database no words of the page say it: it is how a
+#   statement on a column that is not there behaves.
+# Not read: a page of a provider on a second copy of the database for a release (blue/green).
+# No row names one.
+# ---------------------------------------------------------------------------------------------
+
+[[lessons]]
+id = "g5"
+treatment = "names-only"
+boxes = [
+  { actor = "ledger", job = "records" },
+]
+
+[[lessons.behaviours]]
+name = "A change of type in place"
+runs = ["one-version-quiet", "in-place-two-versions"]
+aws   = { claim = "same", setting = "ALTER COLUMN ... TYPE writes the full table again. It holds an ACCESS EXCLUSIVE lock. Old code gets no error.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "ALTER COLUMN holds a schema modify lock on the table. ONLINE is OFF by default. Old code gets no error.", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql?view=sql-server-ver17", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "ALTER COLUMN ... TYPE writes the full table again. It holds an ACCESS EXCLUSIVE lock. Old code gets no error.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "A new column, a fill and a check"
+runs = ["expand-two-versions", "expand-old-writer"]
+step = "fill"
+aws   = { claim = "same", setting = "ADD COLUMN with no default, or with a constant default, does not write the table again. The fill is your job.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "A new column that allows null has null in each row. The fill is your job.", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql?view=sql-server-ver17", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "ADD COLUMN with no default, or with a constant default, does not write the table again. The fill is your job.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+
+[[lessons.behaviours]]
+name = "The contract removes the old column"
+runs = ["contract-early", "contract-after-check"]
+aws   = { claim = "same", setting = "DROP COLUMN makes the column invisible to SQL operations. A version that names it gets an error.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+azure = { claim = "same", setting = "DROP COLUMN holds a schema modify lock on the table. A version that names the column gets an error.", source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql?view=sql-server-ver17", checked = "2027-01-02" }
+gcp   = { claim = "same", setting = "DROP COLUMN makes the column invisible to SQL operations. A version that names it gets an error.", source = "https://www.postgresql.org/docs/17/sql-altertable.html", checked = "2027-01-02" }
+
+[[lessons.notes]]
+cloud = "aws"
+text = "PostgreSQL: ALTER TABLE holds an ACCESS EXCLUSIVE lock, unless the page says a different one. Keep each step short."
+source = "https://www.postgresql.org/docs/17/sql-altertable.html"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "azure"
+text = "Azure SQL Database: ONLINE = ON lets many ALTER COLUMN actions run while the table stays available."
+source = "https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql?view=sql-server-ver17"
+checked = "2027-01-02"
+
+[[lessons.notes]]
+cloud = "gcp"
+text = "PostgreSQL: DROP COLUMN does not remove the data from the disk at once. Later writes and a rewrite do."
+source = "https://www.postgresql.org/docs/17/sql-altertable.html"
+checked = "2027-01-02"
+
 # =============================================================================================
 # Service options (ADR-019): what to compare for each job, with one pro and one con. A group is the
 # rows with the same `jobs` and `cloud`. The first row, `lesson = true`, is the service on the box.
