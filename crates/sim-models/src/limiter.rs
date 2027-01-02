@@ -40,7 +40,7 @@
 //! lesson. In the trace, `limit` and `remaining` are the fields of a row in the `limits` table,
 //! updated in the same handler call that sends the reply. `reset` and `retry-after` are values of
 //! the reply only: the limiter works them out and does not store them. So no row has them.
-//! A row shows its two counts as numbers with no unit.
+//! Each of the two counts has the unit `requests`.
 //!
 //! | Field | Unit | Meaning |
 //! | --- | --- | --- |
@@ -127,7 +127,7 @@ use alloc::vec::Vec;
 use sim_core::model::{
     Ctx, Message, Model, ParamKind, ParamSpec, Params, Status, Table, actor, edge,
 };
-use sim_core::trace::{Actor, Annotations, Edge, Fields, Value};
+use sim_core::trace::{Actor, Annotations, Edge, Fields, Quantity, Value};
 use sim_core::{
     ActorId, Duration, EdgeId, Error, FaultKind, Invariant, Next, Outcome, Slug, Text, Time,
 };
@@ -602,14 +602,20 @@ fn millis(params: &Params, name: &str) -> Result<u64, Error> {
     Ok(params.duration(name)?.as_millis())
 }
 
-fn number(n: u64) -> Result<Value, Error> {
-    Ok(Value::Text(Text::new(&format!("{n}"))?))
+fn requests(n: u64) -> Result<Value, Error> {
+    Ok(Value::Quantity(Quantity::new(
+        i128::from(n),
+        Slug::new(REQUESTS)?,
+    )))
 }
 
-/// The fields of a row: what the limiter keeps. Each one is a count of requests with no unit, as
-/// the attempt of lesson B3 is, so that a table of three columns is whole on a phone.
+/// The fields of a row: what the limiter keeps. Each one is a count of requests. The picture of
+/// the table shows the number only, and a screen reader also says the unit.
 fn row_values(limit: u64, remaining: u64) -> Result<[(&'static str, Value); 2], Error> {
-    Ok([("limit", number(limit)?), ("remaining", number(remaining)?)])
+    Ok([
+        ("limit", requests(limit)?),
+        ("remaining", requests(remaining)?),
+    ])
 }
 
 fn client_to_api(client: &str) -> Result<EdgeId, Error> {

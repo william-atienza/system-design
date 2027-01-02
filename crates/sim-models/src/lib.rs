@@ -18,6 +18,8 @@ use sim_core::AnyModel;
 #[cfg(feature = "module-d6")]
 pub mod batch_cutoff;
 #[cfg(feature = "module-e")]
+pub mod backpressure;
+#[cfg(feature = "module-e")]
 pub mod breaker;
 #[cfg(feature = "module-c")]
 pub mod caching;
@@ -39,7 +41,8 @@ pub mod holds;
 pub mod idempotency;
 #[cfg(feature = "module-d4")]
 pub mod inbox;
-// The outbox (module D) and reconciliation (module G) models post to the ledger component; only
+// The outbox (module D), backpressure (module E) and reconciliation (module G) models post to the
+// ledger component; only
 // module B registers the ledger as a model of its own.
 #[cfg(any(
     feature = "module-b",
@@ -48,6 +51,7 @@ pub mod inbox;
     feature = "module-c",
     feature = "module-d",
     feature = "module-d4",
+    feature = "module-e",
     feature = "module-g"
 ))]
 pub mod ledger;
@@ -114,6 +118,8 @@ static MODELS: &[&(dyn AnyModel + Sync)] = &[
     &limiter::RateLimiter,
     #[cfg(feature = "module-e")]
     &breaker::CircuitBreaker,
+    #[cfg(feature = "module-e")]
+    &backpressure::Backpressure,
     #[cfg(feature = "module-e")]
     &stand_in::StandIn,
     #[cfg(feature = "module-g")]

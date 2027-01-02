@@ -32,7 +32,7 @@ supported_faults = ["delay"]
 actors = [
   { id = "payments", name = "Payments service", icon = "payments-service", zone = "data", x = 200, y = 64 },
   { id = "worker-1", name = "Worker 1", icon = "worker", zone = "data", x = 848, y = 280 },
-  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 200, y = 280 },
+  { id = "broker", name = "Message broker", icon = "message-broker", zone = "data", x = 200, y = 280, columns = [{ table = "records", fields = ["offset", "partition"] }] },
   { id = "worker-2", name = "Worker 2", icon = "worker", zone = "data", x = 200, y = 544 },
   { id = "ledger", name = "Wallet ledger", icon = "ledger", zone = "data", x = 808, y = 128 },
   { id = "dead-letters", name = "Dead letters", icon = "database", zone = "data", x = 712, y = 496 },

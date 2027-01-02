@@ -14,7 +14,7 @@
 #              models
 #   module-d4  the inbox model (P1-100), lesson D4 only
 #   module-d6  the batch cut-off model (P1-100), lesson D6 only
-#   module-e   the rate limiter (P1-08), the circuit breaker (P1-07) and the stand-in model (P1-101)
+#   module-e   the rate limiter (P1-08), the circuit breaker (P1-07) and the stand-in and backpressure models (P1-101)
 #   module-g   the reconciliation model (P1-09) and the two disaster recovery models (P1-36)
 # Output: target/wasm/<module>.wasm.
 # `wasm-opt -Oz` runs when it is installed; the build is valid without it. Then the parity check

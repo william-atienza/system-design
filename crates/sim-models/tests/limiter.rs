@@ -272,7 +272,7 @@ mod limiter {
         let f = run_with(SLIDING, &[(FOLLOW_UPS, requests(0))]);
         let row = f.state.limits().get(THIRD_PARTY).unwrap();
         let fields: Vec<_> = row.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
-        assert_eq!(fields, [("limit", word("5")), ("remaining", word("0"))]);
+        assert_eq!(fields, [("limit", requests(5)), ("remaining", requests(0))]);
     }
 
     /// The shared limit has one count, so its table has one row.
@@ -282,8 +282,8 @@ mod limiter {
         let limits = f.state.limits();
         assert_eq!(limits.len(), 1);
         let row = limits.get(ALL_CLIENTS).unwrap();
-        assert_eq!(row.get(&slug("limit")), Some(&word("10")));
-        assert_eq!(row.get(&slug("remaining")), Some(&word("0")));
+        assert_eq!(row.get(&slug("limit")), Some(&requests(10)));
+        assert_eq!(row.get(&slug("remaining")), Some(&requests(0)));
     }
 
     /// A client that waits exactly `retry-after` is admitted, and one millisecond sooner is

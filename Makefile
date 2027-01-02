@@ -95,7 +95,7 @@ budget-perf:
 	cargo run --quiet --locked -p sdc -- build
 	pnpm --filter site build
 	pnpm wasm:build
-	node --test tools/budget/perf.test.mjs
+	node --test tools/budget/perf.test.mjs tools/budget/row-key.test.mjs
 	pnpm budget:perf
 
 # The two frame rows, in their own job (budget-perf-frame in ci.yml): worst frame and p95 at 1x and
@@ -109,7 +109,7 @@ budget-perf-frame:
 	cargo run --quiet --locked -p sdc -- build
 	pnpm --filter site build
 	pnpm wasm:build
-	node --test tools/budget/perf.test.mjs
+	node --test tools/budget/perf.test.mjs tools/budget/row-key.test.mjs
 	pnpm budget:perf:frame
 
 # Lighthouse scores of the home page and lesson B1 (P0-97, docs/ci.md), in its own job (lighthouse

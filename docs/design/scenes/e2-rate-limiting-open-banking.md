@@ -125,7 +125,7 @@ Only existing tokens, icons and glyphs are used (ST-26).
 | Latency badge   | On the lower rails only (see Edges)                                                                  | NEP-34                |
 | Amount tag, key | None                                                                                                 | MON-1, MON-4          |
 
-The scene names the two columns, `limit` and `remaining`. They are counts of requests with no unit: "2 requests" was cut at 375 px. The row has no other field. `reset` and `retry-after` are values of the reply, and the limiter does not store them. The card `four-values` gives them.
+The scene names the two columns, `limit` and `remaining`. They are counts of requests. The cell shows the number only, because "2 requests" was cut at 375 px. A screen reader also says the unit. The row has no other field. `reset` and `retry-after` are values of the reply, and the limiter does not store them. The card `four-values` gives them.
 
 ## Designs and runs
 
@@ -298,7 +298,7 @@ None of these blocks the wiring. Each is a new issue for its owner, and the scen
 3. **Done: the state of a client at the end of a run.** It is the last reply, so the third party ends each burst run as `done`.
 4. **A marker on the `send` of the first later request** (model, P1-08): see [Rebinding requests](#rebinding-requests).
 5. **Done: compare mode.** `e2-page.spec.ts` checks each pair and the names of the runs in both motions.
-6. **`allowed` in the state vocabulary** (design owner, K-13). The row status `allowed` selects no role today. Committed would give it the tick of that role. The scene is correct without it.
+6. **Closed: a row status.** A limiter stores no status, so no row has one.
 7. **Closed: the packet label `ALL`.** The model now sends the op `ok`, so the label is `OK`. A reader could take `ALL` for the word "all".
 
 ## Ready-to-paste scene block

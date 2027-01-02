@@ -31,7 +31,7 @@ Sources:
 - The rail to Dead letters has one bend, 16 px above the store. The bend is between the broker and worker 2, so the rail goes through no node (SDC094). Dead letters is at x 712: the tags of `DEAD` end inside the window at 768 px.
 - The workers write the ledger in place. The ledger has no edge (ST-17).
 - All the boxes are in Data (ST-10). Two zones need 48 px between them (ID-10), and the ledger is beside Payments service. The lesson teaches no zone boundary. B7 also has one zone.
-- The broker table shows only what a broker keeps. A queue row has `sent` ("3 times"), and then `deleted`, struck through (K-8). A log row has `partition` and `offset`, and does not change. The table cannot name its columns: a queue row and a log row have no field in common (SDC096).
+- The broker table shows only what a broker keeps. A queue row has `sent` ("3 times"), and then `deleted`, struck through (K-8). A log row has `partition` and `offset`, and does not change. The table of a log is `records`, and the scene names its `columns`. The table of a queue is `messages`, and it has one field. A screen reader reads a deleted row as "p1, deleted".
 - With the account as the key, the key tag of a packet reads "k:w-a" for `wallet-a`.
 - Each packet label is a full word: `PAY`, `REVERSE`, `CONFIRM`, `COMMIT`, `DEAD`. The cards of steps 2 and 8 say what `CONFIRM` and `COMMIT` do.
 - No step has a stage: the closed list has no stage for a publish (#307).

@@ -27,12 +27,16 @@
 // each on its own machine, so the measurement of one lesson does not change. The shards are balanced
 // by the play time of each row, from tools/budget/frame-times.json (slice 8).
 //
+// PERF_PLAN names the plan of a CI run (P0-41 slice 13, tools/budget/frame-plan.mjs). A row that the
+// plan names as passed on `main` with the same bytes does not play. With no plan, each row plays.
+//
 // Then profile runs, reported and never gated (issue #188; perf-lib.mjs, frameProfile): per lesson
 // of PROFILE_LESSONS (the toy lesson and B1; the others are gated only, to keep the job in time),
 // one run at each rate traced with the timeline categories splits each frame over the limit into
 // script, style, layout and paint, and one run at 1x with invalidation tracking splits style,
 // layout and paint by player region. Tracing costs time of its own, so the profile totals run
 // above the gated figures.
+import { readFileSync } from 'node:fs';
 import { test, type Browser, type CDPSession } from '@playwright/test';
 import {
   OFF_CPU_MAX_MS,
@@ -54,14 +58,14 @@ import {
   type FrameRuns,
   type TraceEvent,
 } from '../../../../tools/budget/perf-lib.mjs';
+import { rowsToPlay, type FramePlan } from '../../../../tools/budget/row-key.mjs';
 import {
-  COMPARE_LESSONS,
   FRAME_LESSONS,
-  FULL_PLAY_LESSONS,
   PROFILE_LESSONS,
   RUNS,
   TIMES,
   check,
+  frameRows,
   open,
   playThrough,
   record,
@@ -107,6 +111,13 @@ function worstFrameLine(label: string, events: TraceEvent[]): string {
   );
 }
 
+/** The plan of this CI run: which rows play. Undefined when there is none. */
+const planPath = process.env['PERF_PLAN'] ?? '';
+const plan =
+  planPath === '' ? undefined : (JSON.parse(readFileSync(planPath, 'utf8')) as FramePlan);
+/** The URL paths that each page asked for in its plays. perf.mjs compares them with the row's key. */
+const asked = new Map<string, Set<string>>();
+
 /** Play `path` through once at CPU throttle `rate` under a trace of `categories`. */
 async function traced(
   browser: Browser,
@@ -144,6 +155,14 @@ async function traced(
   };
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   if (after) await after(cdp, trace.traceEvents);
+  // Read after the trace, so that it is not a part of the measurement.
+  const loaded = await page.evaluate(() => [
+    location.href,
+    ...performance.getEntriesByType('resource').map((e) => e.name),
+  ]);
+  const paths = asked.get(path) ?? new Set<string>();
+  for (const url of loaded) paths.add(new URL(url).pathname);
+  asked.set(path, paths);
   await context.close();
   return trace.traceEvents;
 }
@@ -179,12 +198,15 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     compareCommit: Record<string, number[]>;
   } = { frameWork1x: {}, frameWork4x: {}, compareCommit: {} };
   const profiles: Record<string, Record<string, ReturnType<typeof frameProfile>>> = {};
+  const all = frameRows();
+  const play = new Set(
+    rowsToPlay(
+      all.map(([lesson]) => lesson),
+      plan,
+    ),
+  );
   const measured = shardOf(
-    [
-      ...Object.entries(FRAME_LESSONS).map(([l, p]) => [l, p, 'question'] as const),
-      ...Object.entries(FULL_PLAY_LESSONS).map(([l, p]) => [l, p, 'full'] as const),
-      ...Object.entries(COMPARE_LESSONS).map(([l, p]) => [l, p, 'compare'] as const),
-    ],
+    all.filter(([lesson]) => play.has(lesson)),
     process.env['PERF_SHARD'],
     ([lesson]) => playSeconds(TIMES, lesson),
   );
@@ -261,5 +283,9 @@ test('frame work at 1x and 4x CPU throttle', async ({ browser }) => {
     );
   }
   record('frame-profile', profiles);
+  record(
+    'frame-files',
+    Object.fromEntries(measured.map(([lesson, path]) => [lesson, [...(asked.get(path) ?? [])]])),
+  );
   check('frame-work', results);
 });
