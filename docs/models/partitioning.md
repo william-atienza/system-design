@@ -123,18 +123,18 @@ A sweep has its own reference for each posting: `sweep-1` to `sweep-3`. It is no
 
 Amounts are integer minor units. All amounts have the currency of `opening`.
 
-The run draws from the seed the payment IDs, the order of the merchants, and the payments that go to `m7`. The seed decides how many payments each sub-account gets. In the first 199 seeds, 13 give 3 payments to each of them. Seed 35 is the first.
+The run draws from the seed the payment IDs, the order of the merchants, and the payments that go to `m7`. The seed decides how many payments each sub-account gets. Of the seeds 0 to 199, 13 give 3 payments to each of them. Seed 259 does so too, and it puts the payment of our customer on `m7/1`. So that payment goes to partition 3 with one row and with sub-accounts, and Compare mode shows one place.
 
 ## The six runs
 
-Each run has the seed **35**. No run has a fault: the traffic causes the failure.
+Each run has the seed **259**. No run has a fault: the traffic causes the failure.
 
 | Run                  | Set                                            | Messages | Ends at | Result                                   |
 | -------------------- | ---------------------------------------------- | -------: | ------: | ---------------------------------------- |
 | `spread-quiet`       | `one-row`, `hot-share` 0 percent, `payments` 6 |       15 |   80 ms | All hold                                 |
 | `hot-merchant`       | `one-row`                                      |       19 |  372 ms | MF-17. `answer-in-time`: 2 of 9 are late |
 | `hot-six-partitions` | `one-row`, `partitions` `six`                  |       19 |  372 ms | The same: 2 of 9 are late                |
-| `hot-sub-accounts`   | None                                           |       21 |  140 ms | All hold                                 |
+| `hot-sub-accounts`   | None                                           |       21 |  144 ms | All hold                                 |
 | `payout-one-part`    | `payout` `one-part`                            |        2 |   68 ms | The payout is refused. All hold          |
 | `payout-after-sweep` | `payout` `after-sweep`                         |        8 |  124 ms | The payout is posted. All hold           |
 
@@ -152,9 +152,9 @@ In the tables below, each line is: time, event, **marker**.
 | 4 to 20  | payments sends 5 `post` for the other customers, one each 4 ms                     | **quiet-sent** (first)         |
 | 20       | app sends `pay` 120.00; chip `waiting`                                             | **quiet-pay**                  |
 | 24       | payments sends `post` with the key `m5`                                            |                                |
-| 48       | partition 3: `m4` has 120.00. It sends `posted`                                    | **quiet-posted**               |
-| 52 to 60 | `m2`, `m6` and `m3` have 120.00                                                    |                                |
-| 64       | `m1` has 120.00                                                                    | **quiet-half** (fifth posting) |
+| 48       | partition 3: `m1` has 120.00. It sends `posted`                                    | **quiet-posted**               |
+| 52 to 60 | `m6`, `m3` and `m2` have 120.00                                                    |                                |
+| 64       | `m4` has 120.00                                                                    | **quiet-half** (fifth posting) |
 | 68       | partition 2: `c1` 500.00 → 380.00. Partition 1: `m5` has 120.00. It sends `posted` | **quiet-debited**              |
 | 72       | payments sends `paid` 120.00                                                       | **quiet-paid** (send)          |
 | 76       | app chip `done`; payments sends `balance` 380.00                                   | **quiet-balance** (send)       |
@@ -186,22 +186,23 @@ The app says `unknown`, and the payment is posted 36 ms later (lesson A2). Parti
 
 The customers pay at the same times as in `hot-merchant`. The markers have the same names, so Compare mode puts the steps beside one another.
 
-| ms         | Event                                                                                      | Marker                 |
-| ---------- | ------------------------------------------------------------------------------------------ | ---------------------- |
-| 0          | The rows, with `m7/1`, `m7/2` and `m7/3` at 0.00                                           | **hot-ready**          |
-| 4 to 32    | payments sends 8 `post`, with the keys `/3`, `/1`, `/2`, `/3`, `/2`, `/1`, `/2`, `/1`      | **hot-sent** (first)   |
-| 32         | app sends `pay` 120.00                                                                     | **hot-pay**            |
-| 36         | payments sends `post` for our customer, with the key `m7/3`                                |                        |
-| 20 to 40   | Each partition has 2 writes in line: `in-line-2`                                           |                        |
-| 48         | partition 2: `m7/3` has 120.00                                                             | **hot-posted**         |
-| 52, 56, 88 | `m7/1` and `m7/2` have 120.00. `m7/3` has 240.00                                           |                        |
-| 92         | `m7/1` has 240.00                                                                          | **hot-half** (fifth)   |
-| 96         | `m7/2` has 240.00                                                                          |                        |
-| 128        | partition 2: `c1` 500.00 → 380.00 and `m7/3` has 360.00                                    | **hot-debited**        |
-| 132        | `m7/1` has 360.00. payments sends `paid` 120.00                                            | **hot-paid** (send)    |
-| 136        | `m7/2` has 360.00: the total is 1,080.00. app chip `done`; payments sends `balance` 380.00 | **hot-balance** (send) |
+| ms         | Event                                                                                 | Marker                 |
+| ---------- | ------------------------------------------------------------------------------------- | ---------------------- |
+| 0          | The rows, with `m7/1`, `m7/2` and `m7/3` at 0.00                                      | **hot-ready**          |
+| 4 to 32    | payments sends 8 `post`, with the keys `/3`, `/1`, `/2`, `/3`, `/3`, `/2`, `/2`, `/1` | **hot-sent** (first)   |
+| 32         | app sends `pay` 120.00                                                                | **hot-pay**            |
+| 36         | payments sends `post` for our customer, with the key `m7/1`                           |                        |
+| 24 to 40   | Each partition gets 2 writes in line: `in-line-2`                                     |                        |
+| 48         | partition 2: `m7/3` has 120.00                                                        | **hot-posted**         |
+| 52, 56, 88 | `m7/1` and `m7/2` have 120.00. `m7/3` has 240.00                                      |                        |
+| 92         | `m7/1` has 240.00                                                                     | **hot-half** (fifth)   |
+| 96         | `m7/2` has 240.00                                                                     |                        |
+| 128        | `m7/3` has 360.00                                                                     |                        |
+| 132        | partition 2: `c1` 500.00 → 380.00. Partition 3: `m7/1` has 360.00                     | **hot-debited**        |
+| 136        | `m7/2` has 360.00: the total is 1,080.00. payments sends `paid` 120.00                | **hot-paid** (send)    |
+| 140        | app chip `done`; payments sends `balance` 380.00                                      | **hot-balance** (send) |
 
-Our customer has the answer in 104 ms. `m7` stays at 0.00. `hot-late` and `hot-unknown` are not in this run. `hot-paid` and `hot-balance` are not in `hot-merchant`.
+Our customer has the answer in 108 ms. `m7` stays at 0.00. `hot-late` and `hot-unknown` are not in this run. `hot-paid` and `hot-balance` are not in `hot-merchant`.
 
 ### `payout-one-part`
 
@@ -215,15 +216,15 @@ The run starts after the payments of `hot-sub-accounts`: each sub-account has 36
 
 ### `payout-after-sweep`
 
-| ms         | Event                                                                         | Marker                                         |
-| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------------- |
-| 0          | The rows, as in `payout-one-part`                                             | **payout-ready**                               |
-| 20, 24, 28 | payments sends 3 `sweep`, with the keys `m7/1`, `m7/2` and `m7/3`             | **sweep-sent** (first)                         |
-| 64         | `m7/1` 360.00 → 0.00 and `m7` 0.00 → 360.00; partition 3 sends `swept` 360.00 | **sweep-posted** (first)                       |
-| 68         | `m7/2` 360.00 → 0.00 and `m7` has 720.00; partition 1 sends `swept` 360.00    |                                                |
-| 72         | `m7/3` 360.00 → 0.00 and `m7` has 1,080.00; partition 2 sends `swept` 360.00  |                                                |
-| 76         | payments sends `payout` 900.00 with the key `m7` to partition 3               | **payout-sent**                                |
-| 120        | `m7` 1,080.00 → 180.00; partition 3 sends `paid-out` 900.00                   | **payout-posted**, then **payout-done** (send) |
+| ms         | Event                                                                  | Marker                                         |
+| ---------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
+| 0          | The rows, as in `payout-one-part`                                      | **payout-ready**                               |
+| 20, 24, 28 | payments sends 3 `sweep`, with the keys `m7/1`, `m7/2` and `m7/3`      | **sweep-sent** (first)                         |
+| 64         | `m7/1` 360.00 → 0.00 and `m7` 0.00 → 360.00; partition 3 sends `swept` | **sweep-posted** (first)                       |
+| 68         | `m7/2` 360.00 → 0.00 and `m7` has 720.00; partition 1 sends `swept`    |                                                |
+| 72         | `m7/3` 360.00 → 0.00 and `m7` has 1,080.00; partition 2 sends `swept`  |                                                |
+| 76         | payments sends `payout` 900.00 with the key `m7` to partition 3        | **payout-sent**                                |
+| 120        | `m7` 1,080.00 → 180.00; partition 3 sends `paid-out` 900.00            | **payout-posted**, then **payout-done** (send) |
 
 The sweep does not change the total: 1,080.00. After the payout it is 180.00.
 

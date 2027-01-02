@@ -1,5 +1,5 @@
 //! The partitioning model (P1-38, lesson C3). In one moment, 9 customers pay one merchant, and the
-//! writes of its row wait in one line (MF-17, seed 35). Six partitions give the same result.
+//! writes of its row wait in one line (MF-17, seed 259). Six partitions give the same result.
 //! Sub-accounts do not. Snapshots (`insta`) pin the six runs of the lesson.
 //!
 //! Every test sits in module `partitioning`, so `cargo test -p sim-models partitioning` selects
@@ -31,8 +31,9 @@ mod partitioning {
 
     type Params<'a> = &'a [(&'a str, Value)];
 
-    /// The seed of each run of the lesson. Its payment IDs put 3 payments on each sub-account.
-    const SEED: u64 = 35;
+    /// The seed of each run of the lesson. Its payment IDs put 3 payments on each sub-account,
+    /// and the one of our customer on `m7/1`: the partition of the hot row.
+    const SEED: u64 = 259;
 
     fn slug(s: &str) -> Slug {
         Slug::new(s).unwrap()
@@ -283,7 +284,7 @@ mod partitioning {
         }
     }
 
-    /// MF-17, seed 35. No fault: the traffic is the cause.
+    /// MF-17, seed 259. No fault: the traffic is the cause.
     #[test]
     fn one_hot_row_makes_two_of_nine_payments_late() {
         let f = hot_merchant();

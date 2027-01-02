@@ -608,3 +608,24 @@ D4 plays the inbox model (P1-100). It has six actors. Each row here is new; no r
 - **RP-94** Each table has one row. The ledger names its columns, `credits` and `balance`, and the broker names `amount` and `sent`. The last column is at the right edge, so a new balance has the place of the old one. A run has one deposit.
 
 The [D4 scene](scenes/d4-inbox-idempotent-consumer.md) has the edges and the reason for each place.
+
+## Lessons on the partitioning model
+
+C3 plays the partitioning model (P1-38). It has seven actors, and a run has four or five of them. Each row here is new; no row or rule above changes. The places are those of the built page.
+
+| Actor id            | Name on the node  | Icon               | Zone     | Kind               | Centre x, y | Box at its tallest          | Used by |
+| ------------------- | ----------------- | ------------------ | -------- | ------------------ | ----------- | --------------------------- | ------- |
+| `app`               | Mobile app        | `mobile-app`       | customer | node               | 520, 64     | x 384 to 656, y 32 to 96    | C3      |
+| `payments`          | Payments service  | `payments-service` | data     | node               | 520, 336    | x 384 to 656, y 304 to 368  | C3      |
+| `partition-1`       | Partition 1       | `database`         | data     | table, 1 or 2 rows | 200, 216    | x 24 to 376, y 144 to 288   | C3      |
+| `partition-2`       | Partition 2       | `database`         | data     | table, 3 or 4 rows | 1000, 336   | x 824 to 1176, y 240 to 432 | C3      |
+| `partition-3`       | Partition 3       | `database`         | data     | table, 2 or 3 rows | 520, 560    | x 344 to 696, y 476 to 644  | C3      |
+| `partitions-1-to-3` | Partitions 1 to 3 | `database`         | data     | table, 4 rows      | 520, 552    | x 344 to 696, y 456 to 648  | C3      |
+| `partitions-4-to-6` | Partitions 4 to 6 | `database`         | data     | table, 4 rows      | 1000, 336   | x 824 to 1176, y 240 to 432 | C3      |
+
+- **RP-95** The payments service has 4 sides, and each pair of rails needs one. The app is above it, the hot partition is below it, and Partition 2 is at its right. These 3 pairs are straight. Partition 1 is higher, at the left, and its pair has one bend.
+- **RP-96** The run with 6 partitions has 2 boxes, each with 3 partitions. They have the places of Partition 3 and Partition 2. So in Compare mode the hot row and the row of our customer have one place.
+- **RP-97** The gap between the service and the hot partition is 108 px. It holds 3 `POST` packets with their key tags, one below the other, and the chip `IN LINE 8`.
+- **RP-98** The centre of the app is 320 px to the right of the centre of Partition 1. At 375 px the window on the app then has the full chip of Partition 1. A larger distance cuts that chip.
+
+The [C3 scene](scenes/c3-partitioning-accounts-and-hot-keys.md) has the edges and the reason for each place.

@@ -1086,7 +1086,7 @@ impl AccountPartitioning {
                     let note = ctx.marker("sweep-posted")?;
                     Self::post_and_show(state, ctx, (row, Row::Merchant(HOT)), amount, note)?
                 };
-                (true, "swept", Some(amount), Annotations::NONE, group)
+                (true, "swept", None, Annotations::NONE, group)
             }
             Work::Payout(_) => {
                 if let (true, group) = Self::pay_out(state, ctx, row)? {

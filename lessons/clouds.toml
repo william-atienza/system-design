@@ -1834,7 +1834,7 @@ checked = "2026-12-26"
 # - "A sweep over 3 parts is not one batch" (Azure Cosmos DB). The page says that a batch is for
 #   one partition key. It does not say what 2 keys do.
 # - The Spanner settings of the sub-accounts and of the sweep: the pages do not name them.
-# - A box of the scene is one partition, with 4 accounts or fewer. A real partition has many keys.
+# - A box of the scene is 1 partition, or 3 in the run with 6, with 4 accounts or fewer. A real partition has many keys.
 # Not read: a relational service with partitions on each cloud. So this lesson has no group of
 # options for `partitioned-store`.
 # Not decided: if a ledger with double entry fits these 3 services. The SME key checks it.
@@ -1846,7 +1846,7 @@ cloud = "aws"
 label = "DynamoDB"
 official = "Amazon DynamoDB"
 icon = "aws-dynamodb"
-setting = "One table. The account key is the partition key. Each box is one partition."
+setting = "One table. The account key is the partition key. Each box is 1 or 3 partitions."
 source = "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
 checked = "2027-01-02"
 
@@ -1856,7 +1856,7 @@ cloud = "azure"
 label = "Azure Cosmos DB"
 official = "Azure Cosmos DB"
 icon = "azure-cosmos-db"
-setting = "One container. The account key is the partition key. Each box is one physical partition."
+setting = "One container. The account key is the partition key. Each box is 1 or 3 physical partitions."
 source = "https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning"
 checked = "2027-01-02"
 
@@ -1865,7 +1865,7 @@ job = "partitioned-store"
 cloud = "gcp"
 label = "Spanner"
 official = "Spanner"
-setting = "One table. The account key is the primary key. Each box is one split: a range of rows."
+setting = "One table. The account key is the primary key. Each box is 1 or 3 splits. A split is a range of rows."
 source = "https://docs.cloud.google.com/spanner/docs/schema-and-data-model"
 checked = "2027-01-02"
 

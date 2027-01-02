@@ -42,7 +42,7 @@ The service selects the part from a hash of the payment ID. So a retry goes to t
 
 ## in-time: Each payment has its reply in time
 
-The 9 credits go to 3 rows, so each line has 2 writes at most. Our customer has the reply in 104 ms, and a balance of 380.00 EUR. The total of `m7` is the sum of its parts: 3 times 360.00 EUR is 1 080.00 EUR.
+The 9 credits go to 3 rows, so each line has 2 writes at most. Our customer has the reply in 108 ms, and a balance of 380.00 EUR. The total of `m7` is the sum of its parts: 3 times 360.00 EUR is 1 080.00 EUR.
 
 ## six-partitions: Alternative: more partitions
 
